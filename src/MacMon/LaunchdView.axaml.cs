@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
@@ -31,8 +32,8 @@ public sealed partial class LaunchdView : UserControl
     {
         var snapshot = DisplaySnapshot;
         var job = snapshot?.Jobs.FirstOrDefault(job => job.Id == _selected);
-        return job is null ? null : LaunchdPresentation.Rows(snapshot! with { Jobs = [job] },
-            DisplaySample, DisplayFresh, "", 0, 0).Single();
+        return job is null ? null : LaunchdPresentation.Rows(snapshot!,
+            DisplaySample, DisplayFresh, "", 0, 0, includeWorkers: IncludeWorkers).Single(row => row.Job.Id == job.Id);
     }
     private MonitorSample? DisplaySample => _historical ? _inspection : _live;
     private bool DisplayFresh => _historical ? DisplaySnapshot is not null : Fresh && !Inventory.IsStale;
@@ -44,20 +45,33 @@ public sealed partial class LaunchdView : UserControl
         RefreshJobs.IsEnabled = !historical && !_monitor.IsRefreshing; Rebuild();
     }
     private readonly Queue<MonitorSample> _history = new();
+    private readonly ObservableCollection<LaunchdRow> _rows = [];
     public event Action<string>? SummaryChanged;
     private string _scope = "Current bootstrap context";
+    public LaunchdSnapshot[] ExportSnapshots(DateTimeOffset? start = null) => _jobHistory.Snapshots(start);
     public string SummaryDetails => _scope + "\n" + JobStatus.Text;
-
-    private static Func<CancellationToken, Task<LaunchdSnapshot>> NativeReader()
+    // Counts only: diagnostic profiles must not record job names, labels or PIDs.
+    internal (int Inventory, int Rows, int Workers, int Expanded, bool Fresh) DiagnosticCounts()
     {
-        var reader = new MacLaunchdReader();
-        return ct => Task.Run(() => reader.Read(ct), ct);
+        var rows = _rows;
+        return (DisplaySnapshot?.Jobs.Count ?? 0, rows.Count, rows.Sum(row => row.InlineWorkers.Count),
+            _expandedJobs.Count, DisplayFresh);
     }
-    public LaunchdView() : this(NativeReader()) { }
-    public LaunchdView(Func<CancellationToken, Task<LaunchdSnapshot>> read)
+
+    private readonly Func<LaunchdJob, LaunchdAction, CancellationToken, Task<LaunchdControlResult>>? _controlJob;
+    private readonly CancellationTokenSource _actionStop = new();
+    private bool _controlling;
+    public LaunchdView() : this(new MacLaunchdReader()) { }
+    private LaunchdView(MacLaunchdReader reader) : this(
+        ct => Task.Run(() => reader.Read(ct), ct),
+        (job, action, ct) => Task.Run(() => reader.Control(job, action, ct), ct)) { }
+    public LaunchdView(Func<CancellationToken, Task<LaunchdSnapshot>> read,
+        Func<LaunchdJob, LaunchdAction, CancellationToken, Task<LaunchdControlResult>>? control = null)
     {
+        _controlJob = control;
         _monitor = new(read);
         InitializeComponent();
+        JobList.ItemsSource = _rows;
         _heartbeat.Tick += (_, _) =>
         {
             if (!VisibleForPolling) return;
@@ -70,9 +84,11 @@ public sealed partial class LaunchdView : UserControl
         TableInteractions.AddSearchClear(JobSearch);
         JobSearch.TextChanged += (_, _) => Rebuild();
         JobFilter.SelectionChanged += (_, _) => Rebuild();
+        JobIncludeWorkers.IsCheckedChanged += (_, _) => Rebuild();
+        JobPinnedOnly.IsCheckedChanged += (_, _) => Rebuild();
         _ranking = new(JobSort, [(3, "CPU"), (4, "Memory"), (5, "I/O"), (0, "Name")], 3, 0, [(1, "Status"), (2, "PID")]);
         _ranking.Changed += () => { if (!_changingSort) _ascending = SortIndex < 3; UpdateHeaders(); Rebuild(); };
-        JobLimit.ItemsSource = TablePresentation.Limits.Select(n => n == 0 ? "All" : n.ToString()).ToArray();
+        JobLimit.ItemsSource = TablePresentation.Limits.Select(n => n == 0 ? UiText.Get("All") : n.ToString()).ToArray();
         JobLimit.SelectedIndex = 0;
         JobLimit.SelectionChanged += (_, _) => { _ranking.All = RowLimit == 0; Rebuild(); };
         JobList.SelectionChanged += (_, _) =>
@@ -82,15 +98,19 @@ public sealed partial class LaunchdView : UserControl
             SelectedJob = ResolveSelectedJob();
             JobDetails.IsEnabled = CopyJob.IsEnabled = SelectedJob is not null;
             ShowWorkers.IsEnabled = SelectedJob is { Process: not null };
+            UpdateControlButtons();
             JobSelectionName.Text = SelectedJob?.Name ?? UiText.Get("Select a job");
             ToolTip.SetTip(JobSelectionName,SelectedJob?.Label);
-            JobScope.Text = SelectedJob is { } selected ? UiText.Interpolate($"{selected.State} · {selected.ProcessDescription} · read only") : _historical ? UiText.Get("Captured launchd inventory") : UiText.Get("Current bootstrap context · read only");
+            JobScope.Text = SelectedJob is { } selected ? UiText.Interpolate($"{selected.State} · {selected.ProcessDescription}") : _historical ? UiText.Get("Captured launchd inventory") : UiText.Get("Current bootstrap context · actions require confirmation");
         };
+        StartJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Start);
+        StopJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Stop);
+        RestartJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Restart);
         ShowWorkers.Click += async (_, _) => await ShowWorkerTree();
         JobDetails.Click += async (_, _) =>
         {
             if (Details() is { } text && TopLevel.GetTopLevel(this) is Window window)
-                await new ProcessDialog("launchd job details · read only", text).ShowDialog<bool>(window);
+                await new ProcessDialog("launchd job details", text).ShowDialog<bool>(window);
         };
         CopyJob.Click += async (_, _) =>
         {
@@ -120,6 +140,10 @@ public sealed partial class LaunchdView : UserControl
         if (_monitor.IsDue(VisibleForPolling)) _ = Refresh();
         if (active) Rebuild();
     }
+    private SavedLaunchdPin[] _pins = [];
+    public SavedLaunchdPin[] Pins { get => _pins.ToArray(); set { _pins = SavedLaunchdPin.Normalize(value); Rebuild(); } }
+    public bool IncludeWorkers { get => JobIncludeWorkers.IsChecked == true; set => JobIncludeWorkers.IsChecked = value; }
+    public bool PinnedOnly { get => JobPinnedOnly.IsChecked == true; set => JobPinnedOnly.IsChecked = value; }
     public int SortIndex { get => _ranking.Sort; set => _ranking.Sort = Math.Clamp(value, 0, 5); }
     public int RowLimit { get => TablePresentation.Limits[Math.Clamp(JobLimit.SelectedIndex, 0, TablePresentation.Limits.Length - 1)]; set => JobLimit.SelectedIndex = Array.IndexOf(TablePresentation.Limits, TablePresentation.NormalizeLimit(value)); }
     public int FilterIndex { get => JobFilter.SelectedIndex; set => JobFilter.SelectedIndex = Math.Clamp(value, 0, 2); }
@@ -152,20 +176,25 @@ public sealed partial class LaunchdView : UserControl
         UpdateHeaders();
         var snapshot = DisplaySnapshot;
         var rows = LaunchdPresentation.Rows(snapshot, DisplaySample, DisplayFresh,
-            JobSearch.Text, JobFilter.SelectedIndex, SortIndex, RowLimit, _historical ? _inspectionTrail : _history.ToArray(), _ascending);
+            JobSearch.Text, JobFilter.SelectedIndex, SortIndex, RowLimit, _historical ? _inspectionTrail : _history.ToArray(), _ascending, _pins, PinnedOnly, IncludeWorkers, _jobHistory.At);
+        _expandedJobs.RemoveWhere(id => id.Context != snapshot?.Context);
+        rows = LaunchdInlineWorkers.Apply(rows, snapshot, DisplaySample, DisplayFresh, _expandedJobs,
+            _historical ? _inspectionTrail : _history.ToArray(), SortIndex);
         var scroller = JobList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
         var offset = scroller?.Offset;
         _updating = true;
         try
         {
-            JobList.ItemsSource = rows;
-            JobList.SelectedItem = rows.FirstOrDefault(row => row.Job.Id == _selected);
+            if (!ReferenceEquals(JobList.ItemsSource, _rows)) JobList.ItemsSource = _rows;
+            LiveRows.Reconcile(_rows, rows, row => row.Job.Id, (prior, current) => prior.Refresh(current));
+            JobList.SelectedItem = _rows.FirstOrDefault(row => row.Job.Id == _selected);
         }
         finally { _updating = false; }
         if (scroller is not null && offset is { } position) scroller.Offset = position;
         SelectedJob = ResolveSelectedJob();
         JobDetails.IsEnabled = CopyJob.IsEnabled = SelectedJob is not null;
         ShowWorkers.IsEnabled = SelectedJob is { Process: not null };
+        UpdateControlButtons();
         JobSelectionName.Text = SelectedJob?.Name ?? UiText.Get("Select a job");
         ToolTip.SetTip(JobSelectionName,SelectedJob?.Label);
         JobEmpty.IsVisible = rows.Count == 0;
@@ -179,7 +208,7 @@ public sealed partial class LaunchdView : UserControl
             : UiText.Interpolate($"{(Inventory.IsStale ? UiText.Get("STALE · ") : "")}{rows.Count} shown / {snapshot.Jobs.Count} loaded · {snapshot.Jobs.Count(job => job.ReportedPid is not null)} running at {snapshot.ObservedAt:HH:mm:ss zzz}. Not running ≠ disabled. Refreshes every 5s while visible; captures use bounded session inventory.");
         SummaryChanged?.Invoke(snapshot is null ? Inventory.Error ?? UiText.Get("Waiting for discovery") :
             UiText.Interpolate($"{(Inventory.IsStale ? UiText.Get("STALE · ") : "")}{rows.Count} shown · {snapshot.Jobs.Count} jobs · {snapshot.Jobs.Count(job => job.ReportedPid is not null)} running"));
-        JobScope.Text = SelectedJob is { } selected ? UiText.Interpolate($"{selected.State} · {selected.ProcessDescription} · read only") : _historical ? UiText.Get("Captured launchd inventory") : UiText.Get("Current bootstrap context · read only");
+        JobScope.Text = SelectedJob is { } selected ? UiText.Interpolate($"{selected.State} · {selected.ProcessDescription}") : _historical ? UiText.Get("Captured launchd inventory") : UiText.Get("Current bootstrap context · actions require confirmation");
         if (_historical)
         {
             _scope = UiText.Get("Captured launchd inventory") + (snapshot?.Context is { } context ? " · " + LaunchdPresentation.Context(context) : "");
@@ -196,7 +225,7 @@ public sealed partial class LaunchdView : UserControl
     private string? Details() => ResolveSelectedJob() is { } row && DisplaySnapshot is { } snapshot
         ? UiText.Get(_historical ? "Captured launchd inventory" : "Live") + "\n" +
           LaunchdPresentation.Details(row.Job, snapshot.ObservedAt, DisplaySample, DisplayFresh, !_historical && Inventory.IsStale) +
-          "\n" + LaunchdWorkers.Build(row.Job, snapshot, DisplaySample, DisplayFresh).Text() : null;
+          "\n" + row.Description + "\n" + LaunchdWorkers.Build(row.Job, snapshot, DisplaySample, DisplayFresh).Text() : null;
 
     private async Task ShowWorkerTree()
     {
@@ -210,6 +239,7 @@ public sealed partial class LaunchdView : UserControl
     public async Task Stop()
     {
         _stopped = true;
+        await _actionStop.CancelAsync();
         _heartbeat.Stop();
         await _monitor.Stop();
         if (_refresh is not null) await _refresh;

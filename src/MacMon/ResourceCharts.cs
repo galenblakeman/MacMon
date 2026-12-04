@@ -3,8 +3,8 @@ using WinMon.Monitoring;
 
 namespace MacMon;
 
-public enum ResourceChartMode { Overlay, SmallMultiples, Heatmap, Focus }
-public sealed record ChartPanel(Rect Bounds, int[] Metrics, bool SideLabel = false, double LabelWidth = 0);
+public enum ResourceChartMode { Overlay, SmallMultiples, Heatmap, Focus, LogicalProcessors }
+public sealed record ChartPanel(Rect Bounds, int[] Metrics, bool SideLabel = false, double LabelWidth = 0, int? ProcessorIndex = null);
 
 /// <summary>Shared chart semantics: rates never become utilization percentages.</summary>
 public static class ResourceCharts
@@ -49,9 +49,7 @@ public static class ResourceCharts
     {
         if (IsPercent(metric)) return $"{value:F1}%";
         if (metric != 2) return ResourceGaugeHistory.Rate(value);
-        var bits = value * 8;
-        var (number, unit) = bits >= 1e9 ? (bits / 1e9, "Gbps") : bits >= 1e6 ? (bits / 1e6, "Mbps") : (bits / 1e3, "Kbps");
-        return number.ToString("F1") + " " + unit;
+        return ResourceGaugeHistory.NetworkRate(value);
     }
     public static string[] AxisLabels(int metric, double maximum, int divisions = 4) =>
         Enumerable.Range(0, divisions + 1).Select(i => AxisLabel(metric, maximum * (1 - i / (double)divisions))).ToArray();
@@ -74,8 +72,24 @@ public static class ResourceCharts
         var laneHeight = size.Height / metrics.Length;
         return metrics.Select((metric, i) => new ChartPanel(new(0, i * laneHeight, size.Width, laneHeight), [metric], true, gutter)).ToArray();
     }
+    public static ChartPanel[] ProcessorPanels(Size size, int count)
+    {
+        if (count is <= 0 or > 256 || size.Width <= 0 || size.Height <= 0) return [];
+        var columns = Math.Min(count, Math.Max(1, (int)Math.Ceiling(Math.Sqrt(count * size.Width / Math.Max(1, size.Height) / 2))));
+        var rows = (count + columns - 1) / columns;
+        var width = size.Width / columns;
+        var height = size.Height / rows;
+        return Enumerable.Range(0, count).Select(index => new ChartPanel(new(index % columns * width,
+            index / columns * height, width, height), [0], LabelWidth: 0, ProcessorIndex: index)).ToArray();
+    }
+    public static double? ProcessorValue(MonitorSample sample, int index) => sample.IsGap ||
+        sample.LogicalProcessorPercents is not { } values || index < 0 || index >= values.Count ||
+        values[index] is not { } value || !double.IsFinite(value) || value is < 0 or > 100 ? null : value;
     public static Rect Plot(ChartPanel panel)
     {
+        if (panel.ProcessorIndex is not null)
+            return new(panel.Bounds.X + 4, panel.Bounds.Y + Math.Min(23, panel.Bounds.Height * .45),
+                Math.Max(0, panel.Bounds.Width - 8), Math.Max(0, panel.Bounds.Height - Math.Min(23, panel.Bounds.Height * .45) - 4));
         var inset = panel.SideLabel ? 3 : 8;
         return new(panel.Bounds.X + panel.LabelWidth, panel.Bounds.Y + inset,
             Math.Max(0, panel.Bounds.Width - panel.LabelWidth - 2), Math.Max(0, panel.Bounds.Height - inset * 2));

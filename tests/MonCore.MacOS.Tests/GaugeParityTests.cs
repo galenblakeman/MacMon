@@ -57,7 +57,7 @@ public sealed class GaugeParityTests
         try
         {
             window.Show();
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             foreach (var compact in new[] { false, true })
             foreach (var style in ResourceGauge.GaugeStyles)
             foreach (var width in new[] { 120, 200 })
@@ -66,7 +66,7 @@ public sealed class GaugeParityTests
                 gauge.Update(new(40, 78.3, 100, "40.0%", "0–100%"), "8.0 / 16.0 GiB"); Dispatcher.UIThread.RunJobs();
                 var corner = gauge.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "GaugeCorner");
                 var arc = style is "Bowl" or "Needle" or "SegmentedArc";
-                Assert.That(corner.Text, Is.EqualTo(!arc ? "" : width == 120 ? "78.3%" : UiText.Format("Peak {0}", "78.3%")));
+                Assert.That(corner.Text, Is.EqualTo(!arc ? "" : "78.3%"));
                 if (arc)
                 {
                     Assert.That(AutomationProperties.GetName(corner), Is.EqualTo(UiText.Format("Peak {0}", "78.3%")));
@@ -83,11 +83,11 @@ public sealed class GaugeParityTests
         finally { window.Close(); UiText.Apply("en"); }
     }
 
-    [TestCase(0, 125000, "1.0M")]
-    [TestCase(125001, 250000, "2.0M")]
-    [TestCase(250001, 625000, "5.0M")]
-    [TestCase(625001, 1250000, "10.0M")]
-    [TestCase(125000000, 125000000, "1.0G")]
+    [TestCase(0, 125000, "125.0KB/s")]
+    [TestCase(125001, 250000, "250.0KB/s")]
+    [TestCase(250001, 625000, "625.0KB/s")]
+    [TestCase(625001, 1250000, "1.2MB/s")]
+    [TestCase(125000000, 125000000, "125.0MB/s")]
     public void NetworkScalesUseRoundedBitRates(double peak, double maximum, string label)
     {
         Assert.That(ResourceGaugeHistory.NetworkMaximum(peak), Is.EqualTo(maximum));

@@ -5,13 +5,26 @@ namespace MacMon;
 
 public sealed record GaugeReading(double? Value, double? Peak, double Maximum, string Text, string Scale)
 {
+    public int WindowSeconds { get; init; } = 120;
+    public string? NativePeak { get; init; }
+    public DateTimeOffset? PeakTimestamp { get; init; }
+    public double? PeakAgeSeconds { get; init; }
+    public string PeakText => NativePeak ?? (Peak is { } value ? Maximum == 100 ? $"{value:F1}%" : ResourceGaugeHistory.NetworkRate(value) : "—");
     public static GaugeReading Empty { get; } = new(null, null, 100, "—", "Unavailable");
 }
 
 /// <summary>Only fresh samples enter this window; independent of persisted or inspected history.</summary>
 public sealed class ResourceGaugeHistory
 {
-    private readonly Queue<(long Time, double?[] Values)> _samples = new();
+    private sealed record Observation(long Time, DateTimeOffset Timestamp, double?[] Values, string?[] Native);
+    private readonly Queue<Observation> _samples = new();
+    private int _windowSeconds = 120;
+    public int WindowSeconds
+    {
+        get => _windowSeconds;
+        set { _windowSeconds = value is 60 or 120 or 300 or 600 ? value : 120; Refresh(); }
+    }
+    private Observation? _latest;
     private string? _networkId;
     private string? _storageId;
     private string? _gpuId;
@@ -37,16 +50,37 @@ public sealed class ResourceGaugeHistory
         }
         _gpuId = r.GpuId;
         _networkId = r.NetworkId; _storageId = primaryId; _secondDiskId = r.SecondaryDiskName;
-        _samples.Enqueue((now, values));
-        while (_samples.Count > 256 || _samples.TryPeek(out var first) && (now - first.Time) / (double)Stopwatch.Frequency > 120)
+        string? Native(int metric) => metric switch
+        {
+            1 => r.UsedMemoryBytes is { } used ? TableUnits.Memory(used) : null,
+            2 => values[2] is { } received ? NetworkRate(received) : null,
+            3 or 5 => ResourceCharts.DiskRate(r, metric == 5) is { } rate ? Rate(rate) : null,
+            4 => r.GpuMemoryUsedBytes is { } bytes ? TableUnits.Memory(bytes) : null,
+            _ => null
+        };
+        _latest = new(now, sample.Timestamp, values, Enumerable.Range(0, values.Length).Select(Native).ToArray());
+        _samples.Enqueue(_latest);
+        while (_samples.Count > 1024 || _samples.TryPeek(out var first) && (now - first.Time) / (double)Stopwatch.Frequency > 600)
             _samples.Dequeue();
+        Refresh();
+    }
+    private void Refresh()
+    {
+        if (_latest is not { } current) return;
+        var values = current.Values;
         Readings = Enumerable.Range(0, ResourceCharts.Names.Length).Select(index =>
         {
-            if (values[index] is not { } value) return GaugeReading.Empty;
-            var peak = _samples.Max(entry => entry.Values[index]) ?? value;
+            if (values[index] is not { } value) return GaugeReading.Empty with { WindowSeconds = WindowSeconds };
+            var peakSample = _samples.Where(entry => (current.Time - entry.Time) / (double)Stopwatch.Frequency <= WindowSeconds && entry.Values[index] is not null)
+                .MaxBy(entry => (entry.Values[index]!.Value, entry.Time))!;
+            var peak = peakSample.Values[index]!.Value;
             var maximum = IsPercent(index) ? 100 : index == 2 ? NetworkMaximum(peak) : RateMaximum(peak);
             return new GaugeReading(value, peak, maximum, IsPercent(index) ? $"{value:F1}%" : index == 2 ? NetworkRate(value) : Rate(value),
-                IsPercent(index) ? "0–100%" : $"0–{(index == 2 ? NetworkRate(maximum) : Rate(maximum))}");
+                IsPercent(index) ? "0–100%" : $"0–{(index == 2 ? NetworkRate(maximum) : Rate(maximum))}")
+            {
+                WindowSeconds = WindowSeconds, NativePeak = peakSample.Native[index], PeakTimestamp = peakSample.Timestamp,
+                PeakAgeSeconds = (current.Time - peakSample.Time) / (double)Stopwatch.Frequency
+            };
         }).ToArray();
     }
     public static bool IsPercent(int metric) => metric is 0 or 1 or 3 or 4 or 5;
@@ -62,16 +96,13 @@ public sealed class ResourceGaugeHistory
     public static double NetworkMaximum(double bytesPerSecond)
     {
         var bits = Math.Max(bytesPerSecond * 8, 1_000_000);
+        if (!double.IsFinite(bits)) return bytesPerSecond;
         var magnitude = Math.Pow(10, Math.Floor(Math.Log10(bits)));
         var step = bits / magnitude;
         return (step <= 1 ? 1 : step <= 2 ? 2 : step <= 5 ? 5 : 10) * magnitude / 8;
     }
-    public static string NetworkScaleLabel(double maximum)
-    {
-        var bits = maximum * 8;
-        return bits >= 1e9 ? $"{bits / 1e9:F1}G" : $"{bits / 1e6:F1}M";
-    }
+    public static string NetworkScaleLabel(double maximum) => NetworkRate(maximum).Replace(" ", "");
     public static string Rate(double? value) => TableUnits.IoRate(value);
-    public static string NetworkRate(double? value) => value is not { } bytes || !double.IsFinite(bytes) || bytes < 0 ? "—" :
-        bytes >= 125000000 ? $"{bytes / 125000000:F1} Gbps" : bytes >= 125000 ? $"{bytes / 125000:F1} Mbps" : $"{bytes / 125:F1} Kbps";
+    public static string NetworkRate(double? value) => TableUnits.IoRate(value);
+    public static string LinkSpeed(long bits) => bits >= 1_000_000_000 ? $"{bits / 1e9:F1} Gbps" : $"{bits / 1e6:F1} Mbps";
 }

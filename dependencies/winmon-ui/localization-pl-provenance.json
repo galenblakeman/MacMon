@@ -1,0 +1,753 @@
+{
+  "referenceCommit": "53474689c5bc5edfaa4e6dba858cfc0864dad3e8",
+  "license": "MIT; LICENSE in this directory",
+  "language": "pl",
+  "source": "src/WinMon/Resources/Strings.pl.resx",
+  "sourceSha256": "e2459101a0e6bf426c707ed5f1b2532889d42e77cfb1a79c9833a5b3e24bada5",
+  "reusedUnambiguousEnglishValueMatches": [
+    {
+      "key": "10 minutes",
+      "resource": "Value10Minutes"
+    },
+    {
+      "key": "30 minutes",
+      "resource": "Value30Minutes"
+    },
+    {
+      "key": "60 minutes",
+      "resource": "Value60Minutes"
+    },
+    {
+      "key": "About",
+      "resource": "InfoAbout"
+    },
+    {
+      "key": "Above",
+      "resource": "AutoCaptureAboveHeader"
+    },
+    {
+      "key": "Actions",
+      "resource": "Actions"
+    },
+    {
+      "key": "All",
+      "resource": "AllEntries"
+    },
+    {
+      "key": "All retained history",
+      "resource": "ExportRetainedHistory"
+    },
+    {
+      "key": "Always on top",
+      "resource": "AlwaysOnTop"
+    },
+    {
+      "key": "App",
+      "resource": "ProcessKindApp"
+    },
+    {
+      "key": "App only",
+      "resource": "AppOnly"
+    },
+    {
+      "key": "Appearance",
+      "resource": "Appearance"
+    },
+    {
+      "key": "Arcade",
+      "resource": "PaletteArcade"
+    },
+    {
+      "key": "Auto",
+      "resource": "AutoCaptureShort"
+    },
+    {
+      "key": "Auto {0}",
+      "resource": "AutoCaptureShortCount"
+    },
+    {
+      "key": "Automatic capture settings…",
+      "resource": "AutoCaptureSettings"
+    },
+    {
+      "key": "Automatically check for updates",
+      "resource": "AutomaticallyCheckForUpdates"
+    },
+    {
+      "key": "Available",
+      "resource": "DetailAvailable"
+    },
+    {
+      "key": "Background",
+      "resource": "ProcessKindBackground"
+    },
+    {
+      "key": "Botanical",
+      "resource": "PaletteBotanical"
+    },
+    {
+      "key": "Bottom bar",
+      "resource": "GaugeBottomBar"
+    },
+    {
+      "key": "Bowl",
+      "resource": "GaugeBowl"
+    },
+    {
+      "key": "CPU",
+      "resource": "CPU"
+    },
+    {
+      "key": "CPU details",
+      "resource": "CPUDetails"
+    },
+    {
+      "key": "CPU time",
+      "resource": "UsageCpuTime"
+    },
+    {
+      "key": "CPU {0}",
+      "resource": "LogicalProcessorLabel"
+    },
+    {
+      "key": "Cached",
+      "resource": "DetailCached"
+    },
+    {
+      "key": "Cancel",
+      "resource": "Cancel"
+    },
+    {
+      "key": "Candy",
+      "resource": "PaletteCandy"
+    },
+    {
+      "key": "Change…",
+      "resource": "AutoCaptureChangeFolder"
+    },
+    {
+      "key": "Chart",
+      "resource": "SystemResources"
+    },
+    {
+      "key": "Chart palette",
+      "resource": "ChartPalette"
+    },
+    {
+      "key": "Chart preferences",
+      "resource": "ChartPreferences"
+    },
+    {
+      "key": "Classic",
+      "resource": "PaletteClassic"
+    },
+    {
+      "key": "Clear search",
+      "resource": "ClearSearch"
+    },
+    {
+      "key": "Close",
+      "resource": "Close"
+    },
+    {
+      "key": "Closed",
+      "resource": "ConnectionsTcpStateClosed"
+    },
+    {
+      "key": "Closing",
+      "resource": "ConnectionsTcpStateClosing"
+    },
+    {
+      "key": "Colorblind",
+      "resource": "PaletteColorblind"
+    },
+    {
+      "key": "Compact view",
+      "resource": "CompactView"
+    },
+    {
+      "key": "Connections",
+      "resource": "ConnectionsTab"
+    },
+    {
+      "key": "Cool Tech",
+      "resource": "PaletteTech"
+    },
+    {
+      "key": "Copper",
+      "resource": "PaletteCopper"
+    },
+    {
+      "key": "Copy",
+      "resource": "Copy"
+    },
+    {
+      "key": "Copy capture",
+      "resource": "CopySnapshot"
+    },
+    {
+      "key": "Copy details",
+      "resource": "CopyDetails"
+    },
+    {
+      "key": "Copy usage",
+      "resource": "UsageCopy"
+    },
+    {
+      "key": "Crystal",
+      "resource": "ThemeCrystal"
+    },
+    {
+      "key": "Current chart range",
+      "resource": "ExportChartRange"
+    },
+    {
+      "key": "Dark",
+      "resource": "ThemeDark"
+    },
+    {
+      "key": "Data",
+      "resource": "ExportData"
+    },
+    {
+      "key": "Default",
+      "resource": "Default"
+    },
+    {
+      "key": "Deutsch",
+      "resource": "LanguageGerman"
+    },
+    {
+      "key": "Disk",
+      "resource": "Disk"
+    },
+    {
+      "key": "Disk monitoring",
+      "resource": "DiskMonitoring"
+    },
+    {
+      "key": "Dormant",
+      "resource": "Dormant"
+    },
+    {
+      "key": "Down",
+      "resource": "Down"
+    },
+    {
+      "key": "Earth Tones",
+      "resource": "PaletteEarth"
+    },
+    {
+      "key": "English",
+      "resource": "LanguageEnglish"
+    },
+    {
+      "key": "Español",
+      "resource": "LanguageSpanish"
+    },
+    {
+      "key": "Established",
+      "resource": "ConnectionsTcpStateEstablished"
+    },
+    {
+      "key": "Evergreen",
+      "resource": "ThemeEvergreenInstrument"
+    },
+    {
+      "key": "Executable path unavailable",
+      "resource": "ExecutablePathUnavailable"
+    },
+    {
+      "key": "Exited",
+      "resource": "ProcessExited"
+    },
+    {
+      "key": "Export",
+      "resource": "Export"
+    },
+    {
+      "key": "Export CSV",
+      "resource": "ExportCsv"
+    },
+    {
+      "key": "For",
+      "resource": "AutoCaptureForHeader"
+    },
+    {
+      "key": "Français",
+      "resource": "LanguageFrench"
+    },
+    {
+      "key": "Frost",
+      "resource": "ThemeFrostedPorcelain"
+    },
+    {
+      "key": "Full view",
+      "resource": "FullView"
+    },
+    {
+      "key": "GPU",
+      "resource": "GPU"
+    },
+    {
+      "key": "General",
+      "resource": "SettingsGeneral"
+    },
+    {
+      "key": "Graphics adapters",
+      "resource": "GraphicsAdapters"
+    },
+    {
+      "key": "Grouped",
+      "resource": "Grouped"
+    },
+    {
+      "key": "Guide",
+      "resource": "InfoGuide"
+    },
+    {
+      "key": "Gunmetal",
+      "resource": "PaletteGunmetal"
+    },
+    {
+      "key": "Hardware",
+      "resource": "InfoHardware"
+    },
+    {
+      "key": "Heatmap",
+      "resource": "ChartHeatmap"
+    },
+    {
+      "key": "High-Contrast",
+      "resource": "PaletteHighContrast"
+    },
+    {
+      "key": "Historical retention",
+      "resource": "HistoricalRetention"
+    },
+    {
+      "key": "History",
+      "resource": "History"
+    },
+    {
+      "key": "I/O",
+      "resource": "IO"
+    },
+    {
+      "key": "Individual",
+      "resource": "Individual"
+    },
+    {
+      "key": "Info",
+      "resource": "Info"
+    },
+    {
+      "key": "Installed memory",
+      "resource": "InstalledMemory"
+    },
+    {
+      "key": "Keep history across restarts",
+      "resource": "KeepHistoryAcrossRestarts"
+    },
+    {
+      "key": "Keyboard shortcut",
+      "resource": "KeyboardShortcut"
+    },
+    {
+      "key": "Language",
+      "resource": "Language"
+    },
+    {
+      "key": "Last active",
+      "resource": "UsageLastActive"
+    },
+    {
+      "key": "Left bar",
+      "resource": "GaugeLeftBar"
+    },
+    {
+      "key": "Light",
+      "resource": "ThemeLight"
+    },
+    {
+      "key": "Live",
+      "resource": "LiveMode"
+    },
+    {
+      "key": "Logical processors",
+      "resource": "ChartLogicalProcessors"
+    },
+    {
+      "key": "MB/s",
+      "resource": "MegabytesPerSecond"
+    },
+    {
+      "key": "Mbps",
+      "resource": "MegabitsPerSecond"
+    },
+    {
+      "key": "Memory",
+      "resource": "Memory"
+    },
+    {
+      "key": "Midnight",
+      "resource": "ThemeMidnightInk"
+    },
+    {
+      "key": "Monitoring",
+      "resource": "SettingsMonitoring"
+    },
+    {
+      "key": "Name",
+      "resource": "ServiceName"
+    },
+    {
+      "key": "Needle",
+      "resource": "GaugeNeedle"
+    },
+    {
+      "key": "Neon",
+      "resource": "PaletteNeonVivid"
+    },
+    {
+      "key": "Network",
+      "resource": "Network"
+    },
+    {
+      "key": "Network interface",
+      "resource": "NetworkInterfaceLabel"
+    },
+    {
+      "key": "No",
+      "resource": "No"
+    },
+    {
+      "key": "None",
+      "resource": "None"
+    },
+    {
+      "key": "Not attributed",
+      "resource": "UsageNotAttributed"
+    },
+    {
+      "key": "Ocean",
+      "resource": "PaletteOcean"
+    },
+    {
+      "key": "Off",
+      "resource": "SettingsOff"
+    },
+    {
+      "key": "On",
+      "resource": "SettingsOn"
+    },
+    {
+      "key": "Open logs folder",
+      "resource": "OpenLogsFolder"
+    },
+    {
+      "key": "Open report",
+      "resource": "AutoCaptureOpenReport"
+    },
+    {
+      "key": "Overlay",
+      "resource": "ChartOverlay"
+    },
+    {
+      "key": "PID {0}",
+      "resource": "PID"
+    },
+    {
+      "key": "Peak {0}",
+      "resource": "GaugePeakValue"
+    },
+    {
+      "key": "Pinned only",
+      "resource": "PinnedOnly"
+    },
+    {
+      "key": "Porcelain",
+      "resource": "ThemePorcelain"
+    },
+    {
+      "key": "Prism",
+      "resource": "ThemePrism"
+    },
+    {
+      "key": "Process",
+      "resource": "ProcessColumn"
+    },
+    {
+      "key": "Process properties",
+      "resource": "ProcessProperties"
+    },
+    {
+      "key": "Processes",
+      "resource": "ProcessesHeading"
+    },
+    {
+      "key": "Properties",
+      "resource": "Properties"
+    },
+    {
+      "key": "Read",
+      "resource": "DetailRead"
+    },
+    {
+      "key": "Receive/s",
+      "resource": "ConnectionsReceiveRate"
+    },
+    {
+      "key": "Received",
+      "resource": "ConnectionsReceived"
+    },
+    {
+      "key": "Refresh",
+      "resource": "Refresh"
+    },
+    {
+      "key": "Reset",
+      "resource": "UsageReset"
+    },
+    {
+      "key": "Reset chart preferences",
+      "resource": "ResetChartPreferences"
+    },
+    {
+      "key": "Resource gauges",
+      "resource": "ResourceGauges"
+    },
+    {
+      "key": "Resource history",
+      "resource": "ExportResourceHistory"
+    },
+    {
+      "key": "Rule",
+      "resource": "AutoCaptureRuleHeader"
+    },
+    {
+      "key": "Running",
+      "resource": "ServiceRunning"
+    },
+    {
+      "key": "Sapphire",
+      "resource": "ThemeSmokedSapphire"
+    },
+    {
+      "key": "Save",
+      "resource": "Save"
+    },
+    {
+      "key": "Search name or PID",
+      "resource": "SearchNameOrPID"
+    },
+    {
+      "key": "Segmented arc",
+      "resource": "GaugeSegmentedArc"
+    },
+    {
+      "key": "Segmented bar",
+      "resource": "GaugeSegmentedBar"
+    },
+    {
+      "key": "Select a process",
+      "resource": "SelectProcess"
+    },
+    {
+      "key": "Send/s",
+      "resource": "ConnectionsSendRate"
+    },
+    {
+      "key": "Sent",
+      "resource": "ConnectionsSent"
+    },
+    {
+      "key": "Services",
+      "resource": "Services"
+    },
+    {
+      "key": "Settings",
+      "resource": "Settings"
+    },
+    {
+      "key": "Share",
+      "resource": "UsageShare"
+    },
+    {
+      "key": "Show in Processes",
+      "resource": "UsageShowInProcesses"
+    },
+    {
+      "key": "Show me",
+      "resource": "GuideShowMe"
+    },
+    {
+      "key": "Show {0} on chart",
+      "resource": "ShowOnChart"
+    },
+    {
+      "key": "Signal",
+      "resource": "PaletteSignal"
+    },
+    {
+      "key": "Slate",
+      "resource": "ThemeSlate"
+    },
+    {
+      "key": "Small multiples",
+      "resource": "ChartSmallMultiples"
+    },
+    {
+      "key": "Sophisticated",
+      "resource": "PalettePastel"
+    },
+    {
+      "key": "Spectrum",
+      "resource": "PaletteSpectrum"
+    },
+    {
+      "key": "Startup view",
+      "resource": "StartupViewLabel"
+    },
+    {
+      "key": "Status",
+      "resource": "ServiceStatus"
+    },
+    {
+      "key": "Studio",
+      "resource": "PaletteStudio"
+    },
+    {
+      "key": "System",
+      "resource": "ThemeSystem"
+    },
+    {
+      "key": "TCP count",
+      "resource": "ConnectionsTcpCount"
+    },
+    {
+      "key": "Testing",
+      "resource": "Testing"
+    },
+    {
+      "key": "Theme",
+      "resource": "Theme"
+    },
+    {
+      "key": "Threads",
+      "resource": "Threads"
+    },
+    {
+      "key": "Top",
+      "resource": "Top"
+    },
+    {
+      "key": "Tropical",
+      "resource": "PaletteTropical"
+    },
+    {
+      "key": "UDP count",
+      "resource": "ConnectionsUdpCount"
+    },
+    {
+      "key": "Unavailable",
+      "resource": "Unavailable"
+    },
+    {
+      "key": "Unknown",
+      "resource": "Unknown"
+    },
+    {
+      "key": "Up",
+      "resource": "Up"
+    },
+    {
+      "key": "Updates",
+      "resource": "Updates"
+    },
+    {
+      "key": "Usage",
+      "resource": "UsageTab"
+    },
+    {
+      "key": "Vibrant",
+      "resource": "PaletteMonochromatic"
+    },
+    {
+      "key": "Warning",
+      "resource": "Warning"
+    },
+    {
+      "key": "Wildberry",
+      "resource": "PaletteWildberry"
+    },
+    {
+      "key": "Workers",
+      "resource": "ServiceWorkers"
+    },
+    {
+      "key": "Write",
+      "resource": "DetailWrite"
+    },
+    {
+      "key": "Yes",
+      "resource": "Yes"
+    },
+    {
+      "key": "apps by",
+      "resource": "UsageAppsBy"
+    },
+    {
+      "key": "now",
+      "resource": "UsageNow"
+    },
+    {
+      "key": "processes",
+      "resource": "ProcessesLowercase"
+    },
+    {
+      "key": "processes by",
+      "resource": "ProcessesBy"
+    },
+    {
+      "key": "s",
+      "resource": "AutoCaptureSecondsUnit"
+    },
+    {
+      "key": "unavailable",
+      "resource": "UnavailableLowercase"
+    },
+    {
+      "key": "{0} threshold",
+      "resource": "AutoCaptureThresholdFor"
+    },
+    {
+      "key": "{0} {1}",
+      "resource": "ConnectionsStateCount"
+    },
+    {
+      "key": "{0} · {1}",
+      "resource": "ConnectionsEndpointProtocol"
+    },
+    {
+      "key": "日本語",
+      "resource": "LanguageJapanese"
+    },
+    {
+      "key": "한국어",
+      "resource": "LanguageKorean"
+    }
+  ],
+  "ambiguousMatchesTranslatedForMacMon": [
+    "Automatic captures",
+    "{0} processes"
+  ],
+  "additionalEntries": "MacMon-specific text translated for this catalog; maintained directly in src/MacMon/Localization/pl.json",
+  "contextAdaptations": [
+    {
+      "key": "Normal",
+      "resource": "PriorityNormal",
+      "reason": "Adapted to the memory-pressure status used by MacMon rather than the upstream generic adjective."
+    }
+  ]
+}

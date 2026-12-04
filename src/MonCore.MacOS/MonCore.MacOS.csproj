@@ -3,6 +3,13 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MonCore" Version="[3.4.1-macos.1]" />
+    <PackageReference Include="MonCore" Version="[4.0.6-macos.8]" />
   </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Content Include="$(IntermediateOutputPath)native/libMacMonCollectors.dylib" Link="libMacMonCollectors.dylib"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="BuildMacCollectors" BeforeTargets="BeforeBuild" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../../tools/build-collectors.sh&quot; &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)native&quot; &quot;$(RuntimeIdentifier)&quot;" />
+  </Target>
 </Project>

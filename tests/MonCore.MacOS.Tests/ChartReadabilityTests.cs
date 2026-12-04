@@ -23,10 +23,15 @@ public sealed class ChartReadabilityTests
         try
         {
             window.Show();
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             foreach (var mode in Enum.GetValues<ResourceChartMode>())
             {
                 UiText.Apply(language); chart.Mode = mode; Dispatcher.UIThread.RunJobs();
+                if (mode == ResourceChartMode.LogicalProcessors)
+                {
+                    Assert.That(chart.Panels.Length, Is.EqualTo(chart.ProcessorCount));
+                    continue;
+                }
                 var metrics = ResourceCharts.Metrics(chart.VisibleMetrics);
                 var labels = mode == ResourceChartMode.Overlay
                     ? ResourceCharts.AxisLabels(metrics[0], chart.Maximum(metrics[0])).AsEnumerable()
@@ -71,7 +76,7 @@ public sealed class ChartReadabilityTests
                         frame!.Save(Path.Combine(output!, $"readability-{theme}.png"), PngBitmapEncoderOptions.Default);
                     }
                     var headers = tabs.GetVisualDescendants().OfType<TabItem>().ToArray();
-                    Assert.That(headers.Length, Is.EqualTo(3));
+                    Assert.That(headers.Length, Is.EqualTo(4));
                     foreach (var tab in headers)
                     {
                         var color = ((ISolidColorBrush)tab.Foreground!).Color;

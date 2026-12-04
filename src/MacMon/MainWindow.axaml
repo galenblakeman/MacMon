@@ -30,8 +30,9 @@
         <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5">
           <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <TextBlock Text="{local:Loc &quot;System&quot;}" Classes="toolbarLabel" />
-              <ComboBox x:Name="ChartModeBox" Width="120" HorizontalAlignment="Left" AutomationProperties.Name="{local:Loc &quot;Chart layout or focus metric&quot;}" />
+              <TextBlock Text="{local:Loc &quot;Chart&quot;}" Classes="toolbarLabel" />
+              <ComboBox x:Name="ChartModeBox" Width="150" HorizontalAlignment="Left" AutomationProperties.Name="{local:Loc &quot;Chart layout or focus metric&quot;}" />
+              <Button x:Name="ToggleChartControls" Content="⚙" AutomationProperties.Name="{local:Loc &quot;Show or hide chart resources&quot;}" Classes="titleAction" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
               <Button x:Name="LiveMode" local:ButtonIcon.Kind="Start" Content="{local:Loc &quot;● Live&quot;}" Classes="chip" /><Button x:Name="CaptureMode" local:ButtonIcon.Kind="Capture" Content="{local:Loc &quot;◎ Capture&quot;}" Classes="chip" />
@@ -47,16 +48,20 @@
                   </StackPanel>
                 </Flyout></Button.Flyout>
               </Button>
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2" Margin="0,0,28,0">
                 <RadioButton x:Name="Range2" Content="{local:Loc &quot;2m&quot;}" GroupName="HistoryRange" Classes="chip" IsChecked="True" AutomationProperties.Name="{local:Loc &quot;2 minute history&quot;}" />
                 <RadioButton x:Name="Range10" Content="{local:Loc &quot;10m&quot;}" GroupName="HistoryRange" Classes="chip" AutomationProperties.Name="{local:Loc &quot;10 minute history&quot;}" />
                 <RadioButton x:Name="Range30" Content="{local:Loc &quot;30m&quot;}" GroupName="HistoryRange" Classes="chip" AutomationProperties.Name="{local:Loc &quot;30 minute history&quot;}" />
                 <RadioButton x:Name="Range60" Content="{local:Loc &quot;60m&quot;}" GroupName="HistoryRange" Classes="chip" AutomationProperties.Name="{local:Loc &quot;60 minute history&quot;}" />
               </StackPanel>
+              <Button x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction" />
             </Grid>
           </Grid>
         </Border>
-        <local:CpuChart Grid.Row="2" x:Name="Chart" MinHeight="80" AutomationProperties.Name="{local:Loc &quot;Resource history&quot;}" />
+        <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="Auto,*">
+          <WrapPanel x:Name="ChartLegend" HorizontalAlignment="Center" />
+        <local:CpuChart Grid.Row="1" x:Name="Chart" MinHeight="80" AutomationProperties.Name="{local:Loc &quot;Resource history&quot;}" />
+        </Grid>
       </Grid>
       <GridSplitter x:Name="ChartProcessDivider" Grid.Row="2" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Focusable="True" Cursor="SizeNorthSouth" AutomationProperties.Name="{local:Loc &quot;Resize dashboard and data panes&quot;}">
         <GridSplitter.Template><ControlTemplate><Grid Background="Transparent">
@@ -90,7 +95,7 @@
                 <Button Grid.Column="4" x:Name="ResidentHeader" Content="{local:Loc &quot;Memory&quot;}" Classes="tableHeader numericHeader" Tag="1" Click="OnProcessHeaderClick" />
                 <Button Grid.Column="5" x:Name="ProcessIoHeader" Content="{local:Loc &quot;I/O&quot;}" Classes="tableHeader numericHeader" Tag="3" Click="OnProcessHeaderClick" />
                 <Button Grid.Column="6" x:Name="ProcessThreadsHeader" Content="{local:Loc &quot;Threads&quot;}" Classes="tableHeader numericHeader" Tag="2" Click="OnProcessHeaderClick" />
-                <TextBlock Grid.Column="0" Text="{local:Loc &quot;Pin&quot;}" Classes="columnLabel" />
+                <Path x:Name="ProcessPinHeader" Data="{x:Static local:ButtonIcon.PinGeometry}" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Stroke="{DynamicResource MacMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" AutomationProperties.Name="{local:Loc &quot;Pin&quot;}" ToolTip.Tip="{local:Loc &quot;Pin&quot;}" />
               </Grid>
               <Grid Grid.Row="2">
                 <ListBox x:Name="ProcessList" Classes="dataRows" AutoScrollToSelectedItem="False" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Observed processes&quot;}">
@@ -161,10 +166,15 @@
               </Grid></Border>
             </Grid>
           </TabItem>
+          <TabItem Header="{local:Loc &quot;Connections&quot;}" ToolTip.Tip="{local:Loc &quot;Observed endpoints and optional per-app traffic, grouped by executable. Coverage may be incomplete.&quot;}">
+            <local:ConnectionsView x:Name="ConnectionsPanel" />
+          </TabItem>
         </TabControl>
-        <Grid HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" MaxWidth="440" Margin="240,0,4,0">
+        <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction" />
+        <Grid HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" MaxWidth="440" Margin="240,0,32,0">
           <TextBlock x:Name="ProcessCountLabel" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
           <TextBlock x:Name="JobSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
+          <TextBlock x:Name="ConnectionSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
           <TextBlock x:Name="UsageStatus" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
         </Grid>
       </Grid>

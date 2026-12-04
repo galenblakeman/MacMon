@@ -19,14 +19,35 @@ public sealed partial class MainWindow
         ProcessCountLabel.IsVisible = DataTabs.SelectedIndex == 0;
         JobSummary.IsVisible = DataTabs.SelectedIndex == 1;
         UsageStatus.IsVisible = DataTabs.SelectedIndex == 2;
+        ConnectionSummary.IsVisible = DataTabs.SelectedIndex == 3;
     }
-    private async Task ShowHardwareInfo()
+    private async Task ShowHardwareInfo(int section = 0)
     {
         var reader = new MonCore.MacOS.MacHardwareInventoryReader();
         var dialog = new HardwareInfoWindow(async cancellationToken =>
-            HardwarePresentation.Create(await reader.Read(cancellationToken)));
+            HardwarePresentation.Create(await reader.Read(cancellationToken)), section);
         if (CompactMode) dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         await dialog.ShowDialog(this);
+        if (dialog.Destination is { } destination) await NavigateGuide(destination);
+    }
+    private async Task NavigateGuide(GuideDestination destination)
+    {
+        if (_closing) return;
+        SetCompactView(false);
+        switch (destination)
+        {
+            case GuideDestination.Processes: DataTabs.SelectedIndex = 0; SetPanelCollapsed(false, false); break;
+            case GuideDestination.Jobs: DataTabs.SelectedIndex = 1; SetPanelCollapsed(false, false); break;
+            case GuideDestination.Usage: DataTabs.SelectedIndex = 2; SetPanelCollapsed(false, false); break;
+            case GuideDestination.Connections: DataTabs.SelectedIndex = 3; SetPanelCollapsed(false, false); break;
+            case GuideDestination.LogicalProcessors:
+                SetPanelCollapsed(true, false);
+                _preferences = CurrentChart().SelectChart(ResourceChartMode.LogicalProcessors);
+                RestoreCharts(); Update(); break;
+            case GuideDestination.Monitoring: await ShowSettings(2); break;
+            case GuideDestination.Captures: await ShowSettings(3); break;
+            case GuideDestination.Export: await ShowExportDialog(); break;
+        }
     }
     private async Task ShowExportDialog()
     {

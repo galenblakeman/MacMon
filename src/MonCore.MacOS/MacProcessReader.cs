@@ -25,6 +25,8 @@ internal sealed record NativeProcessInfo(int ProcessId, int ParentProcessId, ulo
     public uint? EffectiveUserId { get; init; }
     public ulong? DiskReadBytes { get; init; }
     public ulong? DiskWriteBytes { get; init; }
+    public ulong? PhysicalFootprintBytes { get; init; }
+    public int? Nice { get; init; }
 }
 
 internal interface IMacProcessApi

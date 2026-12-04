@@ -8,16 +8,35 @@ public sealed class MacFrameSource : IFrameSource
 {
     private readonly IMacSystemReader _reader;
     private readonly IMacProcessReader? _processReader;
+    private readonly IMacConnectionsReader? _connections;
+    private readonly Func<IMacTrafficReader> _createTraffic;
+    private IMacTrafficReader? _traffic;
+    private Guid _trafficSession;
+    private bool _trafficEnabled;
+    private int _trafficRevision, _observedTrafficRevision;
+    public bool PerAppTrafficEnabled
+    {
+        get => Volatile.Read(ref _trafficEnabled);
+        set
+        {
+            if (Volatile.Read(ref _trafficEnabled) == value) return;
+            Volatile.Write(ref _trafficEnabled, value);
+            Interlocked.Increment(ref _trafficRevision);
+        }
+    }
     private Dictionary<ProcessLifetimeIdentity, MacProcessObservation> _previousProcesses = [];
     private SystemObservation? _previous;
     private bool _disposed;
 
-    public MacFrameSource() : this(new DarwinSystemReader(), new MacProcessReader()) { }
+    public MacFrameSource() : this(new DarwinSystemReader(), new MacProcessReader(), new MacConnectionsReader()) { }
 
-    internal MacFrameSource(IMacSystemReader reader, IMacProcessReader? processReader = null)
+    internal MacFrameSource(IMacSystemReader reader, IMacProcessReader? processReader = null, IMacConnectionsReader? connections = null,
+        Func<IMacTrafficReader>? createTraffic = null)
     {
         _reader = reader;
         _processReader = processReader;
+        _connections = connections;
+        _createTraffic = createTraffic ?? (() => new MacTrafficReader());
     }
 
     private string? _primaryDiskId, _secondaryDiskId;
@@ -120,6 +139,7 @@ public sealed class MacFrameSource : IFrameSource
             batch.UnavailableProcesses + processes.Count(process => !process.CpuAvailable),
             IsGap: !intervalValid, MonotonicTimestamp: current.MonotonicTimestamp)
         {
+            LogicalProcessorPercents = ProcessorPercents(before?.ProcessorCounters, current.ProcessorCounters, intervalValid),
             IndependentProcessReadings = true,
             IntervalSeconds = intervalValid ? seconds : 0,
             IntervalCpuTicks = !intervalValid ? 0 : checked((long)Math.Round(
@@ -155,7 +175,78 @@ public sealed class MacFrameSource : IFrameSource
         _priorPrimaryDisk = primaryDisk; _priorSecondaryDisk = secondaryDisk;
         // Baseline and wake gaps are expected. A failed native CPU read is reported separately.
         return new CapturedFrame(sample, Error: current.Cpu is null ? SamplingError.CpuUnavailable :
-            !batch.EnumerationAvailable ? SamplingError.ProcessesUnavailable : null);
+            !batch.EnumerationAvailable ? SamplingError.ProcessesUnavailable : null)
+        { Connections = ReadConnections(batch), ObservedNetwork = ReadTraffic(batch) };
+    }
+
+    private ProcessNetworkFrame? ReadTraffic(MacProcessBatch batch)
+    {
+        var revision = Volatile.Read(ref _trafficRevision);
+        if (_observedTrafficRevision != revision)
+        {
+            _traffic?.Dispose(); _traffic = null; _trafficSession = Guid.Empty;
+            _observedTrafficRevision = revision;
+        }
+        if (!PerAppTrafficEnabled)
+        {
+            _traffic?.Dispose(); _traffic = null; _trafficSession = Guid.Empty;
+            return null;
+        }
+        MacTrafficSnapshot snapshot;
+        try
+        {
+            if (_traffic is null) { _trafficSession = Guid.NewGuid(); _traffic = _createTraffic(); }
+            snapshot = _traffic.Read(batch);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
+            PlatformNotSupportedException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            snapshot = new(Stopwatch.GetTimestamp(), Stopwatch.Frequency,
+                ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete,
+                ProcessNetworkIncompleteReason.NativeLoss, [], ex.Message);
+        }
+        var readings = snapshot.Processes.Select(reading => new ProcessNetworkReading(reading.Owner.Identity.ProcessId,
+            reading.Owner.Identity.StartToken, reading.ReceivedBytes, reading.SentBytes,
+            reading.ReceiveBytesPerSecond, reading.SendBytesPerSecond)
+        { LifetimeDomain = reading.Owner.Identity.Domain, ImagePath = reading.Owner.ImagePath,
+            ExecutableUuid = reading.Owner.ExecutableUuid, IsCurrent = reading.IsCurrent,
+            IntervalReceivedBytes = reading.IntervalReceivedBytes, IntervalSentBytes = reading.IntervalSentBytes }).ToArray();
+        var owners = snapshot.Processes.Select(reading => new ProcessUsage(reading.Owner.Identity.ProcessId,
+            reading.Owner.Identity.StartToken, reading.Owner.Name, 0)
+        { LifetimeDomain = reading.Owner.Identity.Domain, ImagePath = reading.Owner.ImagePath,
+            StartedAtUtc = reading.Owner.StartedAtUtc, CpuAvailable = false }).ToArray();
+        return new(snapshot.Timestamp, snapshot.Frequency, snapshot.Quality, readings)
+        { Owners = owners, ObservationSessionId = _trafficSession, IncompleteReasons = snapshot.IncompleteReasons,
+            CurrentLifetimes = readings.Where(reading => reading.IsCurrent == true).Select(reading => reading.Identity).ToHashSet() };
+    }
+
+    private NetworkConnectionsFrame? ReadConnections(MacProcessBatch batch)
+    {
+        try { return _connections?.Read(batch); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            // Optional endpoint discovery must not discard CPU, memory or process observations.
+            return new([], new(false), new(false)) { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds,
+                Incomplete = true, ObservedMonotonicTimestamp = Stopwatch.GetTimestamp() };
+        }
+    }
+
+    internal static IReadOnlyList<double?>? ProcessorPercents(IReadOnlyList<CpuCounters>? before,
+        IReadOnlyList<CpuCounters>? current, bool intervalValid)
+    {
+        if (current is null || current.Count is 0 or > 256) return null;
+        var result = new double?[current.Count];
+        if (!intervalValid || before?.Count != current.Count) return result;
+        for (var i = 0; i < result.Length; i++)
+        {
+            var user = unchecked(current[i].User - before[i].User);
+            var system = unchecked(current[i].System - before[i].System);
+            var idle = unchecked(current[i].Idle - before[i].Idle);
+            var nice = unchecked(current[i].Nice - before[i].Nice);
+            var total = (ulong)user + system + idle + nice;
+            if (total > 0) result[i] = 100d * ((ulong)user + system + nice) / total;
+        }
+        return result;
     }
 
     private static double? NetworkRate(SystemObservation? before, SystemObservation current, double seconds, bool valid, bool receive) =>
@@ -168,6 +259,8 @@ public sealed class MacFrameSource : IFrameSource
         _previous = null;
         _priorPrimaryDisk = _priorSecondaryDisk = null;
         _previousProcesses.Clear();
+        // A failed resource capture drops interval baselines, not the user's observed traffic session.
+        _traffic?.MarkGap();
     }
 
     public void Dispose()
@@ -176,6 +269,7 @@ public sealed class MacFrameSource : IFrameSource
         _disposed = true;
         _reader.Dispose();
         _processReader?.Dispose();
+        _traffic?.Dispose(); _traffic = null;
     }
 }
 
@@ -185,6 +279,7 @@ internal sealed record SystemObservation(
     DateTimeOffset Timestamp, long MonotonicTimestamp, CpuCounters? Cpu, int LogicalProcessors,
     ulong? TotalMemoryBytes, string VolumePath, ulong? VolumeFreeBytes, ulong? VolumeTotalBytes)
 {
+    public IReadOnlyList<CpuCounters>? ProcessorCounters { get; init; }
     public MacGpuSnapshot Gpu { get; init; } = MacGpuSnapshot.Empty;
     public double? CpuClockMhz { get; init; }
     public MacActivitySnapshot Activity { get; init; } = MacActivitySnapshot.Empty;

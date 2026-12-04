@@ -13,6 +13,7 @@ public sealed partial class MainWindow
         Chart.ClearHover();
         HideResourceDetails();
         _viewState.ObserveSize(ClientSize, WindowState == WindowState.Normal);
+        _viewState.ObservePosition(Position, IsVisible && WindowState == WindowState.Normal);
         _viewState.SetMode(compact);
         ApplyViewLayout();
         Update();
@@ -43,7 +44,7 @@ public sealed partial class MainWindow
             MaxHeight = CompactMode ? WindowViewState.CompactHeight : double.PositiveInfinity;
             CompactPanel.AlwaysOnTop = Topmost;
             JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1);
-            if (IsVisible) FitWindowToScreen();
+            if (IsVisible) RestoreWindowPlacement();
         }
         finally
         {
@@ -60,14 +61,5 @@ public sealed partial class MainWindow
         }
     }
 
-    private void FitWindowToScreen()
-    {
-        if ((Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen) return;
-        var work = screen.WorkingArea;
-        Width = Math.Min(Width, Math.Max(MinWidth, work.Width / screen.Scaling - 40));
-        Height = Math.Min(Height, Math.Max(MinHeight, work.Height / screen.Scaling - 60));
-        var right = Math.Max(work.X, work.Right - (int)Math.Ceiling(Width * screen.Scaling));
-        var bottom = Math.Max(work.Y, work.Bottom - (int)Math.Ceiling((Height + 30) * screen.Scaling));
-        Position = new PixelPoint(Math.Clamp(Position.X, work.X, right), Math.Clamp(Position.Y, work.Y, bottom));
-    }
+    private void FitWindowToScreen() => RecoverWindow(new(Position.X, Position.Y));
 }

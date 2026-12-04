@@ -26,7 +26,7 @@ public sealed class CaptureCardTests
             string? copied = null; MacCaptureRecord? opened = null; var live = 0;
             card.CopyRequested += text => copied = text; card.ReportRequested += report => opened = report; card.LiveRequested += () => live++;
             host.Show();
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             {
                 UiText.Apply(language);
                 card.Update(sample, "exact displayed sample", record); card.ShowAt(anchor); Dispatcher.UIThread.RunJobs();
@@ -54,7 +54,7 @@ public sealed class CaptureCardTests
                 card.FindControl<Button>("ResumeLive")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.That(card.IsOpen, Is.False);
             }
-            Assert.That(live, Is.EqualTo(2));
+            Assert.That(live, Is.EqualTo(LocalizationTests.SupportedLanguages.Count()));
             File.Delete(file); card.Update(sample, "sample", record);
             Assert.That(card.FindControl<Button>("ViewReport")!.IsVisible, Is.False);
         }

@@ -1,0 +1,16 @@
+namespace MacMon;
+
+/// <summary>Display choices belong to a chart, independently of retained sampling history.</summary>
+public sealed record ChartConfiguration
+{
+    public ResourceChartMode Mode { get; init; }
+    public int VisibleMetrics { get; init; } = 63;
+    public int HistoryRange { get; init; }
+    public int FocusMetric { get; init; }
+    public bool ControlsCollapsed { get; init; } = true;
+    public ChartConfiguration Normalized() => this with
+    {
+        VisibleMetrics = VisibleMetrics & 63, HistoryRange = Math.Clamp(HistoryRange, 0, 3),
+        FocusMetric = ResourceCharts.Focus(VisibleMetrics & 63, FocusMetric)
+    };
+}

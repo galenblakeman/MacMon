@@ -23,6 +23,51 @@ public sealed class LaunchdDepthTests
         MonotonicTimestamp: Stopwatch.Frequency);
     private static LaunchdSnapshot Snapshot(LaunchdContext context, params LaunchdJob[] jobs) => new(DateTimeOffset.UnixEpoch, context, jobs);
     [Test]
+    public void WorkerTotalsUseObservedLifetimeMembershipAndKeepMissingMetricsUnavailable()
+    {
+        var context = Context(); var root = Process(42, 100); var child = Process(43, 200, 42);
+        var otherHost = Process(44, 300, 42);
+        var job = new LaunchdJob(new(context, "host"), 42, 0, root.Identity);
+        var snapshot = Snapshot(context, job, new(new(context, "other"), 44, 0, otherHost.Identity));
+        var sample = Sample(root, child, otherHost, Process(45, 400, 44), Process(46, 50, 42));
+        var direct = LaunchdPresentation.Rows(snapshot, sample, true, "host", 0, 3).Single();
+        var grouped = LaunchdPresentation.Rows(snapshot, sample, true, "host", 0, 3, includeWorkers: true).Single();
+        Assert.That(direct.CpuValue, Is.EqualTo(3));
+        Assert.That(grouped.CpuValue, Is.EqualTo(6));
+        Assert.That(grouped.ResidentValue, Is.EqualTo(2097152));
+        Assert.That(grouped.IoValue, Is.EqualTo(2000000));
+        Assert.That(grouped.WorkerMetrics!.Workers, Is.EqualTo(1));
+        Assert.That(grouped.Process!.Identity, Is.EqualTo(root.Identity), "Control identity remains the host.");
+        Assert.That(grouped.Cpu, Does.StartWith("≈ "));
+        var missing = Sample(root, child with { WorkingSetBytes = null, CpuAvailable = false, IoBytesPerSecond = null });
+        var unknown = LaunchdPresentation.Rows(snapshot, missing, true, "host", 0, 3, includeWorkers: true).Single();
+        Assert.That(unknown.CpuValue, Is.Null); Assert.That(unknown.ResidentValue, Is.Null); Assert.That(unknown.IoValue, Is.Null);
+        Assert.That(LaunchdPresentation.Rows(snapshot, sample, false, "host", 0, 3, includeWorkers: true).Single().CpuValue, Is.Null);
+        var truncated = new LaunchdWorkers.Index(snapshot, Sample([root, .. Enumerable.Range(100, 1000).Select(i => Process(i, i + 1000, 42))]));
+        var metrics = LaunchdMetrics.Sum(truncated.Build(job));
+        Assert.That(metrics.Truncated, Is.True); Assert.That(metrics.Cpu, Is.Null); Assert.That(metrics.Resident, Is.Null); Assert.That(metrics.Io, Is.Null);
+    }
+
+    [Test]
+    public void WorkerHistoryUsesInventoryAtEachInstantAndLeavesUnobservedIntervalsAsGaps()
+    {
+        var context = Context(); var root = Process(42, 100); var child = Process(43, 200, 42);
+        var job = new LaunchdJob(new(context, "host"), 42, 0, root.Identity);
+        var old = Sample(root, child); var current = old with { MonotonicTimestamp = 2 * Stopwatch.Frequency };
+        var snapshot = Snapshot(context, job);
+        var changed = Snapshot(context, job, new(new(context, "child-job"), 43, 0, child.Identity));
+        var row = LaunchdPresentation.Rows(changed, current, true, "host", 0, 3, history: [old, current],
+            includeWorkers: true, inventoryAt: moment => moment == old.MonotonicTimestamp ? snapshot : changed).Single();
+        Assert.That(row.Trail.Values, Is.EqualTo(new double?[] { 6, 3 }));
+        var missing = LaunchdPresentation.Rows(changed, current, true, "host", 0, 3, history: [old, current], includeWorkers: true).Single();
+        Assert.That(missing.Trail.Values, Is.EqualTo(new double?[] { null, 3 }));
+        var replaced = old with { Processes = [root with { CreationTicks = 999 }, child] };
+        var reused = LaunchdPresentation.Rows(changed, current, true, "host", 0, 3, history: [replaced, current],
+            includeWorkers: true, inventoryAt: _ => snapshot).Single();
+        Assert.That(reused.Trail.Values[0], Is.Null);
+    }
+
+    [Test]
     public void HistoryNeverUsesFutureOrStaleInventoryAndFreezesTheObservedJobSet()
     {
         var context = Context(); var jobs = new List<LaunchdJob> { new(new(context, "old"), 42, 0) };
@@ -90,6 +135,40 @@ public sealed class LaunchdDepthTests
         Assert.That(LaunchdPresentation.Rows(snapshot, captured with { Processes = [] }, true, "", 0, 0).Single().Cpu, Is.EqualTo("—"));
     }
     [AvaloniaTest]
+    public async Task WorkerChoiceChangesVisibleMetricsAndRendersInBothLanguages()
+    {
+        var context = Context(); var root = Process(42, 100); var child = Process(43, 200, 42);
+        var job = new LaunchdJob(new(context, "org.example.workers"), 42, 0, root.Identity);
+        foreach (var language in LocalizationTests.SupportedLanguages)
+        {
+            UiText.Apply(language);
+            var view = new LaunchdView(_ => Task.FromResult(Snapshot(context, job)));
+            var window = new Window { Content = view, Width = 800, Height = 480 };
+            try
+            {
+                window.Show();
+                view.ObserveLiveSample(Sample(root, child) with { MonotonicTimestamp = Stopwatch.GetTimestamp() });
+                await view.Refresh();
+                var list = view.FindControl<ListBox>("JobList")!;
+                Assert.That(((IEnumerable<LaunchdRow>)list.ItemsSource!).Single().CpuValue, Is.EqualTo(3));
+                view.IncludeWorkers = true;
+                Assert.That(((IEnumerable<LaunchdRow>)list.ItemsSource!).Single().CpuValue, Is.EqualTo(6));
+                Dispatcher.UIThread.RunJobs();
+                var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
+                if (output is not null)
+                {
+                    Directory.CreateDirectory(output);
+                    using var frame = window.CaptureRenderedFrame();
+                    frame!.Save(Path.Combine(output, "job-worker-totals-" + language + ".png"), PngBitmapEncoderOptions.Default);
+                }
+                view.IncludeWorkers = false;
+                Assert.That(((IEnumerable<LaunchdRow>)list.ItemsSource!).Single().CpuValue, Is.EqualTo(3));
+            }
+            finally { await view.Stop(); window.Close(); UiText.Apply("en"); }
+        }
+    }
+
+    [AvaloniaTest]
     public void MissingCapturedInventoryShowsNoLiveRowsAndDisablesRefresh()
     {
         var view = new LaunchdView(); var list = view.FindControl<ListBox>("JobList")!;
@@ -138,7 +217,7 @@ public sealed class LaunchdDepthTests
         var tree = LaunchdWorkers.Build(job, Snapshot(context, job), Sample(root, Process(43, 200, 42)), true);
         var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
         if (output is not null) Directory.CreateDirectory(output);
-        foreach (var language in new[] { "en", "es" })
+        foreach (var language in LocalizationTests.SupportedLanguages)
         {
             UiText.Apply(language); var window = new JobWorkersWindow(job.Id.Label, DateTimeOffset.UnixEpoch, tree, true) { Width = 620, Height = 400 };
             try

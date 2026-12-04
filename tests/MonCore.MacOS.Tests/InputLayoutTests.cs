@@ -52,7 +52,7 @@ public sealed class InputLayoutTests
         try
         {
             window.Show();
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             foreach (var section in new[] { 0, 1, 2, 3 })
             {
                 UiText.Apply(language);

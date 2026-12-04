@@ -4,7 +4,7 @@
 
 MacMon brings CPU, memory, disk, network and GPU activity into one macOS dashboard. Spot a spike, find the busiest processes and launchd jobs, and look back at what was happening when it occurred—all from the same window.
 
-**macOS 13+ · Apple Silicon and Intel builds · Self-contained app · C# and Avalonia**
+**macOS 15+ · Apple Silicon and Intel builds · Self-contained app · C# and Avalonia**
 
 [Releases](https://github.com/galenblakeman/MacMon/releases) · [Get started](#get-started) · [Example gallery](docs/example/README.md) · [Developer guide](docs/DEVELOPMENT.md) · [Publishing and updates](docs/RELEASING.md)
 
@@ -25,9 +25,11 @@ Native validation currently covers the M2 Pro on macOS 26.6.2. Intel execution a
 Live resource readouts sit above a shared timeline, so CPU spikes, disk activity and network transfers can be compared at the same moment.
 
 - **Watch the resources that matter.** Monitor CPU, physical memory, device-wide GPU utilization, network throughput and up to two whole disks. Hide chart traces while recording continues.
-- **Compare with a recent peak.** Gauges mark each resource's highest reading over the last two minutes. Arc gauges also print the peak percentage; network shows its download scale.
+- **Compare with a recent peak.** Choose a 1, 2, 5 or 10-minute peak window in Monitoring settings (default 2). Arc gauges show a peak icon and used memory or disk throughput at the utilization peak, with percentage fallback. Network shows peak download; tooltips include the peak time and age.
 - **Inspect a reading.** Hover or keyboard-focus a resource readout for live details and measurement definitions. Escape dismisses the tooltip.
-- **Choose how history looks.** Use Overlay, Small multiples, Heatmap or a per-resource Focus view. Choose 2, 10, 30 or 60 minutes; memory bounds can shorten retained history.
+- **Choose how history looks.** Use Overlay, Small multiples, Heatmap or a per-resource Focus view. Choose 2, 10, 30 or 60-minute chart ranges within retained history. Retention is independent: new installations retain 30 minutes by default, subject to memory bounds. Each chart remembers its resources, range and resource-control visibility.
+- **Inspect each logical processor.** Choose Logical processors for a CPU history grid, with each processor on a fixed 0–100% scale. Click any cell or use the existing keyboard controls to inspect a shared moment. Missing readings leave gaps.
+- **Make room.** Use the chart cog to show or hide its resource legend. Collapse the chart or activity panel with its header chevron; recording continues and the previous split is restored when both expand. Reset chart preferences in Settings → Monitoring; reset applies on Save.
 - **Keep it close.** Enable **Always on top**, or choose **Compact view** (⌘⇧M) for a short live resource strip. **Full view** or Escape restores the dashboard and its selections.
 
 | Small multiples | Focus: Network |
@@ -69,13 +71,68 @@ Choose **Jobs** to inspect loaded launchd jobs in MacMon's current bootstrap con
 
 ![MacMon Jobs view with illustrative loaded jobs, verified direct-process readings and histories](docs/example/example_jobs.png)
 
-Verified direct-process readings and 30-second histories are separate from the job's reported state. Missing, stale or changed lifetimes remain unavailable. Child workers are excluded from table totals.
+Verified direct-process readings and 30-second histories are separate from the job's reported state. Missing, stale or changed lifetimes remain unavailable. Choose **Include workers** to sum the verified host and observed descendants, excluding other job hosts. These approximate totals exclude unobserved/reparented workers; missing readings or truncated trees remain unavailable. Use the disclosure arrow beside a job to expand its observed host and descendants inline, with individual metrics and histories. Worker rows have read-only properties/copy actions. The Workers dialog remains available for a separate tree view.
 
-Select a job for read-only properties, copying and **Workers**, which opens an observed process tree. The tree refreshes every five seconds while visible and preserves selection. Job actions keep their selected target when filters or limits hide its row and follow a newly verified host after restart.
+Select a job for properties, copying and **Workers**, which opens an observed process tree. **Start job**, **Stop job** and **Restart job** require confirmation and a fresh check of the captured job. Actions use your current permissions and never request administrator access. The job inventory refreshes every five seconds while visible and preserves selection. Job actions keep their selected target when filters or limits hide its row and follow a newly verified host after restart.
 
-“Not running” does not mean disabled, and the last exit status does not describe current health. Other bootstrap domains, disabled-job configuration and reparented-worker attribution are outside this inventory. There are no job-control actions.
+“Not running” does not mean disabled, and the last exit status does not describe current health. Other bootstrap domains, disabled-job configuration and reparented-worker attribution are outside this inventory. Stopping does not disable a job: launchd may restart it automatically. Restart waits for the old instance to exit or for an automatic replacement. Commands target the job label, so a successful request does not guarantee its eventual state. Historical jobs, unverified running lifetimes and MacMon’s own host cannot be controlled.
+
+Pin jobs above the ranking, or choose **Pinned only**. Pins persist by user, bootstrap manager and label. Export retained job observations as CSV from the Jobs tab, for all retained inventory or the current chart range.
 
 Capture mode uses the most recent job inventory observed at or before the selected sample, within 15 seconds. Session-only job history is bounded to 120 snapshots / 100,000 job references and is not restored across restarts. Worker trees require matching process lifetimes and are capped at 512 nodes and 16 levels below the root.
+
+## Inspect app connections
+
+Choose **Connections** for observed TCP connections and UDP endpoints, grouped by
+exact executable path. Apps with an unreadable path stay separate by process
+lifetime. Rank by TCP count, UDP count, name, received or sent traffic; search names, paths, PIDs and
+endpoints; use App Only or pin executable groups above the rankings. Pins,
+ranking, limits and filters save between launches. Search lasts for the session.
+
+Properties and Copy details show the complete observed endpoint list, TCP state,
+owner PIDs, observation time and coverage. **Show in Processes** follows a matching
+live process lifetime; stale, changed or captured observations cannot navigate
+as current processes. The selected group's action bar remains available when
+search or Top hides its row. Connections shares the other tabs' collapsed-action
+preference.
+
+Collection runs once per second on the sampler, including while this tab or the
+window is hidden. Capture mode shows only the exactly aligned recorded inventory;
+expired or restored samples never substitute current endpoints. Connection history
+is session-only, bounded by retention and 100,000 endpoint/owner references, so it
+can be shorter than resource history. It starts fresh after normal and update
+restarts. CSV export includes all retained endpoint observations or the current
+chart range, independently of table filters and grouping.
+
+This is an ordinary-user descriptor inventory. macOS can deny protected processes
+or individual sockets. **≈** marks partial counts; the status and details identify
+unavailable process/socket counts and scan limits. Counts describe process/socket
+observations: duplicated descriptors in one process are deduplicated, while a
+socket shared between processes can appear under each owner. UDP has no reported
+peer or TCP state in this view. Brief connections can open and close between
+samples. Localhost endpoints are included; no reverse DNS lookups are performed.
+
+Enable **Settings → Monitoring → Observe per-app network traffic** to collect
+native transport counters with your current permissions. Connections can show
+receive/send rates alongside session bytes or bytes observed over the last 1, 5, 10 or 30
+minutes. The **Traffic settings** button opens the monitoring settings. The small charts show the last 30 seconds of observed rates. Capture
+mode uses that moment's traffic and excludes later observations. Byte windows
+show the retained span when history is shorter than requested. Earlier bytes first
+discovered late stay in session totals and are excluded from newer byte windows.
+
+Traffic includes loopback and stays **partial (≈)**: protected owners, unavailable
+providers, short-lived processes and dropped observations can reduce coverage.
+Missing rates remain missing. Totals contain observed counter differences, not
+pre-monitoring traffic or adapter estimates. Executable changes keep separate
+attribution even when a process retains its PID and start time. Apps with retained
+traffic totals remain listed after their endpoints close. Totals and traffic
+history start fresh when collection is re-enabled or MacMon restarts.
+
+No packet payloads, DNS lookups, privileged service or persistent network
+configuration are involved. Native traffic collection uses optional macOS
+interfaces and falls back to unavailable when they cannot be read. CSV exports
+contain endpoints and owners; traffic counters are shown in the view and copied
+properties. CSVs and copied details can contain addresses and executable paths.
 
 ## See what used your Mac this session
 
@@ -101,9 +158,15 @@ A fired rule marks the peak on the chart and saves a local text report. Choose a
 
 ## Export readings as CSV
 
-Choose **Export** in either view for resource history, retained process observations or session Usage totals. History exports offer all retained samples or the current chart range, then a native save dialog. Usage covers the session or the period since Reset.
+Choose **Export** for resource history, retained process/job/connection observations or session Usage totals. History exports offer all retained samples or the current chart range, then a native save dialog. Usage covers the session or the period since Reset.
 
 CSV columns and stored identifiers stay invariant when the UI language changes. Memory uses binary units in the UI; disk I/O uses decimal units and excludes network traffic. Exported process history contains retained observations, not every process in every interval. Local reports and exports can contain process names and executable paths.
+
+## Menu bar and window recovery
+
+In **Settings → General**, enable the menu-bar icon to show/hide MacMon, switch Full/Compact views, open Info/Settings or quit. Its menu and tooltip show the latest live CPU and memory readings. Optional minimize-to-menu and close-to-menu choices keep monitoring in the background only when a native menu is available. Quit saves and exits normally; the Dock and global shortcut can reveal the window.
+
+Full and Compact views remember separate physical positions. On startup and display/scaling changes, MacMon moves off-screen windows into a current work area and keeps title-bar controls reachable. A display smaller than the minimum window can still leave some content outside its work area.
 
 ## Make it yours
 
@@ -126,11 +189,17 @@ Choose **Bowl**, **Needle**, **Segmented arc**, **Left bar**, **Bottom bar**, **
 
 </details>
 
-General offers English, Español or the system language, **Open at login** and an optional global shortcut. The recommended shortcut is **⌃⌥M**; shortcuts are off by default and work while MacMon is running. Login registration and notification options are available in the packaged app.
+General offers English, Español, Deutsch, Français, 日本語, 한국어, Polski, Português (Brasil), Русский, 简体中文 or the system language, **Open at login** and an optional global shortcut. The recommended shortcut is **⌃⌥M**; shortcuts are off by default and work while MacMon is running. Login registration and notification options are available in the packaged app.
+
+Network traffic uses decimal byte rates (KB/s, MB/s, GB/s); adapter link speeds remain Mbps/Gbps. Existing automatic-capture thresholds retain their meaning when displayed in MB/s.
 
 Monitoring selects history retention, a primary whole disk, an optional second disk and a network interface. Automatic network selection prefers an active Ethernet/Wi-Fi interface. Disconnected manual choices stay selected with unavailable readings. Disk images may appear; APFS volumes and partitions are excluded from disk choices. Aggregate readings include any selected second disk.
 
-**Info** shows model/macOS build, processor and core counts, installed memory, reported memory-device details, graphics adapters, whole disks, mounted volumes and network adapters. Expand sections, refresh asynchronously or copy the timestamped report. Missing specifications stay unavailable; APFS volumes may share container capacity.
+**Info → Hardware** shows model/macOS build, processor and core counts, installed memory, reported memory-device details, graphics adapters, whole disks, mounted volumes and network adapters. Expand sections, refresh asynchronously or copy the timestamped report. Missing specifications stay unavailable; APFS volumes may share container capacity.
+
+**Info → Guide** explains the main workflows and offers **Show me** links to their views or settings. **About** explains metric scope, runtime details and local diagnostics. Logs stay on this Mac, rotate within 10 MiB and omit messages, process names, paths and endpoints. No logs are uploaded.
+
+Process properties and copied details can include the current app bundle version/build and macOS application registration policy. This metadata is read on demand in the background and labeled separately from the selected observation, including in Capture mode. Registration requires matching native lifetime/path checks. Regular, accessory and background roles describe activation policy, not currently visible windows; processes absent from the registry are labeled not tracked. App Only continues to match bundle executables, including helpers.
 
 Preferences live at `~/Library/Application Support/MacMon/settings.json`. Invalid files are preserved and defaults are used.
 
@@ -163,7 +232,11 @@ bash tools/verify.sh --smoke
 dotnet run --project src/MacMon -c Release --no-build
 ```
 
-Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 3.4.1-macos.1** from a pinned upstream commit plus the [portable identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
+The build uses SDK 10.0.401 and the patched .NET 10.0.14 runtime. Install that
+runtime alongside the SDK when it is not already available. Self-contained
+packages pin 10.0.14 and verify the bundled runtime before native smokes.
+
+Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 4.0.6-macos.8** from pinned WinMon 4.0.6 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
 
 To create a self-contained local application:
 
@@ -185,3 +258,7 @@ See the [developer guide](docs/DEVELOPMENT.md) for contracts, verification and r
 - Baselines, failed readings and wake gaps remain unavailable rather than becoming zero. Very short-lived processes can exit between samples.
 
 Built with C#, Avalonia and [MonCore from WinMon](https://github.com/galenblakeman/WinMon). Found a problem or have an idea? [Open an issue](https://github.com/galenblakeman/MacMon/issues).
+
+Process properties include current native physical footprint, open files and Unix
+nice values where permitted. See [macOS capability decisions](docs/MACOS-CAPABILITIES.md)
+for their definitions and the GPU accounting, priority and dump limitations.

@@ -39,7 +39,7 @@ public static class HardwarePresentation
                     ("Writable", volume.Writable is { } writable ? UiText.Get(writable ? "Yes" : "No") : null)))), false),
             new(UiText.Get("Network interfaces"), Items(inventory.Networks, adapter => new(adapter.Name,
                 Lines(("Description", adapter.Description), ("Type", NetworkType(adapter.Type)), ("Status", UiText.Get(adapter.Status)),
-                    ("Reported link speed", adapter.LinkSpeed is > 0 ? ResourceGaugeHistory.NetworkRate(adapter.LinkSpeed.Value / 8d) : null),
+                    ("Reported link speed", adapter.LinkSpeed is > 0 ? ResourceGaugeHistory.LinkSpeed(adapter.LinkSpeed.Value) : null),
                     ("IP addresses", adapter.Addresses.Count > 0 ? string.Join("\n", adapter.Addresses) : null)))), false)
         };
         if (inventory.UnavailableSections.Count > 0)

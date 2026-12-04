@@ -150,3 +150,20 @@ rebases retained sample keys, and restores counted lifetimes before live samplin
 Normal quits still start a fresh Usage session. Failed or stale handoffs fall back
 to ordinary startup; the signed two-version Sparkle installation remains a native
 release validation requirement.
+
+## Platform floor for 0.18.0
+
+The application, appcast and native collectors require macOS 15 or later. This
+aligns the distribution claim with the bundled .NET 10 runtime's current
+[supported macOS matrix](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md)
+(reviewed November 10, 2026; matrix dated September 28, 2026). Earlier 13+
+metadata overstated the supported runtime range. A Mach-O deployment target
+below this floor does not establish runtime support. Native execution currently
+covers Apple Silicon/macOS 26.6.2; macOS 15 and Intel execution remain release
+acceptance gates on the respective hardware.
+
+For the optional menu bar control, enable it in MacMon settings and use the
+status item to hide and show the main window. Confirm the histories keep
+recording while the window is hidden. Switch between Full and Compact, open
+Settings and Info, then select Quit and confirm the app exits. Run this check
+in a separate session from the sustained Jobs measurement.

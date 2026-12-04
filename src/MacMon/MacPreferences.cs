@@ -23,6 +23,17 @@ public sealed record MacPreferences
     public int TabOrderVersion { get; init; } = 1;
     public int JobLimit { get; init; }
     public int DataTab { get; init; }
+    public int ConnectionLimit { get; init; } = 10;
+    public int ConnectionSort { get; init; } = 3;
+    public int ConnectionTrafficDisplay { get; init; }
+    public int ConnectionTrafficLayoutVersion { get; init; }
+    public bool ConnectionAscending { get; init; }
+    public bool ConnectionAppsOnly { get; init; }
+    public bool ConnectionPinnedOnly { get; init; }
+    public string[] ConnectionPins { get; init; } = [];
+    public bool JobIncludeWorkers { get; init; }
+    public bool JobPinnedOnly { get; init; }
+    public SavedLaunchdPin[] JobPins { get; init; } = [];
     public int JobSort { get; init; }
     public bool? JobAscending { get; init; }
     public int JobFilter { get; init; }
@@ -30,11 +41,46 @@ public sealed record MacPreferences
     public int VisibleMetrics { get; init; } = 31;
     public int FocusMetric { get; init; }
     public int HistoryRange { get; init; }
+    public int RetentionSeconds { get; init; } = 1800;
+    public int GaugePeakWindowSeconds { get; init; } = 120;
+    public bool ChartControlsCollapsed { get; init; } = true;
+    public bool ChartPanelCollapsed { get; init; }
+    public bool ActivityPanelCollapsed { get; init; }
+    public ChartConfiguration[] ChartConfigurations { get; init; } = [];
+
+    public MacPreferences RememberChart() => this with
+    {
+        ChartConfigurations = Enum.GetValues<ResourceChartMode>().Select(mode => mode == ChartMode
+            ? new ChartConfiguration { Mode = mode, VisibleMetrics = VisibleMetrics, HistoryRange = HistoryRange,
+                FocusMetric = FocusMetric, ControlsCollapsed = ChartControlsCollapsed }.Normalized()
+            : (ChartConfigurations?.FirstOrDefault(item => item is not null && item.Mode == mode)
+                ?? new ChartConfiguration { Mode = mode, VisibleMetrics = VisibleMetrics, HistoryRange = HistoryRange,
+                    FocusMetric = FocusMetric }).Normalized()).ToArray()
+    };
+    public MacPreferences SelectChart(ResourceChartMode mode, int? focus = null)
+    {
+        var remembered = RememberChart();
+        var chart = remembered.ChartConfigurations.Single(item => item.Mode == mode);
+        var mask = chart.VisibleMetrics;
+        if (mode == ResourceChartMode.LogicalProcessors) mask |= 1;
+        if (mode == ResourceChartMode.Focus && focus is not null) mask |= 1 << focus.Value;
+        return remembered with { ChartMode = mode, VisibleMetrics = mask, HistoryRange = chart.HistoryRange,
+            FocusMetric = focus ?? chart.FocusMetric, ChartControlsCollapsed = chart.ControlsCollapsed };
+    }
+    public MacPreferences ResetCharts() => (this with { ChartMode = ResourceChartMode.Overlay,
+        VisibleMetrics = 63, HistoryRange = 0, FocusMetric = 0, ChartControlsCollapsed = true,
+        ChartConfigurations = [] }).RememberChart();
     public string? NetworkId { get; init; }
+    public bool PerAppTrafficEnabled { get; init; }
     public string? PrimaryDiskId { get; init; }
     public string? SecondaryDiskId { get; init; }
     public bool CompactMode { get; init; }
     public double CompactWidth { get; init; } = 1000;
+    public bool MenuBarEnabled { get; init; }
+    public bool MinimizeToMenuBar { get; init; }
+    public bool CloseToMenuBar { get; init; }
+    public SavedWindowPosition? FullPosition { get; init; }
+    public SavedWindowPosition? CompactPosition { get; init; }
     public bool AlwaysOnTop { get; init; }
     public string Theme { get; init; } = "Dark";
     public string Language { get; init; } = "System";
@@ -56,12 +102,23 @@ public sealed record MacPreferences
         GaugeStyle = ResourceGauge.NormalizeStyle(GaugeStyle),
         Language = UiText.NormalizeLanguage(Language), StartupView = StartupView is "Full" or "Compact" ? StartupView : "Last",
         ShowShortcut = MacDesktopIntegration.NormalizeShortcut(ShowShortcut),
+        CloseToMenuBar = MenuBarEnabled && CloseToMenuBar, MinimizeToMenuBar = MenuBarEnabled && MinimizeToMenuBar,
+        FullPosition = FullPosition is { Valid: true } ? FullPosition : null,
+        CompactPosition = CompactPosition is { Valid: true } ? CompactPosition : null,
+        RetentionSeconds = RetentionSeconds is 120 or 600 or 1800 or 3600 ? RetentionSeconds : 1800,
+        GaugePeakWindowSeconds = GaugePeakWindowSeconds is 60 or 120 or 300 or 600 ? GaugePeakWindowSeconds : 120,
+        ChartConfigurations = (ChartConfigurations ?? []).Where(item => item is not null && Enum.IsDefined(item.Mode))
+            .GroupBy(item => item.Mode).Select(group => group.First().Normalized()).ToArray(),
         ChartMode = Enum.IsDefined(ChartMode) ? ChartMode : ResourceChartMode.Overlay,
         VisibleMetrics = VisibleMetrics & 63, FocusMetric = ResourceCharts.Focus(VisibleMetrics & 63, FocusMetric),
         ProcessSort = Math.Clamp(ProcessSort, 0, 5), UsageSort = Math.Clamp(UsageSort, 0, 5),
+        JobPins = SavedLaunchdPin.Normalize(JobPins),
         JobLimit = TablePresentation.NormalizeLimit(JobLimit), TabOrderVersion = 1,
         ProcessLimit = TablePresentation.NormalizeLimit(ProcessLimit), UsageLimit = TablePresentation.NormalizeLimit(UsageLimit),
-        DataTab = Math.Clamp(DataTab, 0, 2), JobSort = Math.Clamp(JobSort, 0, 5), JobFilter = Math.Clamp(JobFilter, 0, 2), HistoryRange = Math.Clamp(HistoryRange, 0, 3),
+        ConnectionLimit = TablePresentation.NormalizeLimit(ConnectionLimit), ConnectionSort = ConnectionTrafficLayoutVersion == 0 && ConnectionTrafficDisplay != 0 && ConnectionSort is 3 or 4 ? ConnectionSort + 2 : Math.Clamp(ConnectionSort, 0, 6),
+        ConnectionTrafficDisplay = ConnectionTrafficLayoutVersion == 0 ? ConnectionTrafficDisplay switch { 1 => 4, 2 => 0, 4 => 2, _ => 1 } : Math.Clamp(ConnectionTrafficDisplay, 0, 4),
+        ConnectionTrafficLayoutVersion = 1,
+        ConnectionPins = NormalizeConnectionPins(ConnectionPins), DataTab = Math.Clamp(DataTab, 0, 3), JobSort = Math.Clamp(JobSort, 0, 5), JobFilter = Math.Clamp(JobFilter, 0, 2), HistoryRange = Math.Clamp(HistoryRange, 0, 3),
         CompactWidth = double.IsFinite(CompactWidth) ? Math.Clamp(CompactWidth, WindowViewState.CompactMinimumWidth, 2400) : 1000,
         Width = double.IsFinite(Width) ? Math.Clamp(Width, 800, 2400) : 1000,
         Height = double.IsFinite(Height) ? Math.Clamp(Height, 760, 1800) : 1000,
@@ -73,6 +130,9 @@ public sealed record MacPreferences
             (pin.Grouped || bootId is not null && BootId == bootId)).Take(512), MacFrameSource.IdentityPolicy),
         Captures = (Captures ?? MacCaptureOptions.Default).Normalized()
     };
+    internal static string[] NormalizeConnectionPins(IEnumerable<string>? paths) => (paths ?? [])
+        .Where(path => !string.IsNullOrEmpty(path) && path.Length <= 4096 && path.StartsWith('/') && !path.Any(char.IsControl))
+        .Take(256).Distinct(StringComparer.Ordinal).ToArray();
     internal static string? NormalizeDiskId(string? value) => string.IsNullOrWhiteSpace(value) || value.Length > 512 || value.Any(char.IsControl) ? null : value;
 }
 
@@ -95,6 +155,8 @@ public static class MacPreferenceStore
                     DataTab = settings.DataTab switch { 1 => 2, 2 => 1, _ => settings.DataTab },
                     DashboardRatio = settings.DashboardRatio == 2 ? 1.15 : settings.DashboardRatio
                 };
+            if (!document.RootElement.TryGetProperty(nameof(MacPreferences.RetentionSeconds), out _))
+                settings = settings with { RetentionSeconds = settings.HistoryRange switch { 1 => 600, 2 => 1800, 3 => 3600, _ => 120 } };
             if (settings.Version != 1) return new(new MacPreferences().Normalized(bootId), "Settings use an unsupported version; the original file will be preserved.", false);
             return new(settings.Normalized(bootId));
         }
@@ -120,4 +182,15 @@ public static class MacPreferenceStore
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
+}
+
+// A display preference, never a control identity. Every action still revalidates the reader context.
+public sealed record SavedLaunchdPin(uint UserId, string Manager, string Label)
+{
+    public static SavedLaunchdPin From(LaunchdJobId id) => new(id.Context.UserId, id.Context.Manager, id.Label);
+    public static SavedLaunchdPin[] Normalize(IEnumerable<SavedLaunchdPin>? pins) => (pins ?? [])
+        .Where(pin => pin is not null && pin.UserId > 0 && Valid(pin.Manager, 128) && Valid(pin.Label, 4096))
+        .Take(256).Distinct().ToArray();
+    private static bool Valid(string? value, int maximum) => !string.IsNullOrWhiteSpace(value) &&
+        value.Length <= maximum && !value.Any(char.IsControl);
 }

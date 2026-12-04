@@ -54,7 +54,7 @@ public static class MacHistoryStore
                 using (var bounded = new BudgetStream(zip, MaxExpandedBytes))
                 using (var writer = new BinaryWriter(bounded, Encoding.UTF8, leaveOpen: true))
                 {
-                    writer.Write(Magic); writer.Write(3); writer.Write(frequency);
+                    writer.Write(Magic); writer.Write(4); writer.Write(frequency);
                     writer.Write(strings.Count);
                     var stringBytes = 0;
                     foreach (var text in strings.Keys)
@@ -78,6 +78,18 @@ public static class MacHistoryStore
                         writer.Write(sample.IsGap); writer.Write(sample.IndependentProcessReadings);
                         writer.Write(sample.IntervalSeconds); writer.Write(sample.IntervalCpuTicks);
                         WriteResources(writer, sample.Resources, strings);
+                        writer.Write(sample.LogicalProcessorPercents is not null);
+                        if (sample.LogicalProcessorPercents is { } processors)
+                        {
+                            if (processors.Count is 0 or > 256) throw new InvalidDataException("Invalid processor count.");
+                            writer.Write(processors.Count);
+                            foreach (var value in processors)
+                            {
+                                if (value is { } number && (!double.IsFinite(number) || number is < 0 or > 100))
+                                    throw new InvalidDataException("Invalid processor utilization.");
+                                WriteNumber(writer, value);
+                            }
+                        }
                         writer.Write(sample.Processes.Count);
                         foreach (var process in sample.Processes)
                         {
@@ -118,7 +130,7 @@ public static class MacHistoryStore
             using var reader = new BinaryReader(bounded, Encoding.UTF8);
             if (reader.ReadInt32() != Magic) throw new InvalidDataException("Not a MacMon history file.");
             var version = reader.ReadInt32();
-            if (version is not (1 or 2 or 3)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
+            if (version is not (1 or 2 or 3 or 4)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
             var savedFrequency = reader.ReadInt64();
             if (savedFrequency <= 0) throw new InvalidDataException("Invalid saved clock frequency.");
             var strings = new string[Count(reader, 65_536)];
@@ -149,6 +161,18 @@ public static class MacHistoryStore
                 var seconds = reader.ReadDouble(); var capacity = reader.ReadInt64();
                 if (!double.IsFinite(seconds) || seconds is < 0 or > 5 || capacity < 0) throw new InvalidDataException("Invalid sample interval.");
                 var resources = ReadResources(reader, Text, version);
+                double?[]? processors = null;
+                if (version >= 4 && reader.ReadBoolean())
+                {
+                    var count = Count(reader, 256);
+                    if (count == 0) throw new InvalidDataException("Invalid processor count.");
+                    processors = new double?[count];
+                    for (var core = 0; core < count; core++)
+                    {
+                        processors[core] = ReadNumber(reader);
+                        if (processors[core] > 100) throw new InvalidDataException("Invalid processor utilization.");
+                    }
+                }
                 var processes = new ProcessUsage[Count(reader, remainingProcesses)];
                 remainingProcesses -= processes.Length;
                 var identities = new HashSet<ProcessLifetimeIdentity>();
@@ -173,7 +197,7 @@ public static class MacHistoryStore
                 entries.Add(new(new(timestamp, cpu, processes, unavailable, gap, moment)
                 {
                     IndependentProcessReadings = independent, CompactedProcesses = compacted,
-                    IntervalSeconds = seconds, IntervalCpuTicks = capacity, Resources = resources
+                    LogicalProcessorPercents = processors, IntervalSeconds = seconds, IntervalCpuTicks = capacity, Resources = resources
                 }, boot.Length == 0 ? null : boot));
             }
             if (reader.ReadInt32() != End || bounded.ReadByte() != -1) throw new InvalidDataException("Invalid history footer.");

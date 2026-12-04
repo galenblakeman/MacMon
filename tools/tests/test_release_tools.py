@@ -21,11 +21,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
         (self.root / "dependencies" / "winmon-ui").mkdir(parents=True)
         shutil.copy(source / "dependencies" / "winmon-ui" / "LICENSE", self.root / "dependencies" / "winmon-ui")
         (self.root / "src/MacMon/Assets").mkdir(parents=True)
+        shutil.copytree(source / "src/MacMon/Localization", self.root / "src/MacMon/Localization")
         shutil.copy(source / "src/MacMon/Assets/MacMon.icns", self.root / "src/MacMon/Assets/MacMon.icns")
         (self.root / "packaging").mkdir()
         shutil.copy(source / "packaging" / "MacMon.entitlements", self.root / "packaging")
         (self.root / "artifacts" / "local-feed").mkdir(parents=True)
-        (self.root / "artifacts" / "local-feed" / "MonCore.3.4.1-macos.1.nupkg").touch()
+        (self.root / "artifacts" / "local-feed" / "MonCore.4.0.6-macos.8.nupkg").touch()
         self.bin = self.root / "mock-bin"
         self.bin.mkdir()
         self.log = self.root / "commands.log"

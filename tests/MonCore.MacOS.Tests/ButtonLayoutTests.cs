@@ -125,7 +125,7 @@ public sealed class ButtonLayoutTests
         try
         {
             window.Show();
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             {
                 UiText.Apply(language); Dispatcher.UIThread.RunJobs();
                 Assert.That(save.Content, Is.EqualTo(UiText.Get("Save")));

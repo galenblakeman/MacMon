@@ -42,15 +42,19 @@ public sealed class ResourceGauge : UserControl
         VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _value = new() { Name = "GaugeValue", FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _scale = new() { Name = "GaugeCorner", Classes = { "label" }, FontSize = 10, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Control _peakIcon;
     private readonly TextBlock _detail = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ResourceGaugeMarks _marks = new() { IsHitTestVisible = false };
     private readonly ResourceDetailsView _tip = new();
+    private readonly ResourceDetailsView _seriesTip = new();
     private Func<ResourceDetailSnapshot>? _detailsProvider;
     private GaugeReading _reading = GaugeReading.Empty;
     private string _description = "";
     public event Action? DetailsOpening;
     public ResourceGauge()
     {
+        _peakIcon = ButtonIcon.Create("Peak", _scale, 1.3);
+        _peakIcon.Width = 12; _peakIcon.Height = 16;
         Focusable = true;
         Height = 98;
         _value.Classes.Add("gaugeValue");
@@ -59,6 +63,19 @@ public sealed class ResourceGauge : UserControl
         SeriesToggle.Template = new FuncControlTemplate<CheckBox>((_, _) => _checkBox);
         SeriesToggle.IsCheckedChanged += (_, _) => RefreshCheck();
         _tip.FindControl<Button>("CloseDetails")!.IsVisible = false;
+        _seriesTip.FindControl<Button>("CloseDetails")!.IsVisible = false;
+        SeriesToggle.GotFocus += (_, _) =>
+        {
+            if (_detailsProvider is null) return;
+            DetailsOpening?.Invoke(); _seriesTip.Update(_detailsProvider()); ToolTip.SetIsOpen(SeriesToggle, true);
+        };
+        SeriesToggle.LostFocus += (_, _) => ToolTip.SetIsOpen(SeriesToggle, false);
+        SeriesToggle.KeyDown += (_, args) => { if (args.Key == Key.Escape) { ToolTip.SetIsOpen(SeriesToggle, false); args.Handled = true; } };
+        SeriesToggle.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == ToolTip.IsOpenProperty && ToolTip.GetIsOpen(SeriesToggle) && _detailsProvider is not null)
+                _seriesTip.Update(_detailsProvider());
+        };
         ToolTip.SetShowDelay(this, 350);
         ToolTip.SetPlacement(this, PlacementMode.Bottom);
         SizeChanged += (_, _) => Refresh();
@@ -68,8 +85,8 @@ public sealed class ResourceGauge : UserControl
         };
         Refresh();
     }
-    public void EnableDetails(Func<ResourceDetailSnapshot> provider) { _detailsProvider = provider; ToolTip.SetTip(this, _tip); }
-    public void HideDetails() => ToolTip.SetIsOpen(this, false);
+    public void EnableDetails(Func<ResourceDetailSnapshot> provider) { _detailsProvider = provider; ToolTip.SetTip(this, _tip); ToolTip.SetTip(SeriesToggle, _seriesTip); }
+    public void HideDetails() { ToolTip.SetIsOpen(this, false); ToolTip.SetIsOpen(SeriesToggle, false); }
     private void RefreshTooltip()
     {
         if (_detailsProvider is not null) _tip.Update(_detailsProvider());
@@ -123,21 +140,24 @@ public sealed class ResourceGauge : UserControl
         _detail.FontSize = IsCompact ? 11 : arc ? 13 : 14;
         _value.Inlines!.Clear(); _value.Inlines.Add(new Run(number)); _value.Inlines.Add(new Run(unit.Length > 0 ? " " + unit : "") { FontSize = unitSize });
         var showCorner = _reading.Value is not null && GaugeStyle is "Bowl" or "Needle" or "SegmentedArc";
-        var peakLabel = _reading.Peak is { } peakValue ? $"{peakValue:F1}%" : "—";
-        var corner = _reading.Maximum == 100 ? UiText.Format("Peak {0}", peakLabel) : _reading.Scale.Replace("0–", "");
-        _scale.Text = !showCorner ? "" : _reading.Maximum != 100 ? ResourceGaugeHistory.NetworkScaleLabel(_reading.Maximum)
-            : Bounds.Width is > 0 and < 155 ? peakLabel : corner;
+        var corner = UiText.Format("Peak {0}", _reading.PeakText);
+        _scale.Text = showCorner ? _reading.PeakText.Replace(" ", "") : "";
+        _peakIcon.IsVisible = showCorner;
         AutomationProperties.SetName(_scale, corner);
-        ToolTip.SetTip(_scale, corner);
+        ToolTip.SetTip(_scale, _detailsProvider is null ? corner : null);
         var outerInset = Parent is Border border ? border.Padding.Right + border.BorderThickness.Right : 0;
         _scale.Margin = new Thickness(4, 0, Math.Max(0, 12 - outerInset), 0);
         _detail.Text = (Title is "Memory" or "CPU" ? _description.Split('\n').FirstOrDefault() : _description.Split('\n').LastOrDefault()) ?? "";
         if (Title == "CPU") _detail.Text = _detail.Text.Split(" · ").Last();
         var peak = _reading.Peak is { } p ? (_reading.Scale == "0–100%" ? $"{p:F1}%" : Title == "Network" ? ResourceGaugeHistory.NetworkRate(p) : ResourceGaugeHistory.Rate(p)) : "—";
-        var accessible = UiText.Interpolate($"{UiText.Get(Title)}: {_reading.Text}. {_description}. Scale {_reading.Scale}. Peak over the last two minutes: {peak}.");
+        var accessible = UiText.Format("{0}: {1}. {2}. Scale {3}. Peak over {4} minutes: {5}.", UiText.Get(Title), _reading.Text, _description, _reading.Scale, _reading.WindowSeconds / 60, _reading.PeakText);
         AutomationProperties.SetName(this, accessible);
         if (_detailsProvider is null) ToolTip.SetTip(this, accessible);
-        else if (ToolTip.GetIsOpen(this)) RefreshTooltip();
+        else
+        {
+            if (ToolTip.GetIsOpen(this)) RefreshTooltip();
+            if (ToolTip.GetIsOpen(SeriesToggle)) _seriesTip.Update(_detailsProvider());
+        }
         _marks.Kind = NormalizeStyle(GaugeStyle); _marks.Fill = Fill; _marks.Track = Track; _marks.Marker = Marker; _marks.Reading = _reading;
         _marks.InvalidateVisual();
         LayoutReadout();
@@ -166,17 +186,12 @@ public sealed class ResourceGauge : UserControl
         }
         if (Content is Panel previous) Clear(previous);
         Content = null;
-        var heading = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 4 };
+        var heading = new Grid { ColumnDefinitions = new("*,Auto,Auto"), ColumnSpacing = 2 };
         _name.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(_name, 0);
-        if (IsCompact) heading.Children.Add(_name);
-        else
-        {
-            var label = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 2 };
-            label.Children.Add(SeriesToggle); label.Children.Add(_name); Grid.SetColumn(_name, 1);
-            heading.Children.Add(label);
-        }
-        heading.Children.Add(_scale); Grid.SetColumn(_scale, 1);
+        heading.Children.Add(_name);
+        heading.Children.Add(_peakIcon); Grid.SetColumn(_peakIcon, 1);
+        heading.Children.Add(_scale); Grid.SetColumn(_scale, 2);
         _marks.Width = double.NaN; _marks.Height = double.NaN; _marks.Margin = default;
         _value.Margin = default; _value.HorizontalAlignment = HorizontalAlignment.Left;
         _value.VerticalAlignment = VerticalAlignment.Center;

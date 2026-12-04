@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
@@ -9,11 +10,31 @@ public sealed partial class App : Application
 {
     private string _palette = "Classic";
     private string _theme = "Dark";
+    private void OnNativeAbout(object? sender, EventArgs args)
+    { if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow main }) main.ExecuteDesktopMenu(DesktopMenuAction.Info, true); }
+    private void OnNativeSettings(object? sender, EventArgs args) => RunNativeAction(DesktopMenuAction.Settings);
+    private void RunNativeAction(DesktopMenuAction action)
+    { if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow main }) main.ExecuteDesktopMenu(action, false); }
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        if (NativeMenu.GetMenu(this) is { } menu)
+            menu.NeedsUpdate += (_, _) => LocalizeNativeSystemMenu(menu);
         ActualThemeVariantChanged += (_, _) => RefreshPalette();
         ApplyAppearance("Dark", "Classic");
+    }
+    internal static void LocalizeNativeSystemMenu(NativeMenu menu)
+    {
+        // Avalonia appends these standard commands after loading App.axaml. Keep their native actions.
+        foreach (var item in menu.Items.OfType<NativeMenuItem>())
+        {
+            var key = item.Header switch
+            {
+                "Services" => "Services", "Hide MacMon" => "Hide MacMon", "Hide Others" => "Hide Others",
+                "Show All" => "Show All", "Quit" => "Quit MacMon", _ => null
+            };
+            if (key is not null) item.Bind(NativeMenuItem.HeaderProperty, UiText.Bind(key));
+        }
     }
     public void ApplyAppearance(string theme, string palette, string gaugeStyle = "Bowl")
     {
@@ -35,7 +56,17 @@ public sealed partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow();
-            desktop.MainWindow.Opened += (_, _) => MacUpdater.Start(desktop.MainWindow);
+            if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activation)
+                activation.Activated += (_, args) =>
+                { if (args.Kind == ActivationKind.Reopen && desktop.MainWindow is MainWindow main) main.RevealFromDesktop(); };
+            var firstOpen = true;
+            desktop.MainWindow.Opened += (_, _) =>
+            {
+                if (!firstOpen) return;
+                firstOpen = false;
+                if (DiagnosticSession.Active) DiagnosticSession.Attach((MainWindow)desktop.MainWindow);
+                else MacUpdater.Start(desktop.MainWindow);
+            };
         }
         base.OnFrameworkInitializationCompleted();
     }

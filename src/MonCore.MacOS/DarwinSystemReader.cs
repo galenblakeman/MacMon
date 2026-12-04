@@ -27,6 +27,7 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader
         ObjectDisposedException.ThrowIf(_disposed, this);
         var instant = Stopwatch.GetTimestamp();
         var timestamp = DateTimeOffset.Now;
+        var processors = ReadProcessors();
         uint count = 4; // HOST_CPU_LOAD_INFO_COUNT: four natural_t CPU states.
         CpuCounters? cpu = HostStatistics(_host, 3, out var native, ref count) == 0 && count == 4
             ? new CpuCounters(native.User, native.System, native.Idle, native.Nice)
@@ -49,8 +50,35 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader
         }
 
         return new SystemObservation(timestamp, instant, cpu, _logicalProcessors,
-            memory, volumePath, free, total) { Memory = ReadMemory(memory), Activity = _activity.Read(networkId), CpuClockMhz = _frequency.Read(true, _logicalProcessors), Gpu = DarwinGpuReader.Read() };
+            memory, volumePath, free, total) { ProcessorCounters = processors, Memory = ReadMemory(memory), Activity = _activity.Read(networkId), CpuClockMhz = _frequency.Read(true, _logicalProcessors), Gpu = DarwinGpuReader.Read() };
     }
+
+    private IReadOnlyList<CpuCounters>? ReadProcessors()
+    {
+        nint buffer = 0;
+        uint words = 0;
+        try
+        {
+            if (HostProcessorInfo(_host, 2, out var processors, out buffer, out words) != 0 ||
+                buffer == 0 || processors is 0 or > 256 || words != processors * 4) return null;
+            var counters = (uint*)buffer;
+            var result = new CpuCounters[processors];
+            for (var i = 0; i < result.Length; i++)
+                result[i] = new(counters[i * 4], counters[i * 4 + 1], counters[i * 4 + 2], counters[i * 4 + 3]);
+            return result;
+        }
+        finally
+        {
+            // Mach owns a VM allocation, not a malloc buffer; release on every successful or malformed reply.
+            if (buffer != 0 && words > 0) _ = VmDeallocate(TaskSelfTrap(), buffer, (nuint)words * sizeof(uint));
+        }
+    }
+
+    [LibraryImport(LibSystem, EntryPoint = "host_processor_info")]
+    private static partial int HostProcessorInfo(uint host, int flavor, out uint processors, out nint info, out uint count);
+
+    [LibraryImport(LibSystem, EntryPoint = "vm_deallocate")]
+    private static partial int VmDeallocate(uint task, nint address, nuint size);
 
     private MacMemorySnapshot ReadMemory(ulong? total)
     {

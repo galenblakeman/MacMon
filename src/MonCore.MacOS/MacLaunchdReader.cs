@@ -22,19 +22,31 @@ internal sealed record LaunchctlResult(int ExitCode, string Output);
 internal interface ILaunchctlRunner
 {
     Task<LaunchctlResult> Run(string command, CancellationToken cancellationToken);
+    Task<LaunchctlResult> RunJob(string command, string label, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Job control is unavailable.");
 }
 
-/// <summary>Read-only jobs loaded in the caller's bootstrap context. No mutation or plist discovery.</summary>
-public sealed class MacLaunchdReader
+/// <summary>Jobs loaded in the caller's bootstrap context. Discovery does not modify jobs or discover plists.</summary>
+public sealed partial class MacLaunchdReader
 {
     private readonly ILaunchctlRunner _runner;
     private readonly IMacProcessApi _processes;
     private readonly Guid _contextId = Guid.NewGuid();
+    private readonly SemaphoreSlim _reads = new(1, 1);
     public MacLaunchdReader() : this(new LaunchctlRunner(), new DarwinProcessApi()) { }
     internal MacLaunchdReader(ILaunchctlRunner runner, IMacProcessApi processes)
     { _runner = runner; _processes = processes; }
 
     public async Task<LaunchdSnapshot> Read(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        // Discovery and confirmed control share this reader. libproc enumeration reuses a native buffer.
+        await _reads.WaitAsync(cancellationToken);
+        try { return await ReadCore(cancellationToken); }
+        finally { _reads.Release(); }
+    }
+
+    private async Task<LaunchdSnapshot> ReadCore(CancellationToken cancellationToken)
     {
         try
         {
@@ -104,22 +116,34 @@ public sealed class MacLaunchdReader
 internal sealed class LaunchctlRunner : ILaunchctlRunner
 {
     internal const int MaxCharacters = 2_097_152;
-    public async Task<LaunchctlResult> Run(string command, CancellationToken cancellationToken)
+    public Task<LaunchctlResult> Run(string command, CancellationToken cancellationToken)
     {
         if (command is not ("list" or "manageruid" or "managername")) throw new ArgumentException("Unsupported read command.");
+        return Execute([command], command == "list" ? MaxCharacters : 256, cancellationToken);
+    }
+
+    public Task<LaunchctlResult> RunJob(string command, string label, CancellationToken cancellationToken)
+    {
+        if (command is not ("start" or "stop") || !MacLaunchdReader.ValidControlLabel(label))
+            throw new ArgumentException("Unsupported job control command or label.");
+        return Execute([command, label], 8192, cancellationToken);
+    }
+
+    private static async Task<LaunchctlResult> Execute(string[] arguments, int maximum, CancellationToken cancellationToken)
+    {
         if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException("launchd monitoring requires macOS.");
         cancellationToken.ThrowIfCancellationRequested();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(3));
         using var process = new Process { StartInfo = new("/bin/launchctl")
         { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true } };
-        process.StartInfo.ArgumentList.Add(command);
+        foreach (var argument in arguments) process.StartInfo.ArgumentList.Add(argument);
         process.StartInfo.Environment["LC_ALL"] = "C";
         process.StartInfo.Environment["LANG"] = "C";
         process.Start();
         try
         {
-            var output = ReadBounded(process.StandardOutput, command == "list" ? MaxCharacters : 256, timeout.Token);
+            var output = ReadBounded(process.StandardOutput, maximum, timeout.Token);
             var error = ReadBounded(process.StandardError, 8192, timeout.Token);
             await Task.WhenAll(output, error, process.WaitForExitAsync(timeout.Token));
             return new(process.ExitCode, await output);

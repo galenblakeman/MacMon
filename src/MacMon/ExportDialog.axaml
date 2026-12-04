@@ -5,7 +5,9 @@
     <TextBlock Text="{local:Loc &quot;Data&quot;}" FontWeight="SemiBold" />
     <RadioButton x:Name="ResourceChoice" GroupName="ExportData" IsChecked="True" Content="{local:Loc &quot;Resource history&quot;}" />
     <RadioButton x:Name="ProcessChoice" GroupName="ExportData" Content="{local:Loc &quot;Retained process samples&quot;}" />
+    <RadioButton x:Name="JobsChoice" GroupName="ExportData" Content="{local:Loc &quot;Retained job observations&quot;}" />
     <RadioButton x:Name="UsageChoice" GroupName="ExportData" Content="{local:Loc &quot;Session usage totals&quot;}" />
+    <RadioButton x:Name="ConnectionsChoice" GroupName="ExportData" Content="{local:Loc &quot;Retained connection observations&quot;}" />
     <Separator />
     <StackPanel x:Name="TimeChoices" Spacing="10">
       <TextBlock Text="{local:Loc &quot;Time range&quot;}" FontWeight="SemiBold" />

@@ -23,6 +23,12 @@
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
   </Application.Resources>
+  <NativeMenu.Menu>
+    <NativeMenu>
+      <NativeMenuItem Header="{local:Loc &quot;About MacMon&quot;}" Click="OnNativeAbout" />
+      <NativeMenuItem Header="{local:Loc &quot;Settings&quot;}" Gesture="Meta+OemComma" Click="OnNativeSettings" />
+    </NativeMenu>
+  </NativeMenu.Menu>
   <Application.Styles>
     <FluentTheme />
     <Style Selector="Window">

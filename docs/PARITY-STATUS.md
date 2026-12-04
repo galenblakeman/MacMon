@@ -1,0 +1,62 @@
+# MacMon / WinMon parity acceptance
+
+## Initial release and follow-on scope
+
+Release planning decision, December 4, 2026: MacMon CLI, MCP, and performance
+tools are follow-on work after the initial release. They are not initial-release
+requirements or release blockers.
+
+| Feature | Planned delivery |
+| --- | --- |
+| MacMon CLI | Follow-on after the initial release |
+| MacMon MCP server and diagnostic tools | Follow-on after the initial release |
+| User-facing performance tools: Performance Tests window, CPU/GPU stress tests, and memory, disk, and network speed tests | Follow-on after the initial release |
+
+This deferral does not include internal benchmarks, performance regression
+checks, or release validation needed to ship the initial desktop app.
+
+## Existing implementation and acceptance evidence
+
+MacMon 0.30.2/build 61 completed the native Jobs retention run with incremental
+worker updates. The earlier 0.30.0/build 59 sustained run exposed excessive
+visual retention. Reference: WinMon 4.0.6,
+`53474689c5bc5edfaa4e6dba858cfc0864dad3e8`. The original eight-stage scope is
+preserved here; completed implementation is distinct from platform acceptance.
+This is not a declaration of full parity or release readiness.
+
+| Stage | Implemented behavior | Evidence and outstanding acceptance |
+| --- | --- | --- |
+| 1. Shared core | Reproducible MonCore 4.0.6-macos.8; Unix lifetime/path identities; bounded native ownership and byte windows; Windows defaults preserved. | `dependencies/moncore/README.md`, portable patch and locked package identities; full WinMon solution cross-build in parity audit. Windows execution remains unverified. |
+| 2. Dashboard | Independent retention/chart ranges; collapse restoration; chart preferences; decimal interface throughput; source-aware histories. | Chart/configuration tests; corrected collapsed native startup in `artifacts/parity-support/gui-profile-final/validation.json`. |
+| 3. Peaks | Gauge peak windows, time and reset/source semantics; chart-aligned resource details. | Gauge parity/history tests and package resource smokes. |
+| 4. Logical CPU | Fixed 0–100% per logical processor; shared range/inspection and gaps. | Logical chart tests/renders and native logical-CPU smoke. No invented efficiency/performance mapping. |
+| 5. Connections | Native TCP/UDP endpoint census; ordinary-user per-app receive/send rates, observed totals and history; partial coverage; executable groups and CSV. | IPv4/IPv6 endpoint smokes plus exact 139,264-byte traffic fixture each direction/family; native sustained and retention-rollover runs in DEVELOPMENT.md. |
+| 6. Jobs | Current bootstrap-context jobs; fresh lifetime-checked confirmed Start/Stop/Restart; persisted pins; inline descendants; conservative optional totals; CSV. | Disposable user-job native control test, native Guide→Jobs→inline-host walkthrough, ancestry/unknown/limit tests. Other contexts and persistent launch configuration are intentionally outside the implemented control surface. |
+| 7. Product/support | Hardware/Guide/About with Show me; bounded private diagnostics; current version/build and native application registration; optional menu bar and independent full/compact anchors. | 0.19 native support acceptance; 0.20 offscreen/menu-exporter/timed-shutdown run. 0.22 native close/minimize/reveal, Full/Compact and application Quit pass with a single sampler and growing hidden histories; status-item command selection remains unexercised by the native UI tool. Of the original eight additional languages, German, French, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Simplified Chinese now have complete catalogs (816 matching keys across ten enabled languages) and enabled-language layout/format/accessibility-label checks. Native acceptance includes saved language switching and cancellation, monitoring settings, Japanese Guide, Korean/Polish Connections, and current native process properties in German/French/Japanese/Korean/Polish/Brazilian Portuguese/Russian. The 0.28 isolated run completes the previously pending French/Japanese/Korean property-dialog checks. The 0.29 native run verifies Russian Guide→Connections routing, properties, settings, saved language changes and cancellation. Chinese native settings, process properties, saved language switching and cancellation pass; final Guide text uses the same translated tab names. All original catalogs are implemented. Build 61 completed the 35-minute native Jobs and traffic run with expanded worker rows. See the measurements below. |
+| 8. Advanced capabilities | Native current footprint/open-file/nice inspection; explicit GPU Usage/per-process GPU/priority mutation/dump limitations in About. | [Capability decisions and sources](MACOS-CAPABILITIES.md); dual-architecture SDK layout checks, exact-lifetime tests and controlled open/close descriptor fixture. The 0.21 native property walkthrough displayed footprint/open files/nice, Regular application and version/build. The 0.22 native run verifies corrected single-sampler reopen behavior and direct About routing. |
+
+Available machine checks are on Apple Silicon/macOS 26. The x64 package passes its runtime, resource, endpoint, exact-byte traffic, launchd,
+registration, process-resource and hardware smokes under installed Rosetta. This
+found and corrected a process/kernel clock-domain mismatch. Translation does not
+establish physical Intel execution. macOS 15 execution, physical sleep/wake/reboot and
+display changes remain external hardware gates. Developer ID signing,
+notarization/stapling and signed Sparkle upgrade acceptance require an appropriate
+identity and release environment; the current development archives are ad-hoc
+signed. See DEVELOPMENT.md and RELEASING.md for the detailed gate records.
+
+Build 61 sampled for 2,100.6 seconds and exited normally. Job inventory was fresh
+in all 2,100 observations and populated worker rows were present in 2,013.
+Resource history held 1,800 observations throughout the final five minutes.
+Connection history reached its entry budget after 20.3 minutes and ended with
+1,081 observations. Traffic stayed available and the UI reports shorter byte
+windows as partial. Resident memory peaked at 876 MiB, compared with 4,252 MiB
+in build 59. Median resident memory rose from 856 to 873 MiB between the first
+and last 100-second windows after rollover. CPU averaged 6.33% of one core over
+the final five minutes. See `artifacts/parity-completion-audit/final-jobs-rollover/measurements.json`.
+
+
+The remaining local acceptance check requires selecting commands from the
+visible macOS status item. Build 61 had a native menu exporter throughout its
+short menu session, and the focused regression verified dispatch for all seven
+menu items. The desktop tool exposed only the application menu. See the manual
+procedure in RELEASING.md.

@@ -15,6 +15,7 @@ public sealed partial class SettingsWindow : Window
     public static Avalonia.Data.Converters.FuncValueConverter<double, double> HalfPanelWidth { get; } = new(width => width / 2);
     private readonly Func<SettingsValues, Task<string?>> _save;
     private bool _saving;
+    private bool _resetCharts;
     private readonly ILoginItemService _loginItems;
     private readonly bool _initialAutomaticUpdateChecks;
     public int Section => Sections.SelectedIndex;
@@ -54,9 +55,13 @@ public sealed partial class SettingsWindow : Window
         };
         Activated += (_, _) => RefreshLoginStatus();
         LoginItems.Click += (_, _) => _loginItems.OpenSettings();
+        MenuBarSetting.IsChecked = preferences.MenuBarEnabled; CloseToMenuBarSetting.IsChecked = preferences.CloseToMenuBar; MinimizeToMenuBarSetting.IsChecked = preferences.MinimizeToMenuBar;
         TopmostSetting.IsChecked = preferences.AlwaysOnTop;
         KeepHistorySetting.IsChecked = preferences.KeepHistory;
-        RangeChoice.SelectedIndex = preferences.HistoryRange;
+        PerAppTrafficSetting.IsChecked = preferences.PerAppTrafficEnabled;
+        RangeChoice.SelectedIndex = Array.IndexOf(new[] { 120, 600, 1800, 3600 }, preferences.RetentionSeconds);
+        PeakWindowChoice.SelectedIndex = Array.IndexOf(new[] { 60, 120, 300, 600 }, preferences.GaugePeakWindowSeconds);
+        ResetCharts.Click += (_, _) => { _resetCharts = true; ResetCharts.IsEnabled = false; };
         ThemeChoice.ItemTemplate = new FuncDataTemplate<string>((theme, _) => theme is null ? null : UiText.Label(Appearance.ThemeLabel(theme)));
         ThemeChoice.ItemsSource = Appearance.Themes; ThemeChoice.SelectedItem = preferences.Theme;
         PaletteChoice.ItemsSource = Appearance.Palettes; PaletteChoice.SelectedItem = preferences.Palette;
@@ -190,7 +195,9 @@ public sealed partial class SettingsWindow : Window
                 string.IsNullOrEmpty(primaryId) ? null : primaryId, string.IsNullOrEmpty(secondaryId) ? null : secondaryId,
                 (LanguageChoice.SelectedItem as LanguageChoice)?.Id ?? "System",
                 StartupViewChoice.SelectedIndex switch { 1 => "Full", 2 => "Compact", _ => "Last" },
-                (ShortcutChoice.SelectedItem as ShortcutChoice)?.Id ?? "Off");
+                (ShortcutChoice.SelectedItem as ShortcutChoice)?.Id ?? "Off",
+                new[] { 120, 600, 1800, 3600 }[Math.Clamp(RangeChoice.SelectedIndex, 0, 3)],
+                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true);
             var error = await _save(values);
             if (error is not null) { SettingsStatus.Text = UiText.Get(error); return; }
             if (AutomaticUpdateChecks.IsEnabled && (AutomaticUpdateChecks.IsChecked == true) != _initialAutomaticUpdateChecks)

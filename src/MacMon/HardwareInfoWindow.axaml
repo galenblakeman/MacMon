@@ -2,7 +2,8 @@
         x:Class="MacMon.HardwareInfoWindow" Title="{local:Loc &quot;About MacMon and hardware&quot;}" Width="640" Height="620" MinWidth="480" MinHeight="350" WindowStartupLocation="CenterOwner">
   <Grid Margin="24" RowDefinitions="Auto,*,Auto" RowSpacing="18">
     <StackPanel Spacing="6"><TextBlock x:Name="ProductVersion" FontSize="22" FontWeight="SemiBold" /><TextBlock Text="{local:Loc &quot;System and process monitoring for macOS&quot;}" Classes="label" TextWrapping="Wrap" /></StackPanel>
-    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+    <TabControl x:Name="InfoTabs" Grid.Row="1" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Information sections&quot;}">
+      <TabItem Header="{local:Loc &quot;Hardware&quot;}">    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <ItemsControl x:Name="InfoSections">
         <ItemsControl.ItemTemplate><DataTemplate x:DataType="local:HardwareSection">
           <Expander Header="{Binding Title}" IsExpanded="{Binding Expanded}" HorizontalAlignment="Stretch" Margin="0,0,0,10" Background="{DynamicResource MacCardBrush}" BorderBrush="{DynamicResource MacGridBrush}">
@@ -14,6 +15,27 @@
         </DataTemplate></ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
+</TabItem>
+      <TabItem Header="{local:Loc &quot;Guide&quot;}"><ScrollViewer HorizontalScrollBarVisibility="Disabled"><ItemsControl x:Name="GuideTopics">
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="local:GuideTopic"><Border Padding="12" Margin="0,0,0,10" Background="{DynamicResource MacCardBrush}" CornerRadius="6">
+          <StackPanel Spacing="8"><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+            <Button Content="{local:Loc &quot;Show me&quot;}" AutomationProperties.Name="{Binding ActionName}" Click="OnShowGuide" HorizontalAlignment="Left" />
+          </StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl></ScrollViewer></TabItem>
+      <TabItem Header="{local:Loc &quot;About&quot;}"><ScrollViewer HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,12" Spacing="14">
+        <TextBlock Text="{local:Loc &quot;MacMon observes system activity using your current macOS permissions. Missing or unsupported metrics remain unavailable.&quot;}" TextWrapping="Wrap" />
+        <TextBlock Text="{local:Loc &quot;Memory reports resident bytes; shared pages may be counted more than once in sums. Disk I/O excludes network traffic. Disk activity percentages are estimates of driver activity.&quot;}" TextWrapping="Wrap" />
+        <TextBlock Text="{local:Loc &quot;Native traffic includes loopback and has incomplete coverage. No packet payloads or reverse DNS lookups are collected. Traffic history starts fresh when monitoring is re-enabled or the app restarts.&quot;}" TextWrapping="Wrap" />
+        <TextBlock Text="{local:Loc &quot;Advanced process capabilities&quot;}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{local:Loc &quot;Process properties can read current physical footprint, open files and Unix nice values when macOS permits. These describe the selected lifetime; grouped details use the representative PID. They are not Windows private bytes, handles or priority classes.&quot;}" TextWrapping="Wrap" />
+        <TextBlock Text="{local:Loc &quot;Per-process GPU utilization and GPU Usage accounting are unavailable. Device-wide GPU readings cannot be attributed to individual apps, and Metal counters require cooperation from the app being measured.&quot;}" TextWrapping="Wrap" />
+        <TextBlock Text="{local:Loc &quot;Changing process priority and creating process dumps are unavailable in this release. Unix nice and thread QoS need separate controls; debugging protected processes requires additional macOS authorization and target permissions.&quot;}" TextWrapping="Wrap" />
+        <TextBlock x:Name="AboutRuntime" TextWrapping="Wrap" />
+        <TextBlock Text="{local:Loc &quot;Diagnostic logs stay on this Mac and rotate within a 10 MiB limit. They omit messages, process names, paths and addresses. Nothing is uploaded.&quot;}" TextWrapping="Wrap" />
+        <Button x:Name="OpenLogsFolder" Content="{local:Loc &quot;Open logs folder&quot;}" HorizontalAlignment="Left" />
+        <TextBlock Text="{local:Loc &quot;MacMon adapts shared MonCore behavior and WinMon interface artwork under the MIT license. The packaged app includes WinMon.LICENSE.&quot;}" TextWrapping="Wrap" />
+      </StackPanel></ScrollViewer></TabItem>
+    </TabControl>
     <Grid Grid.Row="2" RowDefinitions="Auto,Auto" RowSpacing="10">
       <TextBlock x:Name="InventoryStatus" Text="{local:Loc &quot;Snapshot taken when opened or refreshed.&quot;}" Classes="label" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"><Button x:Name="RefreshInfo" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Refresh&quot;}" /><Button x:Name="CopyDetails" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy details&quot;}" /><Button x:Name="CancelAction" local:ButtonIcon.Kind="Cancel" Content="{local:Loc &quot;Close&quot;}" IsCancel="True" /></StackPanel>

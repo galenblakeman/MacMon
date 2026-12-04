@@ -40,7 +40,7 @@ public static class ResourceDetails
                     new("Pressure", memory?.Pressure is "Normal" or "Warning" or "Critical" ? UiText.Get(memory.Pressure) : "—")]);
                 break;
             case ResourceMetric.Network:
-                definition = UiText.Get("The main reading is download on the selected interface, in bits per second. Upload is shown separately. The adaptive gauge scale is not link speed or percent utilization. A source change starts a new peak window.");
+                definition = UiText.Get("The main reading is download on the selected interface, in bytes per second. Upload is shown separately. The adaptive gauge scale is not link speed or percent utilization. A source change starts a new peak window.");
                 rows.AddRange([
                     new("Interface", Text(r?.NetworkName)), new("Interface ID", Text(r?.NetworkId)),
                     new("Receive", Rate(r?.ReceiveBytesPerSecond)), new("Send", Rate(r?.SendBytesPerSecond))]);
@@ -78,8 +78,10 @@ public static class ResourceDetails
                 break;
             default: throw new ArgumentOutOfRangeException(nameof(metric));
         }
-        rows.Add(new("Peak · last 2 minutes", reading.Value is null ? "—" : metric is ResourceMetric.Cpu or ResourceMetric.Memory or ResourceMetric.Gpu or ResourceMetric.Storage or ResourceMetric.SecondDisk
-            ? Percent(reading.Peak) : metric == ResourceMetric.Network ? ResourceGaugeHistory.NetworkRate(reading.Peak) : Rate(reading.Peak)));
+        rows.Add(new(UiText.Format("Peak · last {0} minutes", reading.WindowSeconds / 60), reading.PeakText));
+        rows.Add(new(UiText.Get(metric is ResourceMetric.Storage or ResourceMetric.SecondDisk ? "Peak estimated I/O activity" : "Peak utilization"), reading.Maximum == 100 ? Percent(reading.Peak) : ResourceGaugeHistory.NetworkRate(reading.Peak)));
+        if (reading.PeakTimestamp is { } peakTime)
+            rows.Add(new("Peak time", UiText.Format("{0} · {1:F0} seconds ago", peakTime.ToLocalTime().ToString("HH:mm:ss zzz"), reading.PeakAgeSeconds ?? 0)));
         rows.Add(new("Gauge scale", reading.Value is null ? "—" : reading.Scale));
         return new(metric == ResourceMetric.Cpu ? "CPU details" : metric == ResourceMetric.Gpu ? "GPU details" : metric == ResourceMetric.SecondDisk ? "Disk 2 details" : metric == ResourceMetric.Storage ? "Disk details" : $"{metric} details",
             sample is null ? "Waiting for live readings…" : UiText.Interpolate($"Live · updated {sample.Timestamp:HH:mm:ss zzz}"), definition, rows);

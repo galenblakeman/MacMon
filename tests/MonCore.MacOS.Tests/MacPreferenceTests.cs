@@ -7,6 +7,33 @@ namespace MonCore.MacOS.Tests;
 
 public sealed class MacPreferenceTests
 {
+    [TestCase(0, 3, 1, 3)]
+    [TestCase(1, 3, 4, 5)]
+    [TestCase(2, 4, 0, 6)]
+    [TestCase(3, 3, 1, 5)]
+    [TestCase(4, 3, 2, 5)]
+    public void TrafficLayoutMigratesOldPeriodsAndSortsOnce(int oldDisplay, int oldSort, int display, int sort)
+    {
+        var migrated = new MacPreferences { ConnectionTrafficDisplay = oldDisplay, ConnectionSort = oldSort }.Normalized(null);
+        Assert.That(migrated.ConnectionTrafficDisplay, Is.EqualTo(display));
+        Assert.That(migrated.ConnectionSort, Is.EqualTo(sort));
+        Assert.That(migrated.Normalized(null).ConnectionTrafficDisplay, Is.EqualTo(display));
+        Assert.That(migrated.Normalized(null).ConnectionSort, Is.EqualTo(sort));
+    }
+
+    [Test]
+    public void JobPinsAreBoundedValidatedAndRoundTripAsPreferences()
+    {
+        var pin = new SavedLaunchdPin(501, "Aqua", "com.example.job");
+        var normalized = new MacPreferences { JobPins = [pin, pin, new(0, "Aqua", "job"), new(501, "Aqua", "bad\nlabel")], JobPinnedOnly = true, JobIncludeWorkers = true }.Normalized(null);
+        Assert.That(normalized.JobPins, Is.EqualTo(new[] { pin }));
+        Assert.That(normalized.JobPinnedOnly, Is.True);
+        var restored = System.Text.Json.JsonSerializer.Deserialize<MacPreferences>(System.Text.Json.JsonSerializer.Serialize(normalized))!.Normalized(null);
+        Assert.That(restored.JobPins, Is.EqualTo(normalized.JobPins));
+        Assert.That(restored.JobPinnedOnly, Is.True);
+        Assert.That(restored.JobIncludeWorkers, Is.True);
+    }
+
     [Test]
     public void PinsRestoreOnlyWithinTheSameBootWhileExecutablePinsSurviveReboot()
     {
@@ -69,7 +96,7 @@ public sealed class MacPreferenceTests
             Assert.That(normalized.ProcessSort, Is.EqualTo(5));
             Assert.That(normalized.UsageSort, Is.Zero);
             Assert.That(normalized.HistoryRange, Is.EqualTo(3));
-            Assert.That(normalized.DataTab, Is.EqualTo(2));
+            Assert.That(normalized.DataTab, Is.EqualTo(3));
             Assert.That(normalized.JobSort, Is.Zero);
             Assert.That(normalized.JobFilter, Is.EqualTo(2));
         });

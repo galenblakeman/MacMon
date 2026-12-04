@@ -1,0 +1,157 @@
+using System.Text;
+using Avalonia.Media;
+using MonCore.MacOS;
+using WinMon.Monitoring;
+
+namespace MacMon;
+
+public sealed record ConnectionRow(string Key, ProcessUsage Owner, IReadOnlyList<ProcessUsage> Members,
+    IReadOnlyList<NetworkConnection> Endpoints, bool Pinned)
+{
+    public string Name => Owner.AppName.Length > 0 ? Owner.AppName : Owner.Name;
+    public string Path => Owner.ImagePath;
+    public IImage? Icon => ApplicationIcons.For(Path);
+    public string Pids => string.Join(", ", Members.Select(p => p.ProcessId).Distinct().Order());
+    public bool Incomplete { get; init; }
+    public bool EndpointCountsAvailable { get; init; } = true;
+    public bool TrafficIncomplete { get; init; }
+    public bool TrafficIsRate { get; init; } = true;
+    public double? ReceiveRateValue { get; init; }
+    public double? SendRateValue { get; init; }
+    public double? ReceiveValue { get; init; }
+    public double? SendValue { get; init; }
+    public long? ReceivedBytes { get; init; }
+    public long? SentBytes { get; init; }
+    public ProcessTrail TrafficTrail { get; init; } = new([]);
+    public string TrafficWindowLabel { get; init; } = "Session bytes";
+    public double? TrafficRetainedSeconds { get; init; }
+    public string ReceiveRateText => ReceiveRateValue is { } value ? (TrafficIncomplete ? "≈ " : "") + TableUnits.IoRate(value) : "—";
+    public string SendRateText => SendRateValue is { } value ? (TrafficIncomplete ? "≈ " : "") + TableUnits.IoRate(value) : "—";
+    public string ReceivedBytesText => ReceivedBytes is { } value ? (TrafficIncomplete ? "≈ " : "") + TableUnits.IoTotal(value) : "—";
+    public string SentBytesText => SentBytes is { } value ? (TrafficIncomplete ? "≈ " : "") + TableUnits.IoTotal(value) : "—";
+    public string ReceiveText => TrafficText(ReceiveValue);
+    public string SendText => TrafficText(SendValue);
+    private string TrafficText(double? value) => value is not { } number ? "—" : (TrafficIncomplete ? "≈ " : "") +
+        (TrafficIsRate ? TableUnits.IoRate(number) : TrafficBytes(number));
+    public static string TrafficBytes(double value) => TableUnits.IoTotal(value);
+    public string TcpText => !EndpointCountsAvailable ? "—" : (Incomplete ? "≈ " : "") + TcpCount;
+    public string UdpText => !EndpointCountsAvailable ? "—" : (Incomplete ? "≈ " : "") + UdpCount;
+    public int TcpCount => Endpoints.Count(endpoint => endpoint.Protocol == TransportProtocol.Tcp);
+    public int UdpCount => Endpoints.Count - TcpCount;
+    public string PinAction => Pinned ? "★" : "☆";
+    public string PinActionName => !CanPin ? UiText.Get("Pinning requires a readable executable path.") : UiText.Format("{0} {1}", UiText.Get(Pinned ? "Unpin" : "Pin"), Name);
+    public bool CanPin => Path.StartsWith('/') && !Path.Any(char.IsControl);
+    public string Description => Path.Length == 0 ? UiText.Get("Executable path unavailable; grouped by process lifetime.") : Path;
+}
+
+/// <summary>Exact executable grouping; endpoint counts never imply bandwidth or bytes transferred.</summary>
+public static class ConnectionsPresentation
+{
+    public static string Key(ProcessUsage owner) => MacFrameSource.IdentityPolicy.ExecutableKey(owner);
+    public static ConnectionRow[] All(ConnectionCapture? capture, IReadOnlyList<string> pins,
+        IReadOnlyList<ConnectionCapture>? history = null, int trafficSeconds = 0)
+    {
+        if (capture is null) return [];
+        var frame = capture.Connections;
+        var owners = capture.Owners.GroupBy(owner => owner.Identity).ToDictionary(group => group.Key, group => group.First());
+        var entries = (frame?.Available == true ? frame.Connections : []).Where(endpoint => endpoint.Identity is { } id && owners.ContainsKey(id))
+            .Select(endpoint => (Endpoint: endpoint, Owner: owners[endpoint.Identity!.Value]));
+        var rows = entries.GroupBy(entry => Key(entry.Owner), StringComparer.Ordinal).Select(group =>
+        {
+            var members = group.Select(entry => entry.Owner).DistinctBy(owner => owner.Identity).ToArray();
+            var path = members[0].ImagePath;
+            return new ConnectionRow(group.Key, members[0], members, group.Select(entry => entry.Endpoint).ToArray(),
+                path.Length > 0 && pins.Contains(path, StringComparer.Ordinal)) { Incomplete = frame!.PartiallyAvailable };
+        }).ToDictionary(row => row.Key, StringComparer.Ordinal);
+        foreach (var (key, traffic) in ConnectionTrafficPresentation.Groups(capture, history ?? [], trafficSeconds))
+        {
+            if (!rows.TryGetValue(key, out var row))
+            {
+                var owner = traffic.Owners[0];
+                row = new(key, owner, traffic.Owners, [], owner.ImagePath.Length > 0 && pins.Contains(owner.ImagePath, StringComparer.Ordinal))
+                { EndpointCountsAvailable = frame?.Available == true, Incomplete = frame?.PartiallyAvailable == true };
+            }
+            rows[key] = row with
+            {
+                Members = row.Members.Concat(traffic.Owners).DistinctBy(owner => owner.Identity).ToArray(),
+                TrafficIsRate = trafficSeconds == 0, TrafficIncomplete = traffic.Incomplete,
+                TrafficRetainedSeconds = traffic.RetainedSeconds,
+                ReceivedBytes = traffic.Received, SentBytes = traffic.Sent,
+                ReceiveRateValue = traffic.ReceiveRate, SendRateValue = traffic.SendRate,
+                TrafficWindowLabel = trafficSeconds switch { 1800 => "30 min bytes", 60 => "1 min bytes", 300 => "5 min bytes", 600 => "10 min bytes", _ => "Session bytes" },
+                ReceiveValue = trafficSeconds == 0 ? traffic.ReceiveRate : traffic.Received,
+                SendValue = trafficSeconds == 0 ? traffic.SendRate : traffic.Sent
+            };
+        }
+        return rows.Values.ToArray();
+    }
+    public static ConnectionRow[] Rows(IReadOnlyList<ConnectionRow> all, IReadOnlyList<string> pins, string search,
+        bool appsOnly, bool pinnedOnly, int sort, bool ascending, int limit)
+    {
+        var query = search.Trim();
+        var matching = all.Where(row => (!appsOnly || TablePresentation.ApplicationBundle(row.Path) is not null) &&
+            (!pinnedOnly || row.Pinned) && (query.Length == 0 || row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                row.Path.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Pids.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                row.Endpoints.Any(endpoint => endpoint.LocalEndpoint.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    endpoint.RemoteEndpoint?.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) == true))).ToArray();
+        var ranked = matching.Where(row => !row.Pinned);
+        double? Value(ConnectionRow row) => sort switch
+        { 0 => row.EndpointCountsAvailable ? row.TcpCount : null, 1 => row.EndpointCountsAvailable ? row.UdpCount : null,
+            3 => row.ReceiveRateValue, 4 => row.SendRateValue, 5 => row.ReceivedBytes, 6 => row.SentBytes, _ => 0 };
+        var ordered = sort == 2 ? ascending ? ranked.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
+                : ranked.OrderByDescending(row => row.Name, StringComparer.OrdinalIgnoreCase)
+            : ranked.OrderBy(row => Value(row) is null).ThenBy(row => row, Comparer<ConnectionRow>.Create((a, b) =>
+                ascending ? Nullable.Compare(Value(a), Value(b)) : Nullable.Compare(Value(b), Value(a))));
+        var capped = TablePresentation.NormalizeLimit(limit);
+        return [.. matching.Where(row => row.Pinned).OrderBy(row => IndexOf(pins, row.Path)),
+            .. ordered.ThenBy(row => row.Key, StringComparer.Ordinal).Take(capped == 0 ? int.MaxValue : capped)];
+    }
+    private static int IndexOf(IReadOnlyList<string> pins, string path)
+    {
+        for (var i = 0; i < pins.Count; i++) if (pins[i] == path) return i;
+        return int.MaxValue;
+    }
+    public static string Coverage(ConnectionCapture? capture)
+    {
+        var text = capture?.Connections is not { } frame ? UiText.Get("Connection observations are not retained for this sample.")
+            : UiText.Format("Unavailable processes: {0} · unavailable sockets: {1} · scan limit: {2}",
+                frame.UnavailableProcesses, frame.UnavailableSockets, UiText.Get(frame.LimitReached ? "Yes" : "No"));
+        if (capture?.Network is not { } network) return text;
+        text += "\n" + UiText.Get("Traffic totals are observed transport bytes, including loopback. Coverage is incomplete; payloads are not read.");
+        foreach (var (reason, label) in new[]
+        {
+            (ProcessNetworkIncompleteReason.OwnershipUnavailable, "Some flow owners could not be verified."),
+            (ProcessNetworkIncompleteReason.NativeLoss, "Native traffic messages were lost or a provider was unavailable."),
+            (ProcessNetworkIncompleteReason.InvalidEvent, "A traffic counter or message was invalid."),
+            (ProcessNetworkIncompleteReason.ClockDiscontinuity, "Traffic intervals cross a sampling, clock or wake gap."),
+            (ProcessNetworkIncompleteReason.CapacityExceeded, "The bounded traffic inventory reached its capacity.")
+        }) if (network.IncompleteReasons.HasFlag(reason)) text += "\n" + UiText.Get(label);
+        return text;
+    }
+    public static string Details(ConnectionRow row, ConnectionCapture capture, bool historical)
+    {
+        var text = new StringBuilder();
+        text.AppendLine(row.Name); text.AppendLine(row.Path.Length > 0 ? row.Path : UiText.Get("Executable path unavailable"));
+        text.AppendLine(UiText.Format("Observed: {0}", capture.Sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss zzz")));
+        text.AppendLine(UiText.Get(historical ? "Captured endpoint observations" : "Live endpoint observations"));
+        text.AppendLine(UiText.Format("Processes: {0}", row.Pids));
+        text.AppendLine(UiText.Get("UDP has no reported remote endpoint or TCP state."));
+        text.AppendLine(capture.Network is null ? UiText.Get("Per-app traffic is off or was not observed for this capture.") :
+            UiText.Get("Traffic totals are observed transport bytes, including loopback. Coverage is incomplete; payloads are not read."));
+        text.AppendLine(UiText.Format("Receive/s: {0} · Send/s: {1}", row.ReceiveRateText, row.SendRateText));
+        text.AppendLine(UiText.Format("Received: {0} · Sent: {1}", row.ReceivedBytesText, row.SentBytesText));
+        if (row.ReceivedBytes is { } rx && row.SentBytes is { } tx)
+            text.AppendLine(UiText.Get(row.TrafficWindowLabel)).AppendLine(UiText.Format("Observed byte totals: received {0}; sent {1}", rx, tx));
+        if (row.TrafficRetainedSeconds is { } span)
+            text.AppendLine(UiText.Format("Retained traffic span: {0:F1}s", span))
+                .AppendLine(UiText.Get("Byte windows exclude earlier bytes first discovered late; session totals keep them."));
+        text.AppendLine(UiText.Get("Counts describe process/socket observations. A socket shared between processes can appear under each owner."));
+        text.AppendLine(Coverage(capture));
+        foreach (var endpoint in row.Endpoints)
+            text.AppendLine($"PID {endpoint.ProcessId} · {endpoint.Protocol} · {endpoint.LocalEndpoint} → {endpoint.RemoteEndpoint?.ToString() ?? "—"} · {State(endpoint)}");
+        return text.ToString();
+    }
+    public static string State(NetworkConnection endpoint) => endpoint.State is { } state ? UiText.Get(state.ToString()) : "—";
+    public static ProcessUsage? NavigationTarget(ConnectionRow row, MonitorSample? live) => live?.Processes.FirstOrDefault(process =>
+        row.Members.Any(member => member.Identity == process.Identity && member.ImagePath == process.ImagePath));
+}

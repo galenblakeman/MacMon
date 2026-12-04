@@ -27,15 +27,15 @@
       },
       "Microsoft.NET.ILLink.Tasks": {
         "type": "Direct",
-        "requested": "[10.0.12, )",
-        "resolved": "10.0.12",
-        "contentHash": "xi+BDjFpW+Sb+MHFHaH6Y/gV9I8BluFwRXc1QyCdoZbIK26eNiBeFuMTe/FMwc33G1wdHCyDg7CVTmb8OdQrMQ=="
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "YlTamXppEQls6DYWt7RdUuwWDb0lyw/vXCaGeQpLCpsLmfwGuCkOz/vIGgMTV7ECsJcavkCOkxZXv9s8rdAHkQ=="
       },
       "MonCore": {
         "type": "Direct",
-        "requested": "[3.4.1-macos.1, 3.4.1-macos.1]",
-        "resolved": "3.4.1-macos.1",
-        "contentHash": "jJir0NZ0jGCgqVkT2y/bZiNBN7rySew6IHtWXysYnsptPTxZdfhRpf3QHfEEQmXAJV4iV07bqKpOo2a3VNsIQw=="
+        "requested": "[4.0.6-macos.8, 4.0.6-macos.8]",
+        "resolved": "4.0.6-macos.8",
+        "contentHash": "EtkPcILUKIPVBd9xkdbOD8WODHK61FkxeMMja0WAJspd07KOXCmWSVrQXDHdv9S1koatX9CKv6YZ4eGsfEgLKw=="
       },
       "SkiaSharp": {
         "type": "Direct",
@@ -205,7 +205,7 @@
       "moncore.macos": {
         "type": "Project",
         "dependencies": {
-          "MonCore": "[3.4.1-macos.1, 3.4.1-macos.1]"
+          "MonCore": "[4.0.6-macos.8, 4.0.6-macos.8]"
         }
       }
     },

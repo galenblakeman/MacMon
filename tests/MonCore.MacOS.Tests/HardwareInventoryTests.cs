@@ -75,7 +75,7 @@ public sealed class HardwareInventoryTests
     {
         try
         {
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             {
                 UiText.Apply(language);
                 var snapshot = HardwarePresentation.Create(Inventory()); var report = HardwarePresentation.Report("MacMon", snapshot);
@@ -131,7 +131,7 @@ public sealed class HardwareInventoryTests
     {
         try
         {
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             {
                 UiText.Apply(language);
                 var snapshot = HardwarePresentation.Create(Inventory());

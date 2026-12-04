@@ -91,7 +91,7 @@ public sealed class ChromeLayoutTests
         try
         {
             window.Show();
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             foreach (var width in new[] { 800, 1100 })
             foreach (var section in new[] { 0, 1, 2 })
             {

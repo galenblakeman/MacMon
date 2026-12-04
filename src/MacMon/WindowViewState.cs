@@ -9,6 +9,9 @@ public sealed class WindowViewState
     public const double CompactMinimumWidth = 720;
     public bool CompactMode { get; private set; }
     public Size FullSize { get; private set; }
+    public SavedWindowPosition? FullPosition { get; private set; }
+    public SavedWindowPosition? CompactPosition { get; private set; }
+    public SavedWindowPosition? CurrentPosition => CompactMode ? CompactPosition : FullPosition;
     public double CompactWidth { get; private set; }
     public WindowViewState(MacPreferences preferences)
     {
@@ -16,6 +19,7 @@ public sealed class WindowViewState
         CompactMode = normalized.CompactMode;
         FullSize = new(normalized.Width, normalized.Height);
         CompactWidth = normalized.CompactWidth;
+        FullPosition = normalized.FullPosition; CompactPosition = normalized.CompactPosition;
     }
     public void SetMode(bool compact) => CompactMode = compact;
     public void ObserveSize(Size size, bool normal)
@@ -24,6 +28,12 @@ public sealed class WindowViewState
         if (CompactMode) CompactWidth = Math.Clamp(size.Width, CompactMinimumWidth, 2400);
         else FullSize = new(Math.Clamp(size.Width, 800, 2400), Math.Clamp(size.Height, 760, 1800));
     }
+    public void ObservePosition(PixelPoint position, bool normal)
+    {
+        var saved = new SavedWindowPosition(position.X, position.Y);
+        if (!normal || !saved.Valid) return;
+        if (CompactMode) CompactPosition = saved; else FullPosition = saved;
+    }
     public MacPreferences ApplyTo(MacPreferences current) => current with
-    { CompactMode = CompactMode, CompactWidth = CompactWidth, Width = FullSize.Width, Height = FullSize.Height };
+    { FullPosition = FullPosition, CompactPosition = CompactPosition, CompactMode = CompactMode, CompactWidth = CompactWidth, Width = FullSize.Width, Height = FullSize.Height };
 }

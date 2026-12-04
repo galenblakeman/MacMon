@@ -38,7 +38,7 @@ def create(directory, repository, public_key, private_key_file):
     ET.SubElement(item, "pubDate").text = email.utils.format_datetime(datetime.datetime.now(datetime.timezone.utc))
     ET.SubElement(item, f"{{{SPARKLE}}}version").text = str(build)
     ET.SubElement(item, f"{{{SPARKLE}}}shortVersionString").text = version
-    ET.SubElement(item, f"{{{SPARKLE}}}minimumSystemVersion").text = "13.0.0"
+    ET.SubElement(item, f"{{{SPARKLE}}}minimumSystemVersion").text = "15.0.0"
     ET.SubElement(item, "description").text = f"MacMon {version}. See https://github.com/{repository}/releases/tag/v{version} for release notes."
     ET.SubElement(item, "enclosure", {"url": f"https://github.com/{repository}/releases/download/v{version}/{archive.name}",
                   f"{{{SPARKLE}}}edSignature": signature, "length": str(archive.stat().st_size), "type": "application/octet-stream"})

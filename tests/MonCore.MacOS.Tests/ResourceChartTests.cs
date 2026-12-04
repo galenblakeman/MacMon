@@ -22,8 +22,8 @@ public sealed class ResourceChartTests
     {
         foreach (var metric in new[] { 0, 1, 4 })
             Assert.That(ResourceCharts.AxisLabels(metric, 100), Is.EqualTo(new[] { "100.0%", "75.0%", "50.0%", "25.0%", "0.0%" }));
-        Assert.That(ResourceCharts.AxisLabels(2, 125000), Is.EqualTo(new[] { "1.0 Mbps", "750.0 Kbps", "500.0 Kbps", "250.0 Kbps", "0.0 Kbps" }));
-        Assert.That(ResourceCharts.AxisLabel(2, 154250), Is.EqualTo("1.2 Mbps"));
+        Assert.That(ResourceCharts.AxisLabels(2, 125000), Is.EqualTo(new[] { "125.0 KB/s", "93.8 KB/s", "62.5 KB/s", "31.2 KB/s", "0.0 B/s" }));
+        Assert.That(ResourceCharts.AxisLabel(2, 154250), Is.EqualTo("154.2 KB/s"));
         var sample = Samples()[0];
         foreach (var (bytes, bits) in new[] { (0d, 1e6), (187500d, 2e6), (312500d, 5e6), (2300000d, 20e6) })
         {
@@ -65,6 +65,7 @@ public sealed class ResourceChartTests
         DateTimeOffset.UnixEpoch.AddSeconds(i), 40 + 30 * Math.Sin(i / 8d), [], 0,
         i == 45, (i + 1L) * Stopwatch.Frequency)
     {
+        LogicalProcessorPercents = [25, 50, null, 80],
         Resources = new() { TotalMemoryBytes = 100, UsedMemoryBytes = (ulong)(50 + i / 10), NetworkId = "en0",
             ReceiveBytesPerSecond = i == 75 ? null : (20 + 20 * Math.Sin(i / 5d)) * 1024,
             SendBytesPerSecond = 1024, SecondaryDiskReadBytesPerSecond = i * 1024 * 8,
@@ -85,7 +86,7 @@ public sealed class ResourceChartTests
         var oldPeak = samples[0] with { Resources = samples[0].Resources with { ReceiveBytesPerSecond = 1e9 } };
         Assert.That(ResourceCharts.Maximum([oldPeak, .. samples.Skip(1)], 10, 2), Is.LessThan(1e9));
         Assert.That(ResourceCharts.Value(samples[0] with { TotalCpuPercent = double.NaN }, 0), Is.Null);
-        Assert.That(ResourceCharts.Scale(2, 65536), Does.Contain("Kbps").And.Not.Contain("%"));
+        Assert.That(ResourceCharts.Scale(2, 65536), Does.Contain("KB/s").And.Not.Contain("%"));
     }
 
     [Test]
@@ -137,14 +138,17 @@ public sealed class ResourceChartTests
             window.MouseMove(point);
             Assert.That(chart.HoveredSample, Is.SameAs(samples[60]), mode.ToString());
             Assert.That(selected, Is.Null, "Hover must not enter Capture mode");
-            Assert.That(ToolTip.GetTip(chart)?.ToString(), Does.Contain("CPU").And.Contain("Network").And.Contain("Disk"));
+            Assert.That(ToolTip.GetTip(chart)?.ToString(), mode == ResourceChartMode.LogicalProcessors
+                ? Does.Contain("CPU").And.Contain("0–100%") : Does.Contain("CPU").And.Contain("Network").And.Contain("Disk"));
             window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             Assert.That(selected, Is.SameAs(samples[60]));
             Assert.That(chart.IsFocused, Is.True);
             Assert.That(ToolTip.GetIsOpen(chart), Is.False, "Capture uses an interactive card instead of a tooltip");
             var capturedTip = ToolTip.GetTip(chart)?.ToString();
-            Assert.That(capturedTip, Is.Null);
+            if (mode == ResourceChartMode.LogicalProcessors)
+                Assert.That(capturedTip, Does.Contain("CPU").And.Contain(samples[60].Timestamp.ToString("HH:mm:ss zzz")), "Short cells retain exact captured values");
+            else Assert.That(capturedTip, Is.Null);
             window.MouseMove(new Point(plot.Right - 2, point.Y));
             Assert.That(ToolTip.GetTip(chart)?.ToString(), Is.EqualTo(capturedTip), "Moving the pointer keeps the captured reading");
             void Press(Key key)
@@ -175,7 +179,7 @@ public sealed class ResourceChartTests
         Assert.That(CpuChart.TimeLabels(end, 3600).First(), Is.EqualTo("11:00"));
         var sample = Samples()[0] with { Resources = Samples()[0].Resources with { ReceiveBytesPerSecond = 125000, SendBytesPerSecond = 9999999 } };
         Assert.That(ResourceCharts.Value(sample, 2), Is.EqualTo(125000), "Upload must not inflate the download plot");
-        Assert.That(ResourceCharts.Reading(sample, 2), Is.EqualTo("1.0 Mbps"));
+        Assert.That(ResourceCharts.Reading(sample, 2), Is.EqualTo("125.0 KB/s"));
     }
 
     [AvaloniaTest]

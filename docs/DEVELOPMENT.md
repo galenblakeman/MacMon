@@ -4,7 +4,14 @@
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore retains the `WinMon.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 3.4.1-macos.1**, built from WinMon commit `395a1a29ec83917d60beb380465c7e16500fcd6f` plus the [handoff patch](../dependencies/moncore/README.md). The shared changes also live in the sibling WinMon checkout on branch `codex/portable-process-identity`. The patch keeps this checkout reproducible until the shared changes are published upstream.
+MacMon consumes **MonCore 4.0.6-macos.8**, built from WinMon commit
+`53474689c5bc5edfaa4e6dba858cfc0864dad3e8` plus the
+[portable network identity patch](../dependencies/moncore/README.md). The earlier
+process identity patch is already upstream. The new patch preserves Unix lifetime
+domains throughout endpoint ownership and process-network accounting; Windows
+constructors keep their existing defaults. MacMon retains thin endpoint history without keeping full process frames alive
+in the connection queue; stages 1–4 previously disabled that unused queue. Bootstrap overrides upstream's stale
+package version, so existing locked packages are never overwritten with new bytes.
 
 ```sh
 bash tools/bootstrap-moncore.sh
@@ -1543,3 +1550,1553 @@ Full `bash tools/verify.sh --smoke` validation passed: 525 ordinary .NET tests
 audit, and native collector, launchd and hardware smoke checks. The .NET suite
 completed in 30 seconds; the Release build had zero warnings or errors. The
 opt-in documentation gallery renderer remains excluded from ordinary runs.
+
+
+## WinMon 4.0.6 parity stages 1–4 — November 10, 2026
+
+MacMon 0.14.0/build 42 refreshes MonCore, separates chart display from retention,
+updates gauge peaks, and adds logical-processor charts. `ChartConfiguration`
+records resource masks, range, focus and control visibility independently per type.
+Focus choices share a configuration. Switching snapshots the outgoing view;
+Settings reset is deferred until Save. Malformed/null/duplicate entries normalize
+without discarding valid settings. An unconfigured second disk retains its checked
+state. The logical-processor view enables CPU and hides its unused resource legend.
+
+`RetentionSeconds` defaults to 1800 for new preferences. Existing settings migrate
+from their old HistoryRange, including the legacy two-minute retention; all four
+retention choices remain available. Chart range changes no longer resize or evict
+history. Ranges exceeding retention fall back to two minutes without erasing the
+saved longer chart choice. Ordinary restart and update handoff loading use retention,
+not the visible range. Both panel disclosures preserve the last expanded divider
+ratio; header controls restore the chart and activity tabs restore the activity
+panel. Hidden charts skip redraw work; sampling and Usage accounting continue.
+
+Gauge peaks use a bounded thin observation queue (at most 1024 entries/ten minutes),
+never retaining process frames. The selected window is 60/120/300/600 seconds.
+Each peak carries its own native value, wall timestamp and monotonic age; ties
+choose the newest sample. Disk native values are throughput at estimated activity
+peak, not a separate throughput maximum. Shared GPU memory is not presented as
+dedicated memory; unavailable native values fall back to percentages. Source
+changes clear the corresponding readings; unavailable current values hide peaks.
+The corner reuses WinMon's MIT-licensed arc/tick vector. Full, Compact and chart
+legend keyboard focus retain resource details, including peak time and age.
+
+Network display rates now use decimal byte units. The capture editor converts
+MB/s to/from the original stored Mbps thresholds without rounding; neither
+sampling nor stored capture rule semantics change. Adapter specifications retain
+bit-rate link speeds. CSV identifiers, raw byte counters and report ownership
+metadata stay invariant.
+
+`DarwinSystemReader` calls host_processor_info(PROCESSOR_CPU_LOAD_INFO), validates
+the returned count and releases its Mach VM buffer on every path. Per-processor
+user/system/idle/nice differences use unsigned 32-bit rollover semantics. Baselines,
+missing data, topology-count changes and sleep gaps leave readings unavailable.
+Whole-machine CPU and process CPU calculations retain their previous semantics.
+No performance/efficiency-core labels are inferred from processor indices.
+
+`CpuChart` draws an adaptive grid on fixed 0–100% scales. Each cell maps its local
+x coordinate to the shared history selection. Capture markers, arrow navigation,
+time range and missing-reading gaps work in the grid; small cells retain exact
+values in pointer tooltips and the accessible chart description. The bounded
+layout/history count is 256, rather than inheriting WinMon's Windows-specific
+64-processor persistence limit. Native validation here covers ten M2 Pro cores;
+64-core layouts use synthetic samples and Intel hardware remains unverified.
+
+Mac history format 4 stores nullable processor arrays and reads formats 1–3 without
+inventing processor readings. Ordinary history and Sparkle update handoff share
+this serializer. Count/value validation and atomic replacement preserve earlier
+history if saving invalid data fails. Older app versions preserve unknown formats
+through the existing unsupported-version guard.
+
+
+The local package normalizer gives DLLs fixed timestamps. During the refresh,
+MSBuild retained a previous MonCore DLL when its size and timestamp matched the
+new version, despite correctly updated dependency locks. `Directory.Build.targets`
+therefore forces only MonCore's copy-local reference into each output after the
+SDK copy step. This also applies to ordinary incremental developer builds; it
+avoids copying every framework dependency or requiring a clean build. The
+constructor opt-out regression fails against the stale DLL and passes against
+the actual selected package. Packaging continues to use a fresh staging bundle.
+
+
+### Validation and performance evidence
+
+`bash tools/verify.sh --smoke` passes with zero build warnings/errors: 537 MacMon
+regressions, the 626-key English/Spanish catalog audit, 15 release/localization
+Python checks, and native resource, launchd and hardware smokes. The collector
+reports ten logical processors on this M2 Pro: all unavailable on the baseline
+sample and all available on subsequent intervals. The independent patched
+MonCore suite passes 197 tests. Two final clean bootstraps produce the same
+MonCore 4.0.6-macos.2 package SHA-256:
+`352fba6a42849e1acd86c5c2097a285e0f93f964cbf4f7d44a903aa796a1ac59`.
+The app and test output DLL hashes also match the selected package's DLL.
+
+The focused renderer covers English/Spanish, Dark/Light, the resource legend and
+collapsed panels, plus 1/10/64-processor grids with cell-local selection. Relevant
+PNGs were inspected under `artifacts/parity-stage1-4`. The separate self-contained
+arm64 development app and ZIP live under
+`artifacts/parity-stage1-4/package/osx-arm64`; ad-hoc signatures, ZIP checksum and
+native bundle smokes pass. This is a local development package, not Developer ID
+notarization or an update-enabled signed distribution release.
+
+Two sequential alternating before/after pairs compare the previous repository
+commit with this implementation. The temporary baseline adds the same thin
+benchmark harness, without changing production behavior. Each presentation number
+is a median of the existing seven batches; the table gives the median of the two
+runs. The gauge harness is now part of `--presentation-benchmark`.
+
+| Scenario | Before ms | After ms | Before bytes | After bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Collector, 394–395 processes | 7.75 | 7.70 | about 1,015,552 | 1,021,744 |
+| Individual rows with trails | 1.132 | 1.433 | 1,084,224 | 1,097,826 |
+| Grouped rows with trails | 3.418 | 2.964 | 520,092 | 523,440 |
+| Top 20 Jobs | 0.301 | 0.348 | 209,856 | 209,856 |
+| Two-minute gauge peaks | 0.031 | 0.063 | 1,800 | 3,264 |
+| Ten-minute gauge peaks | n/a | 0.248 | n/a | 3,264 |
+
+A diagnostic repeat with tiered compilation disabled produced individual-row
+medians of 1.424 → 1.403 ms, grouped rows 2.425 → 2.399 ms, and Top 20 Jobs
+0.366 → 0.352 ms. The ordinary timing differences therefore do not establish a
+consistent existing-view regression. The individual-row allocation increase is
+13,600 bytes for 850 process records (16 bytes per record) plus negligible harness
+bookkeeping, consistent with MonCore's added file/product-version fields. Native
+collection adds nullable per-core arrays; observed process count still affects its
+allocation, so the collector delta is not a pure per-core measurement.
+
+Peak bookkeeping intentionally does more work: it retains thin observations for
+up to ten minutes, selects the matching native value/time and formats the new
+labels. Its measured default cost grows by about 0.032 ms and 1,464 bytes per tick;
+the longest window remains below 0.3 ms in these ordinary synthetic runs. The
+controlled diagnostic measured 0.015 ms for two minutes and 0.046 ms for ten.
+These are subsystem measurements on one active desktop, excluding UI rendering,
+sustained whole-app CPU/RSS, physical sleep/resume, external-display changes and
+Intel/older-macOS acceptance. The new history format, topology changes, rollover,
+missing intervals and settings migrations have deterministic regression coverage.
+
+Detailed run evidence is in ignored artifacts: `parity-stage1-4-verify.log`,
+`parity-moncore-final.log`, `parity-moncore-repro.log`,
+`parity-performance-final.json`, `parity-performance-no-tiering.json` and
+`parity-stage1-4-package.log`.
+
+
+## Connections — stage 5, November 10, 2026
+
+MacMon 0.15.0/build 43 adds native endpoint inventory, the Connections activity
+tab, bounded Capture history and CSV export. It does not implement per-process
+traffic counters or a privileged service.
+
+### Native collection
+
+`DarwinSocketApi` reads PROC_PIDLISTFDS and PROC_PIDFDSOCKETINFO directly from
+libproc. `tools/check-endpoint-layout.c` statically verifies every consumed offset,
+the 8-byte descriptor and 792-byte socket structures, and the address-family/type
+constants against both arm64 and x86_64 SDK layouts. Runtime validation remains
+Apple Silicon only. Socket ports are decoded in network byte order; IPv4-in-IPv6
+PCBs, IPv6 scope indices and Darwin's explicit TCP states are handled separately.
+Unknown states remain unavailable; unexpected TCP/UDP layouts mark coverage
+incomplete. Unbound port-zero sockets, non-IP, raw and non-TCP/UDP sockets are excluded;
+UDP does not acquire a peer or TCP state in this inventory. No DNS, payload access,
+shell commands, service installation, elevation or connection-control calls occur.
+
+The sampler's verified process batch supplies Unix-microsecond identities. BSD
+lifetime and executable-path checks bracket each process's descriptor/socket scan.
+A changed lifetime or path discards every endpoint from that process. Socket opaque
+handles plus generation counters deduplicate duplicated descriptors within a PID;
+these opaque handles are not retained, displayed or exported. Shared sockets can
+still appear under different owning processes, so counts are observed process/socket
+pairs rather than a unique machine-wide socket census.
+
+Descriptor buffers grow with slack and retry up to four times, capped at 32,768
+file descriptors per process. A pass caps candidate processes at 4,096, socket
+queries at 32,768 and published endpoints at 16,384, with a 150 ms best-effort scan
+budget checked between calls. A native call is not itself given a hard timeout.
+Limits, denied processes and failed socket reads mark coverage incomplete. An
+actually empty readable inventory differs from enumeration failure. These partial
+states do not clear useful readable endpoints or discard other resource readings.
+
+### Session, presentation and persistence
+
+`MacFrameSource` attaches endpoints to its CapturedFrame; MonitorSession queues
+and drains them with the corresponding sample. Recording is independent of tab,
+window visibility and chart selection. CPU baselines do not invalidate a successful
+point-in-time endpoint observation. History uses the existing 100,000 endpoint/owner
+reference budget and requested retention. MacMon enables connection history but
+sets `retainConnectionProcessSamples: false`; retained samples contain no process
+list, only bounded endpoint-owner metadata, avoiding indirect process-history
+retention outside its own budget. Connection history is not restart-persisted.
+
+`ConnectionsView.Update` consumes one displayed capture and current process sample.
+`ConnectionsPresentation` groups through the Mac exact-path identity policy. Missing
+paths stay separate by lifetime and cannot be pinned. Exact executable pins survive
+process restarts, remain in insertion order above ranked rows, do not use Top slots,
+and are filtered by search/App Only. Missing pins remain saved without synthetic
+rows. Selected group identity is resolved independently of visible/filter-limited
+rows. TCP/UDP/name ranking, ascending direction, Top, filters, pins and the fourth
+activity tab persist. Searches remain session-only. The action drawer participates
+in the existing shared state. All new labels, coverage notices and TCP states have
+English/Spanish translations.
+
+Properties and Copy details contain complete observed endpoints with time and
+coverage, without depending on the visible row count. Context menus retain their
+captured row and observation. Show in Processes requires an observation completed
+within 2.5 real monotonic seconds, a live view and an exact lifetime/path match in
+the current full sample; it rechecks before switching. Freshness uses the unrebased
+completion timestamp, never the resource-history clock offset. Historical, missing,
+changed and stale observations cannot navigate as live identities. Capture lookup
+requires the exact sample; it never substitutes nearest or current endpoints.
+
+Resource/process/Usage export behavior stays unchanged. Connections export starts
+from the selected activity tab, snapshots its retained captures before the save
+picker, and ignores presentation filters/grouping. The shared atomic CSV writer
+keeps the Windows schema and appends lifetime_domain, observation_incomplete,
+unavailable_processes, unavailable_sockets and limit_reached for portable captures.
+creation_ticks is the opaque Unix-microsecond start token in these rows, not a
+Windows FILETIME. Empty/unavailable captured inventories carry timestamp/availability
+and coverage with blank endpoint fields. No network traffic counters are exported.
+Addresses and executable paths are potentially sensitive local troubleshooting data.
+
+
+### Stage 5 validation and measured cost
+
+The full `bash tools/verify.sh --smoke` run passes 555 MacMon regressions, all 15
+Python tooling checks, the 672-key localization audit, both SDK architecture ABI
+checks, and native resource/Connections/launchd/hardware smokes with zero build
+warnings or errors. The endpoint integration tests use disposable ordinary-user
+IPv4/IPv6 listeners, exact established TCP peers, duplicated socket descriptors,
+and connected UDP sockets without sending datagrams. They verify socket deduplication,
+Unix lifetime association, port/address byte order and absent UDP peer/state fields.
+Fixture checks cover PID reuse, executable changes, malformed/unsupported layouts,
+unbound sockets, empty versus unavailable inventories, work limits and failure
+isolation from CPU/process collection. Presentation tests cover exact-path grouping,
+unknown paths, pins/filters/ranking, historical/stale navigation, retention budgets,
+settings migration, CSV defaults and all four shared action bars.
+
+Headless PNGs for Dark/Light and English/Spanish were visually inspected under
+`artifacts/stage5`: the new tab at minimum width, unavailable captures, the full
+four-tab dashboard and complete endpoint properties. `--connections-smoke` prints
+only counts, coverage and controlled-socket pass/fail, not addresses or process paths.
+On this M2 Pro it verifies both families without scan limits, while reporting about
+257 unreadable process inventories rather than claiming complete machine coverage.
+
+The separate self-contained arm64 development app and ZIP are under
+`artifacts/stage5/package/osx-arm64`. Ad-hoc signatures, native bundle resource,
+Connections and launchd smokes, ZIP integrity and archive checksum pass. This does
+not establish Developer ID notarization, Store distribution, Intel execution,
+older-macOS behavior, long-duration leak resistance or physical sleep/wake acceptance.
+
+MonCore's portable suite passes 199 tests. Two clean builds of the finalized
+4.0.6-macos.4 package produce identical SHA-256 bytes:
+`45124261bf8a8b11c672f383d95f252f5cb1446ff75bd5c7fafaeeeb9f782ab2`.
+The pre-existing targeted copy step ensures incremental app/test outputs use this
+exact package rather than a DLL with the same normalized timestamp.
+
+Two sequential alternating packaged 0.14.0/0.15.0 comparisons observed exactly 372
+processes in all collector runs. Before: median capture times 6.47/6.51 ms,
+6.77/6.76 CPU ms and 997,096 allocated bytes per capture. After: 9.05/8.93 ms,
+9.35/9.18 CPU ms and 1,425,773 allocated bytes. The new inventory therefore adds
+about 2.50 wall ms, 2.50 CPU ms and 428,677 transient bytes at the one-second cadence.
+This is the explicit cost of descriptor/socket enumeration, ownership/path rechecks
+and endpoint snapshots; it is not an unexplained change to process CPU semantics.
+The earlier cold Connections smoke took about 37 ms including normal collectors
+and JIT, while its next capture took about 11 ms.
+
+The synthetic presentation benchmark models 600 process owners and 4,800 endpoints,
+grouped into about 150 executables. Across the two seven-batch medians, full display
+preparation took 1.149 ms / 822,512 bytes, Top 20 took 1.046 ms / 817,808 bytes, and an
+unmatched search took 1.415 ms / 1,301,520 bytes. These include grouping, ranking and
+filtering, excluding icon loading and Avalonia rendering. Top still groups the full
+inventory before ranking; search additionally formats candidate PID/endpoint text.
+Existing process-row allocations remain 1,097,824 bytes for the same individual
+workload; Top 20 Jobs remains about 209,856 bytes. Ordinary timings vary with tiered
+JIT (individual rows ranged from about 1.09 to 1.87 ms after this change), while
+other unchanged scenarios vary in both directions. They do not establish a
+consistent existing-view timing regression or a whole-app CPU/RSS claim.
+
+A separate packaged comparison with tiered compilation disabled measured existing
+individual rows at 1.316 ms before / 1.366 ms after, grouped rows at 2.333 / 2.367 ms,
+and Top 20 Jobs at 0.359 / 0.346 ms. Connections preparation measured 0.698 ms for
+the full inventory, 0.680 ms for Top 20 and 1.299 ms for unmatched search. This
+diagnostic reduces JIT variation; it does not replace the default-runtime results.
+
+Raw evidence is retained in ignored artifacts: `stage5-verify.log`,
+`stage5-moncore.log`, `stage5-moncore-repro.log`, `stage5-package.log`,
+`stage5-renders.log`, `stage5-performance.json` and the controlled
+`stage5-performance-no-tiering.json` diagnostic.
+
+
+## Remaining parity goal — November 10, 2026
+
+The active implementation order is:
+
+1. Current-context launchd management: confirmed Start/Stop/Restart, captured-target
+   revalidation, cancellation, partial-result reporting and a disposable native job test.
+2. Compare refreshed WinMon workflows with applicable MacMon actions, inspection,
+   filtering, history and exports; implement and verify concrete gaps.
+3. Native per-process network accounting: investigate source coverage and identity,
+   then add receive/send rates, bounded history and observed byte totals with explicit
+   availability. No aggregate traffic is attributed to individual applications.
+4. Available platform and release checks: sustained CPU/RSS, package/signature checks,
+   Intel cross-build and minimum-OS review. Intel/older-macOS execution, physical
+   sleep/wake/reboot and real Developer ID notarization require external evidence.
+
+### Current-context job control — 0.16.0/build 44
+
+The default LaunchdView shares one MacLaunchdReader for discovery and control, so
+reader-local context identity cannot be confused with another observer's context.
+Start and Stop use the installed launchctl(1) manual's current-bootstrap-context
+`start label` and `stop label` commands. Manager names do not prove a canonical
+`gui/`, `user/` or `system/` service domain; production code never invents one.
+No plist configuration, persistent enable/disable state, other bootstrap domain,
+privileged helper or elevation is involved.
+
+All three actions require confirmation. The confirmation captures the exact job,
+context, reported PID and full observed process lifetime, independent of filtering
+and ongoing refreshes. A fresh inventory must match before a command is sent.
+Running jobs without verified Unix lifetime identity, self-hosts, historical views
+and invalid/option-like labels are ineligible. Commands use ArgumentList without a
+shell. Native launchctl operations have bounded output and a three-second timeout.
+The controller serializes requests; closing the view cancels pending work.
+
+Stop is asynchronous and launchd may automatically restart the job. Restart sends
+Stop, then polls for up to five seconds between bounded reads. A verified replacement
+lifetime is reported as a policy restart; an observed stopped job receives Start.
+The old instance is never treated as a successful restart. Missing jobs, discovery
+errors, timeouts or a failed Start report an incomplete restart after Stop. Successful
+commands are described as accepted requests, not promises about eventual state.
+The job label remains the command target: launchd can change its process after the
+preflight check, so this is a service action rather than atomic process termination.
+
+The explicit native test uses a unique `org.macmon.control-smoke.*` label, a temporary
+plist and `/bin/sleep 300`, exercises Start/Restart/Stop, then removes the job and
+plist in finally. It runs only with `MACMON_LAUNCHD_CONTROL_SMOKE=1`; existing jobs
+are never mutated by tests. The test's known `gui/<uid>` domain is solely for creating
+its disposable fixture after confirming an Aqua bootstrap context.
+
+Validation for this slice: `MACMON_LAUNCHD_CONTROL_SMOKE=1 bash tools/verify.sh --smoke`
+passes 564 Mac tests, 15 Python tooling tests, the 689-key English/Spanish audit,
+both native endpoint ABI compilation checks and resource/Connections/launchd/hardware
+smokes, with zero build warnings/errors. The disposable lifecycle test passes without
+elevation. Headless tests cover cancellation, captured-target confirmation through a
+refresh, filtering, historical controls and narrow translated layouts; the generated
+Spanish layout was visually inspected. Earlier read-only menu expectations were
+updated to include disabled controls when no matching inventory exists.
+
+### Native traffic-source investigation in progress
+
+Apple's [network-statistics protocol](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/net/ntstat.h)
+provides per-source counts, provider identities and process unique identifiers.
+The [kernel implementation](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/net/ntstat.c)
+allows some providers without elevated privileges on macOS configurations, while
+other providers and descriptor extensions have additional checks. These are private
+interfaces, not a stable documented third-party contract. A read-only control-socket
+probe on this macOS 26.6 host, effective UID 501, successfully subscribed to kernel
+TCP/UDP and userland TCP/UDP/QUIC providers. It retained only response/error counts,
+not addresses or process names, under ignored `artifacts/network-research`.
+
+This demonstrates subscription availability only. It does not yet validate counting,
+flow coverage, reset/wake behavior, lifetime attribution, loss detection or older-OS
+layouts. Traffic presentation remains unavailable until those contracts and a
+controlled loopback byte-accounting test are implemented. Subscription failure will
+need an explicit fallback; no machine-wide byte counter can stand in for process
+traffic. No helper, extension, entitlement or persistent network configuration was
+installed during this investigation.
+
+
+## Native per-app traffic — 0.17.0/build 46
+
+Monitoring Settings now offers an ordinary-user opt-in for per-app transport
+counters. Sampling stays independent of tab/window visibility. Disabling releases
+the native socket on the sampling thread; re-enabling creates a fresh observation
+session, including when an off/on change happens between sampling ticks. Resource,
+process and endpoint sampling remain useful when traffic collection fails.
+
+`DarwinTrafficTransport` opens the private `com.apple.network.statistics` datagram
+control socket. The small `libMacMonCollectors.dylib` C shim handles `ioctl`'s actual
+variadic ABI; a fixed-signature managed import is incorrect on arm64. The native
+library is built from source for the selected runtime, copied transitively to app
+and test output, published beside the single-file host and signed with the bundle.
+It does not install or register a helper. Its control lookup/address structures
+are SDK-checked for both architectures. All subsequent calls have fixed signatures.
+
+`DarwinTrafficProtocol` validates aggregate message lengths and exact known
+TCP/UDP descriptor sizes, handles poll continuations, and fails closed on unknown
+layouts. It consumes source identifiers, cumulative transport byte counters,
+process unique IDs, main-image UUIDs and continuous-clock source timestamps. It
+never interprets or retains descriptor address, domain or payload fields. Kernel
+TCP/UDP and available userland TCP/UDP/QUIC sources are observed; connection-wide
+and UDP-subflow providers are excluded. Provider availability is separate from
+validated protocol coverage. Controlled native accuracy currently covers IPv4 and
+IPv6 TCP/UDP on this Apple Silicon macOS 26.6 host; userland/QUIC coverage and
+other macOS versions need further platform evidence. All readings are labeled
+provisional/incomplete rather than a complete machine census.
+
+`DarwinTrafficOwnership` joins the source's unique ID and image UUID to libproc's
+56-byte private unique-identifier observation, with BSD lifetime/path checks on
+both sides. PID alone never assigns a source. Accounting keys include the full
+Unix lifetime, exact path and image UUID. An exec can therefore keep its PID/start
+identity while its previous executable's observed totals remain in a separate
+segment. A changed owner begins a counter baseline. A final close can update a
+previously verified source after its process exits; an unverified short-lived
+owner stays missing. Existing flows start at a baseline, while sources born after
+subscription can include their initial counters. Counts are observed transport
+bytes, including loopback, rather than adapter/wire-byte estimates.
+
+The reader caps active sources at 32,768 and retained attribution segments at
+8,192, uses a reusable one-MiB receive buffer, and bounds each subscription/poll
+pass to 150 ms and 65,536 messages. Saturating counters and capacity/loss/ownership
+reasons remain explicit. Unknown layouts or failed polls close the socket and
+retry after five seconds without discarding observed totals. Native loss, counter
+rollback, missing intervals and wall/monotonic discontinuities suppress affected
+rates; they never fabricate zeros or interpolate missed traffic. Rates use actual
+monotonic elapsed time. A native call itself has no hard cancellation guarantee.
+
+MonCore 4.0.6-macos.8 introduces optional sampling-source-owned `ObservedNetwork`
+frames. Native observations already have a session baseline and are not processed
+again by the optional Windows service snapshot session. Source counters, attribution
+and clocks reach the exact retained ConnectionCapture. Native readings carry their
+path/image UUID, explicit current/retired segment state and source session ID; Windows positional constructors and defaults
+are unchanged. History uses the existing 100,000-reference budget and thin sample
+retention; traffic is not saved across restarts.
+
+Connections now ranks received/sent traffic, includes traffic-only executable
+groups, and offers rates, session totals and retained 1/5/10-minute counter differences.
+An exact segment baseline and matching observation session are required for period
+subtraction; later captures and different sessions cannot fill a missing baseline.
+Short retained spans are displayed explicitly. Old executable totals never borrow
+current endpoints. Live rate freshness and process navigation still require current
+observations, while Capture mode preserves that moment's rates and totals. Properties
+and Copy disclose the selected byte window and raw observed counts. Endpoint CSV
+semantics remain unchanged. New labels and diagnostics are translated in English
+and Spanish.
+
+The 30-second row trails use native attributed paths/full identities to index only
+visible owners and scan each frame once. This avoids rebuilding full owner maps and
+executable groups for every historical frame. In the initial 600-owner/4,800-endpoint
+synthetic diagnostic, preparation allocations fell from 8,467,240 to 1,416,588 bytes
+for Top 20 rates/trails and from 8,800,776 to 1,743,360 for period bytes/trails. These
+are diagnostic preparation costs, excluding icons/rendering; packaged comparisons
+and sustained measurements are recorded separately below when available.
+
+`--traffic-smoke` uses disposable IPv4 and IPv6 loopback TCP/UDP sockets through the
+complete MacFrameSource/portable-frame pipeline. Each family transfers 131,072 TCP
+plus 8,192 UDP bytes and requires exactly 139,264 received and sent bytes for its
+own process, with positive rates. It passes here and now runs in `verify.sh --smoke`
+and matching-architecture packaging. Deterministic tests cover strict framing,
+continuations, bounds, PID reuse, exec, final close, denied ownership, native loss,
+rollback and wake gaps. Integration tests cover opt-in/reset, captured-session
+boundaries, historical totals, unavailable rates, traffic-only rows and translated
+layouts. Raw evidence is under ignored `artifacts/network-research`.
+
+
+Late-discovered sources may add their provable post-subscription bytes to session
+totals, but those earlier bytes are never spread over the newest interval. A rate
+stays unavailable until an adjacent baseline exists. Unknown live members block an
+executable group's rate; retired members contribute retained totals without blocking
+otherwise known live rates. Row trails apply the same distinction. Source capacity
+can recover after a close without re-counting previously observed sources or
+backdating a late source's current rate. These cases have dedicated regressions.
+The finalized dependency is 4.0.6-macos.8; the intermediate .5/.6/.7 packages are not reused
+for these changed bytes.
+
+
+Launchd follow-up: discovery and confirmed control share a MacLaunchdReader and
+its reusable native enumeration buffer. Read operations are now serialized, so a
+background discovery refresh cannot resize/use that buffer during control preflight.
+A blocked-runner regression verifies command/read ordering through an overlap.
+
+Final full verification after these fixes passes **589 MacMon tests**, **200 portable
+MonCore tests**, **15 tooling tests**, the **718-key** bilingual catalog audit,
+both-architecture native compile checks and all resource/endpoint/traffic/launchd/
+hardware smokes. The explicit disposable launchd lifecycle test also passes. Both
+traffic families still report exactly 139,264 received and sent bytes through the
+complete sampling pipeline. Evidence: `artifacts/network-research/verify-final.log`.
+
+
+Native readings carry separate cumulative interval-localized received/sent counters
+for bounded byte windows. Session totals also retain provable post-subscription
+initial bytes discovered late. Such unlocated initial bytes do not enter a recent
+window, even when that executable already had an earlier retained counter. Only
+known adjacent intervals commit to the interval counters; loss/wake gaps remain
+partial. Dedicated tests verify this distinction in the collector and presentation.
+
+
+The finalized 4.0.6-macos.7 package reproduces the initial locked SHA-512 content
+hash in all three application/test lock files. Its SHA-256 is
+`26f3d37135b564f6ac6f28380bdcab5b5086eee377aab4dad43ee9fe1c3b1c29`.
+The final Apple Silicon bundle passes strict signatures, ZIP checksum/integrity and
+both exact-byte traffic smokes. Intel compilation, native C compilation, signing
+and ZIP validation pass; no Intel runtime smoke was claimed on this arm64 host.
+
+Two sequential packaged 0.16.0/0.17.0 comparisons disabled tiered compilation and
+reversed collector order in the second trial. Final matched 372-process runs:
+0.16.0 off took 8.36/8.76 ms wall and 8.49/8.62 ms CPU per capture; 0.17.0 traffic
+on took 8.50/8.27 ms wall and 8.62/8.40 ms CPU. All 100 enabled measured polls were
+available. Allocation grew from about 1,441,207 to 1,496,591 bytes per capture,
+about 55.4 KB for native traffic. In the second matched off comparison, 0.17.0
+allocated 1,441,215 bytes: an eight-byte capture-record difference. Wall timings
+varied in both directions; these runs do not establish a measurable collector CPU
+regression or a whole-application CPU/RSS claim. The first final off 0.17 run had
+374 observed processes and is not used as a matched allocation comparison.
+
+The final 600-owner/4,800-endpoint/31-frame presentation workload measured
+2.190/2.167 ms and 1,370,688 bytes for Top 20 rates/trails; period bytes/trails took
+2.416/2.367 ms and 1,704,176 bytes. Endpoint-only preparation retains roughly 31 KB
+of additional transient row/index state; unchanged process/Jobs/gauge workloads
+remain independently reported in the raw results. This is preparation rather than
+rendering or icon loading. A sustained GUI run is still needed for the broader
+application CPU/RSS requirement. Raw final evidence is
+`artifacts/network-research/packaged-performance-final.json`.
+
+
+A resource-capture baseline reset marks the next traffic interval missing while
+retaining the native socket, observation session and known byte totals. An unrelated
+CPU/resource failure cannot silently start fresh traffic totals. The next adjacent
+traffic observation establishes a usable rate again; the missed interval does not
+enter localized byte-window counters. Collector and sampling integration regressions
+cover this cross-feature contract.
+
+
+### Runtime security baseline and Windows compatibility
+
+The optional full WinMon cross-build first failed NuGet audit with NU1903 for its
+SDK-selected ILCompiler 10.0.12. Microsoft's
+[.NET Brotli decoder advisory](https://github.com/dotnet/runtime/security/advisories/GHSA-p3jp-9v83-76w9)
+also lists macOS runtime packs below 10.0.14. MacMon now pins RuntimeFrameworkVersion
+10.0.14 for consistent build/publish graphs, and matching-architecture packaging
+executes `--runtime-smoke` from the bundle and requires the actual runtime to be
+at least that patched .NET 10 version. Development build 46 includes this baseline.
+
+The official installer added .NETCore.App 10.0.14 alongside 10.0.12 under the
+existing user-local .dotnet directory, using `--skip-non-versioned-files --no-path`.
+The SDK and shell configuration were preserved. The entire Mac verification suite
+then passed on the updated shared-runtime environment, and the self-contained
+bundle reported `.NET 10.0.14`. No advisory suppression was added.
+
+The full pinned WinMon solution, including app, Windows adapter, network service,
+setup/probe projects and test assemblies, cross-builds with zero warnings/errors
+when passed `-p:RuntimeFrameworkVersion=10.0.14 -p:EnableWindowsTargeting=true`.
+This verifies compilation only; it does not execute Windows tests or claim an
+installer/native-AOT publish on macOS. Windows source dependency pins were not
+changed by this MacMon task. Logs: `winmon-crossbuild.log`,
+`winmon-crossbuild-patched.log`, `winmon-app-crossbuild.log` under the research
+artifact directory.
+
+A clean portable package rebuild after the runtime update changed DLL bytes.
+The old 4.0.6-macos.7 feed artifact was restored from its original cache; its identity
+was not reused. The patched-runtime baseline therefore uses a new immutable
+4.0.6-macos.8 package and fresh lock hashes, with reproducibility rechecked below.
+Earlier same-runtime performance comparisons remain structural diagnostics for
+the pre-patch runtime. Final on/off comparisons use one patched bundle to isolate
+traffic cost; before/after application measurements also include the runtime update.
+
+
+The final patched-runtime dependency is **4.0.6-macos.8**, reproducible across clean
+builds, matching all three lock-file SHA-512 hashes. SHA-256:
+`9dd7b77f2e55ec81c1497d73c8fe291e45c258b532ef016489a71be1e201d2f1`.
+The complete patched-runtime verification passes **589 MacMon tests**, **200 portable
+tests**, **15 tooling tests**, **718 catalog keys** and native smokes. Latest logs:
+`verify-runtime14-final.log`, `moncore-runtime14-final-repro.log`,
+`package-runtime14-final.log` and `package-intel-runtime14-final.log` under the
+network research artifact directory.
+
+Remaining active-goal work: compare the pinned WinMon workflows/action/inspection
+surfaces with MacMon and close applicable differences; run sustained GUI CPU/RSS
+validation with native traffic/history active; verify declared minimum-OS constraints
+against the published runtime/native libraries; complete remaining available
+release checks and clearly distinguish physical Intel/older-macOS/sleep-wake and
+Developer ID/notarization evidence that requires external hardware/credentials.
+
+Final patched-bundle traffic on/off measurement (tiering disabled, order reversed
+in the second trial): the matched 371-process pair measured 8.38 ms wall / 8.52 ms
+CPU with traffic off and 9.03 ms wall / 8.98 ms CPU with traffic on. Transient
+allocation grew from 1,435,711 to 1,489,399 bytes per capture: 53,688 bytes, plus the
+reader's retained one-MiB receive buffer and bounded source/owner state. This is
+about 0.65 wall ms and 0.46 CPU ms of additional collection work at the one-second
+cadence in this scenario. All 100 measured enabled polls were available. The first
+pair had 371 versus 373 observed processes and is not treated as an exact matched
+allocation comparison. These burst collector figures do not replace sustained GUI
+measurements. Raw data: `patched-runtime-performance.json`.
+
+Final build 46 archives for arm64 and x64 pass ZIP checksums/integrity and strict
+code signatures. The arm64 archive executes its runtime smoke as .NET 10.0.14 and
+passes both exact-byte traffic smokes. Intel execution remains unverified. Native
+traffic is opt-in under Monitoring; live socket/traffic state and user preferences
+were not installed or changed by packaging. The separate user-local .NET runtime
+installation used for verification is recorded above.
+
+## Workflow parity follow-up — 0.18.0/build 47
+
+The comparison uses WinMon 4.0.6 at commit
+`53474689c5bc5edfaa4e6dba858cfc0864dad3e8`, including its control XAML,
+MainWindow action handlers and portable CSV contracts.
+
+| Workflow | MacMon result / remaining distinction |
+| --- | --- |
+| Processes | Individual/grouped executable views, ranking, row limits, search, app/pinned filters, histories, properties/copy, Finder reveal and confirmed lifetime-checked termination are present. Windows process identity and Explorer calls retain macOS equivalents. |
+| Usage | Session CPU/I/O/memory totals, ranking/search/app filter, properties/copy, process navigation, Finder reveal, copy/reset and CSV are present. |
+| Jobs / Services | Current bootstrap-context loaded-job inventory, status/search/ranking/history, worker inspection, properties/copy and confirmed Start/Stop/Restart are present. This follow-up adds persisted scope-qualified pins/pinned-only and raw retained-job CSV. The optional Include workers choice now aggregates the verified host and observed descendants; a separate Workers dialog expands the observed tree. Totals and trails exclude other job hosts and never replace the host control identity. Other domains and persistent enable/disable state are not inferred from launchd manager names. |
+| Connections | Exact-executable grouping, endpoint counts/properties/copy, live process navigation, app/pinned/search filters and bounded capture inspection are present. Native optional traffic adds rates, totals and histories. This follow-up shows rate and byte columns simultaneously, adds the 30-minute byte window and a direct route to traffic settings. Endpoint CSV intentionally follows the shared endpoint-only contract. |
+| Charts / captures | Refreshed gauge/chart modes, per-mode configuration, focused/logical CPU layouts, live/captured inspection, automatic captures, retained history and resource/process CSV are covered by the stages 1–4 tests. |
+| Settings / platform | Native network/disk choices, traffic enablement, charts, appearance/language, history, captures, startup/shortcut, compact mode and update surfaces exist. Windows ETW/service installation has no macOS analogue: native traffic uses an ordinary-user control socket and exposes partial/unavailable observations. |
+
+The Connections traffic-layout preference migrates old rate/window choices once;
+existing rate sorts remain rate sorts and existing window sorts become byte sorts.
+Job pins identify display preferences by UID, manager and label across reader
+restarts. Pins never substitute for the reader-local control identity or fresh
+lifetime validation. Search/status filters still apply to pins, which do not
+consume the Top limit. Job exports include observation timestamps and bootstrap
+context plus reported PID/exit status and optional verified lifetime; no current
+health, disabled state or worker totals are invented.
+
+### GUI launch diagnosis
+
+The first isolated diagnostic launch (PID 18146, November 10 at 12:01) aborted in
+AppKit `_RegisterApplication` / `NSApplication` initialization while running
+inside the command sandbox. The macOS report is
+`MacMon-2026-11-10-120113.ips`. It occurred before a window or native collector
+started. Retrying the same packaged executable outside that sandbox successfully
+opened the Connections window with live rates and totals (PID 18381). This is a
+launch-environment failure, not evidence of a traffic collector crash. GUI
+profiling must run with access to the normal macOS GUI session.
+
+The explicit `--diagnostic-profile` mode requires a separate marked absolute
+profile directory and a bounded duration; it disables automatic update checks,
+saves into that directory and records CPU/RSS/managed-memory and sample counts.
+It does not collect process names, addresses or payloads in the diagnostic JSON.
+The ten-minute run uses `artifacts/parity-audit/gui-profile`; its immutable bundle
+is `artifacts/parity-audit/profile-package/osx-arm64/MacMon.app`. That bundle
+predates the Jobs pins/export and minimum-OS metadata corrections, so its
+measurement applies to the new Connections layout and traffic monitoring.
+
+Follow-up verification (`artifacts/parity-audit-verify-final.log`): 598 application/
+collector tests, 15 Python release/update tests, 726 bilingual catalog keys and
+zero build warnings/errors. Native resource, IPv4/IPv6 endpoint, exact 139264-byte
+Rx/Tx traffic, current-context launchd and hardware smokes pass. English/Spanish
+Jobs and Connections renders were inspected. Ordinary settings SHA256 still
+matches the pre-profile value. The sustained profiling session and final 0.18.0
+arm64/x64 packages remain pending at this checkpoint; the goal remains active.
+
+### Observed worker totals
+
+Jobs now supports a persisted **Include workers** choice, off by default to
+preserve existing direct-process readings. CPU, resident memory and I/O sum only
+the verified host plus descendants with ordered native lifetimes. Other loaded
+job hosts form traversal boundaries. PID reuse, invalid domains, stale observations
+and missing host lifetimes cannot associate workers. Missing constituent readings
+leave that metric unavailable; truncating a tree at 512 nodes/16 levels leaves
+all totals unavailable. Approximate sums exclude reparented/unobserved workers,
+and resident sums may count shared pages multiple times.
+
+The 30-second worker trail resolves the retained inventory at each sample, rather
+than projecting today's job-host boundaries backward. Absent, stale or changed-
+context inventory leaves gaps. Root process identity remains separate from the
+aggregate, so worker presentation cannot change confirmed Start/Stop/Restart
+targets. The existing Workers dialog provides the expanded tree and its individual
+metrics. One observation index is reused for job presentation, with historical
+root storage limited to visible lifetimes.
+
+Synthetic 200-job/400-worker/31-sample measurement: the first implementation used
+10,724,664 bytes/refresh for All and 6,464,728 bytes for Top 20. The reduced index
+uses 8,359,200 and 2,932,080 bytes respectively (22%/55% less), with measured
+medians 2.836/1.102 ms. These diagnostic runs exclude rendering, use one host and
+do not establish a whole-app CPU claim. Raw output is under
+`artifacts/parity-audit-workers-optimized-performance.txt`.
+
+The host is arm64/macOS 26.6.2. The signing identity metadata query returned zero
+valid Developer ID Application identities (`artifacts/parity-audit/platform-gates.json`).
+Developer ID signing/notarization and physical Intel/macOS 15 execution remain
+external release gates; neither ad-hoc signing nor cross-compilation proves them.
+
+### Ten-minute GUI measurement
+
+An isolated visible Connections window ran for 600.365 seconds at one-second
+sampling, Top 20, traffic enabled and 1800-second retention. It recorded 599 timer
+observations; all were visible, none reported unavailable traffic, and the maximum
+timer interval was 1.005 seconds. The collector retained 601 resource/connection
+samples. Warm seconds 60–600 consumed 3.414% of one core (0.341% of this ten-core
+machine). The last-minute CPU value was 3.992% of one core. Compilation, tests and
+packaging also ran on the host during this diagnostic scenario.
+
+RSS median grew from 328.086 MiB at seconds 60–120 to 693.781 MiB in the final
+minute (range 673.297–710.703 MiB). History was still filling and had not reached
+its retention/entry budgets, so this run does not establish a steady memory
+plateau or long-term leak freedom. GC.GetTotalMemory(false) is an uncollected
+managed-heap estimate, not a retained-object measurement. A separate two-minute
+retention rollover run is recorded below when complete. No collection failure,
+crash or history-memory limit occurred. Ordinary settings SHA256 matched before
+and after. Raw metadata-only samples and derived calculations are in
+`artifacts/parity-audit/gui-profile/diagnostic-samples.json` and `summary.json`.
+
+### Original-plan audit at the 0.18.0 checkpoint
+
+This checkpoint does not complete the original eight-stage plan. Re-reading the
+initial review confirms these explicit items still need implementation or evidence:
+
+- Stage 6: inline worker expansion within Jobs (the existing modal Workers tree is
+  useful but is not inline expansion). Pins, conservative worker totals, control
+  confirmations and job CSV now have implementation/test evidence.
+- Stage 7: Hardware/Guide/About organization, feature walkthroughs and “Show me”
+  navigation; bounded privacy-conscious local logs; application version/build
+  metadata; menu-bar behavior; display-change/window-position recovery. Hardware
+  inventory and a version label alone do not satisfy the complete supporting flow.
+- Stage 7 localization: German, French, Japanese, Korean, Polish, Brazilian
+  Portuguese, Russian and Simplified Chinese, matching WinMon's eight additional
+  resource catalogs. Current MacMon still supports English and Spanish only.
+- Stage 7 acceptance: translated layouts, keyboard navigation, accessibility labels
+  and narrow-window rendering; new metadata discovery must stay off UI refresh paths.
+- Stage 8: explicit, evidence-based capability decisions for process GPU/GPU Usage,
+  private-memory equivalents, handles, priority changes and dumps. Native traffic
+  is implemented; those other capabilities still need their own decision record.
+- External release acceptance: physical Intel and minimum-supported-macOS execution,
+  physical sleep/wake/reboot and display changes; Developer ID notarization and a
+  signed Sparkle upgrade. These need hardware/credentials beyond the validated
+  arm64 host. Current development packages do not claim release parity.
+
+Current final-package evidence: arm64 and x64 0.18.0/build 47 archives pass strict
+ad-hoc signatures, ZIP integrity and SHA256 checks, with macOS 15 minimum metadata.
+The arm64 bundle passes its actual .NET 10.0.14 runtime smoke, resource/endpoint/
+traffic/launchd smokes; the x64 execution smoke is explicitly skipped on arm64.
+`artifacts/parity-audit/final-package/validation.json` records the results.
+The full source check passes 601 tests, 15 tooling tests and 733 bilingual catalog
+keys, with zero build warnings/errors (`parity-audit-complete-verify.log`). A small
+localized row-limit-width correction additionally passes 15 focused layout/Jobs
+checks and regenerated English/Spanish worker renders (`parity-audit-final-layout.log`).
+The MonCore .8 feed digest and all three locked content hashes still match the
+reproduced package. The goal remains active for the unfinished items above.
+
+### Retention rollover measurement
+
+A second isolated visible Connections run used the same immutable profiling bundle,
+traffic enabled, Top 20 and **120-second retention**, for 300.643 seconds. All 299
+recorded observations were visible, none reported unavailable traffic, and the
+maximum timer interval was 1.002 seconds. Resource and connection counts both
+remained at 120 from the first rollover through shutdown. The warm run averaged
+4.100% of one core on this ten-core host.
+RSS median was 286.477 MiB at seconds 120–180 and 293.656 MiB in the last minute;
+last-minute range was 292.438–295.547 MiB. The corresponding uncollected managed
+heap medians were 81.362 and 83.277 MiB. This provides measured eviction/rollover
+behavior and a much smaller memory range than the still-filling 30-minute history
+scenario; it does not establish multi-hour leak freedom. Raw samples/calculations
+are in `artifacts/parity-audit/gui-profile-rollover/`. Ordinary settings SHA256
+again matched before and after, and the profiling process exited successfully.
+The ten-minute process also exited successfully. Both profiling bundles omitted
+later Jobs changes, so the measurements apply to Connections/native traffic and
+history behavior, not a sustained Jobs-worker scenario.
+
+## Supporting experience — 0.19.0/build 48
+
+This milestone adds inline Jobs host/worker expansion, Hardware/Guide/About tabs,
+feature walkthroughs with Show me navigation, current bundle version/build metadata
+and bounded local diagnostics. It continues the original stages 6–7; desktop
+behavior and eight additional languages remain open.
+
+Inline expansion uses verified observed lifetimes, excludes other loaded hosts
+and preserves job ranking/Top limits. State is session-only, limited to 32 expanded
+jobs and 2048 displayed process rows, with tree node/depth limits still enforced.
+Visible process trails join full lifetime identities and keep gaps. A changed
+bootstrap context clears expansion; a refreshed host rebuilds descendants from
+its new identity. Worker context menus expose only properties/copy, and keyboard
+focus can reach these read-only rows. Their actions cannot send job commands.
+A selected-job resolution bug was also fixed: worker metrics now receive the full
+inventory, retaining other jobs as boundaries rather than resolving against a
+single-job subset.
+
+Guide topics cover Processes, Jobs, Usage, Connections, logical processors,
+Monitoring, Captures and Export. Show me closes Info and routes to the matching
+view/settings; it does not enable traffic, authorize actions or trigger exports.
+Hardware still refreshes asynchronously. Guide source literals are included in
+the localization audit. English/Spanish narrow-window renders and destination
+selection have dedicated checks.
+
+Application version/build comes from current Info.plist metadata, using a bounded
+background plutil conversion (XML/binary support), two concurrent reads, 128 cached
+bundles and one-minute cache expiry. Input/output sizes and wait times are limited.
+This occurs only when opening/copying properties, never in row refresh or sampling.
+The selected immutable process observation and view mode are captured before
+awaiting. Metadata is explicitly labeled current disk data, which may differ from
+a historical or still-running executable. Missing/invalid fields stay unavailable.
+
+Diagnostic files live under the selected app profile's Diagnostics directory.
+There is one private writer lease per folder, a 512-entry DropOldest queue and five
+files of at most 2 MiB each. Files are owner read/write and the directory is owner
+only. Linked/public destinations are rejected without repair. Failures disable or
+retry logging without changing monitoring; queued losses are counted on recovery.
+Shutdown drains best effort for two seconds. Normal startup/window/sampling, first
+healthy/recovery, preference defaults, capture/save failures and normal shutdown
+are recorded. Portable Trace warnings/errors feed the same listener; raw trace
+text and arguments are omitted, except safe exception metadata. Unhandled-domain
+and unobserved-task hooks preserve the existing crash/observation policy.
+
+Records contain UTC time, random session ID, code-owned event, numeric runtime/app/
+OS versions and architecture, and optional exception type/HRESULT/native error,
+eight inner types and up to 24 method names. Messages, source paths/line numbers,
+process names, PIDs, endpoints, command lines and monitored samples are not written.
+Warning/error duplicates are coalesced for a minute with bounded tracking. Entries
+are limited to 4000 characters. Nothing uploads logs. About opens the actual active
+folder or shows an unavailable/failure notice. Native crashes, kills and power loss
+may prevent any final log entry; logging is not a native crash reporter.
+
+### 0.19.0 verification and startup corrections
+
+Full verification passes **615 tests**, 15 release/update tooling tests and a
+570-source-key/776-key English-Spanish catalog audit, with zero build warnings or
+errors (`artifacts/parity-support-final-verified.log`). Native resource, IPv4/IPv6
+endpoint, exact-byte traffic, launchd and hardware smokes pass. Log tests cover
+privacy, coalescing/overflow, rotation, writer leases, storage failure/recovery and
+linked/public directory rejection. Version metadata tests use both XML and binary
+plists without launching their fixture applications. English/Spanish inline tree
+and Guide renders were inspected at narrow sizes.
+
+The first packaged GUI walkthrough verified Info → Guide → Show me → Jobs and a
+native host's inline expansion. It also revealed two startup issues: the chart
+range restore called the interactive range handler, reopening a saved collapsed
+chart; and a newly added diagnostic subscription was removed during history batch
+restore without being reattached. Startup now restores range without the interactive
+expand action and suppresses only repaint during the history batch. A real-window
+regression saves/restores both collapsed panels in an isolated profile.
+
+The corrected final arm64 bundle ran a separate 30-second native check with both
+panels collapsed. All 30 observations kept the chart and activity body hidden;
+resource and connection histories grew from 1 to 30, with traffic available.
+Both collapse flags remained saved after shutdown. The log contains Started,
+WindowReady, SamplingStarted, FirstHealthySample and Stopped; directory/file modes
+are 0700/0600. Ordinary settings SHA256 is unchanged. Evidence:
+`artifacts/parity-support/gui-profile-final/validation.json`. This verifies startup
+and logging behavior, not a new sustained performance result.
+
+The synthetic inline presentation addition for 20 expanded hosts/40 workers and
+31 history instants measures 0.418 ms and 143,800 bytes/refresh, excluding rendering.
+Raw output: `artifacts/parity-support-presentation-performance.txt`.
+
+Final arm64 and x64 0.19.0/build 48 archives pass strict ad-hoc signatures, ZIP
+integrity and checksum checks, with macOS 15 minimum metadata. The arm64 package
+executes its actual .NET 10.0.14 runtime and all packaging smokes; x64 execution is
+explicitly skipped on this arm64 host. Validation and checksums are under
+`artifacts/parity-support/final-package/validation.json`. The earlier package
+folder preserves the pre-startup-fix GUI artifact; use **final-package** for the
+current milestone.
+
+Remaining original-plan work: menu-bar behavior, display-change/window-position
+recovery, closer native app classification, the eight additional language catalogs
+and their layout/accessibility acceptance, and explicit advanced capability
+decisions/evidence. Locale candidates reuse 179–181 exact English-value matches
+per language from the pinned WinMon resources, with 595–597 entries still needing
+translation/review. They are preparation artifacts only, not selectable runtime
+languages. Provenance and candidates are under
+`artifacts/parity-support/language-candidates/`. External physical hardware,
+sleep/wake/display-change and Developer ID/signed Sparkle acceptance gates remain
+as documented above. The goal remains active.
+
+## Desktop integration and application registration — 0.20.0/build 49
+
+The optional native menu bar offers Show/Hide, Full/Compact, Settings, Info and
+Quit, with live CPU/memory status and a high-resolution monochrome template icon.
+Minimize-to-menu and close-to-menu preferences are independent and normalize off
+when the menu bar is disabled. Hiding requires a native menu exporter; unknown
+close reasons, programmatic closes, app/OS shutdown and an unavailable exporter
+do not take the hide path. Quit uses the existing normal save/drain/shutdown flow.
+A Dock reopen activation and the global shortcut reveal the window without changing
+monitoring. Hidden windows continue sampling/Usage/captures while skipping window
+redraw and visible-only job polling. Menu labels/state refresh in NativeMenu's
+NeedsUpdate event; macOS does not use TrayIcon.Clicked for this workflow.
+
+Preferences store separate Full/Compact physical anchors (X/Y only). Normal visible
+move events update the active mode; minimized/maximized/switching states do not
+overwrite it. Startup restores the selected mode. Screen/scaling changes and
+reveal operations recover against current work areas with each target display's
+scale, including negative coordinates and disconnected monitors. Invalid display
+data and anchors are rejected. Oversized minimum windows retain reachable top-left
+controls rather than claiming every control fits on an undersized display.
+
+The recovery policy is pure; screen events only apply its result on the UI
+dispatcher. Events are coalesced, maximized/fullscreen windows are left to the OS,
+and the screen subscription and icon are released during shutdown. Tests cover
+mixed scales, negative/disconnected displays, invalid/small work areas, independent
+positions, real isolated startup recovery and programmatic close behavior. Physical
+monitor hot-plug/fullscreen acceptance remains an external gate.
+
+Application properties/copy now query NSRunningApplication on demand in a bounded
+background operation. BSD lifetime and exact executable path are checked before
+and after the registry query; the returned PID/path must also match, and terminated
+objects or unknown policies are rejected. Only user applications are tracked by
+this API, so a nil result is labeled Not tracked rather than inferring a global
+process role. Registered regular/accessory/prohibited policies map to regular,
+accessory/background application descriptions. No visible-window status or
+frontmost state is inferred; existing bundle-based App Only semantics are preserved.
+Grouped details explicitly describe the representative PID. Historical details
+label this as current registration data, which may differ from the selected sample.
+Unknown/mismatched identities remain unavailable.
+
+Sources: installed AppKit NSRunningApplication.h (atomic/thread-safe properties,
+run-loop caveats, user-application tracking and policy definitions),
+[Apple's API reference](https://developer.apple.com/documentation/appkit/nsrunningapplication),
+and [Avalonia 12.1.4 TrayIcon](https://github.com/AvaloniaUI/Avalonia/blob/12.1.4/src/Avalonia.Controls/TrayIcon.cs)
+plus the locked package XML for Screens.Changed, NativeMenu.NeedsUpdate and
+IActivatableLifetime.Reopen. Objective-C getters use their declared pointer,
+pid_t/int, NSInteger and BOOL return widths. Native checks inspect self and reject
+a changed Unix start token; no window lists, screen capture, administrator access
+or additional privacy permissions are requested.
+
+The isolated 240-second 0.20 desktop run completed 235 observations. Every one
+reported a native menu exporter, a visible window and available traffic; history
+reached its 120-frame retention. An intentionally disconnected anchor (50000,
+50000) recovered to (920,150), and ordinary settings SHA256 stayed unchanged.
+Programmatic timed close completed despite Close to menu bar being enabled.
+Evidence: `artifacts/parity-desktop/gui-profile/validation.json`. This run did not
+exercise interactive menu commands or physical display changes.
+
+## Advanced process inspection — 0.21.0/build 50
+
+Properties/Copy additionally read current physical footprint, open file count and
+Unix nice value. These are native metrics with distinct names, not replacements
+for Windows private commit, handles or priority classes. Reads share the two-slot
+bounded background inspection path, recheck exact BSD lifetime/path around all
+queries, label grouped inspection as the representative PID and never change
+historical frames. Missing individual metrics stay unavailable.
+
+The open count comes from returned `PROC_PIDLISTFDS` records across all descriptor
+types, capped at 32,768 with at most four retries. An initial implementation used
+`pbi_nfiles`; source review found that XNU fills it from allocated file table
+capacity. That implementation was corrected before the final package; only
+**final-package** in the parity-capabilities artifacts is the accepted candidate.
+No additional descriptor pass was added to periodic sampling.
+
+Info → About now states the native metrics and the unavailable per-process GPU,
+GPU Usage accounting, priority-changing and process-dump capabilities. Detailed
+semantics, native API evidence, permission boundaries and future implementation
+requirements are in [MACOS-CAPABILITIES.md](MACOS-CAPABILITIES.md). This is an
+explicit capability decision under stage 8, not a claim of Windows API equivalence.
+
+The first 0.21 native walkthrough displayed footprint/open files/nice, registered
+Regular application, and bundle version/build 0.21.0/50. It also exposed two
+desktop issues. The default application menu still offered About Avalonia, and
+Hide/Show raises Avalonia's Opened event again. That event restarted the sampler
+and attached a second diagnostic timer. The native log recorded two WindowReady /
+SamplingStarted events and a transient MacTrafficReader NullReferenceException.
+The 0.21 packages are therefore **not accepted** desktop candidates.
+
+## Reopen lifecycle correction — 0.22.0/build 51
+
+MainWindow startup now runs once per window; reveal operations keep the original
+sampler and history. Application startup likewise attaches diagnostic/update
+startup only once, regardless of subsequent Opened events. A real-window
+Hide/Show regression asserts that the original startup task is retained. The
+native application menu declares localized About MacMon and Settings (⌘,),
+reusing normal reveal/activation and opening the About section directly. Avalonia
+continues supplying Services/Hide/Show All/Quit. Source: pinned
+[Avalonia 12.1.4 application menu exporter](https://github.com/AvaloniaUI/Avalonia/blob/12.1.4/src/Avalonia.Native/AvaloniaNativeMenuExporter.cs).
+The resource capability implementation remains as described above; corrected
+accepted artifacts belong under `artifacts/parity-reopen/final-package/`.
+
+The corrected 0.22 native run exercised application About → About section,
+native close/reveal, Full → Compact, native minimize/reveal, Compact → Full and
+native application Quit. It ended normally after 83 seconds with 79 observations,
+including 43 hidden and 23 compact observations. Traffic remained available in
+every observation. Resource and connection histories grew while hidden and never
+reset across reveals. The log contains exactly one WindowReady, SamplingStarted,
+FirstHealthySample and Stopped, with no TraceError or sampling outage. Separate
+full/compact anchors persisted and ordinary settings SHA256 stayed unchanged.
+Evidence: `artifacts/parity-reopen/gui-profile/validation.json`. This is functional
+reopen acceptance, not another sustained performance benchmark. The status-item
+menu's individual command selection was not exercised by the native UI tool;
+its model commands have headless coverage, while native close/minimize/reveal
+and application Quit behavior were exercised directly.
+
+Final source validation reports 632 passing tests (one opt-in native control
+fixture skipped), 15 Python tooling tests, 805 matching English/Spanish catalog
+keys with zero audit errors, and zero build warnings/errors. Package smokes pass
+resource, IPv4/IPv6 endpoints, exact-byte traffic, launchd, application
+registration, process-resource inspection and hardware on arm64. Both 0.22/build51
+archives pass strict ad-hoc signature, ZIP integrity and SHA256 checks; metadata
+requires macOS 15. Intel execution is skipped explicitly on this arm64 host.
+Checksums/metadata: `artifacts/parity-reopen/final-package/validation.json`.
+
+## German localization — 0.23.0/build 52
+
+The German catalog covers every English catalog key, including process/job
+confirmations, current native resource semantics, diagnostic privacy text,
+Connections rates/totals/coverage, chart/accessibility descriptions and Guide
+navigation. 181 exact English-value matches reuse the pinned WinMon German
+resources; the remaining text is translated for MacMon. Source resource names and
+hash are in `dependencies/winmon-ui/localization-de-provenance.json`.
+
+UiText now selects a catalog by canonical language ID instead of a Spanish-only
+branch. System language walks parent cultures (for example de-AT/de-CH → de and
+es-MX → es); an explicit selection wins and unsupported system languages fall
+back to English. Numeric/date formatting continues using CurrentCulture, so an
+English interface does not overwrite German regional formatting. Settings keep
+the language choice as a draft until Save; existing binding sources refresh when
+it is applied. Only complete catalogs appear in the runtime language choices.
+
+Layout loops now enumerate all enabled languages for chart controls, main/compact
+chrome, tables/actions/search, captures, jobs/worker details, connections/traffic,
+hardware and Guide/About. The German confirmation row exposed overflow at the
+480-pixel process dialog minimum; it now wraps right-aligned actions onto another
+line. Tests additionally exercise German settings sections and process details,
+regional parent selection, existing labels switching de/es/en, preference
+round-trip and byte-for-byte invariant CSV under German numeric culture.
+
+The other seven planned catalogs remain incomplete and are not offered in the
+language picker. Headless renders do not establish native text rendering or
+assistive-technology acceptance; native German acceptance is recorded below when
+observed.
+
+Rendered inspection also found the German Automatic captures navigation caption
+clipped in the fixed-width settings sidebar. Navigation captions now use an
+optional constrained icon/text grid and wrap; title-bar captions retain their
+single-line layout. The settings render test checks caption bounds within the
+sidebar in addition to rendering all four sections. At 480 pixels, the process
+confirmation action row wraps while keeping Copy, Cancel and Confirm reachable.
+
+The application menu's framework-supplied Services/Hide/Hide Others/Show All/Quit
+headers are localized on NeedsUpdate without replacing their native callbacks or
+Services submenu. The bundle declares all complete catalog IDs in
+CFBundleLocalizations and en as CFBundleDevelopmentRegion; packaging rejects
+incomplete catalog key sets/empty values. Tests require the embedded catalog IDs
+to match runtime language choices. These keys describe manually managed app
+localizations; see [Apple CFBundleLocalizations](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundlelocalizations)
+and [CFBundleDevelopmentRegion](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledevelopmentregion).
+
+Final 0.23 source validation reports 641 passing tests (one opt-in native control
+fixture skipped), 15 tooling tests, zero warnings/errors and 809 matching keys in
+all three catalogs with zero localization audit errors. The renders include 24
+German views/variants, including settings, process details/confirmation, workers,
+connections, captures, Guide and hardware. The additional navigation wrap check
+passed in the subsequent full accepted verification run. Log:
+`artifacts/parity-localization-accepted-verify.log`.
+
+The native German walkthrough ran for 123 seconds / 118 observations. It verified
+German startup and accessibility names, native application menu headers, wrapped
+settings navigation, an English draft canceled without applying, German → English
+→ German via Save without restart, and German native process resources,
+registration and version/build. Native localized Quit completed normal cleanup.
+Every observed traffic sample stayed available; histories never reset; there was
+one WindowReady/SamplingStarted/Stopped and no TraceError or sampling outage.
+Ordinary settings SHA256 stayed unchanged and the isolated profile saved de.
+Evidence: `artifacts/parity-localization/gui-profile/validation.json`.
+
+Both 0.23.0/build52 development archives pass strict ad-hoc signature, ZIP and
+SHA256 validation. Both declare de/en/es and en development language, require
+macOS 15, and include the private native collectors. Arm64 package smokes pass;
+x64 execution is explicitly unverified on this host. Metadata/checksums:
+`artifacts/parity-localization/final-package/validation.json`. Seven language
+catalogs and their acceptance remain; the overall goal is active. This run did
+not change OS language settings or execute a complete VoiceOver interaction pass.
+
+## French localization — 0.24.0/build 53
+
+French adds a complete catalog for launchd controls and workers, native process
+resources, endpoint/traffic coverage and byte windows, diagnostics privacy,
+captures, charts, accessibility descriptions, settings and Guide/About. It reuses
+181 exact English-value matches from the pinned WinMon resource; source identifiers
+and hash are in `dependencies/winmon-ui/localization-fr-provenance.json`. The
+remaining entries are translated for MacMon. The language picker uses Français;
+System resolves fr-FR/fr-CA through their supported fr parent. Unsupported system
+language fallback is tested with nl-NL, independently of supported parents.
+
+The existing enabled-language layout loops now cover all four catalogs. French
+is also included in minimum-size settings and process-confirmation renders,
+current native resource details, preference normalization/round-trip and invariant
+CSV checks under fr-FR numeric culture. The first renders revealed clipped left
+labels for retention and gauge peak windows. Settings label text now wraps inside
+its existing grid column; tests compare rendered text width to the label bounds
+in every settings section. No chart ranges, identifiers or metric units change.
+
+Japanese, Korean, Polish, Brazilian Portuguese, Russian and Simplified Chinese
+remain incomplete original-plan catalogs. This milestone does not close the goal.
+
+Accepted source checks: 646 passing tests (one opt-in native control fixture
+skipped), 15 tooling tests, zero warnings/errors, 810 matching keys in en/es/de/fr
+and zero localization audit errors. Rendered inspection covers 24 explicitly
+French-tagged views/variants, including corrected monitoring labels, confirmation
+actions, workers, captures, connections, hardware and Guide. The glyph-width
+check excludes trailing spaces at wrapped line ends. Log:
+`artifacts/parity-french-accepted-verify.log`.
+
+Both 0.24.0/build53 development archives pass strict ad-hoc signature, ZIP and
+SHA256 checks. They declare de/en/es/fr, en development language and macOS 15
+minimum. Arm64 package resource, endpoint, exact-byte traffic, launchd,
+registration, process-resource and hardware smokes pass; Intel execution remains
+unverified. Metadata/checksums:
+`artifacts/parity-french/final-package/validation.json`.
+
+Native French UI acceptance is **pending**: computer use reported the Mac locked
+and unable to unlock automatically. The isolated native binary nevertheless
+completed its 180-second sampling/timed-shutdown run normally, with one sampler
+startup, no diagnostic errors/outage and ordinary settings unchanged. This proves
+binary collection under that condition, not French visual/interactive acceptance.
+The run and its explicit scope are recorded in
+`artifacts/parity-french/gui-profile/validation.json`. The user has been asked to
+unlock; no OS language settings or security settings were changed.
+
+While native observation is pending, six remaining candidate catalogs were
+refreshed against the current 810-key English catalog and pinned WinMon resources.
+Ambiguous exact-English matches remain untranslated instead of picking an
+arbitrary resource. Preparation summary:
+`artifacts/parity-language-preparation/summary.json`. Japanese has 183 reusable
+entries and 80 new draft translations, leaving 547; the drafts are artifact-only
+and are not enabled or packaged. The full goal remains active.
+
+## Japanese localization — 0.25.0/build 54
+
+Japanese now has a complete catalog, including launchd confirmation/worker
+semantics, native current process resources, traffic coverage and byte windows,
+chart/capture navigation, hardware, Guide/About and diagnostic privacy text.
+183 entries reuse unambiguous exact English-value matches from the pinned WinMon
+Japanese resources; 627 MacMon-specific entries are translated separately. One
+ambiguous upstream English-value match remains excluded from reuse. Provenance:
+`dependencies/winmon-ui/localization-ja-provenance.json`.
+
+The runtime picker adds 日本語 and System resolves ja-JP to ja. All five catalogs
+contain 811 keys with matching placeholders. The regional data test additionally
+checks ja-JP numeric culture, native resource labels, grouped representative-PID
+scope, language preference normalization and invariant CSV bytes. The capture
+control check recognizes Japanese 自動 and 有効/無効 rather than assuming the
+short Auto label is identical in every language.
+
+The enabled-language layout tests now include Japanese. Rendered inspection of
+minimum-width settings, process confirmation and long Guide text shows readable
+CJK glyphs, correct wrapping and reachable actions using this Mac's fonts. There
+are 24 explicitly Japanese-tagged rendered views/variants under
+`artifacts/parity-japanese/render/`; this is headless rendering, not native window
+interaction or a full VoiceOver pass. Native interactive French/Japanese
+acceptance remains pending the user's unlock response. No repeated unlock
+attempt or OS setting change was made in this milestone.
+
+Source validation: 650 passing tests (one opt-in native control fixture skipped),
+15 tooling tests, zero build warnings/errors and zero localization audit errors.
+Log: `artifacts/parity-japanese-verify.log`. Remaining original-plan catalogs are
+Korean, Polish, Brazilian Portuguese, Russian and Simplified Chinese. The goal
+remains active.
+
+Both 0.25.0/build54 development archives pass strict ad-hoc signature, ZIP and
+SHA256 verification, declare de/en/es/fr/ja and en development language, and
+require macOS 15. Arm64 package collector smokes pass, including controlled
+IPv4/IPv6 exact-byte traffic, application registration and native process-resource
+inspection. x64 execution is explicitly skipped on this host. Checksums/metadata:
+`artifacts/parity-japanese/final-package/validation.json`. No new interactive GUI
+run was started while the unlock response remained pending. Korean preparation
+has been refreshed to the current 811-key source in
+`artifacts/parity-korean/ko-source.json`; it remains outside runtime resources.
+
+## Korean localization — 0.26.0/build 55
+
+Korean adds a complete catalog for process/job controls and observed workers,
+current native resource semantics, endpoint/traffic coverage and byte windows,
+charts, captures, hardware, Guide/About and diagnostic privacy. 183 entries reuse
+unambiguous exact English-value matches from pinned WinMon resources; 628 entries
+are translated for MacMon, including the two ambiguous upstream English matches.
+Provenance: `dependencies/winmon-ui/localization-ko-provenance.json`.
+
+The picker adds 한국어 and System resolves ko-KR through ko. All six catalogs
+have 812 matching keys and preserve format placeholders. The regional details
+check covers ko-KR formatting, current native footprint/open-file/nice labels,
+representative-PID scope, preference normalization and byte-identical CSV. Capture
+status checks now compare full translated prefixes so an enabled word cannot
+match inside a disabled label; short labels include Korean 자동.
+
+Enabled-language layout tests include Korean, with 24 explicitly tagged views
+under `artifacts/parity-korean/render/`. Minimum monitoring settings, process
+confirmation and long Guide content were visually inspected: Hangul glyphs are
+readable, labels wrap and actions remain reachable. This is headless rendering
+using macOS fonts, not native window interaction or a full VoiceOver pass.
+French/Japanese/Korean native walkthroughs remain pending the unlock response.
+
+Validation: 654 passing tests (one opt-in native control fixture skipped), 15
+tooling tests, zero build warnings/errors and zero localization audit errors.
+Log: `artifacts/parity-korean-verify.log`. Polish, Brazilian Portuguese, Russian
+and Simplified Chinese remain incomplete. The full goal remains active.
+
+Both 0.26.0/build55 development archives pass strict ad-hoc signature, ZIP and
+SHA256 checks, declare de/en/es/fr/ja/ko with en development language, and require
+macOS 15. Arm64 package collector smokes pass, including IPv4/IPv6 endpoints,
+exact-byte traffic, launchd inventory, application registration and process-resource
+inspection. x64 execution is explicitly skipped on this host. Checksums/metadata:
+`artifacts/parity-korean/final-package/validation.json`. No interactive GUI run was
+started without an unlock response. Polish preparation is refreshed against the
+current 812-key English catalog in `artifacts/parity-polish/pl-source.json` and
+remains outside runtime resources.
+
+## Polish catalog — 0.27.0 / build 56
+
+Polish is enabled with 813 matching keys across seven languages. It reuses 184
+unambiguous English-value matches from the immutable WinMon 4.0.6 Polish
+resources; the source hash and resource map are recorded in
+`dependencies/winmon-ui/localization-pl-provenance.json`. The remaining native
+MacMon text is translated directly, with consistent capture terminology and
+manual translations for the two ambiguous matches. The preparation baseline is
+`artifacts/parity-polish/pl-source.json`; future catalogs must refresh that
+baseline as keys are added.
+
+Parent-culture resolution covers pl-PL. Polish resource details preserve numeric
+culture, process identities and byte-identical CSV; existing labels refresh on
+language changes. All enabled-language table/chart/capture/Guide tests include
+Polish, and minimum settings/detail/confirmation checks include long Polish
+labels. Twenty-four explicitly Polish-tagged renders are under
+`artifacts/parity-polish/render/`; settings, Guide and detail/confirmation renders
+were inspected. `tools/verify.sh` passes 658 application tests and 15 release-tool
+tests, with zero build warnings/errors and zero localization-audit errors. Log:
+`artifacts/parity-polish-verify.log`. Brazilian Portuguese, Russian and Simplified
+Chinese catalogs remain incomplete. The goal remains active.
+
+The Mac was unlocked for native acceptance. A first isolated French run observed
+startup and translated native menu labels, but the UI tool returned stale menu
+targets and no screenshot after opening the menu. The process exited normally
+through the application shortcut; this does not establish direct menu-command
+selection. A fresh isolated run avoided that tool issue and verified French
+monitoring settings, saved French→Japanese→Korean→Polish switching, Japanese Guide
+text/layout, Korean and Polish Connections, Korean and Polish monitoring settings,
+and Cancel preserving Polish after an unsaved English selection. Both runs
+ended normally. Their metadata-only validation records are under
+`artifacts/parity-polish/gui-profile/` (47 observations over 51.6 seconds) and
+`gui-switch-profile/` (117 over 120.4 seconds). Each has exactly one sampler,
+available traffic throughout, growing retained histories and no diagnostic
+errors. The ordinary settings hash is unchanged. This is targeted native
+acceptance, not exhaustive coverage of every localized dialog or native menu
+command. Localized property-dialog walkthroughs remain unverified.
+
+The native walkthrough found a translated pin-header label overflowing its
+28-pixel column. Process and Connections pin headers now use the existing pin
+vector with a complete localized accessible name and tooltip. It also caught
+past-tense history-restoration wording in the Japanese, Korean and Polish
+setting descriptions; these now describe the option's behavior. The native
+records above precede those final display/text corrections.
+
+The final display/text corrections pass the full 658 application tests and 15
+release-tool tests again. Both final 0.27.0/build 56 archives validate ZIP
+integrity, SHA-256, strict ad-hoc signatures, macOS 15 floor and seven declared
+localizations. The Apple Silicon package repeats native endpoint, exact-byte
+traffic, launchd, application-registration and process-resource smokes; Intel
+execution is not claimed. Records: `artifacts/parity-polish/final-package/validation.json`.
+A final native run of that corrected Apple Silicon package verifies the pin
+icon's complete Polish accessible name and process properties with footprint,
+open files, Unix nice, application role, version 0.27.0 and build 56. It recorded
+35 observations over 40.4 seconds, one sampler, available traffic and growing
+histories, then quit normally without changing ordinary settings. Record:
+`artifacts/parity-polish/gui-final-profile/validation.json`. French/Japanese/Korean
+property-dialog walkthroughs remain unverified. The only MacMon crash report
+present remains the earlier 12:01 sandbox application-registration abort; no new
+report was produced by these native runs.
+
+The next Brazilian Portuguese preparation baseline is freshly generated from
+the 813-key English source in `artifacts/parity-portuguese/pt-BR-source.json`,
+with 187 unambiguous upstream matches and 626 pending entries. It is not enabled
+or shipped as a runtime language.
+
+## Brazilian Portuguese catalog — 0.28.0 / build 57
+
+Brazilian Portuguese (pt-BR) is enabled with 814 matching keys across eight
+languages. The catalog reuses 187 unambiguous English-value matches from the
+immutable WinMon 4.0.6 resources and supplies 626 MacMon entries plus its autonym.
+The source hash and resource identifiers are recorded in
+`dependencies/winmon-ui/localization-pt-BR-provenance.json`; preparation uses the
+813-key baseline in `artifacts/parity-portuguese/pt-BR-source.json`. The supported
+locale is specifically pt-BR: pt-PT retains the unsupported-culture English
+fallback. Explicit selection is canonicalized without changing numeric culture.
+
+Brazilian Portuguese joins all enabled-language resource/table/chart/capture/
+Guide checks, plus minimum-size settings/details/confirmation checks. Details
+preserve process identities, localized numeric culture and byte-identical CSV.
+`tools/verify.sh` passes 663 application tests and 15 release-tool tests, with
+zero build warnings/errors and zero localization-audit errors. Log:
+`artifacts/parity-portuguese-verify.log`. After render review corrected articles
+and adjective agreement around Configurações, all 48 localization/settings/
+capture tests pass again and regenerate the affected renders. Log:
+`artifacts/parity-portuguese-localization-final.log`. Twenty-four explicitly
+pt-BR-tagged renders are under `artifacts/parity-portuguese/render/`; settings,
+process details, connection details and worker layouts were inspected.
+
+Russian and Simplified Chinese remain incomplete; no partial runtime catalogs
+are enabled. The freshly generated Russian preparation baseline is
+`artifacts/parity-russian/ru-source.json` (814 English keys, 187 upstream matches,
+627 pending entries). The goal remains active.
+
+Both final 0.28.0/build 57 development archives pass ZIP integrity, SHA-256,
+strict ad-hoc signature, macOS 15 floor and eight-language Info.plist checks.
+Apple Silicon repeats native endpoint, exact 139,264-byte traffic in each
+direction/family, launchd, application-registration and process-resource smokes.
+Intel is cross-built only; its execution is not inferred. Records:
+`artifacts/parity-portuguese/final-package/validation.json`.
+
+The isolated native 0.28 run verifies Portuguese table/pin accessibility,
+monitoring settings and process properties with current footprint, open files,
+nice, application role, version and build. Saved language changes proceed
+Portuguese→French→Japanese→Korean→Portuguese. Reopened native properties in
+French, Japanese and Korean show their localized current native readings,
+platform caveats, application role and version/build; rendered CJK/Hangul text
+is readable. These complete the property-dialog walkthroughs left pending in
+0.27. An unsaved English selection is canceled and preserves Portuguese. The
+run exits normally through application Quit. It records 146 observations over
+150.9 seconds, exactly one sampler, available traffic throughout, retained
+histories without resets, no diagnostic errors and an unchanged ordinary
+settings hash. Evidence: `artifacts/parity-portuguese/gui-profile/validation.json`.
+These are targeted dialog and language-workflow checks, not exhaustive
+acceptance of every operating-system menu or hardware scenario. Direct native
+menu selection and external hardware/signing gates remain as documented.
+
+## Russian catalog — 0.29.0 / build 58
+
+Russian is enabled with 815 matching keys across nine languages. The catalog
+reuses 186 unambiguous English-value matches from pinned WinMon 4.0.6 resources,
+with one context-adapted memory-pressure label, 627 MacMon translations and the
+Russian autonym. The ambiguous process
+count uses a count-neutral label; dynamic minute counts use an abbreviation to
+avoid incorrect Russian inflection. Immutable source hash and resource map:
+`dependencies/winmon-ui/localization-ru-provenance.json`. Preparation baseline:
+`artifacts/parity-russian/ru-source.json` (814 English keys).
+
+All enabled-language chart/table/capture/Guide checks include Russian; minimum
+settings/detail/confirmation checks cover its longer labels. Parent resolution
+covers ru-RU; details preserve numeric culture, exact process identities and
+byte-identical CSV. `tools/verify.sh` passes 667 application tests and 15 tooling
+tests with zero build warnings/errors and zero localization-audit errors. Log:
+`artifacts/parity-russian-verify.log`. Twenty-four explicitly Russian-tagged
+renders are under `artifacts/parity-russian/render/`; Connections, process
+details, monitoring/capture settings and Guide layouts were inspected.
+
+Simplified Chinese remains incomplete. Its fresh preparation baseline is
+`artifacts/parity-chinese/zh-Hans-source.json`: 815 English keys, 189 unambiguous
+upstream matches and 626 pending entries. This draft is not a runtime catalog.
+The goal remains active.
+
+The first isolated Russian native walkthrough verifies process table/pin
+accessibility, process properties (current footprint, open files, nice, role,
+version/build), Guide, monitoring settings, saved Russian→English→Russian
+switching and cancellation of an unsaved English draft. It quits normally after
+120 observations over 126.5 seconds, with one sampler, available traffic and
+retained histories without resets. Ordinary settings are unchanged. Record:
+`artifacts/parity-russian/gui-profile/validation.json`. This run precedes final
+wording corrections found during the walkthrough.
+
+The Russian Guide now uses the same Подключения name as the reused tab label.
+Russian and Polish Normal statuses are adapted from WinMon's PriorityNormal
+resource to memory pressure; provenance records these as context adaptations
+instead of exact reuse. Polish critical-pressure agreement is corrected, and
+the sorting descriptions avoid imposing one grammatical case on table and
+column names. All 52 localization/settings/capture checks pass after these
+text-only corrections; affected renders are regenerated. Log:
+`artifacts/parity-russian-localization-final.log`.
+
+Both final 0.29.0/build 58 development archives pass ZIP integrity, SHA-256,
+strict ad-hoc signature, macOS 15 floor and nine-language Info.plist checks.
+Apple Silicon repeats native endpoint, exact-byte IPv4/IPv6 traffic, launchd,
+application-registration and process-resource smokes. Intel is cross-built only.
+Records: `artifacts/parity-russian/final-package/validation.json`.
+
+A final native run of the corrected package confirms Нормальное in memory
+pressure and the corrected sorting accessible names. The Guide uses the same
+Подключения name as the tab, and its scrolled Show me action visibly opens
+Connections from Processes with live rates and totals. The run records 31
+observations over 34.8 seconds, one sampler, available traffic throughout, no
+history resets or diagnostic errors, and unchanged ordinary settings, then
+quits normally. Record: `artifacts/parity-russian/gui-final-profile/validation.json`.
+Direct native status-menu command selection and the documented external
+hardware/signing gates remain outside this targeted acceptance.
+
+## Simplified Chinese catalog — 0.30.0 / build 59
+
+Simplified Chinese (zh-Hans) completes the original eight additional catalogs.
+All ten enabled languages have 816 matching keys. Chinese reuses 189
+unambiguous English-value matches from pinned WinMon 4.0.6 resources, adding
+626 MacMon entries and the autonym. Source hash and resource map:
+`dependencies/winmon-ui/localization-zh-Hans-provenance.json`; preparation uses
+the 815-key baseline in `artifacts/parity-chinese/zh-Hans-source.json`. References
+to Connections, Workers, Monitoring and Not attributed match the reused labels.
+
+Culture checks resolve zh-CN/zh-SG through zh-Hans, preserve English fallback
+for zh-TW, and allow explicit Simplified Chinese selection. Details preserve
+numeric culture, exact process identities and byte-identical CSV. All enabled-
+language chart/table/capture/Guide checks and minimum settings/detail/confirmation
+checks include Chinese. Twenty-four explicitly zh-Hans-tagged renders are under
+`artifacts/parity-chinese/render/`; monitoring settings, Guide and process details
+were inspected for readable glyphs and wrapping.
+
+The full verification passes 674 application tests and 15 release-tool tests
+with zero build warnings/errors and zero localization-audit errors. It passes
+again after adding count-only diagnostic fields for a final sustained Jobs-worker
+measurement: inventory count/freshness, row/inline-worker/expanded-job counts and
+the Include workers flag. These are read from existing in-memory UI state only
+when explicitly profiling; no job labels, PIDs, paths or addresses are added to
+the diagnostic samples. Log: `artifacts/parity-chinese-verify.log`.
+
+The final scope audit found that earlier sustained runs predate later Jobs UI
+changes. A final-build Jobs-worker/30-minute-retention run remains needed; the
+original hardware/signing gates are still distinct from available machine checks.
+
+### Rosetta traffic clock-domain defect found during final acceptance
+
+Installed Rosetta allows additional x64 execution on this arm64 host; it does not
+replace physical Intel acceptance. The first final x64 smoke sequence passed
+runtime/resources/endpoints/launchd/application-registration/process-resources/
+hardware, but its traffic fixture observed 131,072 instead of 139,264 bytes in
+each direction: exactly the UDP portion was missing. The failure is preserved in
+`artifacts/parity-completion-audit/rosetta/validation.json` with the pre-fix
+executable hash.
+
+A dual-architecture clock probe confirms native Mach timebase 125/3 and Rosetta
+1/1, while hw.tbfrequency reports 24,000,000 in both. XNU nstat descriptors use
+kernel mach_continuous_time timestamps, so comparing them directly with the
+translated process clock made newly created UDP sources appear older than the
+sampler. The transport now converts continuous raw nanoseconds to kernel ticks
+using hw.tbfrequency, with UInt128 intermediates and fail-closed zero/overflow
+handling. Ownership/lifetime/UUID checks and counter-baseline rules are preserved.
+Probe source/output: `artifacts/parity-completion-audit/clock-probe*`. Primary
+references: [Apple architectural timing guidance](https://developer.apple.com/documentation/apple-silicon/addressing-architectural-differences-in-your-macos-code),
+[XNU nstat descriptor timestamps](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/net/ntstat.c),
+and [XNU hardware timebase](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_mib.c).
+
+The 20 focused traffic tests, including real loopback traffic and new conversion/
+long-uptime/fail-closed cases, pass. The full suite then passes 678 application
+tests and 15 tooling tests with zero warnings/errors and zero catalog-audit
+errors. The additional Rosetta runtime retest and sustained scenario are still
+pending at this point.
+
+The isolated Chinese native walkthrough verifies table/pin accessibility,
+process properties with footprint/open files/nice/role/version/build, monitoring
+settings, saved Chinese→English→Chinese switching and cancellation of an unsaved
+English draft. It quits normally after 111 observations over 115.8 seconds, with
+one sampler, available traffic and growing histories; ordinary settings are
+unchanged. Record: `artifacts/parity-chinese/gui-profile/validation.json`. A final
+Usage-tab wording correction subsequently passes 64 focused localization/Guide/
+settings/capture checks (`parity-chinese-localization-final.log`).
+
+The corrected x64 bundle passes all eight smoke commands under installed Rosetta.
+Both IPv4 and IPv6 now report exactly 139,264 received and sent bytes in the
+controlled fixture. Record: `artifacts/parity-completion-audit/rosetta-clock-fixed/validation.json`.
+This verifies x64 execution under translation, not physical Intel. Both final
+archives pass strict ad-hoc signatures, ZIP integrity, SHA-256 and ten-language/
+version/build/macOS 15 metadata checks; executable hashes are recorded in
+`artifacts/parity-chinese/final-package/validation.json`. No Developer ID
+Application identity is available in the rechecked public identity metadata
+(`artifacts/parity-completion-audit/platform-gates-final.json`); private keys were
+not exported or accessed.
+
+The final appearance audit compares all 34 raw palette color branches and all
+12 finish names with the pinned WinMon source; they match. Native solid surfaces
+and contrast adjustments remain intentional platform adaptations. The immutable
+MonCore .8 feed and every target in all three lock files still match. Records:
+`artifacts/parity-completion-audit/appearance-audit.json` and `dependency-audit.json`.
+The original full plan is preserved in `original-plan.txt` in that directory.
+
+A 2,100-second final-build Jobs-worker run with 1,800-second retention, Top 20,
+traffic and worker totals enabled is running in
+`artifacts/parity-completion-audit/gui-profile-jobs/`. Its manifest pins the
+immutable executable hash. A temporary idle-sleep assertion lasts only while
+that process runs. The Mac is locked at the attempted UI confirmation; unlocking
+has been requested to confirm/expand the workload. Do not infer visible rendering
+or inline expansion from settings alone. The run remains live; its final
+measurements and environment limitations have not yet been accepted.
+
+At approximately 21:43 UTC the user unlocked the Mac. Native accessibility and
+screenshots confirm Jobs selected, Top 20, CPU sorting, worker totals enabled,
+chart collapsed, activity visible and 509 loaded jobs in the current context.
+The populated ChatGPT worker tree was expanded: the host and 37 observed
+descendants expose separate resource/history rows. A prior click also expanded
+an empty worker tree while CPU sorting changed row order. Diagnostics will
+provide precise expanded-job and inline-row counts over time; screenshots alone
+do not establish the entire duration. The same isolated profiling process
+continues without restart. TextEdit currently shows an Open panel rather than
+a problem report; the earlier documented crash and subsequent native fixes are
+not evidence of a new failure in this run.
+
+The final 2,100-second run exited normally (2,098 diagnostic observations,
+one sampler, traffic available and Jobs inventory fresh throughout). Resource
+history reached its 1,800-sample cap, but connection history hit its 100,000-entry
+budget at 1,448 seconds and ended with 1,156 observations. Memory acceptance
+failed: resident memory grew from 313.7 MiB at 300 seconds to 4,252 MiB at 2,100
+seconds; managed memory reached 3,906.9 MiB. Growth accelerated after inline
+expansion. This result is a failure requiring investigation, not accepted
+sustained validation. The exact result and analysis are preserved under
+`artifacts/parity-completion-audit/gui-profile-jobs/validation.json`.
+
+A focused headless regression repeatedly replaces expanded worker rows and
+collects all 379 tracked replaced objects after 120 refreshes. A separate native
+400-second investigation collects two managed heap snapshots successfully;
+worker visuals/controls accumulate despite a stable 20 current Jobs rows.
+The subsequent `dotnet-dump` heap attempt was unsuccessful: macOS denied
+`task_for_pid` for the ad-hoc process and no core file was produced, despite the
+tool reporting success. Its forked diagnostic child (PID 40582, parent 40473)
+then crashed during pre-exec exit in PowerLog/log creation. Report incident
+`E063E556-6566-45E4-9D95-5EC01C4433BB` at 16:09 is this diagnostic child,
+not the still-live MacMon parent. The user saw that crash alert. Do not retry
+native dump collection against this bundle; use the successful managed snapshots.
+
+## Jobs visual lifetime correction — 0.30.1 / build 60 (under validation)
+
+Managed heap graph traversal finds retained inline workers through native
+accessibility peers and their former visual trees. The two snapshots contain
+840 then 2,101 worker objects and 12,238 then 25,543 server draw-list visuals,
+while only 20 current Jobs row models remain. The 400-second native investigation
+ends normally with 1,417.5 MiB resident and 1,366.7 MiB managed memory.
+Type-only paths are preserved in `heap-investigation/worker-root-paths.txt`.
+
+Reusing only worker item arrays does not preserve controls: a new regression
+detects their parent rows recreating the nested visual tree. Build 60 instead
+uses stable observable Jobs rows and collection moves for sorting. For unchanged
+exact worker lifetimes, order and tree positions, it updates the existing worker
+models/readings in place. Topology or lifetime changes replace the affected worker
+source; removed Jobs rows leave the displayed collection. No historical process
+sample or inventory is mutated. The visual identity regression verifies the same
+worker Border survives refresh, its CPU text updates, and PID reuse replaces the
+old worker source. A collapse/collection regression verifies worker visuals can
+be collected while the Jobs view stays open. Native memory acceptance is still
+pending and the goal remains active.
+
+The 0.30.1 stable-row prototype's early native heap contains 43 worker models,
+but its five-minute snapshot contains 805 and 21,629 server draw-list visuals.
+Replacing the whole nested source when any worker lifetime changes still
+retires many unchanged visual trees. Build 61 keeps an observable worker list
+and applies additions, removals and moves by exact process lifetime. Surviving
+workers update their readings and depth in place. A reused PID replaces only
+its old lifetime; the host visual survives. Job context menus snapshot the
+original immutable job before any subsequent row refresh can occur, and reject
+an action if that lifetime is gone. Twenty-one focused Jobs tests pass; native
+and release acceptance of build 61 is still pending.
+
+The build 60 prototype completed 500 seconds with a populated worker tree in
+426 observations, fresh Jobs throughout, one sampler and available traffic.
+Median resident memory over seconds 200–280 was 406.5 MiB versus 819.4 MiB in
+build 59's shorter heap investigation. The remaining accumulation of detached
+visuals made that a partial correction. Both investigations include managed
+heap collections and other development activity, so these are not controlled
+CPU measurements. See `worker-stable-profile/comparison.json` in the audit.
+
+Build 61 passes 682 application tests with the native disposable launchd test
+enabled, 15 tooling tests and the catalog audit, with zero build warnings or
+errors. Both development archives pass ZIP integrity, executable identity,
+strict ad-hoc signatures and version/build/macOS 15/ten-language metadata.
+All eight x64 smoke checks pass under Rosetta, including exact directional
+IPv4/IPv6 fixture bytes. Physical Intel and release signing gates remain as
+documented. Evidence: `worker-reconcile-verify.log` and
+`worker-reconcile-package/validation.json` in the audit.
+
+The build 61 Apple Silicon package started a fresh 2,100-second isolated
+profile at 22:26:23 UTC with 1,800-second retention, Jobs Top 20, worker totals,
+per-app traffic and a collapsed chart. A populated worker tree was confirmed
+expanded on screen immediately after startup. The run is live and pinned to
+its validated executable hash; there are no managed heap collections in this
+run. Record: `final-jobs-rollover/run.json` and `ui-observation.json` in the audit.
+The run completed 2,100 observations over 2,100.6 seconds and exited normally.
+Job inventory was fresh throughout. Populated inline rows appeared in 2,013
+observations, starting eight seconds after sampling began, with up to 43 rows.
+Traffic stayed available and resource history held 1,800 samples throughout
+the last five minutes. Connection history hit its entry budget at 1,218 seconds
+and ended with 1,081 samples. Peak resident memory was 875.8 MiB, compared with
+4,252 MiB on build 59. The median rose from 856.4 to 873.0 MiB between the first
+and last 100-second windows after rollover. Final-window CPU averaged 6.33% of
+one core. The ordinary settings hash matched. These measurements cover one
+35-minute run and five minutes after the resource history reached capacity.
+See `final-jobs-rollover/measurements.json` in the audit.
+
+A separate build 61 menu session completed 237 observations over 240.8 seconds
+with the native exporter available throughout. The desktop tool exposed the
+application menu only, including after the status-menu focus shortcut. The
+window stayed visible throughout the test. Direct status-item selection still
+needs the manual check in RELEASING.md. See `build61-native-menu/validation.json`
+in the audit.
+
+The focused exporter regression invokes the callback that Avalonia uses for
+menu item selection and checks that all seven items dispatch their matching
+MacMon actions. The test passed. The manual check covers selecting commands
+from the visible macOS status item. See `menu-exporter-dispatch-test.log` in the
+audit.

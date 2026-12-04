@@ -16,6 +16,23 @@ public sealed class LaunchdPresentationTests
     private static MonitorSample Frame(ProcessUsage process) => new(DateTimeOffset.Now, 10, [process], 0);
 
     [Test]
+    public void PinsSurviveReaderRestartButStayScopedAndDoNotConsumeTopLimit()
+    {
+        var pins = new[] { SavedLaunchdPin.From(Running.Id) };
+        var jobs = Enumerable.Range(0, 15).Select(i => new LaunchdJob(new(Context, $"a{i:00}"), null, 0)).Append(Running).ToArray();
+        var rows = LaunchdPresentation.Rows(Snapshot with { Jobs = jobs }, Frame(Process), true, "", 0, 0, 10, pins: pins);
+        Assert.That(rows.Count, Is.EqualTo(11));
+        Assert.That(rows[0].Job, Is.EqualTo(Running));
+        var restarted = Running with { Id = new(Context with { ContextId = Guid.NewGuid() }, Running.Id.Label) };
+        Assert.That(LaunchdPresentation.Rows(Snapshot with { Jobs = [restarted] }, null, false, "", 0, 0, pins: pins, pinnedOnly: true).Count, Is.EqualTo(1));
+        var otherUser = restarted with { Id = new(Context with { UserId = 502 }, Running.Id.Label) };
+        var otherManager = restarted with { Id = new(Context with { Manager = "Background" }, Running.Id.Label) };
+        Assert.That(LaunchdPresentation.Rows(Snapshot with { Jobs = [otherUser, otherManager] }, null, false, "", 0, 0, pins: pins, pinnedOnly: true), Is.Empty);
+        Assert.That(LaunchdPresentation.Rows(Snapshot, null, false, "missing", 0, 0, pins: pins, pinnedOnly: true), Is.Empty);
+        Assert.That(LaunchdPresentation.Rows(Snapshot, null, false, "", 2, 0, pins: pins, pinnedOnly: true), Is.Empty);
+    }
+
+    [Test]
     public void FilterSortAndSearchDoNotConfuseIdleWithDisabledOrExitWithHealth()
     {
         var rows = LaunchdPresentation.Rows(Snapshot, Frame(Process), true, null, 0, 0);

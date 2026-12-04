@@ -1,13 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:MacMon" x:Class="MacMon.SettingsWindow" Title="{local:Loc &quot;MacMon Settings&quot;}"
         Width="860" Height="660" MinWidth="800" MinHeight="560" WindowStartupLocation="CenterOwner">
-  <Window.Styles><Style Selector="ComboBox"><Setter Property="Width" Value="{Binding Bounds.Width, ElementName=SettingsPanel, Converter={x:Static local:SettingsWindow.HalfPanelWidth}}" /><Setter Property="MaxWidth" Value="{Binding Bounds.Width, ElementName=SettingsPanel, Converter={x:Static local:SettingsWindow.HalfPanelWidth}}" /><Setter Property="HorizontalAlignment" Value="Left" /></Style></Window.Styles>
+  <Window.Styles><Style Selector="TextBlock.label"><Setter Property="TextWrapping" Value="Wrap" /></Style><Style Selector="ComboBox"><Setter Property="Width" Value="{Binding Bounds.Width, ElementName=SettingsPanel, Converter={x:Static local:SettingsWindow.HalfPanelWidth}}" /><Setter Property="MaxWidth" Value="{Binding Bounds.Width, ElementName=SettingsPanel, Converter={x:Static local:SettingsWindow.HalfPanelWidth}}" /><Setter Property="HorizontalAlignment" Value="Left" /></Style></Window.Styles>
   <Grid Margin="24" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="16">
     <TextBlock Text="{local:Loc &quot;Settings&quot;}" FontSize="26" FontWeight="SemiBold" />
     <Grid Grid.Row="1" ColumnDefinitions="175,*" ColumnSpacing="24">
-      <ListBox x:Name="Sections" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Settings section&quot;}" Background="Transparent" BorderThickness="0">
-        <ListBoxItem Content="{local:TitleButtonContent Settings, General}" AutomationProperties.Name="{local:Loc &quot;General&quot;}" /><ListBoxItem Content="{local:TitleButtonContent Appearance, Appearance}" AutomationProperties.Name="{local:Loc &quot;Appearance&quot;}" />
-        <ListBoxItem Content="{local:TitleButtonContent Monitoring, Monitoring}" AutomationProperties.Name="{local:Loc &quot;Monitoring&quot;}" /><ListBoxItem Content="{local:TitleButtonContent AutomaticCapture, 'Automatic captures'}" AutomationProperties.Name="{local:Loc &quot;Automatic captures&quot;}" />
+      <ListBox x:Name="Sections" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Settings section&quot;}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style></ListBox.Styles>
+        <ListBoxItem Content="{local:TitleButtonContent Settings, General, Wrap=True}" AutomationProperties.Name="{local:Loc &quot;General&quot;}" /><ListBoxItem Content="{local:TitleButtonContent Appearance, Appearance, Wrap=True}" AutomationProperties.Name="{local:Loc &quot;Appearance&quot;}" />
+        <ListBoxItem Content="{local:TitleButtonContent Monitoring, Monitoring, Wrap=True}" AutomationProperties.Name="{local:Loc &quot;Monitoring&quot;}" /><ListBoxItem Content="{local:TitleButtonContent AutomaticCapture, 'Automatic captures', Wrap=True}" AutomationProperties.Name="{local:Loc &quot;Automatic captures&quot;}" />
       </ListBox>
       <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid x:Name="SettingsPanel" Margin="0,0,8,0">
@@ -26,6 +27,10 @@
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Keyboard shortcut&quot;}" Classes="label" VerticalAlignment="Center" />
             <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8"><ComboBox x:Name="ShortcutChoice" Width="NaN" MinWidth="140" AutomationProperties.Name="{local:Loc &quot;Show MacMon&quot;}" /><Button Grid.Column="1" x:Name="DefaultShortcut" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Default&quot;}" /></Grid></Grid>
             <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Show MacMon from another app. ⌘, opens Settings; ⌘⇧M switches compact view.&quot;}" />
+            <CheckBox x:Name="MenuBarSetting" Content="{local:Loc &quot;Show MacMon in the menu bar&quot;}" />
+            <CheckBox x:Name="MinimizeToMenuBarSetting" Content="{local:Loc &quot;Hide minimized windows in the menu bar&quot;}" IsEnabled="{Binding IsChecked, ElementName=MenuBarSetting}" />
+            <CheckBox x:Name="CloseToMenuBarSetting" Content="{local:Loc &quot;Keep monitoring when the window is closed&quot;}" IsEnabled="{Binding IsChecked, ElementName=MenuBarSetting}" />
+            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Use the menu bar to show MacMon or quit. Closing keeps monitoring only while the native menu bar is available. Quit always saves and exits.&quot;}" />
             <CheckBox x:Name="TopmostSetting" Content="{local:Loc &quot;Always on top&quot;}" />
             <TextBlock Text="{local:Loc &quot;Updates&quot;}" FontWeight="SemiBold" />
             <CheckBox x:Name="AutomaticUpdateChecks" Content="{local:Loc &quot;Automatically check for updates&quot;}" />
@@ -67,6 +72,14 @@
             <ComboBox Grid.Column="1" x:Name="RangeChoice" AutomationProperties.Name="{local:Loc &quot;Settings history range&quot;}">
               <ComboBoxItem Content="{local:Loc &quot;2 minutes&quot;}" /><ComboBoxItem Content="{local:Loc &quot;10 minutes&quot;}" /><ComboBoxItem Content="{local:Loc &quot;30 minutes&quot;}" /><ComboBoxItem Content="{local:Loc &quot;60 minutes&quot;}" />
             </ComboBox></Grid>
+            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Retention is independent of the displayed chart range. Memory limits may shorten available history.&quot;}" />
+            <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Gauge peak window&quot;}" Classes="label" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" x:Name="PeakWindowChoice" AutomationProperties.Name="{local:Loc &quot;Gauge peak window&quot;}">
+                <ComboBoxItem Content="{local:Loc &quot;1 minute&quot;}" /><ComboBoxItem Content="{local:Loc &quot;2 minutes&quot;}" /><ComboBoxItem Content="{local:Loc &quot;5 minutes&quot;}" /><ComboBoxItem Content="{local:Loc &quot;10 minutes&quot;}" />
+              </ComboBox></Grid>
+            <TextBlock Text="{local:Loc &quot;Chart preferences&quot;}" FontWeight="SemiBold" />
+            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Each chart remembers its resources, range and controls. Reset applies when you save Settings.&quot;}" />
+            <Button x:Name="ResetCharts" Content="{local:Loc &quot;Reset chart preferences&quot;}" HorizontalAlignment="Left" />
             <CheckBox x:Name="KeepHistorySetting" Content="{local:Loc &quot;Keep history across restarts&quot;}" />
             <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Resources and process history are restored. Usage totals start fresh.&quot;}" />
             <TextBlock Text="{local:Loc &quot;Disk monitoring&quot;}" FontWeight="SemiBold" />
@@ -74,6 +87,8 @@
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Second disk&quot;}" Classes="label" VerticalAlignment="Center" /><ComboBox Grid.Column="1" x:Name="SecondaryDiskChoice" AutomationProperties.Name="{local:Loc &quot;Second disk&quot;}" /></Grid>
             <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Choose up to two whole disk devices. Disk images may appear; APFS volumes are excluded. All disks includes the second disk. Charts show throughput; gauges show an I/O activity estimate.&quot;}" />
             <TextBlock Text="{local:Loc &quot;Network monitoring&quot;}" FontWeight="SemiBold" />
+            <CheckBox x:Name="PerAppTrafficSetting" Content="{local:Loc &quot;Observe per-app network traffic&quot;}" />
+            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Shows observed TCP/UDP/QUIC transport bytes in Connections, including loopback. Coverage may be incomplete. No payloads are read and no administrator access is requested. Totals start fresh when monitoring is re-enabled or MacMon restarts.&quot;}" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Network interface&quot;}" Classes="label" VerticalAlignment="Center" /><ComboBox Grid.Column="1" x:Name="NetworkChoice" AutomationProperties.Name="{local:Loc &quot;Settings network interface&quot;}" /></Grid>
             <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Automatic follows an active Ethernet or Wi-Fi interface. Disconnected selections stay unavailable.&quot;}" />
           </StackPanel>

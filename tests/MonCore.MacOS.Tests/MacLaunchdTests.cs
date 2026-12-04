@@ -80,6 +80,33 @@ public sealed class MacLaunchdTests
         Assert.That(result.Jobs.Select(job => job.Id).Distinct().Count(), Is.EqualTo(result.Jobs.Count));
     }
 
+    [Test]
+    public async Task DiscoveryAndControlPreflightCannotOverlapNativeProcessEnumeration()
+    {
+        var runner = new BlockingRunner(); var reader = new MacLaunchdReader(runner, new Processes());
+        var first = reader.Read();
+        await runner.Entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var second = reader.Read();
+        Assert.That(second.IsCompleted, Is.False);
+        Assert.That(runner.Commands, Is.EqualTo(new[] { "manageruid", "managername", "list" }));
+        runner.Release.SetResult();
+        await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.That(runner.Commands, Is.EqualTo(new[] { "manageruid", "managername", "list", "manageruid", "managername", "list" }));
+    }
+
+    private sealed class BlockingRunner : ILaunchctlRunner
+    {
+        public List<string> Commands { get; } = [];
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public async Task<LaunchctlResult> Run(string command, CancellationToken cancellationToken)
+        {
+            Commands.Add(command);
+            if (command == "list") { Entered.TrySetResult(); await Release.Task.WaitAsync(cancellationToken); }
+            return new(0, command switch { "manageruid" => "501", "managername" => "Aqua", _ => "PID\tStatus\tLabel\n" });
+        }
+    }
+
     private sealed class Runner : ILaunchctlRunner
     {
         public List<string> Commands { get; } = [];

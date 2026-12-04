@@ -17,6 +17,7 @@ public sealed partial class MainWindow : Window
     private readonly MacFrameSource _source = new();
     private Task? _sampling;
     private Task? _startup;
+    private bool _openedOnce;
     private readonly string _updateRestartPath = Path.Combine(MacPaths.AppSupport, "UpdateRestart");
     private readonly string _historyPath = Path.Combine(MacPaths.AppSupport, "history.mmh.gz");
     private readonly HistoryProvenance _historyOrigins;
@@ -44,7 +45,7 @@ public sealed partial class MainWindow : Window
     private string _operationStatus = "";
     private readonly ProcessPins _pins = new(MacFrameSource.IdentityPolicy);
     private readonly HistoryInspection _inspection = new();
-    private int RangeSeconds => _historyRange switch { 1 => 600, 2 => 1800, 3 => 3600, _ => 120 };
+    private int RangeSeconds => (_historyRange switch { 1 => 600, 2 => 1800, 3 => 3600, _ => 120 }) is var seconds && seconds <= _preferences.RetentionSeconds ? seconds : 120;
     private bool Grouped => GroupProcesses.IsChecked == true;
 
     private WindowViewState _viewState = new(new MacPreferences());
@@ -65,9 +66,11 @@ public sealed partial class MainWindow : Window
         MacDesktopIntegration.Activated += ShowFromShortcut;
         _session = new MonitorSession(() => _source,
             () => new SamplingOptions(Retain: _retain),
-            action => Dispatcher.UIThread.Post(action), identityPolicy: MacFrameSource.IdentityPolicy);
+            action => Dispatcher.UIThread.Post(action), identityPolicy: MacFrameSource.IdentityPolicy, retainConnectionProcessSamples: false);
         InitializeResourceDetails();
         _session.Recorded += Update;
+        _session.Recorded += RecordDiagnosticState;
+        _session.Recorded += UpdateMenuBarStatus;
         PropertyChanged += (_, change) =>
         {
             if (change.Property == IsExtendedIntoWindowDecorationsProperty) UpdateTitleBarInsets();
@@ -80,7 +83,7 @@ public sealed partial class MainWindow : Window
             if (_closing) return;
             var index = _captures.FindIndex(capture => capture.Id == record.Id);
             if (index >= 0) _captures[index] = record with { State = error is null ? "Saved" : "Failed" };
-            if (error is not null) _operationStatus = UiText.Interpolate($"Capture report failed: {error}");
+            if (error is not null) { LocalDiagnostics.Current?.Write(DiagnosticEvent.CaptureFailed); _operationStatus = UiText.Interpolate($"Capture report failed: {error}"); }
             else if (_captureOptions.Notify && !_closing) MacDesktopIntegration.Notify(UiText.Get("Automatic capture saved"), record.Label);
             RefreshCaptures();
         }));
@@ -88,6 +91,9 @@ public sealed partial class MainWindow : Window
         ResourceCards.Columns = 5;
         _session.LiveSampleRecorded += ObserveCaptures;
         _session.LiveSampleRecorded += JobsView.ObserveLiveSample;
+        ConnectionsPanel.SummaryChanged += summary => { ConnectionSummary.Text = summary; ToolTip.SetTip(ConnectionSummary, ConnectionsPanel.SummaryDetails); };
+        ConnectionsPanel.ProcessRequested += NavigateConnectionProcess;
+        ConnectionsPanel.TrafficSettingsRequested += async () => await ShowSettings(2);
         JobsView.SummaryChanged += summary => { JobSummary.Text = summary; ToolTip.SetTip(JobSummary,JobsView.SummaryDetails); };
         EnterCompactView.Click += (_, _) => SetCompactView(true);
         CompactPanel.InfoRequested += async () => await ShowHardwareInfo();
@@ -120,7 +126,7 @@ public sealed partial class MainWindow : Window
         UsageSearch.TextChanged += (_, _) => UpdateUsage();
 
         ResetUsage.Click += (_, _) => { _session.Usage.Reset(DateTimeOffset.Now); UpdateUsage(); };
-        DataTabs.SelectionChanged += (_, args) => { if (args.Source == DataTabs) { UpdateTabSummary(); UpdateProcesses(); UpdateUsage(); JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1); } };
+        DataTabs.SelectionChanged += (_, args) => { if (args.Source == DataTabs) { UpdateTabSummary(); UpdateProcesses(); UpdateUsage(); UpdateConnections(); JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1); } };
         ProcessSearchBox.TextChanged += (_, _) => UpdateProcesses();
 
         ProcessList.SelectionChanged += (_, _) =>
@@ -151,15 +157,23 @@ public sealed partial class MainWindow : Window
         Chart.CaptureSelected += SelectCapture;
 
         Chart.SampleSelected += InspectSample;
-        CaptureMode.Click += (_, _) => { if (_session.Latest is { } sample) InspectSample(sample); };
-        LiveMode.Click += (_, _) => ReturnToLive();
+        CaptureMode.Click += (_, _) => { SetPanelCollapsed(true, false); if (_session.Latest is { } sample) InspectSample(sample); };
+        LiveMode.Click += (_, _) => { SetPanelCollapsed(true, false); ReturnToLive(); };
         AlwaysOnTop.IsCheckedChanged += (_, _) => { Topmost = AlwaysOnTop.IsChecked == true; CompactPanel.AlwaysOnTop = Topmost; };
         ShowProperties.Click += async (_, _) => await ShowProcessDetails();
         CopyProcessDetails.Click += async (_, _) => await CopyProcess();
         RevealExecutable.Click += (_, _) => RevealSelectedExecutable();
         EndProcess.Click += async (_, _) => await EndSelectedProcesses();
         ApplyPreferences();
-        Opened += (_, _) => { FitWindowToScreen(); _startup = StartAsync(); };
+        InitializeDesktop();
+        Opened += (_, _) =>
+        {
+            // Avalonia raises Opened again after Hide/Show. Startup owns one sampling loop per window.
+            if (_openedOnce) return;
+            _openedOnce = true;
+            LocalDiagnostics.Current?.Write(DiagnosticEvent.WindowReady);
+            RestoreWindowPlacement(true); _placementRestored = true; ConfigureMenuBar(); _startup = StartAsync();
+        };
         Closing += OnClosing;
     }
 
@@ -175,7 +189,7 @@ public sealed partial class MainWindow : Window
             else ClearGauges();
             CompactPanel.Status = sample is null ? UiText.Get("Readings unavailable · retrying…") : !_session.HasLiveSample
                 ? UiText.Get("Restored history · waiting for live readings…") : _session.Error is not null
-                ? UiText.Get("Some readings are unavailable · retrying…") : UiText.Interpolate($"Live · updated {sample.Timestamp:HH:mm:ss} · peak markers show the last 2 minutes");
+                ? UiText.Get("Some readings are unavailable · retrying…") : UiText.Format("Live · updated {0} · peak markers show the last {1} minutes", sample.Timestamp.ToString("HH:mm:ss"), _preferences.GaugePeakWindowSeconds / 60);
             return;
         }
         if (sample is null)
@@ -195,9 +209,9 @@ public sealed partial class MainWindow : Window
         var display = TrailHistory();
         var captured = display.LastOrDefault();
         JobsView.SetInspection(_inspection.IsHistorical ? captured : null, _inspection.IsHistorical);
-        Chart.SelectedTimestamp = _inspection.IsHistorical ? captured?.MonotonicTimestamp : null;
+        Chart.SelectedTimestamp = _inspection.IsHistorical ? captured?.MonotonicTimestamp ?? _inspection.SelectedKey?.MonotonicTimestamp : null;
 
-        Chart.Update(_session.History.Samples);
+        if (!_preferences.ChartPanelCollapsed) Chart.Update(_session.History.Samples);
         UpdateChartLabels();
         if (_captureCard.IsOpen) UpdateCaptureCard();
 
@@ -206,6 +220,7 @@ public sealed partial class MainWindow : Window
             : UiText.Interpolate($"Captured {captured.Timestamp:yyyy-MM-dd HH:mm:ss zzz} · CPU {captured.TotalCpuPercent?.ToString("F1") ?? "—"}% · memory {GiB(captured.Resources.UsedMemoryBytes)} · network ↓ {Rate(captured.Resources.ReceiveBytesPerSecond)} ↑ {Rate(captured.Resources.SendBytesPerSecond)} · retained process observations");
         UpdateProcesses();
         UpdateUsage();
+        UpdateConnections();
         StatusLabel.Text = _session.Error is null
             ? UiText.Interpolate($"Updated {sample.Timestamp:HH:mm:ss} · macOS {Environment.OSVersion.Version}")
             : UiText.Get("Some readings are unavailable · retrying…");
@@ -251,7 +266,7 @@ public sealed partial class MainWindow : Window
 
     private void UpdateProcesses()
     {
-        if (_session is null || CompactMode || DataTabs.SelectedIndex != 0) return;
+        if (_session is null || CompactMode || _preferences.ActivityPanelCollapsed || DataTabs.SelectedIndex != 0) return;
         var display = TrailHistory();
         if (display.LastOrDefault() is not { } sample)
         {
@@ -330,13 +345,16 @@ public sealed partial class MainWindow : Window
     private async Task Export(CsvExportKind kind, bool chartRange = true)
     {
         var samples = (chartRange ? HistoryInspection.VisibleSamples(_session.History.Samples, RangeSeconds) : _session.History.Samples).ToArray();
+        var sampleKeys = samples.Select(sample => sample.MonotonicTimestamp).ToHashSet();
+        var connections = _session.Connections.Captures.Where(capture => !chartRange || sampleKeys.Contains(capture.Sample.MonotonicTimestamp)).ToArray();
+        var jobs = JobsView.ExportSnapshots(chartRange && samples.Length > 0 ? samples[^1].Timestamp - TimeSpan.FromSeconds(RangeSeconds) : null);
         var apps = _session.Usage.Apps.ToArray();
         var since = _session.Usage.Since;
         var machine = _session.Usage.MachineBusyTicks;
         var notAttributed = _session.Usage.NotAttributedCpuTicks;
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = UiText.Get(kind switch { CsvExportKind.ResourceHistory => "Export resource history", CsvExportKind.UsageTotals => "Export session usage totals", _ => "Export retained process samples" }),
+            Title = UiText.Get(kind switch { CsvExportKind.ResourceHistory => "Export resource history", CsvExportKind.UsageTotals => "Export session usage totals", CsvExportKind.Connections => "Export connection observations", CsvExportKind.Services => "Export job observations", _ => "Export retained process samples" }),
             SuggestedFileName = $"MacMon-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.csv",
             DefaultExtension = "csv",
             FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }]
@@ -346,8 +364,9 @@ public sealed partial class MainWindow : Window
         if (path is null) { _operationStatus = UiText.Get("Choose a local file for export."); return; }
         try
         {
-            await Task.Run(() => CsvExport.Write(path, kind, samples, apps, since, machine, notAttributed));
-            _operationStatus = kind == CsvExportKind.UsageTotals ? UiText.Interpolate($"Exported session usage to {path}") : UiText.Interpolate($"Exported {samples.Length} retained samples to {path}");
+            await Task.Run(() => { if (kind == CsvExportKind.Services) LaunchdCsv.Write(path, jobs);
+                else CsvExport.Write(path, kind, samples, apps, since, machine, notAttributed, connections: connections); });
+            _operationStatus = kind == CsvExportKind.Services ? UiText.Interpolate($"Exported {jobs.Length} job observations to {path}") : kind == CsvExportKind.UsageTotals ? UiText.Interpolate($"Exported session usage to {path}") : UiText.Interpolate($"Exported {samples.Length} retained samples to {path}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { _operationStatus = UiText.Interpolate($"Export failed: {ex.Message}"); }
@@ -357,7 +376,7 @@ public sealed partial class MainWindow : Window
 
     private void UpdateUsage()
     {
-        if (_session is null || CompactMode || DataTabs.SelectedIndex != 2) return;
+        if (_session is null || CompactMode || _preferences.ActivityPanelCollapsed || DataTabs.SelectedIndex != 2) return;
         UpdateUsageHeaders();
         var rows = UsagePresentation.Rows(_session.Usage, UsageSearch.Text ?? "", (UsageSort)Math.Max(0, _usageRanking.Sort),
             SelectedLimit(UsageLimitBox), UsageAppsOnly.IsChecked == true, _usageAscending, _session.Latest?.Timestamp);
@@ -440,18 +459,41 @@ public sealed partial class MainWindow : Window
     private (PinnedProcess? Selected, MonitorSample? Sample) SelectedProcess() =>
         (ResolveSelection(), TrailHistory().LastOrDefault());
 
+    private bool _readingProcessDetails;
+    private int _processCopyRevision;
     private async Task ShowProcessDetails()
     {
+        if (_readingProcessDetails) return;
         var (selected, sample) = SelectedProcess();
         if (selected is null || sample is null) return;
-        await new ProcessDialog("Process properties", ProcessDetails.Text(selected, sample, Grouped, _inspection.IsHistorical)).ShowDialog<bool>(this);
+        _readingProcessDetails = true;
+        try
+        {
+            var grouped = Grouped; var historical = _inspection.IsHistorical;
+            var metadataTask = ApplicationMetadataReader.Read(selected.Usage.ImagePath);
+            var resourcesTask = ApplicationClassification.ReadResources(selected.Usage);
+            var classification = await ApplicationClassification.Read(selected.Usage);
+            var metadata = await metadataTask;
+            var resources = await resourcesTask;
+            if (_closing) return;
+            await new ProcessDialog("Process properties", ProcessDetails.Text(selected, sample, grouped, historical, metadata, classification, true, resources)).ShowDialog<bool>(this);
+        }
+        finally { _readingProcessDetails = false; }
     }
 
     private async Task CopyProcess()
     {
         var (selected, sample) = SelectedProcess();
         if (selected is null || sample is null || Clipboard is not { } clipboard) return;
-        await clipboard.SetTextAsync(ProcessDetails.Text(selected, sample, Grouped, _inspection.IsHistorical));
+        var revision = ++_processCopyRevision;
+        var grouped = Grouped; var historical = _inspection.IsHistorical;
+        var metadataTask = ApplicationMetadataReader.Read(selected.Usage.ImagePath);
+        var resourcesTask = ApplicationClassification.ReadResources(selected.Usage);
+        var classification = await ApplicationClassification.Read(selected.Usage);
+        var metadata = await metadataTask;
+        var resources = await resourcesTask;
+        if (_closing || revision != _processCopyRevision) return;
+        await clipboard.SetTextAsync(ProcessDetails.Text(selected, sample, grouped, historical, metadata, classification, true, resources));
         _operationStatus = UiText.Get("Process details copied.");
     }
 
@@ -521,13 +563,15 @@ public sealed partial class MainWindow : Window
         if (nativeError is not null) return UiText.Get(nativeError);
         var previousFolder = _captureOptions.ReportFolder;
         _preferences = snapshot;
+        ConfigureMenuBar();
         AlwaysOnTop.IsChecked = snapshot.AlwaysOnTop;
         _keepHistory = snapshot.KeepHistory;
-        SetHistoryRange(snapshot.HistoryRange);
+        _session.History.Resize(snapshot.RetentionSeconds);
+        _gaugeHistory.WindowSeconds = snapshot.GaugePeakWindowSeconds;
+        RestoreCharts();
         _source.NetworkInterfaceId = snapshot.NetworkId;
-        var previousSecondDisk = _source.SecondaryDiskId;
+        _source.PerAppTrafficEnabled = snapshot.PerAppTrafficEnabled;
         _source.PrimaryDiskId = snapshot.PrimaryDiskId; _source.SecondaryDiskId = snapshot.SecondaryDiskId;
-        if (snapshot.SecondaryDiskId is not null && snapshot.SecondaryDiskId != previousSecondDisk) SecondDiskGauge.SeriesToggle.IsChecked = true;
         UpdateDiskLayout();
         if (_captureOptions.Enabled != snapshot.Captures.Enabled ||
             _captureOptions.CooldownSeconds != snapshot.Captures.CooldownSeconds ||
@@ -550,7 +594,8 @@ public sealed partial class MainWindow : Window
         UiText.Apply(snapshot.Language);
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);
         (Application.Current as App)?.ApplyAppearance(snapshot.Theme, snapshot.Palette, snapshot.GaugeStyle);
-        _operationStatus = UiText.Get("Settings saved");
+        _operationStatus = UiText.Get(_preferences.MenuBarEnabled && _menuBar?.Available != true
+            ? "The menu bar is unavailable. Closing the window will quit MacMon." : "Settings saved");
         Update();
         return null;
     }
@@ -561,7 +606,7 @@ public sealed partial class MainWindow : Window
         _preferences = loaded.Preferences; _preferencesWritable = loaded.CanSave;
         UiText.Apply(_preferences.Language);
         (Application.Current as App)?.ApplyAppearance(_preferences.Theme, _preferences.Palette, _preferences.GaugeStyle);
-        if (loaded.Error is not null) _operationStatus = loaded.Error;
+        if (loaded.Error is not null) { LocalDiagnostics.Current?.Write(DiagnosticEvent.PreferencesRecovered); _operationStatus = loaded.Error; }
         Width = _preferences.Width; Height = _preferences.Height;
         if (Screens.Primary is { } screen)
         {
@@ -575,15 +620,18 @@ public sealed partial class MainWindow : Window
         _processRanking.Sort = _preferences.ProcessSort == 5 ? 0 : _preferences.ProcessSort; _usageRanking.Sort = _preferences.UsageSort is 3 or 4 ? 0 : _preferences.UsageSort;
         IndividualProcesses.IsChecked = !Grouped;
         RestoreTables();
-        JobsView.SortIndex = _preferences.JobSort; JobsView.SortAscending = _preferences.JobAscending ?? _preferences.JobSort < 3; JobsView.FilterIndex = _preferences.JobFilter; JobsView.RowLimit = _preferences.JobLimit;
+        ConnectionsPanel.Restore(_preferences);
+        JobsView.IncludeWorkers = _preferences.JobIncludeWorkers; JobsView.Pins = _preferences.JobPins; JobsView.PinnedOnly = _preferences.JobPinnedOnly; JobsView.SortIndex = _preferences.JobSort; JobsView.SortAscending = _preferences.JobAscending ?? _preferences.JobSort < 3; JobsView.FilterIndex = _preferences.JobFilter; JobsView.RowLimit = _preferences.JobLimit;
         _source.PrimaryDiskId = _preferences.PrimaryDiskId; _source.SecondaryDiskId = _preferences.SecondaryDiskId;
         UpdateDiskLayout();
         RestoreCharts();
-        DataTabs.SelectedIndex = _preferences.DataTab; SetHistoryRange(_preferences.HistoryRange);
+        DataTabs.SelectedIndex = _preferences.DataTab;
         AlwaysOnTop.IsChecked = _preferences.AlwaysOnTop;
         _keepHistory = _preferences.KeepHistory;
-        _session.History.Resize(RangeSeconds);
+        _session.History.Resize(_preferences.RetentionSeconds);
+        _gaugeHistory.WindowSeconds = _preferences.GaugePeakWindowSeconds;
         _source.NetworkInterfaceId = _preferences.NetworkId;
+        _source.PerAppTrafficEnabled = _preferences.PerAppTrafficEnabled;
         _captureOptions = _preferences.Captures;
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);
         _captureRules = new(_captureOptions.Rules, TimeSpan.FromSeconds(_captureOptions.CooldownSeconds), Environment.ProcessorCount);
@@ -597,25 +645,29 @@ public sealed partial class MainWindow : Window
     {
         // Native resizes can leave requested Width/Height stale; save measured client bounds.
         _viewState.ObserveSize(ClientSize, IsVisible && WindowState == WindowState.Normal);
+        if (_placementRestored) _viewState.ObservePosition(Position, IsVisible && WindowState == WindowState.Normal);
         return _viewState.ApplyTo(_preferences with
         {
             ProcessAscending = _processAscending, UsageAscending = _usageAscending,
             ProcessLimit = SelectedLimit(ProcessLimitBox), UsageLimit = SelectedLimit(UsageLimitBox),
             ProcessAppsOnly = ProcessAppsOnly.IsChecked == true, UsageAppsOnly = UsageAppsOnly.IsChecked == true,
             ActionsHidden = _actionBars.Hidden, ProcessActionsHidden = _actionBars.Hidden,
-            ChartMode = Chart.Mode, VisibleMetrics = Chart.VisibleMetrics, FocusMetric = Chart.FocusMetric,
+            ChartMode = Chart.Mode, VisibleMetrics = CurrentChart().VisibleMetrics, FocusMetric = Chart.FocusMetric,
             BootId = _bootId, Grouped = Grouped, PinnedOnly = PinnedOnly.IsChecked == true,
             Pins = _pins.Snapshot(), ProcessSort = _processRanking.Sort, UsageSort = _usageRanking.Sort,
-            DataTab = DataTabs.SelectedIndex, JobSort = JobsView.SortIndex, JobAscending = JobsView.SortAscending, JobFilter = JobsView.FilterIndex, JobLimit = JobsView.RowLimit, HistoryRange = _historyRange, NetworkId = _source.NetworkInterfaceId,
+            ConnectionLimit = ConnectionsPanel.RowLimit, ConnectionSort = ConnectionsPanel.SortIndex, ConnectionTrafficDisplay = ConnectionsPanel.TrafficDisplayIndex, ConnectionTrafficLayoutVersion = 1, ConnectionAscending = ConnectionsPanel.SortAscending,
+            ConnectionAppsOnly = ConnectionsPanel.AppsOnly, ConnectionPinnedOnly = ConnectionsPanel.PinnedOnly, ConnectionPins = ConnectionsPanel.Pins,
+            JobIncludeWorkers = JobsView.IncludeWorkers, JobPins = JobsView.Pins, JobPinnedOnly = JobsView.PinnedOnly, DataTab = DataTabs.SelectedIndex, JobSort = JobsView.SortIndex, JobAscending = JobsView.SortAscending, JobFilter = JobsView.FilterIndex, JobLimit = JobsView.RowLimit, HistoryRange = _historyRange, NetworkId = _source.NetworkInterfaceId,
             AlwaysOnTop = Topmost, Captures = _captureOptions, KeepHistory = _keepHistory,
-            DashboardRatio = MainLayout.RowDefinitions[1].Height.Value / Math.Max(0.01, MainLayout.RowDefinitions[3].Height.Value)
-        });
+            DashboardRatio = _preferences.ChartPanelCollapsed || _preferences.ActivityPanelCollapsed ? _preferences.DashboardRatio : MainLayout.RowDefinitions[1].Height.Value / Math.Max(0.01, MainLayout.RowDefinitions[3].Height.Value)
+        }).RememberChart();
     }
 
     private void ShowFromShortcut() => Dispatcher.UIThread.Post(() =>
     {
         if (_closing) return;
         Show(); if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        FitWindowToScreen();
         Activate(); MacDesktopIntegration.Activate();
     });
 
@@ -624,7 +676,7 @@ public sealed partial class MainWindow : Window
         var shortcutError = MacDesktopIntegration.SetShortcut(_preferences.ShowShortcut);
         if (shortcutError is not null) _operationStatus = UiText.Get(shortcutError);
         var keep = _keepHistory;
-        var range = RangeSeconds;
+        var range = _preferences.RetentionSeconds;
         var restart = await Task.Run(() => MacUpdateRestart.Consume(_updateRestartPath, _bootId, range, DateTimeOffset.UtcNow, Stopwatch.GetTimestamp()));
         var ordinaryHistory = await Task.Run(() => keep
             ? MacHistoryStore.Load(_historyPath, range, DateTimeOffset.UtcNow, Stopwatch.GetTimestamp()) : new HistoryLoadResult([]));
@@ -649,6 +701,7 @@ public sealed partial class MainWindow : Window
         _captures.AddRange(reports.Select(record => record with { Peak = restored.ResolvePeak(record.Peak) }));
         RefreshCaptures();
         Update();
+        LocalDiagnostics.Current?.Write(DiagnosticEvent.SamplingStarted);
         _sampling = _session.Run(_shutdown.Token);
     }
 
@@ -668,14 +721,20 @@ public sealed partial class MainWindow : Window
     private async void OnClosing(object? sender, WindowClosingEventArgs args)
     {
         if (_shutdownComplete) return;
+        if (DesktopMenu.HideInsteadOfClose(_preferences.MenuBarEnabled, _preferences.CloseToMenuBar,
+            _menuBar?.Available == true, args.IsProgrammatic, args.CloseReason, _closing))
+        { args.Cancel = true; HideToMenuBar(); return; }
         args.Cancel = true;
         if (_closing) return;
         _closing = true;
+        StopDesktop();
         MacDesktopIntegration.Activated -= ShowFromShortcut; MacDesktopIntegration.Dispose();
         HideResourceDetails();
         IsEnabled = false;
         _session.Close();
         _session.Recorded -= Update;
+        _session.Recorded -= RecordDiagnosticState;
+        _session.Recorded -= UpdateMenuBarStatus;
         _session.LiveSampleRecorded -= _gaugeHistory.Observe;
         _session.LiveSampleRecorded -= ObserveCaptures;
         _session.LiveSampleRecorded -= JobsView.ObserveLiveSample;
@@ -692,7 +751,7 @@ public sealed partial class MainWindow : Window
             var usage = _session.Usage.Export();
             try { await Task.Run(() => MacUpdateRestart.Save(_updateRestartPath, _bootId, DateTimeOffset.UtcNow, updateHistory, usage)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { await new ProcessDialog("Update session could not be saved", ex.Message).ShowDialog<bool>(this); }
+            { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Update session could not be saved", ex.Message).ShowDialog<bool>(this); }
         }
         if (_preferencesWritable)
         {
@@ -711,7 +770,7 @@ public sealed partial class MainWindow : Window
                 });
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-            { await new ProcessDialog("Settings or history could not be saved", UiText.Interpolate($"{ex.Message}\nThe app will close without saving these settings.")).ShowDialog<bool>(this); }
+            { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Settings or history could not be saved", UiText.Interpolate($"{ex.Message}\nThe app will close without saving these settings.")).ShowDialog<bool>(this); }
         }
         _shutdown.Dispose();
         _shutdownComplete = true;

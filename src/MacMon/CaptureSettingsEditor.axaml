@@ -20,7 +20,7 @@
         <NumericUpDown Grid.Row="4" Grid.Column="1" x:Name="Disk2Threshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="4" Grid.Column="2" Text="%" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="4" Grid.Column="3" x:Name="Disk2Seconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="4" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
         <CheckBox Grid.Row="5" x:Name="NetworkEnabled" Content="{local:Loc &quot;Network&quot;}" ToolTip.Tip="{local:Loc &quot;Busier direction: download or upload&quot;}" />
-        <NumericUpDown Grid.Row="5" Grid.Column="1" x:Name="NetworkThreshold" Minimum="0.1" Maximum="100000" Increment="1" /><TextBlock Grid.Row="5" Grid.Column="2" Text="{local:Loc &quot;Mbps&quot;}" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Row="5" Grid.Column="1" x:Name="NetworkThreshold" Minimum="0.0125" Maximum="12500" Increment="0.125" FormatString="0.####" /><TextBlock Grid.Row="5" Grid.Column="2" Text="{local:Loc &quot;MB/s&quot;}" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="5" Grid.Column="3" x:Name="NetworkSeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="5" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
         <CheckBox Grid.Row="6" x:Name="GpuEnabled" Content="{local:Loc &quot;GPU&quot;}" />
         <NumericUpDown Grid.Row="6" Grid.Column="1" x:Name="GpuThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="6" Grid.Column="2" Text="{local:Loc &quot;%&quot;}" VerticalAlignment="Center" />

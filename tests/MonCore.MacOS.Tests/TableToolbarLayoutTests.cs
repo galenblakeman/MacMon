@@ -21,7 +21,7 @@ public sealed class TableToolbarLayoutTests
         try
         {
             window.Show();
-            foreach (var language in new[] { "en", "es" })
+            foreach (var language in LocalizationTests.SupportedLanguages)
             foreach (var tab in new[] { 0, 1, 2 })
             {
                 UiText.Apply(language);

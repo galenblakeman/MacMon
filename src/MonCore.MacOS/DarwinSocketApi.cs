@@ -1,0 +1,94 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
+using WinMon.Monitoring;
+
+namespace MonCore.MacOS;
+
+/// <summary>Fixed public libproc SDK layouts (sys/proc_info.h); no shell, DNS, payloads or elevation.</summary>
+internal sealed unsafe partial class DarwinSocketApi : IMacSocketApi
+{
+    internal const int SocketInfoSize = 792, DescriptorSize = 8, MaximumDescriptors = 32768;
+    private const string LibProc = "/usr/lib/libproc.dylib";
+    private byte[] _descriptors = new byte[256 * DescriptorSize];
+    public MacDescriptorBatch ReadDescriptors(int pid)
+    {
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            var needed = ProcPidInfo(pid, 1, 0, null, 0);
+            var error = Marshal.GetLastPInvokeError();
+            if (needed < 0 || needed == 0 && error != 0 || needed % DescriptorSize != 0) return new(false, []);
+            if (needed == 0) return new(true, [], OpenFileCount: 0);
+            if (needed > MaximumDescriptors * DescriptorSize) return new(false, [], true);
+            var capacity = Math.Min(MaximumDescriptors * DescriptorSize, needed + 256 * DescriptorSize);
+            if (_descriptors.Length < capacity) _descriptors = new byte[capacity];
+            int written;
+            fixed (byte* buffer = _descriptors) written = ProcPidInfo(pid, 1, 0, buffer, _descriptors.Length);
+            error = Marshal.GetLastPInvokeError();
+            if (written < 0 || written == 0 && error != 0 || written % DescriptorSize != 0 || written > _descriptors.Length) return new(false, []);
+            if (written == _descriptors.Length) continue; // Never publish a silently truncated descriptor list.
+            var result = new List<int>();
+            for (var offset = 0; offset < written; offset += DescriptorSize)
+                if (BinaryPrimitives.ReadUInt32LittleEndian(_descriptors.AsSpan(offset + 4)) == 2)
+                {
+                    var descriptor = BinaryPrimitives.ReadInt32LittleEndian(_descriptors.AsSpan(offset));
+                    if (descriptor < 0) return new(false, []);
+                    result.Add(descriptor);
+                }
+            return new(true, result.ToArray(), OpenFileCount: (uint)(written / DescriptorSize));
+        }
+        return new(false, [], true);
+    }
+    public MacSocketRead ReadSocket(int pid, int descriptor)
+    {
+        var buffer = stackalloc byte[SocketInfoSize];
+        if (ProcPidFdInfo(pid, descriptor, 3, buffer, SocketInfoSize) != SocketInfoSize) return new(false, null);
+        return Decode(new ReadOnlySpan<byte>(buffer, SocketInfoSize));
+    }
+    internal static MacSocketRead Decode(ReadOnlySpan<byte> data)
+    {
+        if (data.Length != SocketInfoSize) return new(false, null);
+        static int Int(ReadOnlySpan<byte> bytes, int offset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(offset, 4));
+        var family = Int(data, 184);
+        var type = Int(data, 176);
+        var protocol = Int(data, 180);
+        var kind = Int(data, 256);
+        if (family is not (2 or 30) || !((type == 1 && protocol == 6) || (type == 2 && protocol == 17)))
+            return new(true, null);
+        if (kind != (type == 1 ? 2 : 1)) return new(false, null);
+        if ((data[288] & 3) == 0 || Int(data, 264) is < 0 or > 65535 || Int(data, 268) is < 0 or > 65535) return new(false, null);
+        var v6 = family == 30 && (data[288] & 2) != 0;
+        var local = Address(data.Slice(312, 16), v6, BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(340, 2)));
+        var remote = Address(data.Slice(296, 16), v6, BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(340, 2)));
+        var localPort = BinaryPrimitives.ReadUInt16BigEndian(data.Slice(268, 2));
+        if (localPort == 0) return new(true, null); // Unbound sockets have no observable local endpoint yet.
+        var remotePort = BinaryPrimitives.ReadUInt16BigEndian(data.Slice(264, 2));
+        var transport = type == 1 ? TransportProtocol.Tcp : TransportProtocol.Udp;
+        var peer = transport == TransportProtocol.Tcp && remotePort != 0 && !remote.Equals(IPAddress.Any) && !remote.Equals(IPAddress.IPv6Any)
+            ? new IPEndPoint(remote, remotePort) : null;
+        return new(true, new(BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(160, 8)),
+            BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(272, 8)), transport, new(local, localPort), peer,
+            transport == TransportProtocol.Tcp ? TcpStateFor(Int(data, 344)) : null));
+    }
+    private static IPAddress Address(ReadOnlySpan<byte> bytes, bool v6, ushort index)
+    {
+        if (!v6) return new IPAddress(bytes.Slice(12, 4));
+        var address = new IPAddress(bytes);
+        if (!address.IsIPv6LinkLocal && !(bytes[0] == 0xff && (bytes[1] & 15) == 2)) return address;
+        var copy = bytes.ToArray();
+        var embeddedScope = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(2, 2));
+        copy[2] = copy[3] = 0;
+        return new IPAddress(copy, embeddedScope == 0 ? index : embeddedScope);
+    }
+    internal static TcpState? TcpStateFor(int state) => state switch
+    {
+        0 => TcpState.Closed, 1 => TcpState.Listen, 2 => TcpState.SynSent, 3 => TcpState.SynReceived,
+        4 => TcpState.Established, 5 => TcpState.CloseWait, 6 => TcpState.FinWait1, 7 => TcpState.Closing,
+        8 => TcpState.LastAck, 9 => TcpState.FinWait2, 10 => TcpState.TimeWait, _ => null
+    };
+    [LibraryImport(LibProc, EntryPoint = "proc_pidinfo", SetLastError = true)]
+    private static partial int ProcPidInfo(int pid, int flavor, ulong argument, void* buffer, int size);
+    [LibraryImport(LibProc, EntryPoint = "proc_pidfdinfo", SetLastError = true)]
+    private static partial int ProcPidFdInfo(int pid, int descriptor, int flavor, void* buffer, int size);
+}

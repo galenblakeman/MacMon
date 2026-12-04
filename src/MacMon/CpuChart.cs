@@ -65,6 +65,9 @@ public sealed class CpuChart : Control
     public event Action? LiveRequested;
     public MonitorSample? HoveredSample { get; private set; }
     private Point? _hoverPoint;
+    public int ProcessorCount => (SelectedTimestamp is { } selected
+        ? _samples.FirstOrDefault(sample => sample.MonotonicTimestamp == selected)?.LogicalProcessorPercents?.Count : null)
+        ?? _samples.LastOrDefault()?.LogicalProcessorPercents?.Count ?? 0;
     public CpuChart()
     {
         Focusable = true;
@@ -87,13 +90,21 @@ public sealed class CpuChart : Control
     public void ClearHover() { _hoverPoint = null; RefreshHover(); }
     private void RefreshHover()
     {
-        var plot = _hoverPoint is { } point ? Panels.Select(ResourceCharts.Plot).FirstOrDefault(p => p.Contains(point)) : default;
+        var panel = _hoverPoint is { } point ? Panels.FirstOrDefault(p => ResourceCharts.Plot(p).Contains(point)) : null;
+        var plot = panel is null ? default : ResourceCharts.Plot(panel);
         var sample = _hoverPoint is { } position && plot.Width > 0
             ? HistoryInspection.Nearest(_samples, RangeSeconds, (position.X - plot.X) / plot.Width) : null;
         HoveredSample = sample;
         ToolTip.SetTip(this,SelectedTimestamp is not null || sample is null ? null : ResourceCharts.Describe(sample) + UiText.Get("\nHistory scales: ") +
             string.Join(" · ", ResourceCharts.Metrics(VisibleMetrics).Select(i => $"{UiText.Get(ResourceCharts.Names[i])} {ResourceCharts.Scale(i, Maximum(i))}")));
-        if (SelectedTimestamp is not null || sample is null) ToolTip.SetIsOpen(this, false);
+        var logicalSample = SelectedTimestamp is { } selected
+            ? _samples.FirstOrDefault(value => value.MonotonicTimestamp == selected) : sample;
+        var logicalTip = panel?.ProcessorIndex is not null && sample is not null;
+        if (logicalTip && panel?.ProcessorIndex is { } processor)
+            ToolTip.SetTip(this, UiText.Format("CPU {0}: {1} · {2} · 0–100%", processor,
+                logicalSample is not null && ResourceCharts.ProcessorValue(logicalSample, processor) is { } value ? $"{value:F1}%" : "—",
+                logicalSample?.Timestamp.ToString("HH:mm:ss zzz") ?? "—"));
+        if (SelectedTimestamp is not null && !logicalTip || sample is null) ToolTip.SetIsOpen(this, false);
         SampleHovered?.Invoke(sample);
         InvalidateVisual();
     }
@@ -120,7 +131,8 @@ public sealed class CpuChart : Control
         {
             SampleSelected?.Invoke(sample);
             RefreshHover();
-            AutomationProperties.SetName(this,UiText.Interpolate($"Resource history. Captured {ResourceCharts.Describe(sample)}"));
+            if (Mode == ResourceChartMode.LogicalProcessors) UpdateProcessorAccessibility(sample);
+            else AutomationProperties.SetName(this,UiText.Interpolate($"Resource history. Captured {ResourceCharts.Describe(sample)}"));
         }
         e.Handled = true;
     }
@@ -131,7 +143,9 @@ public sealed class CpuChart : Control
     { ToolTip.SetIsOpen(this, false); base.OnDetachedFromVisualTree(e); }
     public double Maximum(int metric) => _maxima[metric];
     private IBrush Brush(int metric) => metric switch { 0 => CpuBrush, 1 => MemoryBrush, 2 => NetworkBrush, 4 => GpuBrush, 5 => SecondDiskBrush, _ => StorageBrush };
-    public ChartPanel[] Panels => ResourceCharts.Panels(new Size(Bounds.Width, Math.Max(0, Bounds.Height - 22)), VisibleMetrics, Mode, FocusMetric, LabelColumnWidth());
+    public ChartPanel[] Panels => Mode == ResourceChartMode.LogicalProcessors
+        ? ResourceCharts.ProcessorPanels(new Size(Bounds.Width, Math.Max(0, Bounds.Height - 22)), ProcessorCount)
+        : ResourceCharts.Panels(new Size(Bounds.Width, Math.Max(0, Bounds.Height - 22)), VisibleMetrics, Mode, FocusMetric, LabelColumnWidth());
     private const double LabelSize = 12;
     private double LabelColumnWidth()
     {
@@ -176,7 +190,15 @@ public sealed class CpuChart : Control
         var captured = _visible.FirstOrDefault(s => s.MonotonicTimestamp == SelectedTimestamp);
         AutomationProperties.SetName(this,SelectedTimestamp is null ? UiText.Get("Resource history. Live") : captured is null
             ? UiText.Get("Resource history. Captured sample is outside the visible range") : UiText.Interpolate($"Resource history. Captured {ResourceCharts.Describe(captured)}"));
+        if (Mode == ResourceChartMode.LogicalProcessors)
+            UpdateProcessorAccessibility(SelectedTimestamp is null ? samples.LastOrDefault() : captured);
         RefreshHover();
+    }
+    private void UpdateProcessorAccessibility(MonitorSample? current)
+    {
+        var readings = string.Join(" · ", Enumerable.Range(0, ProcessorCount).Select(core =>
+            UiText.Format("CPU {0}: {1}", core, current is not null && ResourceCharts.ProcessorValue(current, core) is { } value ? $"{value:F1}%" : "—")));
+        AutomationProperties.SetName(this, UiText.Get("Logical processors") + ". 0–100%. " + readings);
     }
     private FormattedText Text(string text, IBrush brush)
     {
@@ -201,7 +223,7 @@ public sealed class CpuChart : Control
         base.Render(context);
         if (Bounds.Width <= 0 || Bounds.Height <= 0) return;
         context.DrawRectangle(PlotBrush, null, new Rect(Bounds.Size));
-        if (Panels.Length == 0) { Label(context, "Select a metric to display history", new(8, 8), MarkerBrush); return; }
+        if (Panels.Length == 0) { Label(context, UiText.Get(Mode == ResourceChartMode.LogicalProcessors ? "Logical processor readings unavailable" : "Select a metric to display history"), new(8, 8), MarkerBrush); return; }
         foreach (var panel in Panels)
         {
             var plot = ResourceCharts.Plot(panel);
@@ -224,8 +246,8 @@ public sealed class CpuChart : Control
                 {
                     // Draw every wash before any trace so crossing lines keep their own color.
                     if (!panel.SideLabel)
-                        foreach (var series in panel.Metrics) DrawSeries(context, plot, series, true);
-                    foreach (var series in panel.Metrics) DrawSeries(context, plot, series);
+                        foreach (var series in panel.Metrics) DrawSeries(context, plot, series, true, panel.ProcessorIndex);
+                    foreach (var series in panel.Metrics) DrawSeries(context, plot, series, processor: panel.ProcessorIndex);
                 }
                 foreach (var capture in Captures.Where(c => MarkerVisible(c, panel)))
                 {
@@ -245,7 +267,7 @@ public sealed class CpuChart : Control
                         if (SelectedTimestamp is not null && Mode != ResourceChartMode.Heatmap &&
                             _visible.FirstOrDefault(sample => sample.MonotonicTimestamp == selected) is { } sample)
                             foreach (var series in panel.Metrics)
-                                if (ResourceCharts.Value(sample, series) is { } value)
+                                if ((panel.ProcessorIndex is { } core ? ResourceCharts.ProcessorValue(sample, core) : ResourceCharts.Value(sample, series)) is { } value)
                                 {
                                     var y = plot.Bottom - plot.Height * Math.Clamp(value / Maximum(series), 0, 1);
                                     context.DrawEllipse(SelectionFill, new Pen(Brush(series), 2), new(x, y), 3.5, 3.5);
@@ -253,7 +275,16 @@ public sealed class CpuChart : Control
                     }
                 }
             }
-            if (panel.SideLabel)
+            if (panel.ProcessorIndex is { } processor)
+            {
+                using var clip = context.PushClip(panel.Bounds);
+                Label(context, UiText.Format("CPU {0}", processor), panel.Bounds.TopLeft + new Vector(5, 1), CpuBrush);
+                var selected = SelectedTimestamp is { } selectedTime ? _samples.FirstOrDefault(sample => sample.MonotonicTimestamp == selectedTime) : _samples.LastOrDefault();
+                var reading = selected is null ? null : ResourceCharts.ProcessorValue(selected, processor);
+                if (panel.Bounds.Width >= 100 && panel.Bounds.Height >= 35)
+                    Label(context, reading is { } number ? $"{number:F1}%" : "—", new(panel.Bounds.Right - 5, panel.Bounds.Top + 1), MarkerBrush, true);
+            }
+            else if (panel.SideLabel)
             {
                 var compact = Mode == ResourceChartMode.Focus || panel.Bounds.Height < 32;
                 var center = panel.Bounds.Y + panel.Bounds.Height / 2;
@@ -279,7 +310,7 @@ public sealed class CpuChart : Control
         }
         if (_samples.Count > 0)
         {
-            var plot = ResourceCharts.Plot(Panels.Last());
+            var plot = Mode == ResourceChartMode.LogicalProcessors ? new Rect(4, 0, Math.Max(0, Bounds.Width - 8), 1) : ResourceCharts.Plot(Panels.Last());
             var labels = TimeLabels(_samples[^1].Timestamp, RangeSeconds);
             var step = plot.Width < 240 ? 4 : plot.Width < 400 ? 2 : 1;
             for (var i = 0; i < labels.Length; i += step)
@@ -292,7 +323,7 @@ public sealed class CpuChart : Control
         }
     }
 
-    private void DrawSeries(DrawingContext context, Rect plot, int metric, bool fillOnly = false)
+    private void DrawSeries(DrawingContext context, Rect plot, int metric, bool fillOnly = false, int? processor = null)
     {
         var brush = Brush(metric);
         var area = new StreamGeometry();
@@ -320,9 +351,10 @@ public sealed class CpuChart : Control
             MonitorSample? prior = null;
             foreach (var sample in _visible)
             {
-                if (ResourceCharts.Value(sample, metric) is not { } value) { Flush(); prior = null; continue; }
+                if ((processor is { } core ? ResourceCharts.ProcessorValue(sample, core) : ResourceCharts.Value(sample, metric)) is not { } value) { Flush(); prior = null; continue; }
                 if (prior is not null &&
-                    ((sample.MonotonicTimestamp - prior.MonotonicTimestamp) / (double)Stopwatch.Frequency > 2.5 ||
+                    ((processor is not null && sample.LogicalProcessorPercents?.Count != prior.LogicalProcessorPercents?.Count) ||
+                    (sample.MonotonicTimestamp - prior.MonotonicTimestamp) / (double)Stopwatch.Frequency > 2.5 ||
                     metric == 2 && sample.Resources.NetworkId != prior.Resources.NetworkId ||
                     metric == 4 && sample.Resources.GpuId != prior.Resources.GpuId ||
                     metric == 3 && sample.Resources.DiskName != prior.Resources.DiskName ||

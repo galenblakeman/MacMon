@@ -20,7 +20,7 @@ if [[ "${MACMON_ENABLE_UPDATES:-0}" == "1" ]]; then
 fi
 if [[ ! -f "$library" || "$source_path" -nt "$library" || "$update_path" -nt "$library" || "$0" -nt "$library" || "$(cat "$library.mode" 2>/dev/null || true)" != "$mode-$arch" ]]; then
     swiftc -swift-version 5 -O -emit-library -module-name MacMonIntegration \
-        -target "$arch-apple-macos13.0" "$source_path" "$update_path" -o "$library" \
+        -target "$arch-apple-macos15.0" "$source_path" "$update_path" -o "$library" \
         "${framework_flags[@]}"
     echo "$mode-$arch" > "$library.mode"
 fi

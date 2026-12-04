@@ -34,12 +34,21 @@ dotnet publish src/MacMon/MacMon.csproj -c Release -r "$runtime" --self-containe
 app_version="$(dotnet msbuild src/MacMon/MacMon.csproj -getProperty:Version -nologo)"
 bundle_build="$(dotnet msbuild src/MacMon/MacMon.csproj -getProperty:MacMonBundleBuild -nologo)"
 python3 - "$bundle/Contents/Info.plist" "$app_version" "$bundle_build" <<'PY'
-import plistlib, sys
+import json, pathlib, plistlib, sys
+catalogs = pathlib.Path("src/MacMon/Localization")
+english = json.loads((catalogs / "en.json").read_text())
+languages = []
+for catalog in sorted(catalogs.glob("*.json")):
+    translated = json.loads(catalog.read_text())
+    if set(translated) != set(english) or any(not isinstance(value, str) or not value.strip() for value in translated.values()):
+        raise ValueError("Incomplete language catalog: " + catalog.name)
+    languages.append(catalog.stem)
 with open(sys.argv[1], "wb") as stream:
     plistlib.dump(dict(CFBundleName="MacMon", CFBundleDisplayName="MacMon",
         CFBundleIdentifier="com.galenblakeman.macmon", CFBundleExecutable="MacMon", CFBundleIconFile="MacMon.icns",
         CFBundlePackageType="APPL", CFBundleShortVersionString=sys.argv[2],
-        CFBundleVersion=sys.argv[3], NSHighResolutionCapable=True, LSMinimumSystemVersion="13.0"), stream)
+        CFBundleVersion=sys.argv[3], NSHighResolutionCapable=True, LSMinimumSystemVersion="15.0",
+        CFBundleDevelopmentRegion="en", CFBundleLocalizations=languages), stream)
 PY
 if [[ "${MACMON_ENABLE_UPDATES:-0}" == "1" ]]; then
     mkdir -p "$bundle/Contents/Frameworks"
@@ -51,8 +60,13 @@ python3 tools/sign-app.py "$bundle" "$identity" packaging/MacMon.entitlements
 host_arch="$(uname -m)"
 if [[ "$runtime" == "osx-arm64" && "$host_arch" == "arm64" ]] || \
    [[ "$runtime" == "osx-x64" && "$host_arch" == "x86_64" ]]; then
+    "$bundle/Contents/MacOS/MacMon" --runtime-smoke
     "$bundle/Contents/MacOS/MacMon" --smoke
+    "$bundle/Contents/MacOS/MacMon" --connections-smoke
+    "$bundle/Contents/MacOS/MacMon" --traffic-smoke
     "$bundle/Contents/MacOS/MacMon" --launchd-smoke
+    "$bundle/Contents/MacOS/MacMon" --application-smoke
+    "$bundle/Contents/MacOS/MacMon" --process-details-smoke
 else
     echo "Native bundle smoke skipped: $runtime differs from host $host_arch."
 fi

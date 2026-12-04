@@ -74,3 +74,70 @@ iconutil -c icns artifacts/MacMon.iconset -o src/MacMon/Assets/MacMon.icns
 ```
 
 The existing MIT license covers the shared artwork and is included in the app.
+
+MacMon 0.14.0 also adapts the gauge peak arc/tick vector from WinMon 4.0.6,
+commit `53474689c5bc5edfaa4e6dba858cfc0864dad3e8`, `Controls/ButtonIcon.cs`
+(`Peak`). Its Avalonia catalog key is `Peak`; the existing MIT license applies.
+
+German localization in MacMon 0.23 reuses 181 exact English-value matches from
+WinMon 4.0.6 commit `53474689c5bc5edfaa4e6dba858cfc0864dad3e8` and supplies
+MacMon-specific translations for the remaining entries. Resource identifiers and
+the immutable source SHA-256 are recorded in
+[localization-de-provenance.json](localization-de-provenance.json). The catalog is
+maintained directly in `src/MacMon/Localization/de.json`; no external translation
+service is used. The existing MIT license is retained in the app bundle.
+
+French localization in MacMon 0.24 reuses 181 exact English-value matches from
+the same pinned WinMon 4.0.6 reference and adds the MacMon-specific text. Resource
+identifiers and source SHA-256 are recorded in
+[localization-fr-provenance.json](localization-fr-provenance.json). French joins
+the enabled English/Spanish/German catalogs; other candidate catalogs are not
+runtime resources until completed and validated.
+
+Japanese localization in MacMon 0.25 reuses 183 unambiguous exact English-value
+matches from the pinned WinMon resources. One ambiguous English match is
+translated specifically for MacMon rather than selecting an arbitrary source.
+The resource map and immutable hash are recorded in
+[localization-ja-provenance.json](localization-ja-provenance.json). Japanese uses
+the same MIT attribution and is maintained directly in its complete JSON catalog.
+
+Korean localization in MacMon 0.26 reuses 183 unambiguous exact English-value
+matches from the pinned WinMon resources and adds 628 translated entries for
+MacMon. Two ambiguous English matches are translated specifically for MacMon.
+The resource map and source hash are recorded in
+[localization-ko-provenance.json](localization-ko-provenance.json); the existing
+MIT license applies to the reused labels.
+
+Polish localization in MacMon 0.27 reuses 184 unambiguous English-value matches
+from the pinned WinMon resources. Two ambiguous English matches are translated
+for MacMon; the remaining text covers the native MacMon workflows. The resource
+map and immutable source hash are recorded in
+[localization-pl-provenance.json](localization-pl-provenance.json). The existing
+MIT license applies to the reused labels.
+
+Brazilian Portuguese localization in MacMon 0.28 reuses 187 unambiguous
+English-value matches from the pinned WinMon resources and translates the
+remaining MacMon workflows directly. The source hash and resource map are in
+[localization-pt-BR-provenance.json](localization-pt-BR-provenance.json). The
+existing MIT license applies to reused labels. This catalog targets pt-BR;
+Portuguese cultures without a supported catalog retain the English fallback.
+
+Russian localization in MacMon 0.29 reuses 186 unambiguous English-value matches
+from the pinned WinMon resources, with MacMon-specific translations for the
+remaining entries. The ambiguous process-count label is translated directly
+using a count-neutral form. Source hash and resource identifiers are recorded in
+[localization-ru-provenance.json](localization-ru-provenance.json). The existing
+MIT license applies to reused labels.
+
+In 0.29 the Russian and Polish generic Normal label from WinMon's PriorityNormal
+resource is adapted to MacMon's memory-pressure context. The provenance maps
+record this separately from exact matches (186 Russian and 183 Polish). Polish
+critical-pressure agreement and both sorting descriptions are also corrected.
+
+Simplified Chinese localization in MacMon 0.30 reuses 189 unambiguous English-value
+matches from pinned WinMon resources, with direct translations for the native
+MacMon workflows. Resource identifiers and source hash are recorded in
+[localization-zh-Hans-provenance.json](localization-zh-Hans-provenance.json). The
+existing MIT license applies to reused labels. This catalog targets zh-Hans;
+Traditional Chinese cultures retain English fallback unless Simplified Chinese
+is explicitly selected.

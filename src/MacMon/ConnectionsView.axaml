@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon" x:Class="MacMon.ConnectionsView">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="4">
+    <Border Classes="sectionHeader">
+      <local:TableToolbarLayout>
+        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,8,4">
+          <TextBlock Text="{local:Loc &quot;Top&quot;}" Classes="toolbarLabel" /><ComboBox x:Name="ConnectionLimit" Width="54" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Connection row limit&quot;}" />
+          <TextBlock Text="{local:Loc &quot;apps by&quot;}" Classes="toolbarLabel" /><ComboBox x:Name="ConnectionSort" Width="120" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Sort connections&quot;}" />
+        </StackPanel>
+        <TextBox x:Name="ConnectionSearch" MaxLength="4096" MinWidth="80" Margin="0,0,8,4" PlaceholderText="{local:Loc &quot;Search app, PID or endpoint&quot;}" AutomationProperties.Name="{local:Loc &quot;Search connections&quot;}" />
+        <StackPanel Orientation="Horizontal"><ComboBox x:Name="ConnectionTrafficDisplay" Width="150" Margin="0,0,8,4" AutomationProperties.Name="{local:Loc &quot;Traffic display&quot;}" ToolTip.Tip="{local:Loc &quot;Byte windows exclude earlier bytes first discovered late; session totals keep them.&quot;}" /><CheckBox x:Name="ConnectionAppsOnly" Content="{local:Loc &quot;App only&quot;}" FontSize="12" Margin="0,0,8,4" ToolTip.Tip="{local:Loc &quot;Executables inside .app bundles, including helpers and background apps&quot;}" /><CheckBox x:Name="ConnectionPinnedOnly" Content="{local:Loc &quot;Pinned only&quot;}" FontSize="12" Margin="0,0,0,4" /></StackPanel>
+      </local:TableToolbarLayout>
+    </Border>
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBlock x:Name="ConnectionStatus" Classes="label" FontSize="11" TextWrapping="Wrap" Margin="6,2" AutomationProperties.LiveSetting="Polite" /><Button Grid.Column="1" x:Name="ConnectionTrafficSettings" Content="{local:Loc &quot;Traffic settings&quot;}" local:ButtonIcon.Kind="Settings" ToolTip.Tip="{local:Loc &quot;Configure per-app traffic monitoring&quot;}" /></Grid>
+    <Grid Grid.Row="2" ColumnDefinitions="28,*,100,80,80,85,85,45,45" Margin="6,0,18,0">
+      <Path x:Name="ConnectionPinHeader" Data="{x:Static local:ButtonIcon.PinGeometry}" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Stroke="{DynamicResource MacMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" AutomationProperties.Name="{local:Loc &quot;Pin&quot;}" ToolTip.Tip="{local:Loc &quot;Pin&quot;}" />
+      <Button Grid.Column="1" x:Name="ConnectionNameHeader" Content="{local:Loc &quot;App / process&quot;}" Tag="2" Classes="tableHeader" Click="OnHeaderClick" />
+      <TextBlock Grid.Column="2" x:Name="ConnectionHistoryHeader" Text="{local:Loc &quot;Receive history&quot;}" Classes="columnLabel" HorizontalAlignment="Center" />
+      <Button Grid.Column="3" x:Name="ConnectionReceiveHeader" Content="{local:Loc &quot;Receive/s&quot;}" Tag="3" Classes="tableHeader numericHeader" Click="OnHeaderClick" /><Button Grid.Column="4" x:Name="ConnectionSendHeader" Content="{local:Loc &quot;Send/s&quot;}" Tag="4" Classes="tableHeader numericHeader" Click="OnHeaderClick" />
+      <Button Grid.Column="5" x:Name="ConnectionReceivedHeader" Content="{local:Loc &quot;Received&quot;}" Tag="5" Classes="tableHeader numericHeader" Click="OnHeaderClick" /><Button Grid.Column="6" x:Name="ConnectionSentHeader" Content="{local:Loc &quot;Sent&quot;}" Tag="6" Classes="tableHeader numericHeader" Click="OnHeaderClick" />
+      <Button Grid.Column="7" x:Name="ConnectionTcpHeader" Content="TCP" Tag="0" Classes="tableHeader numericHeader" Click="OnHeaderClick" /><Button Grid.Column="8" x:Name="ConnectionUdpHeader" Content="UDP" Tag="1" Classes="tableHeader numericHeader" Click="OnHeaderClick" />
+    </Grid>
+    <Grid Grid.Row="3">
+      <ListBox x:Name="ConnectionList" Classes="dataRows" AutoScrollToSelectedItem="False" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Observed connections&quot;}">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="local:ConnectionRow"><Border Classes="dataRow" ContextRequested="OnContextRequested"><Grid ColumnDefinitions="28,*,100,80,80,85,85,45,45" ToolTip.Tip="{Binding Description}">
+          <Button Grid.Column="0" Content="{Binding PinAction}" IsEnabled="{Binding CanPin}" Click="OnPinClick" Classes="rowPin" AutomationProperties.Name="{Binding PinActionName}" ToolTip.Tip="{Binding PinActionName}" />
+          <Grid Grid.Column="1" ColumnDefinitions="20,*" ColumnSpacing="5"><Image Source="{Binding Icon}" Width="16" Height="16" /><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Pids}" Classes="label" FontSize="10" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
+          <local:ProcessSparkline Grid.Column="2" Trail="{Binding TrafficTrail}" Stroke="{DynamicResource NetworkStroke}" Height="24" Margin="6,0" />
+          <TextBlock Grid.Column="3" Text="{Binding ReceiveRateText}" HorizontalAlignment="Right" VerticalAlignment="Center" /><TextBlock Grid.Column="4" Text="{Binding SendRateText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="5" Text="{Binding ReceivedBytesText}" HorizontalAlignment="Right" VerticalAlignment="Center" /><TextBlock Grid.Column="6" Text="{Binding SentBytesText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="7" Text="{Binding TcpText}" HorizontalAlignment="Right" VerticalAlignment="Center" /><TextBlock Grid.Column="8" Text="{Binding UdpText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid></Border></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock x:Name="ConnectionEmpty" Classes="label" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" TextWrapping="Wrap" />
+    </Grid>
+    <Border Grid.Row="4" Classes="actionBar" Classes.collapsed="{Binding !IsChecked, ElementName=ShowConnectionActions}"><Grid ColumnDefinitions="4,*,Auto">
+      <Border Background="{DynamicResource NetworkStroke}" CornerRadius="3,0,0,3" />
+      <local:ActionBarLayout Grid.Column="1" Margin="14,6,6,6">
+        <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0"><TextBlock x:Name="ConnectionSelectionName" Text="{local:Loc &quot;Select an app&quot;}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock x:Name="ConnectionSelectionPath" IsVisible="{Binding IsChecked, ElementName=ShowConnectionActions}" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" /></StackPanel>
+        <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding IsChecked, ElementName=ShowConnectionActions}"><Button x:Name="ConnectionProperties" local:ButtonIcon.Kind="Info" Content="{local:Loc &quot;Properties&quot;}" IsEnabled="False" /><Button x:Name="CopyConnection" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy details&quot;}" IsEnabled="False" /><Button x:Name="ConnectionShowProcesses" local:ButtonIcon.Kind="Process" Content="{local:Loc &quot;Show in Processes&quot;}" IsEnabled="False" /></WrapPanel>
+      </local:ActionBarLayout>
+      <ToggleButton Grid.Column="2" x:Name="ShowConnectionActions" local:ButtonIcon.Kind="ChevronDown" IsChecked="True" Classes="actionCollapse" AutomationProperties.Name="{local:Loc &quot;Show or hide actions&quot;}" ToolTip.Tip="{local:Loc &quot;Show or hide actions&quot;}" />
+    </Grid></Border>
+  </Grid>
+</UserControl>

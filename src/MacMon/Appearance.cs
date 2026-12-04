@@ -110,15 +110,15 @@ public static class Appearance
 /// <summary>Only fields edited in Settings are merged; live view, window and pin state stay current.</summary>
 public sealed record SettingsValues(string Theme, string Palette, bool AlwaysOnTop, bool KeepHistory,
     int HistoryRange, string? NetworkId, MacCaptureOptions Captures, string GaugeStyle = "Bowl", string? PrimaryDiskId = null, string? SecondaryDiskId = null,
-    string Language = "System", string StartupView = "Last", string ShowShortcut = "Off")
+    string Language = "System", string StartupView = "Last", string ShowShortcut = "Off", int RetentionSeconds = 1800, int GaugePeakWindowSeconds = 120, bool ResetChartPreferences = false, bool PerAppTrafficEnabled = false, bool MenuBarEnabled = false, bool CloseToMenuBar = false, bool MinimizeToMenuBar = false)
 {
     public static SettingsValues From(MacPreferences preferences) => new(preferences.Theme, preferences.Palette,
         preferences.AlwaysOnTop, preferences.KeepHistory, preferences.HistoryRange, preferences.NetworkId, preferences.Captures, preferences.GaugeStyle, preferences.PrimaryDiskId, preferences.SecondaryDiskId,
-        preferences.Language, preferences.StartupView, preferences.ShowShortcut);
-    public MacPreferences ApplyTo(MacPreferences current, string? bootId) => (current with
+        preferences.Language, preferences.StartupView, preferences.ShowShortcut, preferences.RetentionSeconds, preferences.GaugePeakWindowSeconds, PerAppTrafficEnabled: preferences.PerAppTrafficEnabled, MenuBarEnabled: preferences.MenuBarEnabled, CloseToMenuBar: preferences.CloseToMenuBar, MinimizeToMenuBar: preferences.MinimizeToMenuBar);
+    public MacPreferences ApplyTo(MacPreferences current, string? bootId) => ((ResetChartPreferences ? current.ResetCharts() : current) with
     {
         Theme = Theme, Palette = Palette, GaugeStyle = GaugeStyle, AlwaysOnTop = AlwaysOnTop, KeepHistory = KeepHistory,
-        HistoryRange = HistoryRange, NetworkId = NetworkId, Captures = Captures, PrimaryDiskId = PrimaryDiskId, SecondaryDiskId = SecondaryDiskId,
-        Language = Language, StartupView = StartupView, ShowShortcut = ShowShortcut
+        RetentionSeconds = RetentionSeconds, GaugePeakWindowSeconds = GaugePeakWindowSeconds, NetworkId = NetworkId, Captures = Captures, PrimaryDiskId = PrimaryDiskId, SecondaryDiskId = SecondaryDiskId,
+        Language = Language, StartupView = StartupView, ShowShortcut = ShowShortcut, PerAppTrafficEnabled = PerAppTrafficEnabled, MenuBarEnabled = MenuBarEnabled, CloseToMenuBar = CloseToMenuBar, MinimizeToMenuBar = MinimizeToMenuBar
     }).Normalized(bootId);
 }

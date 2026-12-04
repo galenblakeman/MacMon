@@ -11,6 +11,8 @@ public sealed class LaunchdHistory
     private readonly Queue<(long Moment, LaunchdSnapshot Snapshot)> _entries = new();
     private int _jobs;
     private LaunchdSnapshot? _lastObserved;
+    public LaunchdSnapshot[] Snapshots(DateTimeOffset? start = null) => _entries
+        .Where(entry => start is null || entry.Snapshot.ObservedAt >= start).Select(entry => entry.Snapshot).ToArray();
     public int Count => _entries.Count;
     public int JobReferences => _jobs;
     public void Record(LaunchdSnapshot snapshot, long moment)

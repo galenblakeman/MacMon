@@ -36,7 +36,7 @@ public sealed class TableInteractionTests
         finally { window.Close(); }
     }
     [AvaloniaTest]
-    public void JobsContextMenuTargetsTheRequestedRowAndOffersOnlyReadOnlyActions()
+    public void JobsContextMenuTargetsTheRequestedRowAndDisablesControlWithoutAnInventory()
     {
         var view = new LaunchdView();
         var sample = TablePresentationTests.Sample(); var process = sample.Processes[0];
@@ -52,7 +52,8 @@ public sealed class TableInteractionTests
             border.RaiseEvent(new ContextRequestedEventArgs()); Dispatcher.UIThread.RunJobs();
             Assert.That(list.SelectedItem, Is.EqualTo(row)); Assert.That(border.ContextMenu!.IsOpen, Is.True);
             Assert.That(border.ContextMenu.Items.OfType<MenuItem>().Select(i => i.Header),
-                Is.EqualTo(new[] { UiText.Get("Properties"), UiText.Get("Copy details"), UiText.Get("Workers"), UiText.Get("Refresh") }));
+                Is.EqualTo(new[] { UiText.Get("Pin"), UiText.Get("Properties"), UiText.Get("Copy details"), UiText.Get("Workers"), UiText.Get("Start job"), UiText.Get("Stop job"), UiText.Get("Restart job"), UiText.Get("Refresh") }));
+            Assert.That(border.ContextMenu.Items.OfType<MenuItem>().Skip(4).Take(3).All(item => !item.IsEnabled), Is.True);
             border.ContextMenu.Close();
         }
         finally { window.Close(); }

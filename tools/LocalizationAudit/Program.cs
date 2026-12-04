@@ -34,8 +34,12 @@ foreach (var file in Directory.GetFiles(directory, "*.cs"))
         keys.Add(format.ToString());
     }
     foreach (var creation in tree.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
+    {
         if (creation.Type.ToString() == "ProcessDialog" && creation.ArgumentList is { Arguments.Count: > 0 } list)
             Literals(list.Arguments[0].Expression);
+        if (creation.Type.ToString() == "GuideTopic" && creation.ArgumentList is { Arguments.Count: >= 2 } guide)
+        { Literals(guide.Arguments[0].Expression); Literals(guide.Arguments[1].Expression); }
+    }
 }
 foreach (var file in Directory.GetFiles(directory, "*.axaml"))
     foreach (Match match in Regex.Matches(File.ReadAllText(file), @"\{local:Loc (?:&quot;(.*?)&quot;|([^}]+))\}"))

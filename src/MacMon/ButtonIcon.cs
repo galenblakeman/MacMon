@@ -23,6 +23,7 @@ public sealed class ButtonIcon : AvaloniaObject
     // ButtonIcon.cs plus SettingsWindow.cs navigation icons; license: dependencies/winmon-ui/LICENSE.
     private static readonly IReadOnlyDictionary<string, Geometry> Catalog = new Dictionary<string, string>
     {
+        ["Peak"] = "M 2,13 A 6,6 0 0 1 14,13 M 9.25,10.83 L 11.75,6.5",
         ["Compact"] = "M 2,3 L 14,3 L 14,13 L 2,13 Z M 2,7 L 14,7",
         ["ChevronUp"] = "M 3,10 L 8,5 L 13,10",
         ["ChevronDown"] = "M 3,6 L 8,11 L 13,6",
@@ -47,6 +48,7 @@ public sealed class ButtonIcon : AvaloniaObject
         ["Monitoring"] = "M 1,9 L 4,9 L 6,3 L 9,13 L 11,7 L 15,7",
         ["AutomaticCapture"] = "M 2,3 L 14,3 L 8,13 Z",
     }.ToDictionary(pair => pair.Key, pair => Geometry.Parse(pair.Value));
+    public static Geometry PinGeometry => GeometryFor("Pin");
     public static Geometry GeometryFor(string kind) => Catalog.TryGetValue(kind == "Capture" ? "CaptureFrame" : kind, out var geometry)
         ? geometry : throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown button icon");
 

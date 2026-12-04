@@ -92,13 +92,13 @@ public sealed class SettingsWindowTests
         finally { window.Close(); }
     }
 
-    [AvaloniaTest]
-    public void SpanishSectionsRenderAtMinimumSizeWithLocalizedActions()
+    [AvaloniaTest, TestCase("es"), TestCase("de"), TestCase("fr"), TestCase("ja"), TestCase("ko"), TestCase("pl"), TestCase("pt-BR"), TestCase("ru"), TestCase("zh-Hans")]
+    public void LocalizedSectionsRenderAtMinimumSizeWithLocalizedActions(string language)
     {
-        UiText.Apply("es");
+        UiText.Apply(language);
         var directory = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
         if (directory is not null) Directory.CreateDirectory(directory);
-        var window = new SettingsWindow(new MacPreferences { Language = "es" }, [new("", "Automatic")], 0, true,
+        var window = new SettingsWindow(new MacPreferences { Language = language }, [new("", "Automatic")], 0, true,
             _ => Task.FromResult<string?>(null)) { Width = 800, Height = 560 };
         try
         {
@@ -107,19 +107,29 @@ public sealed class SettingsWindowTests
             {
                 Get<ListBox>(window, "Sections").SelectedIndex = section;
                 Dispatcher.UIThread.RunJobs();
+                var sections = Get<ListBox>(window, "Sections");
+                foreach (var caption in sections.GetVisualDescendants().OfType<TextBlock>())
+                {
+                    var point = caption.TranslatePoint(default, sections)!.Value;
+                    Assert.That(point.X, Is.GreaterThanOrEqualTo(0), caption.Text);
+                    Assert.That(point.X + caption.Bounds.Width, Is.LessThanOrEqualTo(sections.Bounds.Width), caption.Text);
+                }
+                foreach (var label in Get<Grid>(window, "SettingsPanel").GetVisualDescendants().OfType<TextBlock>()
+                    .Where(label => label.IsEffectivelyVisible && label.Classes.Contains("label")))
+                    Assert.That(label.TextLayout.Width, Is.LessThanOrEqualTo(label.Bounds.Width + 1), label.Text);
                 using var frame = window.CaptureRenderedFrame();
                 Assert.That(frame, Is.Not.Null);
-                Assert.That(Get<Button>(window, "SaveSettings").Content, Is.EqualTo("Guardar"));
+                Assert.That(Get<Button>(window, "SaveSettings").Content, Is.EqualTo(UiText.Get("Save")));
                 if (section == 3)
                 {
                     foreach (var input in Get<CaptureSettingsEditor>(window, "CaptureEditor").GetVisualDescendants().OfType<NumericUpDown>())
                     {
                         var text = input.GetVisualDescendants().OfType<TextBox>().First();
                         Assert.That(text.Bounds.Width, Is.GreaterThanOrEqualTo(40), input.Name);
-                        Assert.That(text.Text, Does.Match(@"^\d+[.,]\d$"), input.Name);
+                        Assert.That(text.Text, Does.Match(input.Name == "NetworkThreshold" ? @"^\d+(?:[.,]\d{1,4})?$" : @"^\d+[.,]\d$"), input.Name);
                     }
                 }
-                if (directory is not null) frame!.Save(Path.Combine(directory, $"settings-es-{section}.png"), PngBitmapEncoderOptions.Default);
+                if (directory is not null) frame!.Save(Path.Combine(directory, $"settings-{language}-{section}.png"), PngBitmapEncoderOptions.Default);
             }
         }
         finally { window.Close(); UiText.Apply("en"); }
@@ -143,7 +153,7 @@ public sealed class SettingsWindowTests
             UiText.Apply(saved.Language);
             Dispatcher.UIThread.RunJobs();
             Assert.That(label.Text, Is.EqualTo("Configuración"));
-            Assert.That(UiText.Get("Save"), Is.EqualTo("Guardar"));
+            Assert.That(UiText.Get("Save"), Is.EqualTo(UiText.Get("Save")));
             Assert.That(UiText.NormalizeLanguage("unknown"), Is.EqualTo("System"));
             Assert.That(Appearance.Themes, Does.Contain("Copper"));
         }

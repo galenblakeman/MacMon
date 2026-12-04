@@ -44,7 +44,7 @@ internal sealed unsafe partial class DarwinProcessApi : IMacProcessApi
             var observation = Convert(info.Bsd, info.Task);
             RUsageV2 usage;
             return ProcPidRusage(pid, 2, &usage) == 0
-                ? observation with { DiskReadBytes = usage.DiskRead, DiskWriteBytes = usage.DiskWrite }
+                ? observation with { DiskReadBytes = usage.DiskRead, DiskWriteBytes = usage.DiskWrite, PhysicalFootprintBytes = usage.Counters[7] }
                 : observation;
         }
         // A protected task can still have readable BSD identity/metadata. Keep unknown CPU and memory unknown.
@@ -73,7 +73,8 @@ internal sealed unsafe partial class DarwinProcessApi : IMacProcessApi
             : null;
         return new NativeProcessInfo((int)bsd.Pid, (int)bsd.ParentPid, bsd.StartSeconds, bsd.StartMicroseconds,
             name.Length == 0 ? $"PID {bsd.Pid}" : name, cpu, task?.ResidentSize,
-            task is { ThreadCount: >= 0 } threads ? threads.ThreadCount : null) { EffectiveUserId = bsd.Uid };
+            task is { ThreadCount: >= 0 } threads ? threads.ThreadCount : null)
+        { EffectiveUserId = bsd.Uid, Nice = bsd.Nice is >= -20 and <= 20 ? bsd.Nice : null };
     }
 
     private static string Text(byte* buffer, int size)

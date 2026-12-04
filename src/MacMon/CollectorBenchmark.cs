@@ -6,9 +6,9 @@ namespace MacMon;
 
 internal static class CollectorBenchmark
 {
-    public static int Run()
+    public static int Run(bool perAppTraffic = false)
     {
-        using var source = new MacFrameSource();
+        using var source = new MacFrameSource { PerAppTrafficEnabled = perAppTraffic };
         var options = new SamplingOptions();
         for (var i = 0; i < 10; i++) source.Capture(options);
         using var process = Process.GetCurrentProcess();
@@ -16,10 +16,14 @@ internal static class CollectorBenchmark
         var allocationBefore = GC.GetAllocatedBytesForCurrentThread();
         var timings = new List<double>();
         var count = 0;
+        var unavailableTraffic = 0;
         for (var i = 0; i < 50; i++)
         {
             var started = Stopwatch.GetTimestamp();
-            count = source.Capture(options).Full.Processes.Count;
+            var frame = source.Capture(options);
+            count = frame.Full.Processes.Count;
+            if (perAppTraffic && (frame.ObservedNetwork is null || frame.ObservedNetwork.Quality.HasFlag(ProcessNetworkQuality.Unavailable)))
+                unavailableTraffic++;
             timings.Add(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
         var allocation = (GC.GetAllocatedBytesForCurrentThread() - allocationBefore) / 50;
@@ -27,6 +31,7 @@ internal static class CollectorBenchmark
         var cpu = (process.TotalProcessorTime - cpuBefore).TotalMilliseconds / 50;
         timings.Sort();
         Console.WriteLine($"{count} observed processes; capture median {timings[25]:F2} ms; CPU {cpu:F2} ms/capture; allocation {allocation:N0} bytes/capture");
-        return 0;
+        if (perAppTraffic) Console.WriteLine($"Native traffic polls unavailable: {unavailableTraffic}/50");
+        return unavailableTraffic == 0 ? 0 : 1;
     }
 }

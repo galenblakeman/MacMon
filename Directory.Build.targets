@@ -1,0 +1,15 @@
+<Project>
+  <!-- Local MonCore packages have normalized timestamps. Different versions can
+       have the same DLL size/date, so MSBuild's metadata-only copy check can
+       leave the previous binary beside a freshly compiled application. -->
+  <Target Name="CopyPinnedMonCore" AfterTargets="_CopyFilesMarkedCopyLocal">
+    <ItemGroup>
+      <_PinnedMonCore Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Filename)' == 'MonCore'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PinnedMonCore)"
+          DestinationFiles="@(_PinnedMonCore->'$(OutDir)%(DestinationSubDirectory)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="false" Condition="'@(_PinnedMonCore)' != ''">
+      <Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
+</Project>

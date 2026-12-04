@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input.Platform;
@@ -23,13 +24,14 @@ public sealed partial class MainWindow
     private static readonly ChartChoice[] ChartChoices = [new("Overlay", ResourceChartMode.Overlay),
         new("Small multiples", ResourceChartMode.SmallMultiples), new("Heatmap", ResourceChartMode.Heatmap),
         new("Focus · CPU", ResourceChartMode.Focus), new("Focus · Memory", ResourceChartMode.Focus, 1),
-        new("Focus · Disk", ResourceChartMode.Focus, 3), new("Focus · Network", ResourceChartMode.Focus, 2), new("Focus · GPU", ResourceChartMode.Focus, 4), new("Focus · Disk 2", ResourceChartMode.Focus, 5)];
+        new("Focus · Disk", ResourceChartMode.Focus, 3), new("Focus · Network", ResourceChartMode.Focus, 2), new("Focus · GPU", ResourceChartMode.Focus, 4), new("Focus · Disk 2", ResourceChartMode.Focus, 5), new("Logical processors", ResourceChartMode.LogicalProcessors)];
     private ChartChoice[] AvailableChartChoices => ChartChoices.Where(c => c.Focus != 5 || SecondDiskCard.IsVisible).ToArray();
     private void UpdateDiskLayout()
     {
         var enabled = _source.SecondaryDiskId is not null;
         var selected = ChartModeBox.SelectedItem;
         SecondDiskCard.IsVisible = enabled; ResourceCards.Columns = enabled ? 6 : 5;
+        if (ChartLegend.Children.OfType<Control>().FirstOrDefault(control => control.Tag is int index && index == 5) is { } secondLegend) secondLegend.IsVisible = enabled;
         CompactPanel.SetSecondDiskVisible(enabled);
         _restoringCharts = true;
         try
@@ -59,18 +61,46 @@ public sealed partial class MainWindow
         Chart.SampleHovered += _ => UpdateChartReadout();
         Chart.LiveRequested += ReturnToLive;
         ChartModeBox.ItemsSource = AvailableChartChoices;
+        foreach (var index in new[] { 0, 1, 3, 5, 2, 4 })
+        {
+            var toggle = MetricSwitches[index];
+            var label = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 3, Margin = new(8, 2), Tag = index };
+            label.Children.Add(toggle); label.Children.Add(UiText.Label(ResourceCharts.Names[index]));
+            ChartLegend.Children.Add(label);
+        }
+        ToggleChartControls.Click += (_, _) =>
+        {
+            _preferences = _preferences with { ChartControlsCollapsed = !_preferences.ChartControlsCollapsed };
+            ApplyPanelVisibility();
+        };
+        ToggleChartPanel.Click += (_, _) => SetPanelCollapsed(true, !_preferences.ChartPanelCollapsed);
+        ToggleActivityPanel.Click += (_, _) => SetPanelCollapsed(false, !_preferences.ActivityPanelCollapsed);
+        DataTabs.SelectionChanged += (_, args) =>
+        {
+            if (args.Source == DataTabs && IsVisible && _preferences.ActivityPanelCollapsed) SetPanelCollapsed(false, false);
+        };
+        DataTabs.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent, (_, args) =>
+        {
+            if (_preferences.ActivityPanelCollapsed && args.GetPosition(DataTabs).Y <= 34) SetPanelCollapsed(false, false);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         ChartModeBox.SelectionChanged += (_, _) => ApplyChartChoices(true);
         foreach (var toggle in MetricSwitches) toggle.IsCheckedChanged += (_, _) => ApplyChartChoices(false);
         foreach (var (chip, index) in RangeChips.Select((chip, index) => (chip, index)))
             chip.IsCheckedChanged += (_, _) => { if (!_restoringCharts && chip.IsChecked == true) SetHistoryRange(index); };
     }
+    private MacPreferences CurrentChart() => _preferences with
+    {
+        ChartMode = Chart.Mode, VisibleMetrics = MetricSwitches.Select((toggle, index) => toggle.IsChecked == true ? 1 << index : 0).Sum(),
+        FocusMetric = Chart.FocusMetric, HistoryRange = _historyRange
+    };
     private void SetHistoryRange(int index)
     {
+        if (_preferences.ChartPanelCollapsed) SetPanelCollapsed(true, false);
         _historyRange = Math.Clamp(index, 0, 3);
         _restoringCharts = true;
-        try { RangeChips[_historyRange].IsChecked = true; }
+        try { SetHistoryRangeCore(index); }
         finally { _restoringCharts = false; }
-        _session.History.Resize(RangeSeconds); Chart.RangeSeconds = RangeSeconds;
+        Chart.RangeSeconds = Math.Min(RangeSeconds, _preferences.RetentionSeconds);
         Update();
     }
     private void RestoreCharts()
@@ -78,34 +108,81 @@ public sealed partial class MainWindow
         _restoringCharts = true;
         try
         {
+            var focus = _preferences.FocusMetric == 5 && !SecondDiskCard.IsVisible ? 0 : _preferences.FocusMetric;
             ChartModeBox.SelectedIndex = Array.FindIndex(AvailableChartChoices, c => c.Mode == _preferences.ChartMode &&
-                (c.Mode != ResourceChartMode.Focus || c.Focus == _preferences.FocusMetric));
+                (c.Mode != ResourceChartMode.Focus || c.Focus == focus));
             for (var i = 0; i < MetricSwitches.Length; i++) MetricSwitches[i].IsChecked = (_preferences.VisibleMetrics & (1 << i)) != 0;
+            SetHistoryRangeCore(_preferences.HistoryRange);
         }
         finally { _restoringCharts = false; }
         ApplyChartChoices(false);
     }
+    private void SetHistoryRangeCore(int index)
+    {
+        _historyRange = Math.Clamp(index, 0, 3);
+        var activeRange = new[] { 120, 600, 1800, 3600 }[_historyRange] <= _preferences.RetentionSeconds ? _historyRange : 0;
+        RangeChips[activeRange].IsChecked = true;
+        Chart.RangeSeconds = Math.Min(RangeSeconds, _preferences.RetentionSeconds);
+        for (var i = 0; i < RangeChips.Length; i++)
+            RangeChips[i].IsVisible = new[] { 120, 600, 1800, 3600 }[i] <= _preferences.RetentionSeconds;
+    }
     private void ApplyChartChoices(bool choseLayout)
     {
         if (_restoringCharts || ChartModeBox.SelectedItem is not ChartChoice choice) return;
-        ToolTip.SetTip(ChartModeBox,choice.ToString());
-        if (choseLayout && choice.Mode == ResourceChartMode.Focus)
+        if (choseLayout)
         {
-            _restoringCharts = true;
-            try { MetricSwitches[choice.Focus].IsChecked = true; }
-            finally { _restoringCharts = false; }
+            _preferences = CurrentChart().SelectChart(choice.Mode, choice.Mode == ResourceChartMode.Focus ? choice.Focus : null);
+            SetPanelCollapsed(true, false);
+            RestoreCharts();
+            return;
         }
+        ToolTip.SetTip(ChartModeBox, choice.ToString());
         Chart.Mode = choice.Mode;
         Chart.VisibleMetrics = MetricSwitches.Select((toggle, i) => toggle.IsChecked == true ? 1 << i : 0).Sum() & (SecondDiskCard.IsVisible ? 63 : 31);
         Chart.FocusMetric = ResourceCharts.Focus(Chart.VisibleMetrics, choice.Focus);
-        _restoringCharts = true;
-        try
+        if (choice.Mode == ResourceChartMode.Focus && Chart.VisibleMetrics != 0)
         {
-            if (choice.Mode == ResourceChartMode.Focus && Chart.VisibleMetrics != 0)
-                ChartModeBox.SelectedIndex = Array.FindIndex(AvailableChartChoices, c => c.Mode == ResourceChartMode.Focus && c.Focus == Chart.FocusMetric);
+            _restoringCharts = true;
+            try { ChartModeBox.SelectedIndex = Array.FindIndex(AvailableChartChoices, c => c.Mode == ResourceChartMode.Focus && c.Focus == Chart.FocusMetric); }
+            finally { _restoringCharts = false; }
         }
-        finally { _restoringCharts = false; }
+        ApplyPanelVisibility();
         Chart.ClearHover(); Chart.InvalidateVisual(); UpdateChartLabels();
+    }
+    private void SetPanelCollapsed(bool chart, bool collapsed)
+    {
+        if (!_preferences.ChartPanelCollapsed && !_preferences.ActivityPanelCollapsed)
+            _preferences = _preferences with { DashboardRatio = MainLayout.RowDefinitions[1].Height.Value /
+                Math.Max(.01, MainLayout.RowDefinitions[3].Height.Value) };
+        _preferences = chart ? _preferences with { ChartPanelCollapsed = collapsed }
+            : _preferences with { ActivityPanelCollapsed = collapsed };
+        ApplyPanelVisibility();
+        Update();
+    }
+    private void ApplyPanelVisibility()
+    {
+        if (ChartBody is null) return;
+        if (_preferences.ChartPanelCollapsed)
+        {
+            if (Chart.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin || ChartLegend.IsKeyboardFocusWithin) ToggleChartPanel.Focus();
+            _captureCard.Hide(); Chart.ClearHover();
+        }
+        if (_preferences.ActivityPanelCollapsed && DataTabs.Items.OfType<TabItem>().Any(item => item.Content is Control content && content.IsKeyboardFocusWithin))
+            ToggleActivityPanel.Focus();
+        ChartBody.IsVisible = !_preferences.ChartPanelCollapsed;
+        ChartLegend.IsVisible = !_preferences.ChartControlsCollapsed && Chart.Mode != ResourceChartMode.LogicalProcessors;
+        ToggleChartControls.IsVisible = Chart.Mode != ResourceChartMode.LogicalProcessors;
+        foreach (var item in DataTabs.Items.OfType<TabItem>())
+            if (item.Content is Control content) content.IsVisible = !_preferences.ActivityPanelCollapsed;
+        ChartProcessDivider.IsVisible = !_preferences.ChartPanelCollapsed && !_preferences.ActivityPanelCollapsed;
+        MainLayout.RowDefinitions[1].MinHeight = _preferences.ChartPanelCollapsed ? 140 : 240;
+        MainLayout.RowDefinitions[1].Height = _preferences.ChartPanelCollapsed ? GridLength.Auto : new GridLength(_preferences.DashboardRatio, GridUnitType.Star);
+        MainLayout.RowDefinitions[3].MinHeight = _preferences.ActivityPanelCollapsed ? 34 : 344;
+        MainLayout.RowDefinitions[3].Height = _preferences.ActivityPanelCollapsed ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        ButtonIcon.SetKind(ToggleChartPanel, _preferences.ChartPanelCollapsed ? "ChevronDown" : "ChevronUp");
+        ButtonIcon.SetKind(ToggleActivityPanel, _preferences.ActivityPanelCollapsed ? "ChevronDown" : "ChevronUp");
+        Avalonia.Automation.AutomationProperties.SetHelpText(ToggleChartPanel, UiText.Get(_preferences.ChartPanelCollapsed ? "Collapsed" : "Expanded"));
+        Avalonia.Automation.AutomationProperties.SetHelpText(ToggleActivityPanel, UiText.Get(_preferences.ActivityPanelCollapsed ? "Collapsed" : "Expanded"));
     }
     private void UpdateChartReadout()
     {

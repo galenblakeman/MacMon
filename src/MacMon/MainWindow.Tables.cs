@@ -20,7 +20,7 @@ public sealed partial class MainWindow
     private static int SelectedLimit(ComboBox box) => (box.SelectedItem as RowLimit)?.Count ?? 0;
     private void InitializeTables()
     {
-        _actionBars = new(ShowProcessActions, JobsView.FindControl<Avalonia.Controls.Primitives.ToggleButton>("ShowJobActions")!, ShowUsageActions);
+        _actionBars = new(ShowProcessActions, JobsView.FindControl<Avalonia.Controls.Primitives.ToggleButton>("ShowJobActions")!, ShowUsageActions, ConnectionsPanel.ActionToggle);
         TableInteractions.AddSearchClear(ProcessSearchBox);
         TableInteractions.AddSearchClear(UsageSearch);
         DataTabs.Loaded += (_, _) =>

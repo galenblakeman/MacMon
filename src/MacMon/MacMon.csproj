@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.13.18</Version>
-    <MacMonBundleBuild>41</MacMonBundleBuild>
+    <Version>0.30.2</Version>
+    <MacMonBundleBuild>61</MacMonBundleBuild>
+    <RuntimeFrameworkVersion>10.0.14</RuntimeFrameworkVersion>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
@@ -11,7 +12,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
     <PackageReference Include="SkiaSharp" Version="[4.150.1]" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="[4.150.1]" />
-    <PackageReference Include="MonCore" Version="[3.4.1-macos.1]" />
+    <PackageReference Include="MonCore" Version="[4.0.6-macos.8]" />
     <ProjectReference Include="../MonCore.MacOS/MonCore.MacOS.csproj" />
   </ItemGroup>
   <ItemGroup><AvaloniaResource Include="Assets/MacMon.png" /></ItemGroup>
