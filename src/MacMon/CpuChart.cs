@@ -158,7 +158,7 @@ public sealed class CpuChart : Control
     }
     private double X(long time, Rect plot) => plot.X + plot.Width * (1 -
         (_samples[^1].MonotonicTimestamp - time) / (double)Stopwatch.Frequency / RangeSeconds);
-    private static int CaptureMetricIndex(MacCaptureRecord capture) => capture.Metric switch
+    private static int CaptureMetricIndex(MacCaptureRecord capture) => AutomaticIncidentRecorder.TimelineMetric(capture.Metric) switch
     { CaptureMetric.Memory => 1, CaptureMetric.Network => 2, CaptureMetric.Gpu => 4, CaptureMetric.PrimaryDisk => 3, CaptureMetric.SecondaryDisk => 5, _ => 0 };
     private bool MarkerVisible(MacCaptureRecord capture, ChartPanel panel) => _samples.Count > 0 &&
         capture.Peak.MonotonicTimestamp > 0 && panel.Metrics.Contains(CaptureMetricIndex(capture)) &&

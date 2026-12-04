@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon" x:Class="MacMon.ScopedCaptureRow">
+  <Border Padding="10" BorderThickness="1" BorderBrush="{DynamicResource MacGridBrush}" CornerRadius="4">
+    <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+      <Grid ColumnDefinitions="*,95,100,65,Auto" ColumnSpacing="6">
+        <CheckBox x:Name="EnabledRule"><TextBlock x:Name="RuleLabel" TextWrapping="Wrap" /></CheckBox>
+        <NumericUpDown Grid.Column="1" x:Name="Threshold" FormatString="0.0" Minimum="1" Maximum="25600" />
+        <TextBlock Grid.Column="2" x:Name="UnitLabel" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11" />
+        <NumericUpDown Grid.Column="3" x:Name="Duration" FormatString="0.0" Minimum="1" Maximum="300" />
+        <TextBlock Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
+      </Grid>
+      <TextBox Grid.Row="1" x:Name="TargetPath" MaxLength="512" FontSize="12" />
+    </Grid>
+  </Border>
+</UserControl>

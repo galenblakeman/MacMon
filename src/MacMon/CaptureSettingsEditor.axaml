@@ -31,11 +31,19 @@
       </Grid>
     </Border>
     <TextBlock Text="{local:Loc &quot;Disk rules use estimated I/O activity, not Windows active time. Disk 2 requires a selected second disk. Missing counters and source changes restart the duration.&quot;}" Classes="label" TextWrapping="Wrap" />
+    <TextBlock Text="{local:Loc &quot;Targeted rules&quot;}" FontWeight="SemiBold" />
+    <TextBlock Text="{local:Loc &quot;Application targets are exact executable paths; Job targets are loaded labels. Memory uses resident MiB. Job readings cover only a verified, unshared host. Network rules require per-app traffic monitoring.&quot;}" Classes="label" TextWrapping="Wrap" />
+    <local:ScopedCaptureRow x:Name="AppCpuRule" Metric="ApplicationCpu" />
+    <local:ScopedCaptureRow x:Name="AppMemoryRule" Metric="ApplicationMemory" />
+    <local:ScopedCaptureRow x:Name="AppNetworkRule" Metric="ApplicationNetwork" />
+    <local:ScopedCaptureRow x:Name="JobCpuRule" Metric="ServiceCpu" />
+    <local:ScopedCaptureRow x:Name="JobMemoryRule" Metric="ServiceMemory" />
+    <local:ScopedCaptureRow x:Name="JobNetworkRule" Metric="ServiceNetwork" />
     <WrapPanel Orientation="Horizontal"><TextBlock Text="{local:Loc &quot;Wait&quot;}" VerticalAlignment="Center" /><NumericUpDown x:Name="Cooldown" Minimum="1" Maximum="3600" Width="90" Margin="8,0" /><TextBlock Text="{local:Loc &quot;seconds before capturing the same rule again&quot;}" VerticalAlignment="Center" TextWrapping="Wrap" /></WrapPanel>
     <Grid ColumnDefinitions="120,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Save location&quot;}" Classes="label" VerticalAlignment="Center" />
     <TextBox Grid.Column="1" x:Name="CaptureFolder" IsReadOnly="True" AutomationProperties.Name="{local:Loc &quot;Capture save location&quot;}" /></Grid>
     <StackPanel Orientation="Horizontal" Spacing="8"><Button x:Name="ChangeFolder" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Change…&quot;}" /><Button x:Name="OpenFolder" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Open folder&quot;}" /><Button x:Name="DefaultFolder" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Default&quot;}" /></StackPanel>
-    <TextBlock Text="{local:Loc &quot;The newest 200 MacMon reports are kept in each folder. Existing reports stay where they were saved.&quot;}" Classes="label" TextWrapping="Wrap" />
+    <TextBlock Text="{local:Loc &quot;The newest 200 MacMon reports and automatic incidents are kept in each folder. Existing files stay where they were saved.&quot;}" Classes="label" TextWrapping="Wrap" />
     <CheckBox x:Name="NotifyCapture" Content="{local:Loc &quot;Notify when a report is saved&quot;}" />
     <TextBlock Text="{local:Loc &quot;macOS asks permission when you enable notifications and save.&quot;}" Classes="label" TextWrapping="Wrap" />
     <TextBlock x:Name="FolderStatus" Classes="label" TextWrapping="Wrap" />

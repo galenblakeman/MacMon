@@ -9,7 +9,7 @@
       <Button x:Name="OpenIncident" Content="{local:Loc &quot;Open incident…&quot;}" />
       <Button x:Name="CopyIncident" Content="{local:Loc &quot;Copy details&quot;}" />
     </WrapPanel>
-    <TextBlock Grid.Row="1" x:Name="Coverage" Classes="label" TextWrapping="Wrap" />
+    <TextBlock Grid.Row="1" x:Name="Coverage" Classes="label" TextWrapping="Wrap" MaxHeight="72" TextTrimming="CharacterEllipsis" />
     <local:CpuChart Grid.Row="2" x:Name="Timeline" Mode="Focus" Focusable="True" PlotBrush="{DynamicResource MacPlotBrush}" CpuBrush="{DynamicResource CpuStroke}" MemoryBrush="{DynamicResource MemoryStroke}" NetworkBrush="{DynamicResource NetworkStroke}" StorageBrush="{DynamicResource StorageStroke}" SecondDiskBrush="{DynamicResource SecondDiskStroke}" GpuBrush="{DynamicResource GpuStroke}" GridBrush="{DynamicResource MacGridBrush}" AxisBrush="{DynamicResource MacMutedBrush}" AutomationProperties.Name="{local:Loc &quot;Resource history&quot;}" />
     <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
       <Button x:Name="Previous" Content="‹" AutomationProperties.Name="{local:Loc &quot;Previous observation&quot;}" />

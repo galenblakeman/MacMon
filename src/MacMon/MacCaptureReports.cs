@@ -25,9 +25,9 @@ public static class MacCaptureReports
     public static MacCaptureRecord Create(CaptureFired capture, string directory)
     {
         var id = Guid.NewGuid();
-        var unit = capture.Rule.Metric == CaptureMetric.Network ? "MB/s" : capture.Rule.Metric == CaptureMetric.Process ? "% of one core" : "%";
+        var unit = capture.Rule.IsNetwork ? "MB/s" : capture.Rule.IsProcessCpu ? "% of one core" : capture.Rule.IsMemory ? "MiB" : "%";
         var metric = MetricLabel(capture.Rule.Metric);
-        var peak = capture.Rule.Metric == CaptureMetric.Network ? capture.PeakValue / 8 : capture.PeakValue;
+        var peak = capture.Rule.IsNetwork ? capture.PeakValue / 8 : capture.PeakValue;
         var label = UiText.Interpolate($"{metric} · peak {peak:F1} {UiText.Get(unit)}");
         return new(id, SampleKey.Of(capture.Peak), capture.Rule.Metric, label,
             Path.Combine(directory, $"MacMon-capture-{capture.Peak.Timestamp.UtcDateTime:yyyyMMddTHHmmssfffZ}-{id:N}.txt"));
@@ -36,20 +36,24 @@ public static class MacCaptureReports
     public static string MetricLabel(CaptureMetric metric) => UiText.Get(metric switch
     { CaptureMetric.Cpu => "CPU", CaptureMetric.Memory => "Memory", CaptureMetric.Network => "Network",
       CaptureMetric.Gpu => "GPU", CaptureMetric.Process => "Any process", CaptureMetric.PrimaryDisk => "Disk · estimated I/O activity",
-      CaptureMetric.SecondaryDisk => "Disk 2 · estimated I/O activity", _ => metric.ToString() });
+      CaptureMetric.SecondaryDisk => "Disk 2 · estimated I/O activity",
+      CaptureMetric.ApplicationCpu => "Application CPU", CaptureMetric.ApplicationMemory => "Application memory",
+      CaptureMetric.ApplicationNetwork => "Application network", CaptureMetric.ServiceCpu => "Job CPU",
+      CaptureMetric.ServiceMemory => "Job memory", CaptureMetric.ServiceNetwork => "Job network", _ => metric.ToString() });
 
     public static string AutomaticText(CaptureFired capture)
     {
         var sort = capture.Rule.Metric switch
-        { CaptureMetric.Memory => ProcessSort.Memory, CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk => ProcessSort.Io, _ => ProcessSort.Cpu };
+        { CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => ProcessSort.Memory, CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk => ProcessSort.Io, _ => ProcessSort.Cpu };
         var rows = capture.Peak.Processes.OrderByDescending(process => sort == ProcessSort.Memory
             ? process.WorkingSetBytes ?? 0 : sort == ProcessSort.Io ? process.IoBytesPerSecond ?? -1 : process.ObservedCpuPercent ?? -1).Take(20).ToArray();
         return OwnershipMarker + "\n" +
-            UiText.Interpolate($"Rule: {MetricLabel(capture.Rule.Metric)} above {(capture.Rule.Metric == CaptureMetric.Network ? capture.Rule.Threshold / 8 : capture.Rule.Threshold).ToString("0.####", CultureInfo.InvariantCulture)} for {capture.Rule.Seconds} consecutive readings\n") +
+            UiText.Interpolate($"Rule: {MetricLabel(capture.Rule.Metric)} above {(capture.Rule.IsNetwork ? capture.Rule.Threshold / 8 : capture.Rule.Threshold).ToString("0.####", CultureInfo.InvariantCulture)} for {capture.Rule.Seconds} consecutive readings\n") +
             (capture.Rule.Metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk
                 ? UiText.Get("Measurement: Estimated I/O activity (%); overlapping operation times, capped at 100. Not Windows active time.\nProcess I/O includes all devices and does not attribute activity to the selected disk.\n") : "") +
-            (capture.Rule.Metric == CaptureMetric.Network ? UiText.Get("Network thresholds and peaks use MB/s.\n") : "") +
-            UiText.Interpolate($"Peak value: {(capture.Rule.Metric == CaptureMetric.Network ? capture.PeakValue / 8 : capture.PeakValue).ToString("F1", CultureInfo.InvariantCulture)}\n") +
+            (capture.Rule.IsNetwork ? UiText.Get("Network thresholds and peaks use MB/s.\n") : "") +
+            UiText.Interpolate($"Peak value: {(capture.Rule.IsNetwork ? capture.PeakValue / 8 : capture.PeakValue).ToString("F1", CultureInfo.InvariantCulture)}\n") +
+            (capture.Rule.IsTargeted ? UiText.Format("Target: {0}\n", Clean(capture.Rule.Target)) : "") +
             (capture.Process is { } process ? UiText.Interpolate($"Triggering process: {Clean(process.Name)} · PID {process.ProcessId}\n") : "") +
             Text(capture.Peak, rows, UiText.Get("Top 20 observed processes at the peak; interval readings, without five-second averaging."));
     }

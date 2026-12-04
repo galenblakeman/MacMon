@@ -32,6 +32,9 @@ public sealed partial class CaptureSettingsEditor : UserControl
             { FolderStatus.Text = ex.Message; }
         };
     }
+    private ScopedCaptureRow[] ScopedRows => [AppCpuRule, AppMemoryRule, AppNetworkRule, JobCpuRule, JobMemoryRule, JobNetworkRule];
+    public string? ValidationError => EnabledCapture.IsChecked == true && ScopedRows.Any(row => !row.TargetIsValid)
+        ? UiText.Get("Choose an exact executable path or a job label for each enabled targeted rule.") : null;
     public void Load(MacCaptureOptions options)
     {
         options = options.Normalized();
@@ -39,6 +42,7 @@ public sealed partial class CaptureSettingsEditor : UserControl
         CaptureFolder.Text = options.ReportFolder; NotifyCapture.IsChecked = options.Notify;
         NotifyCapture.IsEnabled = MacDesktopIntegration.LoginStatus >= 0;
         Cooldown.Value = options.CooldownSeconds;
+        foreach (var row in ScopedRows) row.Load(options.Rules.First(rule => rule.Metric == row.Metric));
         var controls = new[]
         {
             (CaptureMetric.Cpu, CpuEnabled, CpuThreshold, CpuSeconds),
@@ -71,6 +75,6 @@ public sealed partial class CaptureSettingsEditor : UserControl
             (CaptureMetric.Gpu, GpuEnabled, GpuThreshold, GpuSeconds),
             (CaptureMetric.Process, ProcessEnabled, ProcessThreshold, ProcessSeconds)
         }.Select(control => new CaptureRuleSetting(control.Item1, control.Item2.IsChecked == true,
-            (double)(control.Item3.Value ?? 1) * (control.Item1 == CaptureMetric.Network ? 8 : 1), (int)(control.Item4.Value ?? 1))).ToArray(),
+            (double)(control.Item3.Value ?? 1) * (control.Item1 == CaptureMetric.Network ? 8 : 1), (int)(control.Item4.Value ?? 1))).Concat(ScopedRows.Select(row => row.Value)).ToArray(),
         (int)(Cooldown.Value ?? 60), CaptureFolder.Text == MacCaptureOptions.Default.ReportFolder ? null : CaptureFolder.Text, NotifyCapture.IsChecked == true).Normalized();
 }

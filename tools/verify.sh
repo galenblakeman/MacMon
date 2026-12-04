@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ ! -f artifacts/local-feed/MonCore.5.8.3-macos.3.nupkg ]]; then
+if [[ ! -f artifacts/local-feed/MonCore.5.8.3-macos.4.nupkg ]]; then
     echo "Run bash tools/bootstrap-moncore.sh first." >&2
     exit 1
 fi

@@ -16,6 +16,10 @@ public sealed partial class LaunchdView : UserControl
     private readonly DispatcherTimer _heartbeat = new() { Interval = TimeSpan.FromSeconds(1) };
     private LaunchdInventory Inventory => _monitor.Inventory;
     private bool _active;
+    private bool _ruleMonitoring;
+    internal LaunchdSnapshot? RuleSnapshot => Inventory.IsStale ? null : Inventory.LastSuccess;
+    internal LaunchdSnapshot? RuleSnapshotFor(MonitorSample sample) => Inventory.IsStale || sample.MonotonicTimestamp <= 0
+        ? null : _jobHistory.At(sample.MonotonicTimestamp);
     private Task? _refresh;
     private bool _updating;
     private bool _stopped;
@@ -74,9 +78,9 @@ public sealed partial class LaunchdView : UserControl
         JobList.ItemsSource = _rows;
         _heartbeat.Tick += (_, _) =>
         {
-            if (!VisibleForPolling) return;
+            if (!VisibleForPolling && !_ruleMonitoring) return;
             if (_monitor.IsDue(true)) _ = Refresh();
-            else if (Inventory.IsStale) Rebuild();
+            else if (VisibleForPolling && Inventory.IsStale) Rebuild();
         };
         _heartbeat.Start();
         ShowJobActions.IsCheckedChanged += (_, _) => ButtonIcon.SetKind(ShowJobActions, ShowJobActions.IsChecked == true ? "ChevronDown" : "ChevronUp");
@@ -140,6 +144,12 @@ public sealed partial class LaunchdView : UserControl
         if (_monitor.IsDue(VisibleForPolling)) _ = Refresh();
         if (active) Rebuild();
     }
+    internal void SetRuleMonitoring(bool required)
+    {
+        if (_ruleMonitoring == required) return;
+        _ruleMonitoring = required;
+        if (required && _monitor.IsDue(true)) _ = Refresh();
+    }
     private SavedLaunchdPin[] _pins = [];
     public SavedLaunchdPin[] Pins { get => _pins.ToArray(); set { _pins = SavedLaunchdPin.Normalize(value); Rebuild(); } }
     public bool IncludeWorkers { get => JobIncludeWorkers.IsChecked == true; set => JobIncludeWorkers.IsChecked = value; }
@@ -164,7 +174,7 @@ public sealed partial class LaunchdView : UserControl
             if (_stopped) return;
             if (Fresh && !Inventory.IsStale && Inventory.LastSuccess is { } snapshot && _live is not null)
                 _jobHistory.Record(snapshot, _live.MonotonicTimestamp + Stopwatch.GetTimestamp() - _liveAt);
-            Rebuild();
+            if (VisibleForPolling || !_ruleMonitoring) Rebuild();
         }
         finally { if (!_stopped) RefreshJobs.IsEnabled = !_historical; }
     }

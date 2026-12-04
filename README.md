@@ -164,13 +164,13 @@ Hover the chart to preview readings. Click a moment or choose **Capture** to ins
 
 **Copy capture** copies the current resource summary and process rows, including averaging notes. Historical samples can omit idle processes; memory-pressure and compressed-memory details remain live.
 
-Enable **Keep history across restarts** under Settings → Monitoring to save bounded resource/process history on clean exit and reopen it in Capture mode. Usage normally starts fresh; saved capture reports remain available. History is not guaranteed after a crash or forced shutdown.
+Enable **Keep history across restarts** under Settings → Monitoring to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Usage normally starts fresh; saved incident bundles and text reports remain available.
 
 ### Automatic captures
 
-Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Open **Auto → Automatic capture settings…** or Settings → Automatic captures.
+Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Target an exact executable path or loaded Job label for CPU, resident-memory or network rules. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture settings…** or Settings → Automatic captures.
 
-A fired rule marks the peak on the chart and saves a local text report. Choose a capture to inspect its retained peak, or open its saved report after history expires. Reports default to `~/Library/Application Support/MacMon/Captures`; each chosen folder keeps its newest 200 MacMon-owned reports. Changing folders leaves existing reports in place. Notifications are optional.
+A fired rule marks the peak, saves a local text report and gathers an incident bundle with up to 30 seconds before the peak and 30 seconds after the trigger. Shutdown finishes pending incidents with the observations collected so far. At most eight incidents can gather context at once; queue limits and save failures are reported. Choose a capture to inspect its retained peak, or reopen its incident after history expires. Find bundles under **History → Saved incidents**. Reports default to `~/Library/Application Support/MacMon/Captures`, with automatic bundles in its `Incidents` subfolder. Each folder keeps its newest 200 owned reports and automatic bundles; manual incident-library saves are preserved. Changing folders leaves existing files in place. Notifications are optional.
 
 ## Export readings as CSV
 
@@ -252,7 +252,7 @@ The build uses SDK 10.0.401 and the patched .NET 10.0.14 runtime. Install that
 runtime alongside the SDK when it is not already available. Self-contained
 packages pin 10.0.14 and verify the bundled runtime before native smokes.
 
-Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.3** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
+Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.4** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
 
 To create a self-contained local application:
 

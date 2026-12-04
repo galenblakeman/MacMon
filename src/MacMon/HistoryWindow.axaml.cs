@@ -9,6 +9,7 @@ namespace MacMon;
 public sealed partial class HistoryWindow : Window
 {
     private IncidentWorkspace _workspace;
+    private readonly string[] _libraryFolders;
     private bool _refreshing, _busy;
     private static readonly CaptureMetric[] Metrics = [CaptureMetric.Cpu, CaptureMetric.Memory,
         CaptureMetric.PrimaryDisk, CaptureMetric.SecondaryDisk, CaptureMetric.Network, CaptureMetric.Gpu];
@@ -18,10 +19,11 @@ public sealed partial class HistoryWindow : Window
 
     public HistoryWindow() : this(IncidentWorkspace.Capture([], [], null)) { }
 
-    internal HistoryWindow(IncidentWorkspace workspace)
+    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null)
     {
         InitializeComponent();
         _workspace = workspace;
+        _libraryFolders = (libraryFolders ?? [IncidentLibrary.Folder]).Prepend(IncidentLibrary.Folder).Distinct(StringComparer.Ordinal).ToArray();
         MetricChoice.ItemsSource = Labels.Select(UiText.Get).ToArray();
         MetricChoice.SelectedIndex = Math.Max(0, Array.IndexOf(Metrics, workspace.Metric));
         MetricChoice.SelectionChanged += (_, _) =>
@@ -65,6 +67,15 @@ public sealed partial class HistoryWindow : Window
             Previous.IsEnabled = _workspace.Index > 0; Next.IsEnabled = _workspace.Index + 1 < _workspace.Samples.Count;
             SaveIncident.IsEnabled = ExportIncident.IsEnabled = CopyIncident.IsEnabled = _workspace.Selected is not null && !_busy;
             Coverage.Text = _workspace.Coverage;
+            if (_workspace.Recording.Trigger is { } trigger)
+            {
+                var rule = new CaptureRuleSetting(trigger.Metric, true, trigger.Threshold, trigger.HoldSeconds) { Target = trigger.Target };
+                var value = rule.IsNetwork ? trigger.Value / 8 : trigger.Value;
+                var unit = rule.IsNetwork ? "MB/s" : rule.IsMemory ? "MiB" : rule.IsProcessCpu ? "% of one core" : "%";
+                Coverage.Text += "\n" + UiText.Format("Rule: {0} · Peak: {1} · Target: {2}", MacCaptureReports.MetricLabel(trigger.Metric),
+                    $"{value:F1} {UiText.Get(unit)}", trigger.Target.Length > 0 ? trigger.Target : UiText.Get("System"));
+            }
+            ToolTip.SetTip(Coverage, Coverage.Text);
             SelectedTime.Text = _workspace.Selected?.Timestamp.ToLocalTime().ToString("F", CultureInfo.CurrentCulture) ?? UiText.Get("No retained observations");
             if (_workspace.Compare() is not { } comparison) return;
             ComparisonSummary.Text = UiText.Format("Before: {0} · During: {1} · After: {2}",
@@ -95,7 +106,8 @@ public sealed partial class HistoryWindow : Window
     private string Report() => $"{SelectedTime.Text}\n{Coverage.Text}\n{ComparisonSummary.Text}\n{ProcessComparison.Text}\n{TrafficDetails.Text}\n{LifecycleDetails.Text}";
     private void RefreshLibrary()
     {
-        try { SavedIncidents.ItemsSource = IncidentLibrary.List(); }
+        try { SavedIncidents.ItemsSource = _libraryFolders.SelectMany(folder => IncidentLibrary.List(folder))
+            .DistinctBy(item => item.Path, StringComparer.Ordinal).OrderByDescending(item => item.SavedAt).Take(200).ToArray(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { OperationStatus.Text = ex.Message; }
     }
     private async Task Save()

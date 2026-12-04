@@ -1,20 +1,30 @@
 diff --git a/src/MonCore/Monitoring/CaptureRules.cs b/src/MonCore/Monitoring/CaptureRules.cs
-index 3e9dba4..2f69764 100644
+index 3e9dba4..bca24f5 100644
 --- a/src/MonCore/Monitoring/CaptureRules.cs
 +++ b/src/MonCore/Monitoring/CaptureRules.cs
-@@ -131,8 +131,10 @@ public sealed record CaptureFired(
+@@ -131,8 +131,11 @@ public sealed record CaptureFired(
  /// stayed below the threshold minus a margin for its duration (hysteresis), and fires again only after the cooldown,
  /// so a value hovering at the threshold does not fire repeatedly. See docs/design/AUTO-CAPTURE.md.
  /// </remarks>
 -public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSpan cooldown, int logicalProcessors)
 +public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSpan cooldown, int logicalProcessors,
-+    ProcessIdentityPolicy? identityPolicy = null)
++    ProcessIdentityPolicy? identityPolicy = null,
++    Func<CaptureRuleSetting, MonitorSample, ProcessNetworkFrame?, double?>? scopedValue = null)
  {
 +    private readonly ProcessIdentityPolicy _identityPolicy = identityPolicy ?? ProcessIdentityPolicy.Windows;
      private readonly RuleState[] _rules =
          [.. rules.Where(rule => rule.Enabled).Select(rule => new RuleState(rule.Normalized()))];
  
-@@ -223,7 +225,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
+@@ -202,6 +205,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
+     private double? ScopedValue(CaptureRuleSetting rule, MonitorSample full, ServiceFrame? services,
+         ProcessNetworkFrame? network)
+     {
++        // Adapters can evaluate scoped resources using native memory and job semantics.
++        if (scopedValue is not null) return scopedValue(rule, full, network);
+         var processes = ScopedProcesses(rule, full, services);
+         if (processes.Count == 0) return null;
+         if (rule.IsMemory) return ScopedMemory(processes);
+@@ -223,7 +228,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
              : null;
      }
  
@@ -23,7 +33,7 @@ index 3e9dba4..2f69764 100644
          ServiceFrame? services)
      {
          if (rule.Target.Length == 0) return [];
-@@ -237,14 +239,21 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
+@@ -237,14 +242,21 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
              return group.Processes;
          }
  
@@ -52,7 +62,7 @@ index 3e9dba4..2f69764 100644
      }
  
      private static double? NetworkValue(IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network)
-@@ -255,9 +264,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
+@@ -255,9 +267,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
          double receive = 0, send = 0;
          foreach (var process in processes)
          {
@@ -760,10 +770,10 @@ index 65f33c4..c453b94 100644
      public async Task QueuedNetworkRatesUseCollectionTimeAndRejectAlreadyStaleSnapshots()
 diff --git a/tests/MonCore.Tests/PortableArchiveTests.cs b/tests/MonCore.Tests/PortableArchiveTests.cs
 new file mode 100644
-index 0000000..42df528
+index 0000000..e0bb411
 --- /dev/null
 +++ b/tests/MonCore.Tests/PortableArchiveTests.cs
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,67 @@
 +using MonCore.Monitoring;
 +using NUnit.Framework;
 +
@@ -818,6 +828,18 @@ index 0000000..42df528
 +        network = network with { Processes = [reading with { LifetimeDomain = mac.LifetimeDomain, ImagePath = mac.ImagePath }] };
 +        Assert.That(rules.Observe(frame, network: network).Single().PeakValue, Is.EqualTo(8));
 +    }
++    [Test]
++    public void ScopedAdapterValuesStillRequireConsecutiveSamplesAndRestartAfterGaps()
++    {
++        var rule = new CaptureRuleSetting(CaptureMetric.ServiceMemory, true, 100, 2) { Target = "native.job" };
++        var rules = new CaptureRules([rule], TimeSpan.Zero, 4, scopedValue: (_, _, _) => 200);
++        MonitorSample Frame(int second, bool gap = false) => new(DateTimeOffset.UnixEpoch.AddSeconds(second), 10, [], 0, gap);
++        Assert.That(rules.Observe(Frame(1)), Is.Empty);
++        Assert.That(rules.Observe(Frame(2, true)), Is.Empty);
++        Assert.That(rules.Observe(Frame(3)), Is.Empty);
++        Assert.That(rules.Observe(Frame(4)).Single().PeakValue, Is.EqualTo(200));
++    }
++
 +}
 diff --git a/tests/MonCore.Tests/PortableConnectionsTests.cs b/tests/MonCore.Tests/PortableConnectionsTests.cs
 new file mode 100644

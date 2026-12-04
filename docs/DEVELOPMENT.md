@@ -4,7 +4,7 @@
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore retains the `WinMon.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 5.8.3-macos.3**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.4**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
 [portable network identity patch](../dependencies/moncore/README.md).
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
@@ -3146,7 +3146,7 @@ Support/MacMon/Incidents; export is an independent native save-picker operation.
 Opening a file never restores live sampling or an actionable process selection.
 Legacy automatic text reports and Mac history format remain separate.
 
-MonCore 5.8.3-macos.3 validates network segments by lifetime domain, attribution
+MonCore 5.8.3-macos.4 validates network segments by lifetime domain, attribution
 path and image UUID. Native incident comparison distinguishes paths across exec
 and excludes inactive earlier-image rates; Windows lifetime grouping is preserved.
 The clean bootstrap passes 1,604 portable tests. Five Mac regressions cover frozen
@@ -3175,3 +3175,61 @@ Final 0.31 checks: Release build with zero warnings/errors, 687 Mac tests passed
 (1 explicit gallery skip), 841 matching localization keys with zero audit errors,
 15 release-tool tests, dual-architecture layouts and all native smokes passed.
 The isolated native diagnostic process was stopped after the walkthrough.
+
+## Recovery and targeted automatic incidents — 0.32.0/build 63
+
+`HistoryCheckpointWriter` schedules a bounded resource/process-history snapshot
+about once per minute on the UI context, then writes it in the background. One
+write can be pending; unrelated settings saves do not postpone the cadence.
+Disabling retained history orders deletion after any in-flight write. Shutdown
+awaits the checkpoint before its final save/delete. Unsupported recovered files
+remain protected through the existing writable-history contract. This checkpoint
+uses Mac history, not the Windows restart serializer; it does not restore socket
+inventories or old traffic sessions.
+
+`AutomaticIncidentRecorder` retains up to 30 seconds before the measured peak
+through 30 seconds after the firing sample. It preserves the uncompacted peak,
+exactly aligned native traffic and trigger metadata. Eight incidents can gather
+context and eight writes can queue; one worker saves bundles serially. Closing or
+disabling capture finishes pending incidents with the observations collected so
+far. Bundles live under the text-report folder's Incidents subdirectory and are
+listed alongside manual saves in History. Automatic retention keeps 200 owned
+bundles and preserves manual library filenames and malformed/unrelated files.
+Existing text report ownership, retention and notification behavior is retained.
+
+Native scoped CPU/memory/network readings use exact executable paths or loaded,
+case-sensitive Job labels. Memory thresholds are resident MiB. Job attribution
+requires inventory observed no later than the source sample and within 15 seconds,
+an exact native lifetime, one matching label and an unshared host PID. Workers
+are excluded. Job rules keep discovery polling while their tab is inactive,
+without rebuilding hidden rows. Network rules require every targeted member's
+current exact-path/lifetime rates and an available native traffic session;
+unavailable readings break the hold. MonCore 5.8.3-macos.4's optional scoped-reading
+delegate preserves shared duration/gap/cooldown/hysteresis behavior; its clean
+bootstrap passes 1,605 portable tests.
+
+Native isolated arm64 acceptance saved an 80,222-byte periodic checkpoint and a
+358,787-byte CPU-triggered incident containing 32 observations and 30.000 seconds
+of post-trigger context, including 32 traffic observations. The test killed only
+its diagnostic child after the checkpoint completed. Restart exited normally and
+its first diagnostic tick already had 62 restored/current resource samples,
+growing to 91; restart peak resident memory was 488.9 MiB. This is a short recovery
+run, not sustained retention acceptance. Evidence and the tested app hash are in
+`artifacts/parity-5.8.3/native-recovery-c54e00f7/validation.json`.
+
+Deterministic regressions cover recovery without orderly close, disabling during
+an in-flight write, failure preservation, pre/post context, bounded pending work,
+shutdown completion, automatic retention, exact-path resident/CPU accounting,
+stale/future/shared/reused Job hosts, native exec/domain traffic, inactive-tab
+Job discovery and settings round trips. Targeted controls render across all ten
+languages in light/dark themes; English/Japanese examples were inspected.
+
+Final 0.32 verification: zero build warnings/errors, 699 Mac tests passed (one
+explicit gallery skip), 860 matching localization keys with no audit errors,
+15 release-tool tests, dual-architecture layouts and all native smokes passed.
+Repeat the explicit recovery integration (about two minutes; fresh owned profile,
+only its own test child is killed) with:
+
+```sh
+python3 tools/verify-recovery.py --bundle artifacts/osx-arm64/MacMon.app --output artifacts/native-recovery
+```

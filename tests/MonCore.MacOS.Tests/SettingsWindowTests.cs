@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MacMon;
 using MonCore.MacOS;
+using MonCore.Monitoring;
 using NUnit.Framework;
 
 [assembly: AvaloniaTestApplication(typeof(MonCore.MacOS.Tests.AppearanceTestAppBuilder))]
@@ -126,7 +127,10 @@ public sealed class SettingsWindowTests
                     {
                         var text = input.GetVisualDescendants().OfType<TextBox>().First();
                         Assert.That(text.Bounds.Width, Is.GreaterThanOrEqualTo(40), input.Name);
-                        Assert.That(text.Text, Does.Match(input.Name == "NetworkThreshold" ? @"^\d+(?:[.,]\d{1,4})?$" : @"^\d+[.,]\d$"), input.Name);
+                        var scopedMetric = input.GetVisualAncestors().OfType<ScopedCaptureRow>().FirstOrDefault()?.Metric;
+                        var networkThreshold = input.Name == "NetworkThreshold" || input.Name == "Threshold" &&
+                            scopedMetric is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork;
+                        Assert.That(text.Text, Does.Match(networkThreshold ? @"^\d+(?:[.,]\d{1,4})?$" : @"^\d+[.,]\d$"), input.Name);
                     }
                 }
                 if (directory is not null) frame!.Save(Path.Combine(directory, $"settings-{language}-{section}.png"), PngBitmapEncoderOptions.Default);

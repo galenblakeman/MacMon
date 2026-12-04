@@ -1,16 +1,32 @@
+using MonCore.Monitoring;
+
 namespace MacMon;
 
 public sealed partial class MainWindow
 {
     private HistoryWindow? _historyWindow;
-    private async Task ShowHistory()
+    private bool _loadingHistory;
+    private async Task ShowHistory(string? path = null)
     {
-        if (_historyWindow is not null) { _historyWindow.Activate(); return; }
-        var selected = TrailHistory().LastOrDefault();
-        var workspace = IncidentWorkspace.Capture(_session.History.Samples.ToArray(),
-            _session.Connections.Captures, selected);
-        _historyWindow = new HistoryWindow(workspace);
-        try { await _historyWindow.ShowDialog(this); }
-        finally { _historyWindow = null; }
+        if (_historyWindow is { } existing)
+        {
+            if (path is not null) await existing.LoadSavedIncident(path);
+            if (existing.IsVisible) existing.Activate(); return;
+        }
+        if (_loadingHistory || _closing) return;
+        _loadingHistory = true;
+        try
+        {
+            var workspace = path is null
+                ? IncidentWorkspace.Capture(_session.History.Samples.ToArray(), _session.Connections.Captures, TrailHistory().LastOrDefault())
+                : new IncidentWorkspace(await Task.Run(() => IncidentRecording.Load(path)));
+            if (_closing) return;
+            _historyWindow = new HistoryWindow(workspace, IncidentFolders());
+            _loadingHistory = false;
+            await _historyWindow.ShowDialog(this);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException or OverflowException)
+        { _operationStatus = UiText.Format("Could not open or save incident: {0}", ex.Message); }
+        finally { _loadingHistory = false; _historyWindow = null; }
     }
 }

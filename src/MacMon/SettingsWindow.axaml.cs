@@ -184,6 +184,8 @@ public sealed partial class SettingsWindow : Window
         var secondaryId = (SecondaryDiskChoice.SelectedItem as MacDiskChoice)?.Id;
         if (!string.IsNullOrEmpty(primaryId) && primaryId == secondaryId)
         { SettingsStatus.Text = UiText.Get("Choose a different second disk, or turn it off."); return; }
+        if (CaptureEditor.ValidationError is { } captureError)
+        { SettingsStatus.Text = captureError; return; }
         _saving = true; SaveSettings.IsEnabled = CancelSettings.IsEnabled = false;
         SettingsStatus.Text = UiText.Get("Saving settings…");
         try

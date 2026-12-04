@@ -26,7 +26,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         (self.root / "packaging").mkdir()
         shutil.copy(source / "packaging" / "MacMon.entitlements", self.root / "packaging")
         (self.root / "artifacts" / "local-feed").mkdir(parents=True)
-        (self.root / "artifacts" / "local-feed" / "MonCore.5.8.3-macos.3.nupkg").touch()
+        (self.root / "artifacts" / "local-feed" / "MonCore.5.8.3-macos.4.nupkg").touch()
         self.bin = self.root / "mock-bin"
         self.bin.mkdir()
         self.log = self.root / "commands.log"

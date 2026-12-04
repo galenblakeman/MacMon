@@ -57,6 +57,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         UpdateTitleBarInsets();
         _historyOrigins = new HistoryProvenance(_bootId);
+        _checkpointWriter = new(_historyPath, ReportCheckpointFailure);
         VersionLabel.Text = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
         OpenInfo.Click += async (_, _) => await ShowHardwareInfo();
         OpenExport.Click += async (_, _) => await ShowExportDialog();
@@ -92,6 +93,7 @@ public sealed partial class MainWindow : Window
         ResourceCards.Columns = 5;
         _session.LiveSampleRecorded += ObserveCaptures;
         _session.LiveSampleRecorded += JobsView.ObserveLiveSample;
+        _session.LiveSampleRecorded += CheckpointHistory;
         ConnectionsPanel.SummaryChanged += summary => { ConnectionSummary.Text = summary; ToolTip.SetTip(ConnectionSummary, ConnectionsPanel.SummaryDetails); };
         ConnectionsPanel.ProcessRequested += NavigateConnectionProcess;
         ConnectionsPanel.TrafficSettingsRequested += async () => await ShowSettings(2);
@@ -397,12 +399,17 @@ public sealed partial class MainWindow : Window
 
     private void ObserveCaptures(MonitorSample sample)
     {
+        if (_incidentRecorder is { PendingCount: > 0 } pending && _session.Latest is { } retained)
+            pending.Observe(retained, _session.Connections.Find(retained));
         if (!_captureOptions.Enabled) return;
-        var firedCaptures = _captureRules.Observe(sample);
+        var firedCaptures = _captureRules.Observe(sample, network: _session.ProcessNetwork);
         if (firedCaptures.Count == 0) return;
         foreach (var fired in firedCaptures)
         {
             var record = MacCaptureReports.Create(fired, _captureOptions.ReportFolder);
+            _incidentRecorder ??= new(FinishAutomaticIncident);
+            if (!_incidentRecorder.Arm(record, fired, _session.History.Samples, _session.Connections.Captures))
+                _operationStatus = UiText.Get("Automatic incident limit reached");
             if (!_reportWriter.Enqueue(record, MacCaptureReports.AutomaticText(fired)))
             {
                 record = record with { State = "Failed" };
@@ -426,10 +433,11 @@ public sealed partial class MainWindow : Window
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);
     }
 
-    private void SelectCapture(MacCaptureRecord record)
+    private async void SelectCapture(MacCaptureRecord record)
     {
         var sample = _session.History.Samples.FirstOrDefault(record.Peak.Matches);
         if (sample is not null) { DataTabs.SelectedIndex = 0; InspectSample(sample); }
+        else if (File.Exists(AutomaticIncidentRecorder.PathFor(record))) await ShowHistory(AutomaticIncidentRecorder.PathFor(record));
         else OpenReport(record);
         OpenCaptureReport.IsEnabled = record.State == "Saved";
     }
@@ -566,7 +574,9 @@ public sealed partial class MainWindow : Window
         _preferences = snapshot;
         ConfigureMenuBar();
         AlwaysOnTop.IsChecked = snapshot.AlwaysOnTop;
+        var previouslyKeptHistory = _keepHistory;
         _keepHistory = snapshot.KeepHistory;
+        await _checkpointWriter.SetEnabled(_keepHistory, deleteDisabledHistory: previouslyKeptHistory && !_keepHistory && _historyWritable);
         _session.History.Resize(snapshot.RetentionSeconds);
         _gaugeHistory.WindowSeconds = snapshot.GaugePeakWindowSeconds;
         RestoreCharts();
@@ -578,9 +588,17 @@ public sealed partial class MainWindow : Window
             _captureOptions.CooldownSeconds != snapshot.Captures.CooldownSeconds ||
             !_captureOptions.Rules.SequenceEqual(snapshot.Captures.Rules))
         {
-            _captureRules = new(snapshot.Captures.Rules, TimeSpan.FromSeconds(snapshot.Captures.CooldownSeconds), Environment.ProcessorCount);
+            _captureRules = new(snapshot.Captures.Rules, TimeSpan.FromSeconds(snapshot.Captures.CooldownSeconds), Environment.ProcessorCount,
+                identityPolicy: MacFrameSource.IdentityPolicy, scopedValue: NativeCaptureReading);
         }
+        var previouslyEnabled = _captureOptions.Enabled;
         _captureOptions = snapshot.Captures;
+        ConfigureJobCaptureMonitoring();
+        if (previouslyEnabled && !_captureOptions.Enabled && _incidentRecorder is { } recorder)
+        {
+            _incidentRecorder = null;
+            await recorder.Complete();
+        }
         if (previousFolder != _captureOptions.ReportFolder)
         {
             var reports = await Task.Run(() => MacCaptureReports.LoadRecords(_captureOptions.ReportFolder));
@@ -629,13 +647,16 @@ public sealed partial class MainWindow : Window
         DataTabs.SelectedIndex = _preferences.DataTab;
         AlwaysOnTop.IsChecked = _preferences.AlwaysOnTop;
         _keepHistory = _preferences.KeepHistory;
+        _ = _checkpointWriter.SetEnabled(_keepHistory);
         _session.History.Resize(_preferences.RetentionSeconds);
         _gaugeHistory.WindowSeconds = _preferences.GaugePeakWindowSeconds;
         _source.NetworkInterfaceId = _preferences.NetworkId;
         _source.PerAppTrafficEnabled = _preferences.PerAppTrafficEnabled;
         _captureOptions = _preferences.Captures;
+        ConfigureJobCaptureMonitoring();
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);
-        _captureRules = new(_captureOptions.Rules, TimeSpan.FromSeconds(_captureOptions.CooldownSeconds), Environment.ProcessorCount);
+        _captureRules = new(_captureOptions.Rules, TimeSpan.FromSeconds(_captureOptions.CooldownSeconds), Environment.ProcessorCount,
+            identityPolicy: MacFrameSource.IdentityPolicy, scopedValue: NativeCaptureReading);
         UpdateRetention();
         _viewState = new(_preferences with { Width = Width, Height = Height, CompactMode = _preferences.StartupView switch { "Full" => false, "Compact" => true, _ => _preferences.CompactMode } });
         UpdateTabSummary();
@@ -703,6 +724,7 @@ public sealed partial class MainWindow : Window
         RefreshCaptures();
         Update();
         LocalDiagnostics.Current?.Write(DiagnosticEvent.SamplingStarted);
+        _historyReady = true;
         _sampling = _session.Run(_shutdown.Token);
     }
 
@@ -739,10 +761,13 @@ public sealed partial class MainWindow : Window
         _session.LiveSampleRecorded -= _gaugeHistory.Observe;
         _session.LiveSampleRecorded -= ObserveCaptures;
         _session.LiveSampleRecorded -= JobsView.ObserveLiveSample;
+        _session.LiveSampleRecorded -= CheckpointHistory;
         await JobsView.Stop();
         await _shutdown.CancelAsync();
         if (_startup is not null) await _startup;
         if (_sampling is not null) await _sampling;
+        if (_incidentRecorder is not null) await _incidentRecorder.Complete();
+        await _checkpointWriter.Complete();
         await _reportWriter.Complete();
         if (_termination is not null) await _termination;
         if (_settingsSave is not null) await _settingsSave;
