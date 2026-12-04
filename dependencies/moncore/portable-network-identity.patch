@@ -192,11 +192,129 @@ index bfe5404..ae12c65 100644
      private static void WriteNetworkTraffic(TextWriter writer, IReadOnlyList<ConnectionCapture> captures)
      {
          Row(writer, "timestamp_utc", "quality_flags", "pid", "creation_ticks", "name", "image_path",
+diff --git a/src/MonCore/Monitoring/IncidentRecording.cs b/src/MonCore/Monitoring/IncidentRecording.cs
+index c8241b1..49f4326 100644
+--- a/src/MonCore/Monitoring/IncidentRecording.cs
++++ b/src/MonCore/Monitoring/IncidentRecording.cs
+@@ -134,7 +134,7 @@ public sealed record IncidentRecording(
+ 
+     private static bool HasDuplicateTrafficLifetimes(ProcessNetworkFrame? network)
+     {
+-        return network?.Processes.Select(p => (p.ProcessId, p.CreationTicks)).Distinct().Count() !=
++        return network?.Processes.Select(p => (p.Identity, p.ImagePath, p.ExecutableUuid)).Distinct().Count() !=
+                network?.Processes.Count;
+     }
+ 
 diff --git a/src/MonCore/Monitoring/IncidentTimeline.cs b/src/MonCore/Monitoring/IncidentTimeline.cs
-index 850674c..2cf4f14 100644
+index 850674c..811ff10 100644
 --- a/src/MonCore/Monitoring/IncidentTimeline.cs
 +++ b/src/MonCore/Monitoring/IncidentTimeline.cs
-@@ -200,8 +200,7 @@ public static class IncidentTimeline
+@@ -33,7 +33,7 @@ public static class IncidentTimeline
+         var resource = windows.Select(window => Mean(window.Select(sample => CaptureRules.Value(metric, sample))))
+             .ToArray();
+         var processes = windows.Select(window => ThermalMetrics.IsThermal(metric)
+-            ? new Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>()
++            ? new Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)>()
+             : ProcessMeans(window, metric, traffic)).ToArray();
+         return new(resource[0], resource[1], resource[2], CompareProcesses(processes));
+     }
+@@ -53,7 +53,7 @@ public static class IncidentTimeline
+     }
+ 
+     private static ProcessComparison[] CompareProcesses(
+-        Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>[] processes)
++        Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)>[] processes)
+     {
+         return processes.SelectMany(window => window.Keys).Distinct()
+             .Select(identity => CompareProcess(processes, identity))
+@@ -64,8 +64,8 @@ public static class IncidentTimeline
+     }
+ 
+     private static ProcessComparison CompareProcess(
+-        Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)>[] processes,
+-        ProcessLifetimeIdentity identity)
++        Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)>[] processes,
++        (ProcessLifetimeIdentity Lifetime, string Path) identity)
+     {
+         var before = processes[0].GetValueOrDefault(identity);
+         var during = processes[1].GetValueOrDefault(identity);
+@@ -75,7 +75,7 @@ public static class IncidentTimeline
+             after.Reading ?? new Reading(null, 0));
+     }
+ 
+-    private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> ProcessMeans(
++    private static Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)> ProcessMeans(
+         IReadOnlyList<MonitorSample> window, CaptureMetric metric,
+         IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic)
+     {
+@@ -84,21 +84,24 @@ public static class IncidentTimeline
+             : ScalarProcessMeans(window, metric);
+     }
+ 
+-    private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> ScalarProcessMeans(
++    private static (ProcessLifetimeIdentity Lifetime, string Path) ProcessKey(ProcessUsage process) =>
++        (process.Identity, process.LifetimeDomain == ProcessLifetimeDomain.WindowsFileTime ? "" : process.ImagePath);
++
++    private static Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)> ScalarProcessMeans(
+         IReadOnlyList<MonitorSample> window, CaptureMetric metric)
+     {
+         return window.SelectMany(sample => sample.Processes)
+-            .Where(process => process.CreationTicks > 0).GroupBy(process => process.Identity)
++            .Where(process => process.CreationTicks > 0).GroupBy(ProcessKey)
+             .ToDictionary(group => group.Key,
+                 group => (group.Last(), Mean(group.Select(process => ProcessValue(process, metric)))));
+     }
+ 
+-    private static Dictionary<ProcessLifetimeIdentity, (ProcessUsage Process, Reading Reading)> NetworkProcessMeans(
++    private static Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)> NetworkProcessMeans(
+         IReadOnlyList<MonitorSample> window, IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic)
+     {
+         return window.SelectMany(sample =>
+                 NetworkProcessValues(sample, traffic?.GetValueOrDefault(SampleKey.Of(sample))))
+-            .Where(row => row.Process.CreationTicks > 0).GroupBy(row => row.Process.Identity)
++            .Where(row => row.Process.CreationTicks > 0).GroupBy(row => ProcessKey(row.Process))
+             .ToDictionary(group => group.Key, group => (group.Last().Process, Mean(group.Select(row => row.Value))));
+     }
+ 
+@@ -164,6 +167,8 @@ public static class IncidentTimeline
+     {
+         traffic = MatchingTraffic(sample, traffic);
+         var frame = traffic?.Network;
++        if (frame is { ObservationSessionId: var session } && session != Guid.Empty)
++            return NativeNetworkProcessValues(sample, traffic!, frame);
+         var readings = IndexNetworkReadings(frame);
+         var valid = CanUseNetworkReadings(sample, frame);
+         var observed = sample.Processes.Concat(traffic?.Owners ?? []).ToArray();
+@@ -174,6 +179,28 @@ public static class IncidentTimeline
+                 valid ? NetworkRate(process, frame!, readings) : null));
+     }
+ 
++    private static IEnumerable<ProcessReading> NativeNetworkProcessValues(MonitorSample sample,
++        ConnectionCapture traffic, ProcessNetworkFrame frame)
++    {
++        var valid = CanUseNetworkReadings(sample, frame);
++        var owners = sample.Processes.Concat(traffic.Owners).Concat(frame.Owners)
++            .DistinctBy(process => (process.Identity, process.ImagePath));
++        var readings = frame.Processes.ToLookup(reading => (reading.Identity, reading.ImagePath));
++        foreach (var owner in owners)
++        {
++            var matching = readings[(owner.Identity, owner.ImagePath)]
++                .Where(reading => reading.IsCurrent != false).ToArray();
++            double? rate = null;
++            if (valid && matching.Length > 0)
++            {
++                var rates = matching.Select(SumNetworkRates).ToArray();
++                if (rates.All(value => value.HasValue) && double.IsFinite(rates.Sum(value => value!.Value)))
++                    rate = rates.Sum(value => value!.Value);
++            }
++            yield return new ProcessReading(owner, rate);
++        }
++    }
++
+     private static ConnectionCapture? MatchingTraffic(MonitorSample sample, ConnectionCapture? traffic)
+     {
+         return traffic is not null && SampleKey.Of(sample).Matches(traffic.Sample) ? traffic : null;
+@@ -200,8 +227,7 @@ public static class IncidentTimeline
          ProcessNetworkFrame? frame)
      {
          return (frame?.Processes ?? []).ToDictionary(reading =>
@@ -754,6 +872,49 @@ index 0000000..4be7b5d
 +            Assert.That(rows[1], Does.EndWith(",UnixMicroseconds,true,5,2,true"));
 +            Assert.That(rows[2], Does.EndWith(",UnixMicroseconds,true,5,2,true"));
 +            Assert.That(rows.All(row => row.Split(',').Length == 18), Is.True);
++        }
++        finally { File.Delete(file); }
++    }
++}
+diff --git a/tests/MonCore.Tests/PortableIncidentTests.cs b/tests/MonCore.Tests/PortableIncidentTests.cs
+new file mode 100644
+index 0000000..79cbe7e
+--- /dev/null
++++ b/tests/MonCore.Tests/PortableIncidentTests.cs
+@@ -0,0 +1,37 @@
++using System.Diagnostics;
++using MonCore.Monitoring;
++using NUnit.Framework;
++
++namespace MonCore.Tests;
++
++public sealed class PortableIncidentTests
++{
++    [Test]
++    public void NativeExecSegmentsRoundTripWithoutBorrowingEarlierExecutableRates()
++    {
++        var old = new ProcessUsage(42, 100, "old", 10)
++        { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/old" };
++        var current = old with { Name = "new", ImagePath = "/new" };
++        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 10, [current], 0, MonotonicTimestamp: Stopwatch.Frequency);
++        var network = new ProcessNetworkFrame(100, 100, ProcessNetworkQuality.Incomplete,
++        [
++            new(42, 100, 100, 100, 9, 9) { LifetimeDomain = old.LifetimeDomain, ImagePath = old.ImagePath, ExecutableUuid = Guid.NewGuid(), IsCurrent = false },
++            new(42, 100, 200, 200, 2, 3) { LifetimeDomain = current.LifetimeDomain, ImagePath = current.ImagePath, ExecutableUuid = Guid.NewGuid(), IsCurrent = true }
++        ]) { ObservationSessionId = Guid.NewGuid(), Owners = [old, current] };
++        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".mmincident");
++        try
++        {
++            new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
++                [new(sample, network, [old, current], null, null)], CaptureMetric.Network, 0).Save(file);
++            var saved = IncidentRecording.Load(file).Observations.Single();
++            var capture = new ConnectionCapture(saved.Sample, null, saved.Owners, saved.Network);
++            var rows = IncidentTimeline.ProcessReadings(saved.Sample, CaptureMetric.Network, capture);
++            Assert.That(rows.Single(row => row.Process.ImagePath == "/old").Value, Is.Null);
++            Assert.That(rows.Single(row => row.Process.ImagePath == "/new").Value, Is.EqualTo(5));
++            var comparison = IncidentTimeline.Compare([saved.Sample], saved.Sample, CaptureMetric.Network,
++                new Dictionary<SampleKey, ConnectionCapture> { [SampleKey.Of(saved.Sample)] = capture });
++            Assert.That(comparison.Processes, Has.Count.EqualTo(2));
 +        }
 +        finally { File.Delete(file); }
 +    }

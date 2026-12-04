@@ -15,6 +15,7 @@
         <Button Grid.Column="1" x:Name="OpenInfo" Content="{local:TitleButtonContent Info, Info}" AutomationProperties.Name="{local:Loc &quot;Info&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;About MacMon and hardware information&quot;}" />
         <Button Grid.Column="2" x:Name="OpenSettings" Content="{local:TitleButtonContent Settings, Settings}" AutomationProperties.Name="{local:Loc &quot;Settings&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Settings (⌘,)&quot;}" />
         <Button Grid.Column="3" x:Name="OpenExport" Content="{local:TitleButtonContent Download, Export}" AutomationProperties.Name="{local:Loc &quot;Export&quot;}" Classes="titleAction" />
+        <Button Grid.Column="4" x:Name="OpenHistory" Content="{local:TitleButtonContent Capture, History}" AutomationProperties.Name="{local:Loc &quot;History&quot;}" Classes="titleAction" HorizontalAlignment="Left" />
         <Button Grid.Column="5" x:Name="EnterCompactView" Content="{local:TitleButtonContent Compact, Compact view}" AutomationProperties.Name="{local:Loc &quot;Compact view&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Compact view (⌘⇧M)&quot;}" />
         <ToggleButton Grid.Column="6" x:Name="AlwaysOnTop" Content="{local:TitleButtonContent AlwaysOnTop, Always on top}" AutomationProperties.Name="{local:Loc &quot;Always on top&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Keep MacMon above other windows&quot;}" />
       </Grid>

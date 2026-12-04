@@ -81,6 +81,22 @@ Pin jobs above the ranking, or choose **Pinned only**. Pins persist by user, boo
 
 Capture mode uses the most recent job inventory observed at or before the selected sample, within 15 seconds. Session-only job history is bounded to 120 snapshots / 100,000 job references and is not restored across restarts. Worker trees require matching process lifetimes and are capped at 512 nodes and 16 levels below the root.
 
+## Investigate and save an incident
+
+Open **History** from the title bar to freeze the retained timeline while live
+monitoring continues. Select a resource, move between observations or jump to its
+peak. Compare the ten-second windows before, during and after the selected moment,
+inspect observed process traffic, and review process starts/stops where complete
+inventories establish them. Missing or compacted observations remain explicit.
+
+**Save incident** keeps a `.mmincident` bundle in MacMon's local incident library;
+find it again under **History → Saved incidents**. **Export incident…** saves a
+shareable copy to a chosen location, and **Open incident…** reopens a bundle.
+Saved investigations remain inspectable after live history expires or MacMon
+restarts. They are read-only observations, with process paths and captured traffic
+metadata; they do not provide live process-control actions or store packet
+payloads or endpoint inventories. Existing automatic text reports remain readable.
+
 ## Inspect app connections
 
 Choose **Connections** for observed TCP connections and UDP endpoints, grouped by
@@ -236,7 +252,7 @@ The build uses SDK 10.0.401 and the patched .NET 10.0.14 runtime. Install that
 runtime alongside the SDK when it is not already available. Self-contained
 packages pin 10.0.14 and verify the bundled runtime before native smokes.
 
-Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.2** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
+Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.3** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
 
 To create a self-contained local application:
 

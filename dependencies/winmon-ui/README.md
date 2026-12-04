@@ -141,3 +141,10 @@ MacMon workflows. Resource identifiers and source hash are recorded in
 existing MIT license applies to reused labels. This catalog targets zh-Hans;
 Traditional Chinese cultures retain English fallback unless Simplified Chinese
 is explicitly selected.
+
+History in MacMon 0.31 reuses the Open, Open incident and Saved incidents labels
+from WinMon 5.8.3 commit `ba9e9a3e6558bada2e53f581d100d552a52113b3`.
+Resource identifiers and source hashes for all ten languages are recorded in
+[parity-5.8.3-localization.json](parity-5.8.3-localization.json). Other new
+History labels are translated directly for MacMon. The existing MIT license
+covers the reused labels.

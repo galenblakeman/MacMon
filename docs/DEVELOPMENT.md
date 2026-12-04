@@ -4,7 +4,7 @@
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore retains the `WinMon.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 5.8.3-macos.2**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.3**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
 [portable network identity patch](../dependencies/moncore/README.md).
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
@@ -3128,3 +3128,50 @@ Raw local runs: `/private/tmp/macmon-core-perf-before.log` and
 `/private/tmp/macmon-core-perf-after.log`. Re-run whole-app retention acceptance
 when the new history/incident features land. No Windows runtime or Store checks
 were executed in this migration.
+
+## History investigations and saved incidents — 0.31.0/build 62
+
+`IncidentWorkspace` freezes at most 3,600 retained observations and exactly aligned
+traffic frames. `HistoryWindow` exposes CPU/memory/disk/network/GPU selection,
+peak navigation, a keyboard-accessible timeline, before/during/after comparisons,
+observed traffic and conservative process lifecycle differences. A single modal
+window holds one frozen investigation; the main MonitorSession continues sampling.
+Imported observation timestamps display in the current local time zone.
+
+`IncidentRecording` provides the shared versioned, bounded, gzip JSON format
+under the Mac `.mmincident` extension. Writes validate before atomic replacement;
+loads validate size, decoded budget, ordering and selection, and normalize the
+source Stopwatch frequency. Library saves use unique names under Application
+Support/MacMon/Incidents; export is an independent native save-picker operation.
+Opening a file never restores live sampling or an actionable process selection.
+Legacy automatic text reports and Mac history format remain separate.
+
+MonCore 5.8.3-macos.3 validates network segments by lifetime domain, attribution
+path and image UUID. Native incident comparison distinguishes paths across exec
+and excludes inactive earlier-image rates; Windows lifetime grouping is preserved.
+The clean bootstrap passes 1,604 portable tests. Five Mac regressions cover frozen
+history eviction, durable save/reopen with Unix identity/selection, atomic failure,
+and navigation/rendering across all ten languages in both light/dark themes.
+Rendered English, German and Japanese layouts were inspected at 800×640.
+Full verification and native acceptance are tracked in PARITY-STATUS.md.
+
+Native acceptance on the isolated ad-hoc arm64 package: title-bar History opened
+an investigation; Save incident produced a 145,035-byte bundle; Saved incidents
+listed it; Open restored the selected comparison and captured per-app traffic.
+The native walkthrough exposed Copy details remaining disabled after reload;
+that state is fixed and covered by the async reload/error regression. Invalid
+compressed files now report an error without replacing the open investigation.
+The initial full feature run passed 686 Mac tests (1 gallery skip); final checks
+include the additional reload regression.
+
+History microbenchmark (M2 Pro, 3,600 observations × 128 retained process rows,
+460,800 process references, compacted/partial native inventories): seven warmed
+batches measured median capture 0.793 ms / 807,296 allocated bytes and comparison
+0.640 ms / 408,984 bytes per selection. The snapshot retains immutable process
+payloads rather than copying all rows. This measures frozen UI analysis, not a
+new sampling path. Raw local output: `/private/tmp/macmon-history-performance.log`.
+
+Final 0.31 checks: Release build with zero warnings/errors, 687 Mac tests passed
+(1 explicit gallery skip), 841 matching localization keys with zero audit errors,
+15 release-tool tests, dual-architecture layouts and all native smokes passed.
+The isolated native diagnostic process was stopped after the walkthrough.

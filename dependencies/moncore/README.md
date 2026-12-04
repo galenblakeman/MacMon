@@ -1,6 +1,6 @@
 # MonCore development package
 
-MacMon consumes **MonCore 5.8.3-macos.2**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.3**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` (WinMon 5.8.3), plus
 `portable-network-identity.patch`. The package now uses the upstream `MonCore.Monitoring` namespace.
 Shared source and its portable tests remain in
@@ -25,7 +25,7 @@ unavailable-process/socket counts and scan-limit state. Connection CSV appends
 those fields for portable captures and joins owners by full lifetime identity;
 existing Windows columns stay unchanged. Two additional portable regressions cover
 thin retention and mixed-domain/partial/empty CSV records. The current portable suite
-passes 1,603 tests on this Mac. The additional source-owned traffic regression
+passes 1,604 tests on this Mac. The additional source-owned traffic regression
 verifies that a sampling adapter's pre-baselined `ObservedNetwork` frame reaches
 live and retained observations without a second counter baseline, clock rebase or
 replacement of executable attribution. `ProcessNetworkReading` optionally records
@@ -68,7 +68,14 @@ accept an adapter identity policy; Windows path matching works on Unix test host
 and exact-path matching does not strip extensions or fold case. Targeted network
 rules and incident comparisons join traffic by full lifetime domain.
 
-Verification: 1,603 portable tests passed, including the new case-sensitive
+Verification: 1,604 portable tests passed, including the new case-sensitive
 archive round trip, empty-archive policy persistence and cross-domain targeted
 traffic regressions. Windows runtime acceptance has not been repeated for this
 revision; a portable test pass is not Windows UI/Store acceptance.
+
+Version 5.8.3-macos.3 additionally preserves native exec segments in saved
+incidents and before/during/after comparisons. Duplicate traffic validation uses
+lifetime domain, attribution path and executable UUID; inactive old executable
+segments cannot supply the current executable's rates. A saved/reopened native
+exec fixture covers these contracts. Windows-only process comparison keys retain
+their previous lifetime grouping.

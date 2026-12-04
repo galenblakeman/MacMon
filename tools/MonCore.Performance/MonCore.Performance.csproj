@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-    <MonCoreBenchmarkVersion Condition="'$(MonCoreBenchmarkVersion)' == ''">5.8.3-macos.2</MonCoreBenchmarkVersion>
+    <MonCoreBenchmarkVersion Condition="'$(MonCoreBenchmarkVersion)' == ''">5.8.3-macos.3</MonCoreBenchmarkVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MonCore" Version="$(MonCoreBenchmarkVersion)" />

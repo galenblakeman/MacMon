@@ -24,7 +24,7 @@ it does not establish acceptance against this newer target.
 | Order | Initial-release work | Status |
 | --- | --- | --- |
 | 1 | Isolate UI test profiles; migrate current MonCore and rebase portable network/lifetime/retention contracts | Complete: MonCore 5.8.3-macos.2, clean pinned bootstrap, 1,603 portable tests, 682 Mac tests (1 gallery skip), 15 release-tool tests, localization audit and native smokes pass |
-| 2 | History investigation with before/during/after comparisons and durable save/reopen incidents | Pending |
+| 2 | History investigation with before/during/after comparisons and durable save/reopen incidents | Complete: 0.31.0/build 62; 1,604 portable tests, 687 Mac tests (1 gallery skip), localization/release/native smokes pass. Ten-language light/dark renders inspected; isolated native save/list/reopen/traffic walkthrough passed. Reload Copy/error handling has a dedicated regression. |
 | 3 | Periodic recovery checkpoints, pre/post-trigger incidents, supported application/Job capture rules | Pending |
 | 4 | Historical-period, daily and weekly Usage; 24-hour and 7-day resource trends | Pending |
 | 5 | Opt-in latency probes and network investigation | Pending |

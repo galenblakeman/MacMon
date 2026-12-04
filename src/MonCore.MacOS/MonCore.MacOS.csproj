@@ -3,7 +3,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MonCore" Version="[5.8.3-macos.2]" />
+    <PackageReference Include="MonCore" Version="[5.8.3-macos.3]" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
     <Content Include="$(IntermediateOutputPath)native/libMacMonCollectors.dylib" Link="libMacMonCollectors.dylib"

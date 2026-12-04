@@ -60,6 +60,7 @@ public sealed partial class MainWindow : Window
         VersionLabel.Text = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
         OpenInfo.Click += async (_, _) => await ShowHardwareInfo();
         OpenExport.Click += async (_, _) => await ShowExportDialog();
+        OpenHistory.Click += async (_, _) => await ShowHistory();
         PinSelection.Click += (_, _) => MoreProcessActions.Flyout?.Hide();
         RevealExecutable.Click += (_, _) => MoreProcessActions.Flyout?.Hide();
         ShowUsageActions.IsCheckedChanged += (_, _) => ButtonIcon.SetKind(ShowUsageActions, ShowUsageActions.IsChecked == true ? "ChevronDown" : "ChevronUp");

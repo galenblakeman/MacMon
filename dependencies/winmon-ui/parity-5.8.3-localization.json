@@ -1,0 +1,85 @@
+{
+  "commit": "ba9e9a3e6558bada2e53f581d100d552a52113b3",
+  "resources": {
+    "en": {
+      "sha256": "a759098c4a6fff3424f986d62b1b41b9e38866811070099b62144bde6baebf7c",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "es": {
+      "sha256": "4e78f9fb7b3fccdbb94243e9c54eefb1dfd78e229477a00a741c36eb5a8fc94c",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "de": {
+      "sha256": "418984131819c82d060dab166b724ef493d8f9e2180a72bc3d553c80bd4e30a2",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "fr": {
+      "sha256": "5040ae117721b10aa5f3cd29f940e9bc06d6a633f0c8cea2b3a100edbd4f3b57",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "ja": {
+      "sha256": "7218693556a98b121045c1191d88195edf96c9989d0e12dee41a896452278ff5",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "ko": {
+      "sha256": "0e863d32d8a9a8c810f09b659fa3775dc42ab486411632488f9239126e4d3a1a",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "pl": {
+      "sha256": "6a550e5403c3dcbacb463f231b5bdbae4cf05ba111a12b8d835f5ed79bc65a14",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "pt-BR": {
+      "sha256": "2be5cbe8da05ef2e25810e7f85e6cae52339488bf907766303e990ab686502bf",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "ru": {
+      "sha256": "ecc0e3d30ed04b7aa3610087bde13f8fd558fb50bd81daac2e8f68158939c290",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    },
+    "zh-Hans": {
+      "sha256": "e31cbeaad985eb073295f7d64288696a0105d75ceaede0057b50cfce2b229dfb",
+      "reused": {
+        "Open": "AutoCaptureOpenFolder",
+        "Open incident…": "FlightRecorderOpen",
+        "Saved incidents": "SavedIncidents"
+      }
+    }
+  }
+}
