@@ -2,7 +2,7 @@
 
 ## Dependencies and verification
 
-MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore retains the `WinMon.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
+MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore uses the `MonCore.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
 MacMon consumes **MonCore 5.8.3-macos.6**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
@@ -3355,3 +3355,49 @@ The native picker/editor walkthrough was attempted on December 4, 2026. The desk
 tool reported that the Mac was locked and automatic unlock failed. No native
 palette picker/save/relaunch acceptance is claimed. This remains an explicit
 manual gate; automated file, persistence, cancellation and contrast checks passed.
+
+
+## Current-target acceptance (0.35.1/build 67)
+
+December 4, 2026: final local checks passed 730 Mac tests (one explicit gallery
+skip), 15 release-tool tests, the 951-key ten-language localization audit, both
+SDK ABI/collector architecture checks and native arm64 smokes. The accepted x64
+artifact also passed runtime/resource/probe/endpoint/exact-byte traffic/launchd/
+application/process-details/hardware smokes under Rosetta. This is translated
+execution on Apple Silicon, not a physical Intel claim. Packages use .NET 10.0.14
+and ad-hoc signatures; the inspected arm64 entitlement set contains only allow-jit.
+
+A subsequent calendar-boundary review found that year 1 or 9999 could not safely
+represent a full local archive day. Usage now reports that range unavailable
+before calendar arithmetic. Eleven focused Usage/palette/Guide checks pass,
+including both boundary dates, live custom-color application and Cancel isolation.
+The accepted-package artifacts include this guard.
+
+Three-minute retention acceptance:
+`artifacts/parity-5.8.3/final-retention/native-retention-106e427b/validation.json`.
+Tested executable SHA-256:
+`b30f6bc93bb9f8b0d9bf5b564e070887cb33a5dca9376c6980ef257ef49852a4`.
+The isolated app ran 180.876 seconds, exited normally, and held both resource
+and connection histories at exactly 120 samples throughout the final 31
+observations. Daily Usage recorded 179.999 observed seconds, resource trends
+held four minute buckets, and the correlated investigation contained 120 frames.
+Peak resident memory was 273.47 MiB; final-window median was 263.67 MiB and CPU
+10.33% of one core. All 31 final observations had fresh Job inventory and available
+traffic. Worker totals were enabled but no rows were expanded, so this does not
+validate populated inline-worker rendering. Original named-palette colors and
+selection survived shutdown. This package preceded only the calendar guard;
+the acceptance-profile path never exercises that historical date selector.
+
+`tools/verify-retention.py` supports a marked disposable profile with `--seconds`
+and `--retention`. The current default-window run uses 2,100 seconds with
+1,800-second retention, Jobs/worker totals and per-app traffic enabled, latency
+probes disabled, and a named palette. Progress contains process counts/CPU/RSS
+only; final archives stay in the disposable profile. It terminates only its own
+child if the shutdown deadline expires. Current results will be recorded after
+completion; the earlier build-61 35-minute result is not substituted for them.
+
+The native UI walkthrough remains blocked by the locked desktop. The specific
+unlocked-desktop, physical hardware, sleep/reboot/display and Developer ID/
+notarization/signed-upgrade procedures are in RELEASING.md. The capability
+review was refreshed against the installed macOS 26.5 SDK and current primary
+Apple/.NET documentation, preserving the explicit unavailable metrics.

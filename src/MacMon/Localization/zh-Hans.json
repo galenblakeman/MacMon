@@ -942,5 +942,12 @@
   "Palettes exported.": "已导出调色板。",
   "Palettes imported. Save Settings to keep this change.": "已导入调色板。保存设置以保留此更改。",
   "Use palette": "使用调色板",
-  "{0} (custom)": "{0}（自定义）"
+  "{0} (custom)": "{0}（自定义）",
+  "Choose session or selected Capture-range totals, a day, or seven days in Usage. Daily observations retain 35 calendar days. Missing monitoring time is excluded; Reset affects only the live session.": "在使用量中选择会话、所选捕获范围、一天或七天的总计。每日观测保留 35 个日历日。排除未监测的时间；重置仅影响实时会话。",
+  "Create a chart palette": "创建图表调色板",
+  "History freezes retained observations for before/during/after comparisons while monitoring continues. Save incidents to reopen after live history expires. Resource trends show minute averages and peaks over 24 hours or seven days, with gaps preserved.": "历史记录在继续监测的同时固定保留的观测，以比较之前、期间和之后。保存事件后可在实时历史过期后重新打开。资源趋势显示 24 小时或七天的每分钟平均值和峰值，并保留缺口。",
+  "Investigate saved history": "调查已保存的历史",
+  "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Settings is saved.": "为调色板命名并通过预览编辑六个原始资源颜色。可导入或导出文件来共享。MacMon 会根据外观调整对比度；保存设置时应用库更改。",
+  "Restored {0} history samples; session Usage starts fresh.": "已恢复 {0} 个历史样本；会话使用量重新开始。",
+  "Review Usage periods": "查看使用量时段"
 }

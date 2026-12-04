@@ -18,8 +18,9 @@ checks, or release validation needed to ship the initial desktop app.
 ## Current parity implementation plan
 
 Target: WinMon 5.8.3, commit `ba9e9a3e6558bada2e53f581d100d552a52113b3`
-(December 4, 2026). The evidence below remains the historical 4.0.6 baseline;
-it does not establish acceptance against this newer target.
+(December 4, 2026). The current implementation evidence is recorded in this table
+and the dated development entries. The 4.0.6 baseline below remains historical
+and does not by itself establish acceptance against this newer target.
 
 | Order | Initial-release work | Status |
 | --- | --- | --- |
@@ -29,7 +30,7 @@ it does not establish acceptance against this newer target.
 | 4 | Historical-period, daily and weekly Usage; 24-hour and 7-day resource trends | Complete: 0.33.0/build 64; MonCore 5.8.3-macos.6, 1,610 portable and 706 Mac tests pass (1 gallery skip), 15 release-tool tests, 909-key localization audit and native smokes pass. Final targeted archive/layout checks: 20 pass. Isolated crash/restart preserved 61 investigation frames, two minute buckets and 60 seconds of daily Usage; restart extended Usage to 89 seconds without replay. Trend light/dark renders cover ten languages; minimum-size Usage and English/Japanese trend renders inspected. |
 | 5 | Opt-in latency probes and network investigation | Complete: 0.34.0/build 65; 721 Mac tests pass (1 gallery skip), 15 release-tool tests, 919-key localization audit and native smokes including IPv4/IPv6 loopback echo pass. Ten-language light/dark settings/History renders; English settings and Japanese History inspected. Isolated disabled/enabled packaged profiles recorded 0/6 incident readings and 0/8 minute replies, respectively. |
 | 6 | Named/custom chart palette editing and import/export | Complete implementation: 0.35.0/build 66; 729 Mac tests pass (1 gallery skip), 15 release-tool tests, 944-key localization audit and native package smokes pass. Final editor layout: 3 focused UI tests pass. Ten-language light/dark library/editor renders; English library, German and Japanese editor inspected. Native picker walkthrough remains an explicit locked-desktop acceptance gate. |
-| 7 | Evidence-backed native capability review and release acceptance | Pending; external hardware and signing gates remain explicit |
+| 7 | Evidence-backed native capability review and release acceptance | Current verification: 0.35.1/build 67; 730 Mac tests (1 gallery skip), 15 release-tool tests, 951-key localization audit, native arm64 and Rosetta x64 smokes pass. Calendar boundary/live palette/Guide focused checks: 11 pass. Native 120-second rollover passed; current default-retention sustained run is in progress. Hardware/signing and locked-desktop picker/status-item gates remain explicit in RELEASING.md. |
 
 CLI, MCP and user-facing performance tools remain deferred as specified above.
 Each slice requires applicable deterministic tests, native smokes, visual checks

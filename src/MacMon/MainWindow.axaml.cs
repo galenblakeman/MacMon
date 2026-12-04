@@ -737,7 +737,7 @@ public sealed partial class MainWindow : Window
         if (restored.Entries.LastOrDefault() is { } latest)
         {
             _inspection.Select(latest.Sample);
-            _operationStatus = restart is null ? UiText.Interpolate($"Restored {restored.Entries.Count} history samples; Usage starts fresh.")
+            _operationStatus = restart is null ? UiText.Interpolate($"Restored {restored.Entries.Count} history samples; session Usage starts fresh.")
                 : UiText.Get("Restored history and session usage after updating.");
         }
         if (restored.Error is not null) _operationStatus = restored.Error;

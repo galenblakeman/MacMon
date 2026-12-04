@@ -12,6 +12,24 @@ namespace MonCore.MacOS.Tests;
 public sealed class CustomPaletteUiTests
 {
     [AvaloniaTest]
+    public void LiveApplicationUsesCustomColorsAndCancellingSettingsCannotChangeThem()
+    {
+        var app = (App)Application.Current!; var entry = CustomPaletteTests.Palette();
+        app.ApplyAppearance("Light", entry.Selection, customPalettes: [entry]);
+        var expected = Appearance.Colors(entry.Selection, false, false, "Light", entry.Colors).Cpu;
+        Assert.That(((Avalonia.Media.SolidColorBrush)app.Resources["CpuStroke"]!).Color, Is.EqualTo(expected));
+        var window = new SettingsWindow(new() { Theme = "Light", Palette = entry.Selection, CustomPalettes = [entry] }, [], 1, true,
+            _ => throw new AssertionException("Cancel must not save"));
+        window.Show();
+        try
+        {
+            window.ApplyImportedPalettes([CustomPaletteTests.Palette("Unsaved")]);
+            window.FindControl<Button>("CancelSettings")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(((Avalonia.Media.SolidColorBrush)app.Resources["CpuStroke"]!).Color, Is.EqualTo(expected));
+        }
+        finally { window.Close(); app.ApplyAppearance("Dark", "Classic"); }
+    }
+    [AvaloniaTest]
     public void EditorRejectsInvalidColorsAndKeepsOriginalsAndTemperature()
     {
         var entry = CustomPaletteTests.Palette(); var window = new PaletteEditor(entry, "Light", false); window.Show();

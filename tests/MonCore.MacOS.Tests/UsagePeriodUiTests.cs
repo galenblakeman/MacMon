@@ -43,6 +43,13 @@ public sealed class UsagePeriodUiTests
             var archived = ((IEnumerable<UsageRow>)main.FindControl<ListBox>("UsageList")!.ItemsSource!).Single();
             Assert.That(archived.App.CpuTicks, Is.EqualTo(TimeSpan.TicksPerSecond / 10));
             Assert.That(archived.Processes, Is.EqualTo("1"));
+            foreach (var boundary in new[] { DateTime.MinValue, DateTime.MaxValue })
+            {
+                main.FindControl<CalendarDatePicker>("UsageDate")!.SelectedDate = boundary;
+                Assert.DoesNotThrow(Update);
+                Assert.That(main.FindControl<Button>("CopyUsage")!.IsEnabled, Is.False);
+            }
+            main.FindControl<CalendarDatePicker>("UsageDate")!.SelectedDate = now.Date; Update();
             Assert.That(main.FindControl<Button>("ResetUsage")!.IsEnabled, Is.False);
             main.FindControl<ComboBox>("UsageScope")!.SelectedIndex = 0;
             Field<HistoryInspection>(main, "_inspection").Select(past); Update();

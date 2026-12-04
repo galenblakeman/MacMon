@@ -942,5 +942,12 @@
   "Palettes exported.": "Paletten exportiert.",
   "Palettes imported. Save Settings to keep this change.": "Paletten importiert. Einstellungen speichern, um die Änderung zu behalten.",
   "Use palette": "Palette verwenden",
-  "{0} (custom)": "{0} (eigen)"
+  "{0} (custom)": "{0} (eigen)",
+  "Choose session or selected Capture-range totals, a day, or seven days in Usage. Daily observations retain 35 calendar days. Missing monitoring time is excluded; Reset affects only the live session.": "In Nutzung Sitzungssummen, den gewählten Capture-Zeitraum, einen Tag oder sieben Tage wählen. Tägliche Beobachtungen bleiben 35 Kalendertage erhalten. Unbeobachtete Zeit wird ausgeschlossen; Zurücksetzen betrifft nur die Live-Sitzung.",
+  "Create a chart palette": "Diagrammpalette erstellen",
+  "History freezes retained observations for before/during/after comparisons while monitoring continues. Save incidents to reopen after live history expires. Resource trends show minute averages and peaks over 24 hours or seven days, with gaps preserved.": "Verlauf friert gespeicherte Beobachtungen für Vorher/Während/Nachher-Vergleiche ein, während die Erfassung weiterläuft. Gespeicherte Vorfälle lassen sich nach Ablauf des Live-Verlaufs öffnen. Ressourcentrends zeigen Minutenmittelwerte und Spitzen für 24 Stunden oder sieben Tage mit Lücken.",
+  "Investigate saved history": "Gespeicherten Verlauf untersuchen",
+  "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Settings is saved.": "Eine Palette benennen und sechs Originalfarben mit Vorschau bearbeiten. Dateien zum Teilen importieren oder exportieren. MacMon passt den Kontrast an das Erscheinungsbild an; Änderungen gelten nach dem Speichern der Einstellungen.",
+  "Restored {0} history samples; session Usage starts fresh.": "{0} Verlaufsmessungen wiederhergestellt; Sitzungsnutzung beginnt neu.",
+  "Review Usage periods": "Nutzungszeiträume prüfen"
 }

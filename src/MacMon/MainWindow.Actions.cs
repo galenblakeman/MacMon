@@ -44,6 +44,8 @@ public sealed partial class MainWindow
                 SetPanelCollapsed(true, false);
                 _preferences = CurrentChart().SelectChart(ResourceChartMode.LogicalProcessors);
                 RestoreCharts(); Update(); break;
+            case GuideDestination.History: await ShowHistory(); break;
+            case GuideDestination.Appearance: await ShowSettings(1); break;
             case GuideDestination.Monitoring: await ShowSettings(2); break;
             case GuideDestination.Captures: await ShowSettings(3); break;
             case GuideDestination.Export: await ShowExportDialog(); break;

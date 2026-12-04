@@ -942,5 +942,12 @@
   "Palettes exported.": "Палитры экспортированы.",
   "Palettes imported. Save Settings to keep this change.": "Палитры импортированы. Сохраните настройки, чтобы оставить изменение.",
   "Use palette": "Использовать палитру",
-  "{0} (custom)": "{0} (своя)"
+  "{0} (custom)": "{0} (своя)",
+  "Choose session or selected Capture-range totals, a day, or seven days in Usage. Daily observations retain 35 calendar days. Missing monitoring time is excluded; Reset affects only the live session.": "В Использовании выберите сеанс, выбранный диапазон Захвата, день или семь дней. Ежедневные наблюдения хранятся 35 календарных дней. Время без наблюдений исключается; сброс касается только текущего сеанса.",
+  "Create a chart palette": "Создать палитру графиков",
+  "History freezes retained observations for before/during/after comparisons while monitoring continues. Save incidents to reopen after live history expires. Resource trends show minute averages and peaks over 24 hours or seven days, with gaps preserved.": "История фиксирует сохранённые наблюдения для сравнения до/во время/после, продолжая мониторинг. Сохраняйте инциденты для открытия после истечения текущей истории. Тенденции показывают минутные средние и пики за 24 часа или семь дней с сохранением пробелов.",
+  "Investigate saved history": "Исследовать сохранённую историю",
+  "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Settings is saved.": "Назовите палитру и измените шесть исходных цветов с предпросмотром. Импортируйте и экспортируйте файлы для обмена. MacMon адаптирует контраст к оформлению; изменения применяются при сохранении настроек.",
+  "Restored {0} history samples; session Usage starts fresh.": "Восстановлено {0} наблюдений истории; использование сеанса начинается заново.",
+  "Review Usage periods": "Просмотреть периоды использования"
 }

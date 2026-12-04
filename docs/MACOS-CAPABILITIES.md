@@ -1,8 +1,8 @@
 # Native macOS capability decisions
 
-Reviewed November 10, 2026 against WinMon 4.0.6 commit
-`53474689c5bc5edfaa4e6dba858cfc0864dad3e8`, macOS 26.6.2 arm64 and the
-installed macOS SDK. These decisions describe this release's capabilities;
+Re-reviewed December 4, 2026 against WinMon 5.8.3 commit
+`ba9e9a3e6558bada2e53f581d100d552a52113b3`, macOS 26.6.2 arm64 and the
+installed macOS 26.5 SDK. The original review used WinMon 4.0.6. These decisions describe this release's capabilities;
 "unavailable" is not a claim that no future privileged or cooperative collector
 could implement the feature. No debugger entitlement, privileged helper, process
 injection or additional privacy authorization is introduced.
@@ -48,5 +48,39 @@ process-property checks are recorded in DEVELOPMENT.md; the 0.28 run completes
 the previously pending French/Japanese/Korean property walkthroughs. Direct
 native-menu selection remains unverified because the UI tool returns stale
 menu targets. All original catalogs now pass enabled-language layout and format
-checks, with targeted native settings/properties/switching acceptance. The final
-current-build sustained Jobs-worker measurement remains pending in PARITY-STATUS.md.
+checks, with targeted native settings/properties/switching acceptance. The historical build-61 sustained Jobs-worker run is recorded in PARITY-STATUS.md;
+it does not establish acceptance for the migrated 5.8.3 core. Current-package
+rollover and remaining manual gates are tracked separately there.
+
+
+## 5.8.3 capability recheck
+
+Primary-source review on December 4, 2026 reconfirmed the existing boundaries:
+Apple’s [Metal counter documentation](https://developer.apple.com/documentation/metal/gpu-counters-and-counter-sample-buffers)
+describes buffers sampled during encoded GPU work. It does not establish a general
+arbitrary-process utilization collector; that conclusion is this review’s inference.
+Apple’s [debugging entitlement documentation](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.debugger)
+still conditions task-port access on debugger/target authorization. The application
+entitlement file and packaged arm64 entitlement inspection contain only `allow-jit`,
+with no debugger entitlement. The [priority manual](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/getpriority.2.html)
+continues to distinguish native scheduling values and permission constraints.
+The [XNU source](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/proc_info.c)
+still assigns `pbi_nfiles` from the descriptor-table capacity; bounded descriptor
+enumeration remains the implemented open-file reading.
+
+| New target capability | Current macOS contract |
+| --- | --- |
+| Historical/daily/seven-day Usage | Observed CPU/disk intervals; exact paths; persisted calendar zone; no invented downtime or live running counts in archived periods. Boot epochs isolate lifetime caches. |
+| Minute resource trends | Seven days of supported native CPU, resident/system memory, disk activity estimates/throughput, interface throughput and device GPU readings. Independent source/gap coverage is retained. |
+| System commit utilization, Windows paging-read rate, thermal histories and per-disk latency | Unavailable in this release. Native pressure/page-ins are not relabeled as Windows commit/paging metrics; throughput/activity estimates do not establish disk latency. These unsupported metrics are excluded from the trend selector. |
+| Latency observations | Explicitly opt-in ICMP through the system route, independent of selected interface. Reply, timeout and unavailable outcomes stay distinct; no probe failure alone establishes a network outage. IPv4/IPv6 loopback validated. |
+| Targeted automatic incidents | Exact executable paths or fresh launchd labels; native resident-memory and full-lifetime traffic accounting. Missing/unreadable/shared Job hosts are unavailable. No per-process GPU rule is invented. |
+| Custom palettes | Six native resource channels are editable. The interoperable file’s seventh temperature color is preserved as metadata and does not add a thermal collector. |
+
+Dual-architecture SDK/collector syntax checks and the native exact-lifetime,
+footprint/open-file/nice smokes pass for the current arm64 package and under
+Rosetta for x64. Translation is not physical Intel acceptance. Current manual
+palette/file-picker and status-item command walkthroughs remain unperformed
+while the desktop is locked; no locked-screen UI interaction is claimed.
+CLI, MCP and user-facing performance tools remain follow-on work after initial
+release as recorded in PARITY-STATUS.md.

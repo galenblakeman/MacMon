@@ -22,6 +22,9 @@ public sealed partial class MainWindow
         {
             if (_archives.Usage is not { } archive) { UsageCoverage.Text = _archives.UsageNotice; return null; }
             var last = UsageDate.SelectedDate is { } date ? DateOnly.FromDateTime(date) : archive.CalendarDate(DateTimeOffset.Now);
+            // Calendar boundary years cannot represent a full local day in every time zone.
+            if (last.Year is < 2 or > 9998)
+            { UsageCoverage.Text = UiText.Get("Usage unavailable for this historical range."); return null; }
             var first = UsageScope.SelectedIndex == 2 ? last.AddDays(-6) : last;
             var result = archive.Query(first, last);
             UsageCoverage.Text = UiText.Format("{0:N0} seconds observed · {1}", result.ObservedSeconds, archive.TimeZoneId);

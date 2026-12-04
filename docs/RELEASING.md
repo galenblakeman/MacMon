@@ -143,7 +143,7 @@ and install, clean history/settings restoration, and refusal of a modified ZIP.
 Live GitHub publishing, Developer ID notarization, and a complete installed-app
 update require the configured credentials and cannot be established by mocked tests.
 
-Update restarts save a separate, bounded `UpdateRestart` handoff containing history
+Update restarts save a separate, bounded `UpdateRestart` handoff containing resource history, correlated investigation intervals/native traffic
 and the Usage ledger, regardless of the ordinary restart-history preference. The
 next launch claims it once, validates the same boot and a ten-minute age limit,
 rebases retained sample keys, and restores counted lifetimes before live sampling.
@@ -156,7 +156,7 @@ release validation requirement.
 The application, appcast and native collectors require macOS 15 or later. This
 aligns the distribution claim with the bundled .NET 10 runtime's current
 [supported macOS matrix](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md)
-(reviewed November 10, 2026; matrix dated September 28, 2026). Earlier 13+
+(rechecked December 4, 2026; matrix dated September 28, 2026). Earlier 13+
 metadata overstated the supported runtime range. A Mach-O deployment target
 below this floor does not establish runtime support. Native execution currently
 covers Apple Silicon/macOS 26.6.2; macOS 15 and Intel execution remain release
@@ -167,3 +167,34 @@ status item to hide and show the main window. Confirm the histories keep
 recording while the window is hidden. Switch between Full and Compact, open
 Settings and Info, then select Quit and confirm the app exits. Run this check
 in a separate session from the sustained Jobs measurement.
+
+
+## 5.8.3 parity release gates (December 4, 2026)
+
+The current development builds are ad-hoc signed. Passing portable tests, native
+smokes or Rosetta execution does not grant distributable-release acceptance.
+Use the per-slice evidence in PARITY-STATUS.md and DEVELOPMENT.md.
+
+Before a signed initial release, complete and record:
+
+1. Physical Intel and macOS 15 execution, including collection, shutdown/restart
+   and exact-byte IPv4/IPv6 traffic. Current x64 validation is Rosetta on Apple
+   Silicon/macOS 26.6.2.
+2. Physical sleep/wake/reboot and display changes. Confirm gaps remain gaps,
+   past-boot processes are not actionable, native network clocks stay separate
+   from rebased resource keys, and daily Usage does not replay restored samples.
+3. On an unlocked desktop, create/edit/rename a palette, Cancel Settings, Save
+   Settings, export/import through native pickers, and relaunch with the selected
+   palette. Check collision names, original colors, live contrast and invalid-file
+   recovery. The automated working-library/file/persistence/contrast regressions
+   pass; native picker acceptance was blocked by the locked desktop.
+4. Select commands from the actual menu-bar status item; verify hide/show,
+   Full/Compact, Settings, Info and Quit, with histories continuing while hidden.
+5. Run the Developer ID hardened-runtime, notarization, stapling and Gatekeeper
+   path with configured credentials. Validate a signed two-version Sparkle upgrade
+   on both physical architectures, including the correlated history/Usage handoff
+   and modified-ZIP rejection. No release tag or public publication is part of
+   the implementation goal.
+
+CLI, MCP and user-facing performance/stress/speed-test tools remain after the
+initial release; internal regression/retention validation is not deferred.

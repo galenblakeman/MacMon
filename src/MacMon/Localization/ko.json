@@ -942,5 +942,12 @@
   "Palettes exported.": "팔레트를 내보냈습니다.",
   "Palettes imported. Save Settings to keep this change.": "팔레트를 가져왔습니다. 변경을 유지하려면 설정을 저장하세요.",
   "Use palette": "팔레트 사용",
-  "{0} (custom)": "{0} (사용자)"
+  "{0} (custom)": "{0} (사용자)",
+  "Choose session or selected Capture-range totals, a day, or seven days in Usage. Daily observations retain 35 calendar days. Missing monitoring time is excluded; Reset affects only the live session.": "사용량에서 세션, 선택한 캡처 범위, 하루 또는 7일 합계를 선택하세요. 일별 관측은 35일간 보관합니다. 관측하지 않은 시간은 제외하며 초기화는 실시간 세션에만 적용됩니다.",
+  "Create a chart palette": "차트 팔레트 만들기",
+  "History freezes retained observations for before/during/after comparisons while monitoring continues. Save incidents to reopen after live history expires. Resource trends show minute averages and peaks over 24 hours or seven days, with gaps preserved.": "기록은 모니터링을 계속하면서 관측값을 고정해 이전/당시/이후를 비교합니다. 인시던트를 저장하면 실시간 기록이 만료된 후에도 열 수 있습니다. 리소스 추세는 24시간 또는 7일간 분별 평균과 최고값을 표시하며 누락을 유지합니다.",
+  "Investigate saved history": "저장된 기록 조사",
+  "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Settings is saved.": "팔레트 이름을 정하고 미리보기로 원본 색상 6개를 편집하세요. 파일을 가져오거나 내보내 공유할 수 있습니다. MacMon은 모양에 맞게 대비를 조정하며 설정을 저장하면 변경을 적용합니다.",
+  "Restored {0} history samples; session Usage starts fresh.": "기록 샘플 {0}개를 복원했습니다. 세션 사용량은 새로 시작합니다.",
+  "Review Usage periods": "사용량 기간 검토"
 }
