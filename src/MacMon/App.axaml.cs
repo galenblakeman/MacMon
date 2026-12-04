@@ -9,6 +9,7 @@ namespace MacMon;
 public sealed partial class App : Application
 {
     private string _palette = "Classic";
+    private CustomChartPalette? _customPalette;
     private string _theme = "Dark";
     private void OnNativeAbout(object? sender, EventArgs args)
     { if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow main }) main.ExecuteDesktopMenu(DesktopMenuAction.Info, true); }
@@ -36,10 +37,11 @@ public sealed partial class App : Application
             if (key is not null) item.Bind(NativeMenuItem.HeaderProperty, UiText.Bind(key));
         }
     }
-    public void ApplyAppearance(string theme, string palette, string gaugeStyle = "Bowl")
+    public void ApplyAppearance(string theme, string palette, string gaugeStyle = "Bowl", IReadOnlyList<NamedChartPalette>? customPalettes = null)
     {
         _theme = Appearance.NormalizeTheme(theme);
-        _palette = Appearance.NormalizePalette(palette);
+        _palette = Appearance.NormalizePalette(palette, customPalettes);
+        _customPalette = NamedChartPalette.Find(customPalettes, _palette)?.Colors.Normalize();
         Resources["ResourceGaugeStyle"] = ResourceGauge.NormalizeStyle(gaugeStyle);
         RequestedThemeVariant = Appearance.Variant(theme);
         RefreshPalette();
@@ -48,7 +50,7 @@ public sealed partial class App : Application
     {
         var dark = ActualThemeVariant != ThemeVariant.Light;
         Appearance.SetThemeResources(Resources, _theme, dark);
-        Appearance.SetPaletteResources(Resources, _palette, dark, _theme);
+        Appearance.SetPaletteResources(Resources, _palette, dark, _theme, _customPalette);
     }
 
     public override void OnFrameworkInitializationCompleted()

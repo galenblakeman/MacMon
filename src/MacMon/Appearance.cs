@@ -14,14 +14,14 @@ public static class Appearance
     public static IReadOnlyList<string> Themes { get; } = Array.AsReadOnly(new[] { "System", "Light", "Dark" }.Concat(WinMonAppearanceCatalog.Finishes.Keys.OrderBy(ThemeLabel, StringComparer.OrdinalIgnoreCase)).ToArray());
     public static IReadOnlyList<string> Palettes { get; } = WinMonAppearanceCatalog.Palettes;
     public static string NormalizeTheme(string? theme) => Themes.Contains(theme) ? theme! : "Dark";
-    public static string NormalizePalette(string? palette) => palette == "High contrast" ? "High-Contrast & Inclusive" : Palettes.Contains(palette) ? palette! : "Classic";
+    public static string NormalizePalette(string? palette, IEnumerable<NamedChartPalette>? custom = null) => NamedChartPalette.Find(custom, palette)?.Selection ?? (palette == "High contrast" ? "High-Contrast & Inclusive" : Palettes.Contains(palette) ? palette! : "Classic");
     public static ThemeVariant Variant(string? theme) => NormalizeTheme(theme) switch
     { "Light" => ThemeVariant.Light, "Dark" => ThemeVariant.Dark, var name when WinMonAppearanceCatalog.Finishes.TryGetValue(name, out var finish) => finish.Light ? ThemeVariant.Light : ThemeVariant.Dark, _ => ThemeVariant.Default };
 
     public static Color Card(bool dark) => Color.Parse(dark ? "#17222E" : "#FFFFFF");
-    public static PaletteColors Colors(string? palette, bool dark, bool text = false, string? theme = null)
+    public static PaletteColors Colors(string? palette, bool dark, bool text = false, string? theme = null, CustomChartPalette? custom = null)
     {
-        var source = WinMonAppearanceCatalog.Colors(palette, !dark);
+        var source = custom?.Normalize()?.Resources ?? WinMonAppearanceCatalog.Colors(palette, !dark);
         var hues = new[] { source[0], source[1], source[3], source[2], source[4], source[5] };
         var finish = theme is not null ? WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme) : null;
         var surfaces = text ? new[] { Color.Parse(finish?.Surface ?? (dark ? "#0E1721" : "#EDF2F7")), Color.Parse(finish?.Card ?? (dark ? "#17222E" : "#FFFFFF")) }
@@ -85,11 +85,11 @@ public static class Appearance
     private static Color ColorsWhite => Color.FromRgb(255, 255, 255);
     private static Color ColorsBlack => Color.FromRgb(0, 0, 0);
 
-    public static void SetPaletteResources(IResourceDictionary resources, string palette, bool dark, string? theme = null)
+    public static void SetPaletteResources(IResourceDictionary resources, string palette, bool dark, string? theme = null, CustomChartPalette? custom = null)
     {
         resources["MacSeriesPatterns"] = palette is "Colorblind" or "High-Contrast & Inclusive";
-        var strokes = Colors(palette, dark, false, theme).All;
-        var labels = Colors(palette, dark, true, theme).All;
+        var strokes = Colors(palette, dark, false, theme, custom).All;
+        var labels = Colors(palette, dark, true, theme, custom).All;
         var finish = theme is null ? null : WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
         resources["MacAccentBrush"] = new SolidColorBrush(Color.Parse(finish?.UiAccent ?? (dark ? labels[0].ToString() : "#1469B5")));
         resources["MacButtonSelectedBrush"] = new SolidColorBrush(Color.Parse(finish?.Selected ?? (dark ? "#20262D" : "#1469B5")));
@@ -110,14 +110,14 @@ public static class Appearance
 /// <summary>Only fields edited in Settings are merged; live view, window and pin state stay current.</summary>
 public sealed record SettingsValues(string Theme, string Palette, bool AlwaysOnTop, bool KeepHistory,
     int HistoryRange, string? NetworkId, MacCaptureOptions Captures, string GaugeStyle = "Bowl", string? PrimaryDiskId = null, string? SecondaryDiskId = null,
-    string Language = "System", string StartupView = "Last", string ShowShortcut = "Off", int RetentionSeconds = 1800, int GaugePeakWindowSeconds = 120, bool ResetChartPreferences = false, bool PerAppTrafficEnabled = false, bool MenuBarEnabled = false, bool CloseToMenuBar = false, bool MinimizeToMenuBar = false, bool KeepResourceTrends = true, bool NetworkProbesEnabled = false, string[]? NetworkProbeTargets = null)
+    string Language = "System", string StartupView = "Last", string ShowShortcut = "Off", int RetentionSeconds = 1800, int GaugePeakWindowSeconds = 120, bool ResetChartPreferences = false, bool PerAppTrafficEnabled = false, bool MenuBarEnabled = false, bool CloseToMenuBar = false, bool MinimizeToMenuBar = false, bool KeepResourceTrends = true, bool NetworkProbesEnabled = false, string[]? NetworkProbeTargets = null, NamedChartPalette[]? CustomPalettes = null)
 {
     public static SettingsValues From(MacPreferences preferences) => new(preferences.Theme, preferences.Palette,
         preferences.AlwaysOnTop, preferences.KeepHistory, preferences.HistoryRange, preferences.NetworkId, preferences.Captures, preferences.GaugeStyle, preferences.PrimaryDiskId, preferences.SecondaryDiskId,
-        preferences.Language, preferences.StartupView, preferences.ShowShortcut, preferences.RetentionSeconds, preferences.GaugePeakWindowSeconds, PerAppTrafficEnabled: preferences.PerAppTrafficEnabled, MenuBarEnabled: preferences.MenuBarEnabled, CloseToMenuBar: preferences.CloseToMenuBar, MinimizeToMenuBar: preferences.MinimizeToMenuBar, KeepResourceTrends: preferences.KeepResourceTrends, NetworkProbesEnabled: preferences.NetworkProbesEnabled, NetworkProbeTargets: preferences.NetworkProbeTargets);
+        preferences.Language, preferences.StartupView, preferences.ShowShortcut, preferences.RetentionSeconds, preferences.GaugePeakWindowSeconds, PerAppTrafficEnabled: preferences.PerAppTrafficEnabled, MenuBarEnabled: preferences.MenuBarEnabled, CloseToMenuBar: preferences.CloseToMenuBar, MinimizeToMenuBar: preferences.MinimizeToMenuBar, KeepResourceTrends: preferences.KeepResourceTrends, NetworkProbesEnabled: preferences.NetworkProbesEnabled, NetworkProbeTargets: preferences.NetworkProbeTargets, CustomPalettes: preferences.CustomPalettes);
     public MacPreferences ApplyTo(MacPreferences current, string? bootId) => ((ResetChartPreferences ? current.ResetCharts() : current) with
     {
-        Theme = Theme, Palette = Palette, GaugeStyle = GaugeStyle, AlwaysOnTop = AlwaysOnTop, KeepHistory = KeepHistory, KeepResourceTrends = KeepResourceTrends, NetworkProbesEnabled = NetworkProbesEnabled, NetworkProbeTargets = NetworkProbeTargets ?? [],
+        Theme = Theme, Palette = Palette, CustomPalettes = CustomPalettes ?? current.CustomPalettes, GaugeStyle = GaugeStyle, AlwaysOnTop = AlwaysOnTop, KeepHistory = KeepHistory, KeepResourceTrends = KeepResourceTrends, NetworkProbesEnabled = NetworkProbesEnabled, NetworkProbeTargets = NetworkProbeTargets ?? [],
         RetentionSeconds = RetentionSeconds, GaugePeakWindowSeconds = GaugePeakWindowSeconds, NetworkId = NetworkId, Captures = Captures, PrimaryDiskId = PrimaryDiskId, SecondaryDiskId = SecondaryDiskId,
         Language = Language, StartupView = StartupView, ShowShortcut = ShowShortcut, PerAppTrafficEnabled = PerAppTrafficEnabled, MenuBarEnabled = MenuBarEnabled, CloseToMenuBar = CloseToMenuBar, MinimizeToMenuBar = MinimizeToMenuBar
     }).Normalized(bootId);

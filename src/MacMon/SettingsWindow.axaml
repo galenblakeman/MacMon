@@ -42,6 +42,8 @@
             <TextBlock Text="{local:Loc &quot;Appearance&quot;}" FontSize="21" FontWeight="SemiBold" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Theme&quot;}" Classes="label" VerticalAlignment="Center" /><ComboBox Grid.Column="1" x:Name="ThemeChoice" AutomationProperties.Name="{local:Loc &quot;Theme&quot;}" /></Grid>
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Chart palette&quot;}" Classes="label" VerticalAlignment="Center" /><ComboBox Grid.Column="1" x:Name="PaletteChoice" AutomationProperties.Name="{local:Loc &quot;Chart palette&quot;}" /></Grid>
+            <WrapPanel ItemSpacing="6" LineSpacing="6"><Button x:Name="NewPalette" Content="{local:Loc &quot;New palette…&quot;}" /><Button x:Name="EditPaletteButton" Content="{local:Loc &quot;Edit palette…&quot;}" /><Button x:Name="DeletePalette" Content="{local:Loc &quot;Delete palette&quot;}" /><Button x:Name="ImportPalettes" Content="{local:Loc &quot;Import palettes…&quot;}" /><Button x:Name="ExportPalettes" Content="{local:Loc &quot;Export palettes…&quot;}" /></WrapPanel>
+            <TextBlock x:Name="PaletteStatus" Classes="label" TextWrapping="Wrap" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Resource gauges&quot;}" Classes="label" VerticalAlignment="Center" /><ComboBox Grid.Column="1" x:Name="GaugeChoice" AutomationProperties.Name="{local:Loc &quot;Resource gauge style&quot;}" /></Grid>
             <ThemeVariantScope x:Name="PreviewScope">
               <Border Background="{DynamicResource MacWindowBrush}" CornerRadius="10" Padding="14">

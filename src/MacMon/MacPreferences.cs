@@ -90,6 +90,8 @@ public sealed record MacPreferences
     public string ShowShortcut { get; init; } = "Off";
     public string GaugeStyle { get; init; } = "Bowl";
     public string Palette { get; init; } = "Classic";
+    [System.Text.Json.Serialization.JsonConverter(typeof(PaletteCollectionConverter))]
+    public NamedChartPalette[] CustomPalettes { get; init; } = [];
     public double Width { get; init; } = 1000;
     public double Height { get; init; } = 900;
     public double DashboardRatio { get; init; } = 1.15;
@@ -101,7 +103,8 @@ public sealed record MacPreferences
     public MacPreferences Normalized(string? bootId) => this with
     {
         ActionsHidden = ActionsHidden ?? ProcessActionsHidden, ProcessActionsHidden = ActionsHidden ?? ProcessActionsHidden,
-        BootId = bootId, Theme = Appearance.NormalizeTheme(Theme), Palette = Appearance.NormalizePalette(Palette),
+        BootId = bootId, Theme = Appearance.NormalizeTheme(Theme), Palette = Appearance.NormalizePalette(Palette, NamedChartPalette.Normalize(CustomPalettes)),
+        CustomPalettes = NamedChartPalette.Normalize(CustomPalettes),
         GaugeStyle = ResourceGauge.NormalizeStyle(GaugeStyle),
         Language = UiText.NormalizeLanguage(Language), StartupView = StartupView is "Full" or "Compact" ? StartupView : "Last",
         ShowShortcut = MacDesktopIntegration.NormalizeShortcut(ShowShortcut),

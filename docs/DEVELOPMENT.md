@@ -3322,3 +3322,36 @@ probe readings/minutes; enabled retained six incident readings and eight replies
 across four per-target minute entries, exclusively `127.0.0.1` and `::1`.
 This confirms loopback opt-in behavior and retention; external gateway/DNS targets
 and physical network failures were not exercised.
+
+
+## Named palette library (0.35)
+
+Custom palette models/file rules adapt WinMon 5.8.3
+`Preferences/CustomChartPalette.cs`, `NamedChartPalette.cs`, `ChartPaletteFile.cs`
+(MIT, pinned revision `ba9e9a3e6558bada2e53f581d100d552a52113b3`).
+The Mac editor exposes six supported resource colors. The seventh Temperature
+channel is retained in import/export for interoperability; it does not establish
+a native thermal reading. Original RGB channels are stored separately from
+theme-adjusted chart/text colors. The existing contrast rules and system-theme
+refresh apply equally to named custom palettes.
+
+Settings uses a working library: editor changes, rename, import and deletion do
+not mutate application preferences until Save; Cancel discards them. Stable IDs
+preserve selection across restart and edits. Imports get new IDs, resolve
+case-insensitive name collisions and validate the whole document before applying.
+Format `winmon.chart-palettes`, version 1, interoperates with WinMon files, including
+the temperature channel. Limits are 256 entries, 64-character names, six/seven
+opaque #RRGGBB channels and a 1 MiB input/output budget. Exports replace atomically.
+An entry-level converter isolates malformed palette preferences from unrelated
+settings. Invalid selected IDs fall back to Classic; built-ins cannot be deleted.
+
+Verification: 729 Mac tests passed (one gallery skip), 15 release-tool tests,
+944-key localization audit and native package smokes passed. Final scroll-safe
+editor layout passed three additional focused UI tests. Ten-language light/dark
+library/editor renders are in `artifacts/parity-5.8.3/palette-ui-accepted`; English
+library, German and Japanese editor were visually inspected.
+
+The native picker/editor walkthrough was attempted on December 4, 2026. The desktop
+tool reported that the Mac was locked and automatic unlock failed. No native
+palette picker/save/relaunch acceptance is claimed. This remains an explicit
+manual gate; automated file, persistence, cancellation and contrast checks passed.

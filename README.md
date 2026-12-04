@@ -196,6 +196,8 @@ Open **Settings…** or press **⌘,** for General, Appearance, Monitoring and A
 
 Choose System, Light or Dark and the WinMon finishes, with independently selectable palettes and color swatches. Theme changes choose the paired palette while Classic or the previous paired palette is selected; a custom palette stays selected. Colorblind and High-Contrast palettes give resource traces distinct line patterns.
 
+Use **New palette…** to name a palette and edit the six resource colors as #RRGGBB, with a live preview. **Edit palette…** also renames it. MacMon keeps original colors and adjusts rendering for readable chart/text contrast. Library edits and deletion take effect when Settings is saved; Cancel keeps the previous library. **Import palettes…** and **Export palettes…** exchange the WinMon version-1 chart-palette JSON format. Imports receive new IDs and unique names; the library holds up to 256 palettes and files are limited to 1 MiB.
+
 Choose **Bowl**, **Needle**, **Segmented arc**, **Left bar**, **Bottom bar**, **Segmented bar** or **None** for resource gauges. Appearance previews the draft before saving.
 
 ![MacMon Appearance settings with theme, palette, gauge choices and preview](docs/example/example_settings.png)

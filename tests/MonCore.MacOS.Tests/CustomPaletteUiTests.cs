@@ -1,0 +1,83 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.NUnit;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using MacMon;
+using NUnit.Framework;
+
+namespace MonCore.MacOS.Tests;
+
+public sealed class CustomPaletteUiTests
+{
+    [AvaloniaTest]
+    public void EditorRejectsInvalidColorsAndKeepsOriginalsAndTemperature()
+    {
+        var entry = CustomPaletteTests.Palette(); var window = new PaletteEditor(entry, "Light", false); window.Show();
+        try
+        {
+            Assert.That(window.Value!.Colors, Is.EqualTo(entry.Colors.Normalize()));
+            var field = (TextBox)((Grid)window.FindControl<StackPanel>("ColorFields")!.Children[0]).Children[1];
+            field.Text = "orange"; Dispatcher.UIThread.RunJobs();
+            Assert.That(window.Value, Is.Null); Assert.That(window.FindControl<Button>("UsePalette")!.IsEnabled, Is.False);
+            field.Text = "#123456"; Dispatcher.UIThread.RunJobs();
+            Assert.That(window.Value!.Colors.Cpu, Is.EqualTo("#123456"));
+            Assert.That(window.Value.Colors.Temperature, Is.EqualTo(entry.Colors.Temperature));
+            window.FindControl<TextBox>("PaletteName")!.Text = ""; Dispatcher.UIThread.RunJobs();
+            Assert.That(window.FindControl<Button>("UsePalette")!.IsEnabled, Is.False);
+        }
+        finally { window.Close(); }
+    }
+    [AvaloniaTest]
+    public void SettingsLibraryWorksOnACopyUntilSaveAndBuiltinsCannotBeDeleted()
+    {
+        var entry = CustomPaletteTests.Palette(); var prefs = new MacPreferences { Palette = entry.Selection, CustomPalettes = [entry] };
+        SettingsValues? saved = null;
+        var window = new SettingsWindow(prefs, [], 1, true, value => { saved = value; return Task.FromResult<string?>(null); }); window.Show();
+        try
+        {
+            window.ApplyImportedPalettes([CustomPaletteTests.Palette("Imported")]);
+            Assert.That(prefs.CustomPalettes, Has.Length.EqualTo(1));
+            window.FindControl<Button>("DeletePalette")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(window.FindControl<ComboBox>("PaletteChoice")!.SelectedItem, Is.EqualTo("Classic"));
+            Assert.That(window.FindControl<Button>("DeletePalette")!.IsEnabled, Is.False);
+            Assert.That(prefs.Palette, Is.EqualTo(entry.Selection));
+            window.FindControl<Button>("SaveSettings")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(saved!.CustomPalettes!.Single().Id, Is.EqualTo(entry.Id));
+        }
+        finally { window.Close(); }
+    }
+    [AvaloniaTest]
+    public void CustomEditorAndLibraryRenderInTenLanguagesAndBothAppearances()
+    {
+        var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT"); if (output is not null) Directory.CreateDirectory(output);
+        void Render(Window window, string name)
+        {
+            Dispatcher.UIThread.RunJobs(); if (output is null) return;
+            using var bitmap = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height)); bitmap.Render(window);
+            bitmap.Save(Path.Combine(output, name + ".png"), PngBitmapEncoderOptions.Default);
+        }
+        try
+        {
+            foreach (var language in LocalizationTests.SupportedLanguages)
+            foreach (var theme in new[] { "Light", "Dark" })
+            {
+                UiText.Apply(language); ((App)Application.Current!).ApplyAppearance(theme, "Classic");
+                var entry = CustomPaletteTests.Palette();
+                var window = new PaletteEditor(entry, theme, theme == "Dark"); window.Show();
+                try { Assert.That(window.FindControl<Button>("UsePalette")!.IsEnabled, Is.True); Render(window, $"palette-editor-{language}-{theme}"); }
+                finally { window.Close(); }
+                var settings = new SettingsWindow(new() { Theme = theme, Palette = entry.Selection, CustomPalettes = [entry] }, [], 1, true, _ => Task.FromResult<string?>(null)); settings.Show();
+                try
+                {
+                    Assert.That(settings.FindControl<Button>("EditPaletteButton")!.IsEnabled, Is.True);
+                    Assert.That(settings.FindControl<ComboBox>("PaletteChoice")!.SelectedItem, Is.EqualTo(entry.Selection));
+                    Render(settings, $"palette-settings-{language}-{theme}");
+                }
+                finally { settings.Close(); }
+            }
+        }
+        finally { UiText.Apply("en"); ((App)Application.Current!).ApplyAppearance("Dark", "Classic"); }
+    }
+}

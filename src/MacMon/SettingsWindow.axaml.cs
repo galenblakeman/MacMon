@@ -67,7 +67,7 @@ public sealed partial class SettingsWindow : Window
         ResetCharts.Click += (_, _) => { _resetCharts = true; ResetCharts.IsEnabled = false; };
         ThemeChoice.ItemTemplate = new FuncDataTemplate<string>((theme, _) => theme is null ? null : UiText.Label(Appearance.ThemeLabel(theme)));
         ThemeChoice.ItemsSource = Appearance.Themes; ThemeChoice.SelectedItem = preferences.Theme;
-        PaletteChoice.ItemsSource = Appearance.Palettes; PaletteChoice.SelectedItem = preferences.Palette;
+        InitializePaletteLibrary(preferences);
         GaugeChoice.ItemTemplate = new FuncDataTemplate<string>((style, _) => style is null ? null : UiText.Label(ResourceGauge.StyleLabel(style)));
         GaugeChoice.ItemsSource = ResourceGauge.GaugeStyles; GaugeChoice.SelectedItem = preferences.GaugeStyle;
         NetworkChoice.ItemTemplate = new FuncDataTemplate<MacNetworkChoice>((choice, _) => choice is null ? null : UiText.Label(choice.Name));
@@ -93,7 +93,7 @@ public sealed partial class SettingsWindow : Window
             previousTheme = theme;
             UpdatePreview();
         };
-        PaletteChoice.SelectionChanged += (_, _) => UpdatePreview();
+        PaletteChoice.SelectionChanged += (_, _) => { UpdatePaletteButtons(); UpdatePreview(); };
         GaugeChoice.SelectionChanged += (_, _) => UpdatePreview();
         ActualThemeVariantChanged += (_, _) => UpdatePreview();
         if (this.GetPlatformSettings() is { } platform)
@@ -107,7 +107,7 @@ public sealed partial class SettingsWindow : Window
         if (!canSave) SettingsStatus.Text = UiText.Get("Settings cannot be saved because the existing file could not be safely loaded. The original file is preserved.");
         CancelSettings.Click += (_, _) => { if (!_saving) Close(); };
         SaveSettings.Click += async (_, _) => await Save();
-        Closing += (_, args) => { if (_saving) args.Cancel = true; };
+        Closing += (_, args) => { if (_saving || _paletteBusy) args.Cancel = true; };
         var now = DateTimeOffset.Now;
         var moment = Stopwatch.GetTimestamp();
         var samples = Enumerable.Range(0, 25).Select(index => new MonitorSample(now.AddSeconds(index - 24),
@@ -143,17 +143,18 @@ public sealed partial class SettingsWindow : Window
         var dark = variant == ThemeVariant.Dark;
         var palette = PaletteChoice.SelectedItem as string ?? "Classic";
         Appearance.SetThemeResources(PreviewScope.Resources, theme, dark);
-        Appearance.SetPaletteResources(PreviewScope.Resources, palette, dark, theme);
+        Appearance.SetPaletteResources(PreviewScope.Resources, palette, dark, theme, SelectedCustom?.Colors);
         PaletteChoice.ItemTemplate = new FuncDataTemplate<string>((choice, _) => choice is null ? null : PalettePreview(choice, theme, dark));
         PreviewScope.Resources["ResourceGaugeStyle"] = GaugeChoice.SelectedItem as string ?? "Bowl";
     }
-    private static Control PalettePreview(string palette, string theme, bool dark)
+    private Control PalettePreview(string palette, string theme, bool dark)
     {
         var row = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 10 };
-        var label = UiText.Label(Appearance.PaletteLabel(palette)); label.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis;
-        ToolTip.SetTip(label, UiText.Get(Appearance.PaletteLabel(palette)));
+        var custom = NamedChartPalette.Find(_customPalettes, palette);
+        var label = new TextBlock { Text = custom is null ? UiText.Get(Appearance.PaletteLabel(palette)) : UiText.Format("{0} (custom)", custom.Name) }; label.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis;
+        ToolTip.SetTip(label, label.Text);
         label.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center; row.Children.Add(label);
-        var colors = Appearance.Colors(palette, dark, true, theme).All;
+        var colors = Appearance.Colors(palette, dark, true, theme, custom?.Colors).All;
         var swatches = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 3 };
         foreach (var i in new[] { 0, 1, 3, 2, 4, 5 })
         {
@@ -208,7 +209,7 @@ public sealed partial class SettingsWindow : Window
                 StartupViewChoice.SelectedIndex switch { 1 => "Full", 2 => "Compact", _ => "Last" },
                 (ShortcutChoice.SelectedItem as ShortcutChoice)?.Id ?? "Off",
                 new[] { 120, 600, 1800, 3600 }[Math.Clamp(RangeChoice.SelectedIndex, 0, 3)],
-                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true, NetworkProbesSetting.IsChecked == true, probeTargets);
+                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true, NetworkProbesSetting.IsChecked == true, probeTargets, _customPalettes.ToArray());
             var error = await _save(values);
             if (error is not null) { SettingsStatus.Text = UiText.Get(error); return; }
             if (AutomaticUpdateChecks.IsEnabled && (AutomaticUpdateChecks.IsChecked == true) != _initialAutomaticUpdateChecks)

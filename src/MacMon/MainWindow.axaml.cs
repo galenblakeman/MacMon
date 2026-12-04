@@ -624,7 +624,7 @@ public sealed partial class MainWindow : Window
         }
         UiText.Apply(snapshot.Language);
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);
-        (Application.Current as App)?.ApplyAppearance(snapshot.Theme, snapshot.Palette, snapshot.GaugeStyle);
+        (Application.Current as App)?.ApplyAppearance(snapshot.Theme, snapshot.Palette, snapshot.GaugeStyle, snapshot.CustomPalettes);
         _operationStatus = UiText.Get(_preferences.MenuBarEnabled && _menuBar?.Available != true
             ? "The menu bar is unavailable. Closing the window will quit MacMon." : "Settings saved");
         Update();
@@ -636,7 +636,7 @@ public sealed partial class MainWindow : Window
         var loaded = MacPreferenceStore.Load(_preferencesPath, _bootId);
         _preferences = loaded.Preferences; _preferencesWritable = loaded.CanSave;
         UiText.Apply(_preferences.Language);
-        (Application.Current as App)?.ApplyAppearance(_preferences.Theme, _preferences.Palette, _preferences.GaugeStyle);
+        (Application.Current as App)?.ApplyAppearance(_preferences.Theme, _preferences.Palette, _preferences.GaugeStyle, _preferences.CustomPalettes);
         if (loaded.Error is not null) { LocalDiagnostics.Current?.Write(DiagnosticEvent.PreferencesRecovered); _operationStatus = loaded.Error; }
         Width = _preferences.Width; Height = _preferences.Height;
         if (Screens.Primary is { } screen)
