@@ -85,6 +85,9 @@ public sealed partial class HistoryWindow : Window
                 $"{row.Process.Name} · PID {row.Process.ProcessId} · {Reading(row.Before, true)} → {Reading(row.During, true)} → {Reading(row.After, true)}\n{row.Process.ImagePath}"));
             TrafficDetails.Text = _workspace.Selected is { } sample && _workspace.Traffic.TryGetValue(SampleKey.Of(sample), out var traffic)
                 ? TrafficText(traffic) : UiText.Get("No retained traffic observation");
+            if (_workspace.Selected is { } networkSample)
+                TrafficDetails.Text = NetworkInvestigation.Summary(networkSample) + "\n" + NetworkInvestigation.Probe(_workspace.Samples, _workspace.Index) +
+                    "\n\n" + TrafficDetails.Text;
             var observation = _workspace.Recording.Observations[_workspace.Index];
             LifecycleDetails.Text = observation.Started is null || observation.Stopped is null
                 ? UiText.Get("Process starts and stops are unknown for incomplete or compacted observations.")

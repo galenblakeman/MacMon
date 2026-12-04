@@ -24,6 +24,27 @@ public sealed class MacFrameSource : IFrameSource
             Interlocked.Increment(ref _trafficRevision);
         }
     }
+    private string[] _probeTargets = [];
+    private int _probeRevision, _observedProbeRevision;
+    private readonly MacNetworkProbeSampler _probes = new(TimeProvider.System, MacNetworkProbeSampler.ProbeAsync);
+    public IReadOnlyList<string> NetworkProbeTargets
+    {
+        get => Array.AsReadOnly(Volatile.Read(ref _probeTargets));
+        set
+        {
+            var targets = value.ToArray();
+            if (targets.Length > NetworkProbeReading.MaximumTargets || targets.Any(t => !NetworkProbeReading.IsValidTarget(t)) ||
+                targets.Distinct(StringComparer.OrdinalIgnoreCase).Count() != targets.Length)
+                throw new ArgumentException("Invalid network probe targets.", nameof(value));
+            Volatile.Write(ref _probeTargets, targets); Interlocked.Increment(ref _probeRevision);
+        }
+    }
+    private NetworkProbeReading? CaptureProbe()
+    {
+        var revision = Volatile.Read(ref _probeRevision);
+        if (revision != _observedProbeRevision) { _probes.Invalidate(); _observedProbeRevision = revision; }
+        return _probes.Capture(Volatile.Read(ref _probeTargets));
+    }
     private Dictionary<ProcessLifetimeIdentity, MacProcessObservation> _previousProcesses = [];
     private SystemObservation? _previous;
     private bool _disposed;
@@ -146,6 +167,7 @@ public sealed class MacFrameSource : IFrameSource
                 seconds * TimeSpan.TicksPerSecond * current.LogicalProcessors)),
             Resources = new ResourceSample
             {
+                NetworkProbe = CaptureProbe(),
                 GpuPercent = current.Gpu.Percent, GpuId = current.Gpu.Id, GpuName = current.Gpu.Name,
                 GpuEngine = "Device", GpuSharedMemoryUsedBytes = current.Gpu.UsedBytes,
                 CpuKernelPercent = kernel,
@@ -267,6 +289,7 @@ public sealed class MacFrameSource : IFrameSource
     {
         if (_disposed) return;
         _disposed = true;
+        _probes.Dispose();
         _reader.Dispose();
         _processReader?.Dispose();
         _traffic?.Dispose(); _traffic = null;

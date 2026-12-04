@@ -72,6 +72,8 @@ public sealed record MacPreferences
         ChartConfigurations = [] }).RememberChart();
     public string? NetworkId { get; init; }
     public bool PerAppTrafficEnabled { get; init; }
+    public bool NetworkProbesEnabled { get; init; }
+    public string[] NetworkProbeTargets { get; init; } = [];
     public string? PrimaryDiskId { get; init; }
     public string? SecondaryDiskId { get; init; }
     public bool CompactMode { get; init; }
@@ -129,6 +131,8 @@ public sealed record MacPreferences
         SecondaryDiskId = SecondaryDiskId == PrimaryDiskId ? null : NormalizeDiskId(SecondaryDiskId),
         Pins = ProcessPins.Normalize((Pins ?? []).Where(pin => pin is not null &&
             (pin.Grouped || bootId is not null && BootId == bootId)).Take(512), MacFrameSource.IdentityPolicy),
+        NetworkProbeTargets = (NetworkProbeTargets ?? []).Where(MonCore.Monitoring.NetworkProbeReading.IsValidTarget)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MonCore.Monitoring.NetworkProbeReading.MaximumTargets).ToArray(),
         Captures = (Captures ?? MacCaptureOptions.Default).Normalized()
     };
     internal static string[] NormalizeConnectionPins(IEnumerable<string>? paths) => (paths ?? [])

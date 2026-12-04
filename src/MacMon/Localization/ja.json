@@ -907,5 +907,15 @@
   "Source changed": "ソース変更",
   "Clock changed": "時計変更",
   "Collection restarted": "収集再開",
-  "—": "—"
+  "—": "—",
+  "Enable latency probes": "遅延プローブを有効にする",
+  "Enter one to three distinct host names or IP addresses for latency probes.": "遅延プローブには異なるホスト名またはIPアドレスを1～3個入力してください。",
+  "Interface: {0} · Receive: {1} · Send: {2}": "インターフェース: {0} · 受信: {1} · 送信: {2}",
+  "Latency probe targets": "遅延プローブの宛先",
+  "No recent latency probe observation": "最近の遅延プローブの観測はありません",
+  "Optional ICMP echo to up to three hosts or IP addresses, separated by commas. One request every five seconds through the system route, independent of the selected interface. Timeout is not proof of an outage.": "任意で最大3個のホストまたはIPアドレスにICMPエコーを送信します。宛先はカンマ区切りです。選択インターフェースに関係なく、システムの経路で5秒ごとに1回送信します。タイムアウトは障害の証拠ではありません。",
+  "Probe {0}: {1} · {2:T}": "プローブ {0}: {1} · {2:T}",
+  "Timed out; ICMP may be filtered": "タイムアウト。ICMPがフィルターされている可能性があります",
+  "{0:g} · {1} · average {2} ms · peak {3} ms · replies {4} · timeouts {5} · unavailable {6}": "{0:g} · {1} · 平均 {2} ms · ピーク {3} ms · 応答 {4} · タイムアウト {5} · 利用不可 {6}",
+  "{0} ms": "{0} ms"
 }

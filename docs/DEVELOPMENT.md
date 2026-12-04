@@ -3279,3 +3279,46 @@ traffic and 30.9995 seconds after trigger. This validates storage/recovery in th
 ad-hoc arm64 package; final toolbar sizing, localized gap labels and copy headers
 were subsequently checked by focused UI tests. It does not establish signing,
 physical Intel, older-macOS or sleep/wake acceptance.
+
+
+## Opt-in latency observations (0.34)
+
+`MacNetworkProbeSampler` adapts the WinMon 5.8.3 source at
+`src/MonCore.Windows/Monitoring/NetworkProbeSampler.cs` (MIT, pinned revision
+`ba9e9a3e6558bada2e53f581d100d552a52113b3`). Its scheduling regressions derive
+from the corresponding Windows test file. The macOS adapter owns this collector;
+no Windows/native dependencies enter MonCore. It starts no task for an empty target
+list, keeps one background request, rotates at a five-second global interval, and
+consumes a completion once. Target revision invalidation also discards a pending
+result when the user disables then re-enables the same targets between samples.
+Cancellation never blocks the sampling/UI path.
+
+Targets are optional, at most three unique hostnames or addresses, and validated
+again before configuring the source. No traffic observation or latency option
+enables the other. ICMP follows the system route, not the selected interface;
+timeout, unavailable and reply are distinct. Timeline lookup uses host monotonic
+time, excludes future/stale results and stops at an observation gap. Minute trends
+keep the core’s independent per-target outcome/latency aggregates.
+
+Mac history format 5 adds validated probe target/outcome/latency fields and still
+reads formats 1–4. Incident bundles already use the core probe validation/schema.
+`--probes-smoke` is internal loopback-only native release validation.
+`tools/verify-probes.py --bundle artifacts/parity-5.8.3/package/osx-arm64/MacMon.app
+--output artifacts/parity-5.8.3/probe-native` launches two marked disposable profiles,
+only probes IPv4/IPv6 loopback, and verifies enabled observations persist into
+incidents/minute trends while the disabled profile records none. It terminates
+only its own child processes on failure.
+
+0.34 validation: 721 Mac tests passed (one explicit gallery skip); complete native
+smokes, 15 release-tool tests and 919-key localization audit passed. Probe settings
+and frozen History rendered in ten languages and both light/dark appearances;
+English controls/explanation and Japanese probe History inspected. Native packaged
+acceptance evidence is
+`artifacts/parity-5.8.3/probe-native/native-probes-4217cd7f/validation.json`.
+Executable SHA-256:
+`1684f17df5287c0610416674bc8815a09e0b92eb30fd6743927d76439dc433ef`.
+Both disposable profiles exited normally after 45 seconds. Disabled retained zero
+probe readings/minutes; enabled retained six incident readings and eight replies
+across four per-target minute entries, exclusively `127.0.0.1` and `::1`.
+This confirms loopback opt-in behavior and retention; external gateway/DNS targets
+and physical network failures were not exercised.

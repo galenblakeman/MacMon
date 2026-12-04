@@ -907,5 +907,15 @@
   "Source changed": "来源已更改",
   "Clock changed": "时钟已更改",
   "Collection restarted": "采集已重启",
-  "—": "—"
+  "—": "—",
+  "Enable latency probes": "启用延迟探测",
+  "Enter one to three distinct host names or IP addresses for latency probes.": "请输入一至三个不同的主机名或 IP 地址作为探测目标。",
+  "Interface: {0} · Receive: {1} · Send: {2}": "接口：{0} · 接收：{1} · 发送：{2}",
+  "Latency probe targets": "延迟探测目标",
+  "No recent latency probe observation": "没有最近的延迟探测观测",
+  "Optional ICMP echo to up to three hosts or IP addresses, separated by commas. One request every five seconds through the system route, independent of the selected interface. Timeout is not proof of an outage.": "可选向最多三个主机或 IP 地址发送 ICMP 回显，以逗号分隔。每五秒通过系统路由发送一个请求，与所选接口无关。超时不能证明发生故障。",
+  "Probe {0}: {1} · {2:T}": "探测 {0}：{1} · {2:T}",
+  "Timed out; ICMP may be filtered": "超时；ICMP 可能被过滤",
+  "{0:g} · {1} · average {2} ms · peak {3} ms · replies {4} · timeouts {5} · unavailable {6}": "{0:g} · {1} · 平均 {2} 毫秒 · 峰值 {3} 毫秒 · 响应 {4} · 超时 {5} · 不可用 {6}",
+  "{0} ms": "{0} 毫秒"
 }

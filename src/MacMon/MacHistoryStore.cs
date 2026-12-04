@@ -40,6 +40,7 @@ public static class MacHistoryStore
             Add(entry.BootId);
             var resource = entry.Sample.Resources;
             Add(resource.DiskName); Add(resource.NetworkName); Add(resource.NetworkId); Add(resource.SecondaryDiskName);
+            Add(resource.NetworkProbe?.Target);
             Add(resource.GpuId); Add(resource.GpuName); Add(resource.GpuEngine);
             foreach (var process in entry.Sample.Processes) { Add(process.Name); Add(process.ImagePath); }
         }
@@ -54,7 +55,7 @@ public static class MacHistoryStore
                 using (var bounded = new BudgetStream(zip, MaxExpandedBytes))
                 using (var writer = new BinaryWriter(bounded, Encoding.UTF8, leaveOpen: true))
                 {
-                    writer.Write(Magic); writer.Write(4); writer.Write(frequency);
+                    writer.Write(Magic); writer.Write(5); writer.Write(frequency);
                     writer.Write(strings.Count);
                     var stringBytes = 0;
                     foreach (var text in strings.Keys)
@@ -130,7 +131,7 @@ public static class MacHistoryStore
             using var reader = new BinaryReader(bounded, Encoding.UTF8);
             if (reader.ReadInt32() != Magic) throw new InvalidDataException("Not a MacMon history file.");
             var version = reader.ReadInt32();
-            if (version is not (1 or 2 or 3 or 4)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
+            if (version is not (1 or 2 or 3 or 4 or 5)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
             var savedFrequency = reader.ReadInt64();
             if (savedFrequency <= 0) throw new InvalidDataException("Invalid saved clock frequency.");
             var strings = new string[Count(reader, 65_536)];
@@ -250,6 +251,12 @@ public static class MacHistoryStore
         WriteNumber(w, r.DiskReadBytesPerSecond); WriteNumber(w, r.DiskWriteBytesPerSecond);
         WriteUnsigned(w, r.SecondaryDiskTotalBytes);
         WriteNumber(w, r.DiskActivePercent); WriteNumber(w, r.SecondaryDiskActivePercent);
+        w.Write(r.NetworkProbe is not null);
+        if (r.NetworkProbe is { } probe)
+        {
+            ValidateProbe(probe); w.Write(text[probe.Target]); w.Write((byte)probe.Outcome);
+            w.Write(probe.RoundTripMilliseconds is not null); if (probe.RoundTripMilliseconds is { } latency) w.Write(latency);
+        }
     }
     private static ResourceSample ReadResources(BinaryReader r, Func<string> text, int version)
     {
@@ -272,7 +279,18 @@ public static class MacHistoryStore
         if (result.GpuPercent > 100 || result.CpuClockMhz is <= 0 or > 10000) throw new InvalidDataException("Invalid hardware reading.");
         if (result.CpuKernelPercent > 100 || result.UsedMemoryBytes > result.TotalMemoryBytes || result.AvailableMemoryBytes > result.TotalMemoryBytes)
             throw new InvalidDataException("Invalid resource observation.");
+        if (version >= 5 && r.ReadBoolean())
+        {
+            var probe = new NetworkProbeReading(text(), (NetworkProbeOutcome)r.ReadByte(), r.ReadBoolean() ? r.ReadInt64() : null);
+            ValidateProbe(probe); result = result with { NetworkProbe = probe };
+        }
         return result;
+    }
+    private static void ValidateProbe(NetworkProbeReading probe)
+    {
+        if (!NetworkProbeReading.IsValidTarget(probe.Target) || !Enum.IsDefined(probe.Outcome) ||
+            (probe.Outcome == NetworkProbeOutcome.Reply ? probe.RoundTripMilliseconds is not (>= 0 and <= 60000) : probe.RoundTripMilliseconds is not null))
+            throw new InvalidDataException("Invalid latency probe observation.");
     }
     private static void WriteTime(BinaryWriter writer, DateTimeOffset value) { writer.Write(value.Ticks); writer.Write((short)value.Offset.TotalMinutes); }
     private static DateTimeOffset ReadTime(BinaryReader reader) => new(reader.ReadInt64(), TimeSpan.FromMinutes(reader.ReadInt16()));

@@ -43,6 +43,8 @@ public sealed partial class TrendsWindow : Window
             var v = b.Values[metric];
             return $"{b.StartUtc.ToLocalTime():g}\t{(v.Average is { } avg ? (avg * scale).ToString("F2") : "—")}\t{v.Maximum * scale:F2} {units}\t{v.ObservedSeconds:F1}s\t{v.DeviceLabel}\t{UiText.Get(v.Break switch { ResourceTrendBreak.ResourceChanged => "Source changed", ResourceTrendBreak.ClockChanged => "Clock changed", ResourceTrendBreak.CollectionRestart => "Collection restarted", _ => "—" })}";
         }));
-        CopyTrends.IsEnabled = values.Length > 0;
+        if (metric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send)
+            TrendDetails.Text += "\n\n" + string.Join("\n", buckets.Where(b => b.NetworkProbes is { Length: > 0 }).Reverse().Select(NetworkInvestigation.Minute));
+        CopyTrends.IsEnabled = values.Length > 0 || metric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send && buckets.Any(b => b.NetworkProbes is { Length: > 0 });
     }
 }

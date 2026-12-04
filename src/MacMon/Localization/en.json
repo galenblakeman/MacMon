@@ -907,5 +907,15 @@
   "Source changed": "Source changed",
   "Clock changed": "Clock changed",
   "Collection restarted": "Collection restarted",
-  "—": "—"
+  "—": "—",
+  "Enable latency probes": "Enable latency probes",
+  "Enter one to three distinct host names or IP addresses for latency probes.": "Enter one to three distinct host names or IP addresses for latency probes.",
+  "Interface: {0} · Receive: {1} · Send: {2}": "Interface: {0} · Receive: {1} · Send: {2}",
+  "Latency probe targets": "Latency probe targets",
+  "No recent latency probe observation": "No recent latency probe observation",
+  "Optional ICMP echo to up to three hosts or IP addresses, separated by commas. One request every five seconds through the system route, independent of the selected interface. Timeout is not proof of an outage.": "Optional ICMP echo to up to three hosts or IP addresses, separated by commas. One request every five seconds through the system route, independent of the selected interface. Timeout is not proof of an outage.",
+  "Probe {0}: {1} · {2:T}": "Probe {0}: {1} · {2:T}",
+  "Timed out; ICMP may be filtered": "Timed out; ICMP may be filtered",
+  "{0:g} · {1} · average {2} ms · peak {3} ms · replies {4} · timeouts {5} · unavailable {6}": "{0:g} · {1} · average {2} ms · peak {3} ms · replies {4} · timeouts {5} · unavailable {6}",
+  "{0} ms": "{0} ms"
 }

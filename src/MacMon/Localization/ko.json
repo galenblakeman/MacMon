@@ -907,5 +907,15 @@
   "Source changed": "소스 변경",
   "Clock changed": "시계 변경",
   "Collection restarted": "수집 재시작",
-  "—": "—"
+  "—": "—",
+  "Enable latency probes": "지연 시간 프로브 사용",
+  "Enter one to three distinct host names or IP addresses for latency probes.": "지연 시간 프로브에 서로 다른 호스트 이름 또는 IP 주소를 1~3개 입력하세요.",
+  "Interface: {0} · Receive: {1} · Send: {2}": "인터페이스: {0} · 수신: {1} · 송신: {2}",
+  "Latency probe targets": "지연 시간 프로브 대상",
+  "No recent latency probe observation": "최근 지연 시간 프로브 관측 없음",
+  "Optional ICMP echo to up to three hosts or IP addresses, separated by commas. One request every five seconds through the system route, independent of the selected interface. Timeout is not proof of an outage.": "선택적으로 최대 3개 호스트 또는 IP 주소에 ICMP 에코를 전송합니다. 쉼표로 구분하세요. 선택한 인터페이스와 무관하게 시스템 경로로 5초마다 한 번 요청합니다. 시간 초과는 장애의 증거가 아닙니다.",
+  "Probe {0}: {1} · {2:T}": "프로브 {0}: {1} · {2:T}",
+  "Timed out; ICMP may be filtered": "시간 초과; ICMP가 필터링될 수 있음",
+  "{0:g} · {1} · average {2} ms · peak {3} ms · replies {4} · timeouts {5} · unavailable {6}": "{0:g} · {1} · 평균 {2} ms · 최고 {3} ms · 응답 {4} · 시간 초과 {5} · 사용 불가 {6}",
+  "{0} ms": "{0} ms"
 }

@@ -907,5 +907,15 @@
   "Source changed": "Source modifiée",
   "Clock changed": "Horloge modifiée",
   "Collection restarted": "Collecte redémarrée",
-  "—": "—"
+  "—": "—",
+  "Enable latency probes": "Activer les sondes de latence",
+  "Enter one to three distinct host names or IP addresses for latency probes.": "Saisissez un à trois noms d’hôte ou adresses IP distincts pour les sondes.",
+  "Interface: {0} · Receive: {1} · Send: {2}": "Interface : {0} · Réception : {1} · Envoi : {2}",
+  "Latency probe targets": "Cibles des sondes de latence",
+  "No recent latency probe observation": "Aucune observation récente de latence",
+  "Optional ICMP echo to up to three hosts or IP addresses, separated by commas. One request every five seconds through the system route, independent of the selected interface. Timeout is not proof of an outage.": "Écho ICMP facultatif vers trois hôtes ou adresses IP au maximum, séparés par des virgules. Une requête toutes les cinq secondes via la route système, indépendamment de l’interface choisie. Un délai dépassé ne prouve pas une panne.",
+  "Probe {0}: {1} · {2:T}": "Sonde {0} : {1} · {2:T}",
+  "Timed out; ICMP may be filtered": "Délai dépassé ; ICMP peut être filtré",
+  "{0:g} · {1} · average {2} ms · peak {3} ms · replies {4} · timeouts {5} · unavailable {6}": "{0:g} · {1} · moyenne {2} ms · pic {3} ms · réponses {4} · délais dépassés {5} · indisponibles {6}",
+  "{0} ms": "{0} ms"
 }

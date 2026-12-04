@@ -166,6 +166,8 @@ Hover the chart to preview readings. Click a moment or choose **Capture** to ins
 
 **Copy capture** copies the current resource summary and process rows, including averaging notes. Historical samples can omit idle processes; memory-pressure and compressed-memory details remain live.
 
+Optionally enable **Settings → Monitoring → Enable latency probes** and enter one to three host names or IP addresses. MacMon sends one ICMP echo every five seconds, rotating targets through the system route independently of the selected interface. No probes are sent by default. Timeouts can reflect filtering and do not establish an outage. History → Connections shows the selected interface rates and the most recent probe within five seconds; minute network trends retain reply/timeout/unavailable counts and reply latency.
+
 Open **History → Resource trends** for a frozen 24-hour or seven-day view of minute averages and observed peaks. Missing, partial and changed-source minutes are not connected. Settings → Monitoring → **Keep 7-day resource trends** controls this independent archive; turning it off deletes saved trends. No process identities are stored in the resource trend archive.
 
 Enable **Keep history across restarts** under Settings → Monitoring to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Session Usage starts fresh; daily Usage persists independently. Recent same-boot investigation intervals and native traffic are correlated with the resource checkpoint; unknown or different boots cannot supply process/traffic context. Saved incident bundles and text reports remain available.

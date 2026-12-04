@@ -59,6 +59,8 @@ public sealed partial class SettingsWindow : Window
         TopmostSetting.IsChecked = preferences.AlwaysOnTop;
         KeepHistorySetting.IsChecked = preferences.KeepHistory;
         KeepTrendsSetting.IsChecked = preferences.KeepResourceTrends;
+        NetworkProbesSetting.IsChecked = preferences.NetworkProbesEnabled;
+        ProbeTargetsSetting.Text = string.Join(", ", preferences.NetworkProbeTargets);
         PerAppTrafficSetting.IsChecked = preferences.PerAppTrafficEnabled;
         RangeChoice.SelectedIndex = Array.IndexOf(new[] { 120, 600, 1800, 3600 }, preferences.RetentionSeconds);
         PeakWindowChoice.SelectedIndex = Array.IndexOf(new[] { 60, 120, 300, 600 }, preferences.GaugePeakWindowSeconds);
@@ -187,6 +189,12 @@ public sealed partial class SettingsWindow : Window
         { SettingsStatus.Text = UiText.Get("Choose a different second disk, or turn it off."); return; }
         if (CaptureEditor.ValidationError is { } captureError)
         { SettingsStatus.Text = captureError; return; }
+        var probeTargets = (ProbeTargetsSetting.Text ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (probeTargets.Length > MonCore.Monitoring.NetworkProbeReading.MaximumTargets ||
+            probeTargets.Any(t => !MonCore.Monitoring.NetworkProbeReading.IsValidTarget(t)) ||
+            probeTargets.Distinct(StringComparer.OrdinalIgnoreCase).Count() != probeTargets.Length ||
+            NetworkProbesSetting.IsChecked == true && probeTargets.Length == 0)
+        { SettingsStatus.Text = UiText.Get("Enter one to three distinct host names or IP addresses for latency probes."); return; }
         _saving = true; SaveSettings.IsEnabled = CancelSettings.IsEnabled = false;
         SettingsStatus.Text = UiText.Get("Saving settings…");
         try
@@ -200,7 +208,7 @@ public sealed partial class SettingsWindow : Window
                 StartupViewChoice.SelectedIndex switch { 1 => "Full", 2 => "Compact", _ => "Last" },
                 (ShortcutChoice.SelectedItem as ShortcutChoice)?.Id ?? "Off",
                 new[] { 120, 600, 1800, 3600 }[Math.Clamp(RangeChoice.SelectedIndex, 0, 3)],
-                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true);
+                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true, NetworkProbesSetting.IsChecked == true, probeTargets);
             var error = await _save(values);
             if (error is not null) { SettingsStatus.Text = UiText.Get(error); return; }
             if (AutomaticUpdateChecks.IsEnabled && (AutomaticUpdateChecks.IsChecked == true) != _initialAutomaticUpdateChecks)

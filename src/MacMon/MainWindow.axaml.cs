@@ -593,6 +593,7 @@ public sealed partial class MainWindow : Window
         RestoreCharts();
         _source.NetworkInterfaceId = snapshot.NetworkId;
         _source.PerAppTrafficEnabled = snapshot.PerAppTrafficEnabled;
+        _source.NetworkProbeTargets = snapshot.NetworkProbesEnabled ? snapshot.NetworkProbeTargets : [];
         _source.PrimaryDiskId = snapshot.PrimaryDiskId; _source.SecondaryDiskId = snapshot.SecondaryDiskId;
         UpdateDiskLayout();
         if (_captureOptions.Enabled != snapshot.Captures.Enabled ||
@@ -663,6 +664,7 @@ public sealed partial class MainWindow : Window
         _gaugeHistory.WindowSeconds = _preferences.GaugePeakWindowSeconds;
         _source.NetworkInterfaceId = _preferences.NetworkId;
         _source.PerAppTrafficEnabled = _preferences.PerAppTrafficEnabled;
+        _source.NetworkProbeTargets = _preferences.NetworkProbesEnabled ? _preferences.NetworkProbeTargets : [];
         _captureOptions = _preferences.Captures;
         ConfigureJobCaptureMonitoring();
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);

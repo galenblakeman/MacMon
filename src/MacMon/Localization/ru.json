@@ -907,5 +907,15 @@
   "Source changed": "Источник изменён",
   "Clock changed": "Часы изменены",
   "Collection restarted": "Сбор перезапущен",
-  "—": "—"
+  "—": "—",
+  "Enable latency probes": "Включить пробы задержки",
+  "Enter one to three distinct host names or IP addresses for latency probes.": "Введите от одного до трёх разных имён узлов или IP-адресов для проб.",
+  "Interface: {0} · Receive: {1} · Send: {2}": "Интерфейс: {0} · Приём: {1} · Передача: {2}",
+  "Latency probe targets": "Цели проб задержки",
+  "No recent latency probe observation": "Нет недавнего наблюдения задержки",
+  "Optional ICMP echo to up to three hosts or IP addresses, separated by commas. One request every five seconds through the system route, independent of the selected interface. Timeout is not proof of an outage.": "Необязательное эхо ICMP к трём узлам или IP-адресам максимум, через запятую. Один запрос каждые пять секунд по системному маршруту, независимо от выбранного интерфейса. Тайм-аут не доказывает сбой.",
+  "Probe {0}: {1} · {2:T}": "Проба {0}: {1} · {2:T}",
+  "Timed out; ICMP may be filtered": "Тайм-аут; ICMP может фильтроваться",
+  "{0:g} · {1} · average {2} ms · peak {3} ms · replies {4} · timeouts {5} · unavailable {6}": "{0:g} · {1} · среднее {2} мс · пик {3} мс · ответы {4} · тайм-ауты {5} · недоступно {6}",
+  "{0} ms": "{0} мс"
 }

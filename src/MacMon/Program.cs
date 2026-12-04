@@ -6,6 +6,16 @@ namespace MacMon;
 
 internal static class Program
 {
+    private static async Task<int> ProbeSmoke()
+    {
+        foreach (var target in new[] { "127.0.0.1", "::1" })
+        {
+            var result = await MacNetworkProbeSampler.ProbeAsync(target, CancellationToken.None);
+            Console.WriteLine($"Latency loopback {target}: {result.Outcome}, {result.RoundTripMilliseconds} ms");
+            if (result.Outcome != NetworkProbeOutcome.Reply) return 1;
+        }
+        return 0;
+    }
     [STAThread]
     public static int Main(string[] args)
     {
@@ -19,6 +29,7 @@ internal static class Program
             Console.WriteLine($"Bundled runtime: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
             return Environment.Version.Major == 10 && Environment.Version >= new Version(10, 0, 14) ? 0 : 1;
         }
+        if (args.Contains("--probes-smoke")) return ProbeSmoke().GetAwaiter().GetResult();
         if (args.Contains("--connections-smoke")) return ConnectionsSmoke.Run();
         if (args.Contains("--traffic-smoke")) return TrafficSmoke.Run();
         if (args.Contains("--application-smoke")) return ApplicationSmoke();
