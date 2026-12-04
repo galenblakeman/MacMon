@@ -107,7 +107,7 @@ public sealed partial class SettingsWindow : Window
         if (!canSave) SettingsStatus.Text = UiText.Get("Settings cannot be saved because the existing file could not be safely loaded. The original file is preserved.");
         CancelSettings.Click += (_, _) => { if (!_saving) Close(); };
         SaveSettings.Click += async (_, _) => await Save();
-        Closing += (_, args) => { if (_saving || _paletteBusy) args.Cancel = true; };
+        Closing += (_, args) => { if (_saving || _paletteBusy && args.CloseReason == WindowCloseReason.WindowClosing && !args.IsProgrammatic) args.Cancel = true; };
         var now = DateTimeOffset.Now;
         var moment = Stopwatch.GetTimestamp();
         var samples = Enumerable.Range(0, 25).Select(index => new MonitorSample(now.AddSeconds(index - 24),

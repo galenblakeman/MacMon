@@ -6,11 +6,12 @@ namespace MacMon;
 public sealed partial class SettingsWindow
 {
     private List<NamedChartPalette> _customPalettes = [];
-    private bool _paletteBusy;
+    private bool _paletteBusy, _paletteClosed;
     private static FilePickerFileType PaletteFileType => new(UiText.Get("Chart palettes")) { Patterns = ["*.json"] };
     private NamedChartPalette? SelectedCustom => NamedChartPalette.Find(_customPalettes, PaletteChoice.SelectedItem as string);
     private void InitializePaletteLibrary(MacPreferences preferences)
     {
+        Closed += (_, _) => _paletteClosed = true;
         _customPalettes = NamedChartPalette.Normalize(preferences.CustomPalettes).ToList();
         RefreshPaletteLibrary(preferences.Palette);
         NewPalette.Click += async (_, _) => await EditPalette(false);
@@ -24,7 +25,7 @@ public sealed partial class SettingsWindow
         ImportPalettes.Click += async (_, _) => await PaletteOperation(async () =>
         {
             var files = await StorageProvider.OpenFilePickerAsync(new() { Title = UiText.Get("Import palettes"), AllowMultiple = false, FileTypeFilter = [PaletteFileType] });
-            if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
+            if (_paletteClosed || files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
             var imported = await Task.Run(() => ChartPaletteFile.Read(path, _customPalettes));
             ApplyImportedPalettes(imported);
         });
@@ -32,12 +33,13 @@ public sealed partial class SettingsWindow
         {
             var entries = _customPalettes.ToArray();
             var file = await StorageProvider.SaveFilePickerAsync(new() { Title = UiText.Get("Export palettes"), SuggestedFileName = "MacMon-palettes.json", DefaultExtension = "json", FileTypeChoices = [PaletteFileType] });
-            if (file?.TryGetLocalPath() is not { } path) return;
+            if (_paletteClosed || file?.TryGetLocalPath() is not { } path) return;
             await Task.Run(() => ChartPaletteFile.Write(path, entries)); PaletteStatus.Text = UiText.Get("Palettes exported.");
         });
     }
     internal void ApplyImportedPalettes(IReadOnlyList<NamedChartPalette> entries)
     {
+        if (_paletteClosed) return;
         if (_customPalettes.Count + entries.Count > NamedChartPalette.MaximumPalettes) throw new InvalidDataException(UiText.Get("Palette library is full."));
         _customPalettes.AddRange(entries); RefreshPaletteLibrary(entries.LastOrDefault()?.Selection ?? "Classic");
         PaletteStatus.Text = UiText.Get("Palettes imported. Save Settings to keep this change.");
@@ -66,7 +68,7 @@ public sealed partial class SettingsWindow
         await PaletteOperation(async () =>
         {
             var value = await new PaletteEditor(entry, theme, dark).ShowDialog<NamedChartPalette?>(this);
-            if (value is null) return;
+            if (_paletteClosed || value is null) return;
             var names = _customPalettes.Where(p => p.Id != value.Id).Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             value = value with { Name = NamedChartPalette.UniqueName(value.Name, names) };
             if (existing is null) _customPalettes.Add(value); else _customPalettes[_customPalettes.IndexOf(existing)] = value;
@@ -75,9 +77,11 @@ public sealed partial class SettingsWindow
     }
     private async Task PaletteOperation(Func<Task> operation)
     {
-        if (_paletteBusy) return; _paletteBusy = true; UpdatePaletteButtons();
+        if (_paletteBusy || _paletteClosed) return; _paletteBusy = true; UpdatePaletteButtons();
         var saveEnabled = SaveSettings.IsEnabled; SaveSettings.IsEnabled = CancelSettings.IsEnabled = false;
         try { await operation(); }
+        catch (OperationCanceledException) when (_paletteClosed) { /* Owner shutdown cancelled its native picker. */ }
+        catch (InvalidOperationException) when (_paletteClosed) { /* Native owner was disposed while awaiting the picker. */ }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
         { PaletteStatus.Text = UiText.Format("Palette operation failed: {0}", error.Message); }
         finally { _paletteBusy = false; SaveSettings.IsEnabled = saveEnabled; CancelSettings.IsEnabled = true; UpdatePaletteButtons(); }

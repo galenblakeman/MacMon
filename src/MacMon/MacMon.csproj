@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.35.1</Version>
-    <MacMonBundleBuild>67</MacMonBundleBuild>
+    <Version>0.35.2</Version>
+    <MacMonBundleBuild>68</MacMonBundleBuild>
     <RuntimeFrameworkVersion>10.0.14</RuntimeFrameworkVersion>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>

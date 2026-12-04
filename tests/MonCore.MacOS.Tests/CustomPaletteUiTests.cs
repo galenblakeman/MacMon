@@ -12,6 +12,28 @@ namespace MonCore.MacOS.Tests;
 public sealed class CustomPaletteUiTests
 {
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OwnerQuitIsNotBlockedByAPendingPaletteOperation(bool cancelled)
+    {
+        var owner = new Window(); owner.Show();
+        var window = new SettingsWindow(new(), [], 1, true, _ => Task.FromResult<string?>(null));
+        var shown = window.ShowDialog(owner);
+        var pending = new TaskCompletionSource();
+        var operation = (Task)typeof(SettingsWindow).GetMethod("PaletteOperation", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(window, [new Func<Task>(() => pending.Task)])!;
+        try
+        {
+            owner.Close();
+            Assert.That(owner.IsVisible, Is.False, "Quitting the owner must not leave a disabled application waiting for a picker");
+        }
+        finally
+        {
+            if (cancelled) pending.SetCanceled(); else pending.SetResult();
+            await operation; window.Close(); owner.Close(); await shown;
+        }
+    }
+    [AvaloniaTest]
     public void LiveApplicationUsesCustomColorsAndCancellingSettingsCannotChangeThem()
     {
         var app = (App)Application.Current!; var entry = CustomPaletteTests.Palette();

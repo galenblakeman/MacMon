@@ -3401,3 +3401,33 @@ unlocked-desktop, physical hardware, sleep/reboot/display and Developer ID/
 notarization/signed-upgrade procedures are in RELEASING.md. The capability
 review was refreshed against the installed macOS 26.5 SDK and current primary
 Apple/.NET documentation, preserving the explicit unavailable metrics.
+
+
+### Palette-operation shutdown correction (0.35.2/build 68)
+
+The final lifecycle review reproduced an owner-quit regression: a pending palette
+operation cancelled the owner window’s close, potentially leaving an already
+stopped application open. The failing focused regression demonstrated this before
+the fix. Settings now blocks only a direct user close during that operation;
+owner/application shutdown remains possible. Closed dialogs discard pending
+imports/editor results, and a closed picker cannot start a new export. Native picker cancellation/disposal after owner close is consumed without an
+unhandled asynchronous exception. Existing atomic settings-save close protection is retained. Thirteen focused palette and
+desktop integration checks pass, including closing the owner with an unresolved
+operation and completing that operation after the dialog has closed.
+
+This correction changes only Settings ownership/close handling. The current
+0.35.1 sustained profile does not open Settings and uses the identical collectors,
+sampling, retention and archive implementation. Its executable hash is retained
+with its measurements; it will not be relabeled as an unperformed 0.35.2 UI run.
+
+Final shutdown-fix verification passed 732 Mac tests (one gallery skip), 15
+release-tool tests, 951-key localization audit and native smokes.
+
+The first default-retention run was intentionally stopped after roughly nine
+minutes to address checkpoint metadata duplication. At the 425-frame checkpoint,
+the compressed investigation file was 10,480,168 bytes and decoded to 77.57 MiB.
+A later frame contained 368 Usage observations and 49 native network owners;
+repeating their metadata projected beyond the existing 256 MiB decoded bound.
+This is a discovered archive-codec issue, not completed sustained acceptance.
+The partial profile is `default-retention/native-retention-4bff6936`; its nonzero
+exit reflects termination of the verified owned diagnostic child for this fix.
