@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Text;
 using MonCore.MacOS;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

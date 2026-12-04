@@ -5,7 +5,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Styling;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 using MonCore.MacOS;
 
 namespace MacMon;

@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using MacMon;
 using NUnit.Framework;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MonCore.MacOS.Tests;
 
@@ -33,7 +33,8 @@ public sealed class DiskCaptureTests
         rules.Observe(Sample(7, 0, second)); rules.Observe(Sample(8, 0, second));
         Assert.That(rules.Observe(Sample(9, 80, second)), Is.Empty);
         Assert.That(rules.Observe(Sample(10, 80, second)), Is.Empty);
-        Assert.That(rules.Observe(Sample(16, 80, second)), Has.Count.EqualTo(1));
+        Assert.That(rules.Observe(Sample(16, 80, second)), Is.Empty, "A six-second sampling gap breaks the held run.");
+        Assert.That(rules.Observe(Sample(17, 80, second)), Has.Count.EqualTo(1));
         var absent = new CaptureRules([rule], TimeSpan.FromSeconds(1), 8);
         if (second)
         { Assert.That(absent.Observe(Sample(1, 90, true, "")), Is.Empty); Assert.That(absent.Observe(Sample(2, 90, true, "")), Is.Empty); }

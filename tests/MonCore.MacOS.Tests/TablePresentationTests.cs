@@ -11,7 +11,7 @@ using Avalonia.VisualTree;
 using MacMon;
 using MonCore.MacOS;
 using NUnit.Framework;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MonCore.MacOS.Tests;
 
@@ -175,6 +175,7 @@ public sealed class TablePresentationTests
             var main = new MainWindow();
             ((App)Application.Current!).ApplyAppearance(theme, "Classic", "Bowl");
             main.FindControl<Grid>("MainLayout")!.IsVisible = true;
+            main.FindControl<Grid>("MainLayout")!.RowDefinitions[1].Height = new GridLength(0.25, GridUnitType.Star);
             main.FindControl<CompactView>("CompactPanel")!.IsVisible = false;
             main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 1;
             var view = main.FindControl<LaunchdView>("JobsView")!;

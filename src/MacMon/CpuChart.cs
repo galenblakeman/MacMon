@@ -5,7 +5,7 @@ using Avalonia.Media;
 using Avalonia.Input;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

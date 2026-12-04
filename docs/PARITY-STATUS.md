@@ -15,7 +15,28 @@ requirements or release blockers.
 This deferral does not include internal benchmarks, performance regression
 checks, or release validation needed to ship the initial desktop app.
 
-## Existing implementation and acceptance evidence
+## Current parity implementation plan
+
+Target: WinMon 5.8.3, commit `ba9e9a3e6558bada2e53f581d100d552a52113b3`
+(December 4, 2026). The evidence below remains the historical 4.0.6 baseline;
+it does not establish acceptance against this newer target.
+
+| Order | Initial-release work | Status |
+| --- | --- | --- |
+| 1 | Isolate UI test profiles; migrate current MonCore and rebase portable network/lifetime/retention contracts | Complete: MonCore 5.8.3-macos.2, clean pinned bootstrap, 1,603 portable tests, 682 Mac tests (1 gallery skip), 15 release-tool tests, localization audit and native smokes pass |
+| 2 | History investigation with before/during/after comparisons and durable save/reopen incidents | Pending |
+| 3 | Periodic recovery checkpoints, pre/post-trigger incidents, supported application/Job capture rules | Pending |
+| 4 | Historical-period, daily and weekly Usage; 24-hour and 7-day resource trends | Pending |
+| 5 | Opt-in latency probes and network investigation | Pending |
+| 6 | Named/custom chart palette editing and import/export | Pending |
+| 7 | Evidence-backed native capability review and release acceptance | Pending; external hardware and signing gates remain explicit |
+
+CLI, MCP and user-facing performance tools remain deferred as specified above.
+Each slice requires applicable deterministic tests, native smokes, visual checks
+for visible changes and performance/retention measurements for sampling or history
+changes. Completion is recorded only after verification.
+
+## Historical implementation and acceptance evidence
 
 MacMon 0.30.2/build 61 completed the native Jobs retention run with incremental
 worker updates. The earlier 0.30.0/build 59 sustained run exposed excessive

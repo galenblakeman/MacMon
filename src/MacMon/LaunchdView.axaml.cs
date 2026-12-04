@@ -5,7 +5,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MonCore.MacOS;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

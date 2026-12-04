@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Input.Platform;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

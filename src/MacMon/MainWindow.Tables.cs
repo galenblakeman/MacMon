@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.VisualTree;
 using Avalonia.Interactivity;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

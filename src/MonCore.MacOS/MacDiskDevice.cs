@@ -45,11 +45,11 @@ internal static class MacDiskSelection
         if (!valid || before is null || current.Id.Length == 0 || before.Id != current.Id ||
             current.ReadNanoseconds is null || current.WriteNanoseconds is null ||
             current.ReadNanoseconds == 0 && current.WriteNanoseconds == 0) return null;
-        var read = WinMon.Monitoring.ResourceRates.PerSecond(before.ReadNanoseconds, current.ReadNanoseconds, seconds);
-        var write = WinMon.Monitoring.ResourceRates.PerSecond(before.WriteNanoseconds, current.WriteNanoseconds, seconds);
+        var read = MonCore.Monitoring.ResourceRates.PerSecond(before.ReadNanoseconds, current.ReadNanoseconds, seconds);
+        var write = MonCore.Monitoring.ResourceRates.PerSecond(before.WriteNanoseconds, current.WriteNanoseconds, seconds);
         return read is { } r && write is { } w ? Math.Clamp((r + w) / 10_000_000d, 0, 100) : null;
     }
     internal static double? Rate(MacDiskCounters? before, MacDiskCounters current, double seconds, bool valid, bool read) =>
         valid && before is not null && current.Id.Length > 0 && before.Id == current.Id
-            ? WinMon.Monitoring.ResourceRates.PerSecond(read ? before.Read : before.Written, read ? current.Read : current.Written, seconds) : null;
+            ? MonCore.Monitoring.ResourceRates.PerSecond(read ? before.Read : before.Written, read ? current.Read : current.Written, seconds) : null;
 }

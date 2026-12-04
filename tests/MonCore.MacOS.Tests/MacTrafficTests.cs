@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using MonCore.MacOS;
 using NUnit.Framework;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MonCore.MacOS.Tests;
 

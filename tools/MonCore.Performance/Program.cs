@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 var rows = Enumerable.Range(1, 850).Select(i => new ProcessUsage(i, i, "app" + i, i % 10 / 100d, 1_000_000) { ImagePath = "C:\\App" + i % 100 + "\\app.exe" }).ToArray();
 var samples = Enumerable.Range(0, 6).Select(i => new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(i), 30, rows, 0) { IntervalSeconds = 1, IntervalCpuTicks = 80_000_000 }).ToArray();
 for (var i=0;i<1000;i++) ProcessRanking.Rank(samples, grouped:true);

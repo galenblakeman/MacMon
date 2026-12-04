@@ -6,7 +6,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Input.Platform;
 using Avalonia.Input;
 using MonCore.MacOS;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

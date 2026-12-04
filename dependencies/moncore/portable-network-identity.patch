@@ -1,5 +1,70 @@
+diff --git a/src/MonCore/Monitoring/CaptureRules.cs b/src/MonCore/Monitoring/CaptureRules.cs
+index 3e9dba4..2f69764 100644
+--- a/src/MonCore/Monitoring/CaptureRules.cs
++++ b/src/MonCore/Monitoring/CaptureRules.cs
+@@ -131,8 +131,10 @@ public sealed record CaptureFired(
+ /// stayed below the threshold minus a margin for its duration (hysteresis), and fires again only after the cooldown,
+ /// so a value hovering at the threshold does not fire repeatedly. See docs/design/AUTO-CAPTURE.md.
+ /// </remarks>
+-public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSpan cooldown, int logicalProcessors)
++public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSpan cooldown, int logicalProcessors,
++    ProcessIdentityPolicy? identityPolicy = null)
+ {
++    private readonly ProcessIdentityPolicy _identityPolicy = identityPolicy ?? ProcessIdentityPolicy.Windows;
+     private readonly RuleState[] _rules =
+         [.. rules.Where(rule => rule.Enabled).Select(rule => new RuleState(rule.Normalized()))];
+ 
+@@ -223,7 +225,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
+             : null;
+     }
+ 
+-    private static IReadOnlyList<ProcessUsage> ScopedProcesses(CaptureRuleSetting rule, MonitorSample full,
++    private IReadOnlyList<ProcessUsage> ScopedProcesses(CaptureRuleSetting rule, MonitorSample full,
+         ServiceFrame? services)
+     {
+         if (rule.Target.Length == 0) return [];
+@@ -237,14 +239,21 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
+             return group.Processes;
+         }
+ 
+-        var qualified = Path.IsPathFullyQualified(rule.Target);
++        var windows = _identityPolicy.Id == ProcessIdentityPolicy.Windows.Id;
++        var qualified = Path.IsPathFullyQualified(rule.Target) || windows &&
++            (rule.Target.Contains('\\') || rule.Target.Contains(':'));
+         return full.Processes.Where(p => qualified
+-            ? string.Equals(p.ImagePath, rule.Target, StringComparison.OrdinalIgnoreCase)
+-            : string.Equals(p.Name, rule.Target, StringComparison.OrdinalIgnoreCase) ||
+-              MemoryExtensions.Equals(Path.GetFileName(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
+-                  StringComparison.OrdinalIgnoreCase) ||
+-              MemoryExtensions.Equals(Path.GetFileNameWithoutExtension(p.ImagePath.AsSpan()), rule.Target.AsSpan(),
+-                  StringComparison.OrdinalIgnoreCase)).ToArray();
++            ? _identityPolicy.Comparer.Equals(p.ImagePath, rule.Target)
++            : MatchesName(p, rule.Target, windows)).ToArray();
++    }
++
++    private bool MatchesName(ProcessUsage process, string target, bool windows)
++    {
++        var path = windows ? process.ImagePath.Replace('\\', '/') : process.ImagePath;
++        var name = path[(path.LastIndexOf('/') + 1)..];
++        return _identityPolicy.Comparer.Equals(process.Name, target) ||
++               _identityPolicy.Comparer.Equals(name, target) || windows &&
++               _identityPolicy.Comparer.Equals(Path.GetFileNameWithoutExtension(name), target);
+     }
+ 
+     private static double? NetworkValue(IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network)
+@@ -255,9 +264,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
+         double receive = 0, send = 0;
+         foreach (var process in processes)
+         {
+-            if (process.LifetimeDomain != ProcessLifetimeDomain.WindowsFileTime) return null;
+             var reading = network.Processes.FirstOrDefault(p =>
+-                p.ProcessId == process.ProcessId && p.CreationTicks == process.CreationTicks);
++                p.Identity == process.Identity && (p.ImagePath is null || p.ImagePath == process.ImagePath));
+             if (reading?.ReceiveBytesPerSecond is not { } rx || reading.SendBytesPerSecond is not { } tx) return null;
+             receive += rx;
+             send += tx;
 diff --git a/src/MonCore/Monitoring/ConnectionHistory.cs b/src/MonCore/Monitoring/ConnectionHistory.cs
-index 1cf3b8c..bbb877f 100644
+index f0005ee..560253a 100644
 --- a/src/MonCore/Monitoring/ConnectionHistory.cs
 +++ b/src/MonCore/Monitoring/ConnectionHistory.cs
 @@ -19,14 +19,16 @@ public sealed class ConnectionHistory
@@ -20,7 +85,7 @@ index 1cf3b8c..bbb877f 100644
      public int Capacity { get; private set; }
      public bool WasMemoryLimited { get; private set; }
      public ConnectionCapture? Latest { get; private set; }
-@@ -73,7 +75,10 @@ public sealed class ConnectionHistory
+@@ -74,7 +76,10 @@ public sealed class ConnectionHistory
              count = 0;
          }
  
@@ -33,10 +98,10 @@ index 1cf3b8c..bbb877f 100644
          _entries += count;
          Trim(sample);
 diff --git a/src/MonCore/Monitoring/ConnectionTrafficTotals.cs b/src/MonCore/Monitoring/ConnectionTrafficTotals.cs
-index 0c2e0e4..5e0ad76 100644
+index 0239dcd..fe90554 100644
 --- a/src/MonCore/Monitoring/ConnectionTrafficTotals.cs
 +++ b/src/MonCore/Monitoring/ConnectionTrafficTotals.cs
-@@ -82,8 +82,7 @@ public sealed record ConnectionTrafficTotals(
+@@ -157,8 +157,7 @@ public sealed record ConnectionTrafficTotals(
  
      private static ProcessLifetimeIdentity Identity(ProcessNetworkReading reading)
      {
@@ -47,64 +112,105 @@ index 0c2e0e4..5e0ad76 100644
  
      public (long Received, long Sent) Sum(IEnumerable<ProcessLifetimeIdentity>? identities = null)
 diff --git a/src/MonCore/Monitoring/CsvExport.cs b/src/MonCore/Monitoring/CsvExport.cs
-index 251e1fb..39558c9 100644
+index bfe5404..ae12c65 100644
 --- a/src/MonCore/Monitoring/CsvExport.cs
 +++ b/src/MonCore/Monitoring/CsvExport.cs
-@@ -164,30 +164,32 @@ public static class CsvExport
+@@ -208,50 +208,35 @@ public static class CsvExport
  
      private static void WriteConnections(TextWriter writer, IReadOnlyList<ConnectionCapture> captures)
      {
 -        Row(writer, "timestamp_utc", "ipv4_available", "ipv6_available", "pid", "creation_ticks",
 -            "name", "image_path", "protocol", "local_address", "local_port", "remote_address", "remote_port",
 -            "tcp_state");
--        foreach (var (monitorSample, frame, readOnlyList, _) in captures)
+-        foreach (var capture in captures) WriteConnectionCapture(writer, capture);
+-    }
+-
+-    private static void WriteConnectionCapture(TextWriter writer, ConnectionCapture capture)
+-    {
+-        var (sample, frame, processOwners, _) = capture;
+-        if (frame is null || !frame.Available || frame.Connections.Count == 0)
 +        var portable = captures.Any(capture => capture.Connections?.LifetimeDomain != ProcessLifetimeIdentity.WindowsFileTime && capture.Connections is not null ||
-+            capture.Owners.Any(owner => owner.LifetimeDomain != ProcessLifetimeIdentity.WindowsFileTime));
++            capture.Connections is { Available: true, Connections.Count: > 0 } && capture.Owners.Any(owner => owner.LifetimeDomain != ProcessLifetimeIdentity.WindowsFileTime));
 +        string[] columns = ["timestamp_utc", "ipv4_available", "ipv6_available", "pid", "creation_ticks",
 +            "name", "image_path", "protocol", "local_address", "local_port", "remote_address", "remote_port", "tcp_state"];
 +        Row(writer, portable ? [.. columns, "lifetime_domain", "observation_incomplete", "unavailable_processes", "unavailable_sockets", "limit_reached"] : columns);
 +        foreach (var (sample, frame, owners, _) in captures)
          {
+-            WriteEmptyConnectionRow(writer, sample.Timestamp, frame);
+-            return;
+-        }
+-
+-        var owners = processOwners.ToDictionary(owner => (owner.ProcessId, owner.CreationTicks));
+-        foreach (var connection in frame.Connections)
+-        {
+-            var owner = connection.ProcessCreationTicks is { } created
+-                ? owners.GetValueOrDefault((connection.ProcessId, created))
+-                : null;
+-            WriteConnectionRow(writer, sample.Timestamp, frame, connection, owner);
 +            void Write(string?[] fields, ProcessLifetimeDomain? domain)
 +            {
 +                Row(writer, portable ? [.. fields, domain?.ToString(), Bool(frame?.Incomplete ?? true),
 +                    Number(frame?.UnavailableProcesses), Number(frame?.UnavailableSockets), Bool(frame?.LimitReached ?? false)] : fields);
 +            }
-             if (frame is null || !frame.Available || frame.Connections.Count == 0)
-             {
--                Row(writer, Utc(monitorSample.Timestamp), Bool(frame?.Ipv4.Available ?? false),
--                    Bool(frame?.Ipv6.Available ?? false), null, null, null, null, null, null, null, null, null, null);
++            if (frame is null || !frame.Available || frame.Connections.Count == 0)
++            {
 +                Write([Utc(sample.Timestamp), Bool(frame?.Ipv4.Available ?? false), Bool(frame?.Ipv6.Available ?? false),
 +                    null, null, null, null, null, null, null, null, null, null], frame?.LifetimeDomain);
-                 continue;
-             }
--
--            var owners = readOnlyList.ToDictionary(owner => (owner.ProcessId, owner.CreationTicks));
-+            var byIdentity = owners.GroupBy(owner => owner.Identity).ToDictionary(group => group.Key, group => group.First());
-             foreach (var connection in frame.Connections)
-             {
--                var owner = connection.ProcessCreationTicks is { } created
--                    ? owners.GetValueOrDefault((connection.ProcessId, created))
--                    : null;
--                Row(writer, Utc(monitorSample.Timestamp), Bool(frame.Ipv4.Available), Bool(frame.Ipv6.Available),
--                    Number(connection.ProcessId), Number(connection.ProcessCreationTicks), Safe(owner?.Name ?? ""),
--                    Safe(owner?.ImagePath ?? ""), connection.Protocol.ToString(),
--                    Safe(connection.LocalEndpoint.Address.ToString()), Number(connection.LocalEndpoint.Port),
--                    Safe(connection.RemoteEndpoint?.Address.ToString() ?? ""),
--                    Number(connection.RemoteEndpoint?.Port), connection.State?.ToString());
++                continue;
++            }
++            var byIdentity = owners.ToDictionary(owner => owner.Identity);
++            foreach (var connection in frame.Connections)
++            {
 +                var owner = connection.Identity is { } identity ? byIdentity.GetValueOrDefault(identity) : null;
 +                Write([Utc(sample.Timestamp), Bool(frame.Ipv4.Available), Bool(frame.Ipv6.Available),
 +                    Number(connection.ProcessId), Number(connection.ProcessCreationTicks), Safe(owner?.Name ?? ""), Safe(owner?.ImagePath ?? ""),
 +                    connection.Protocol.ToString(), Safe(connection.LocalEndpoint.Address.ToString()), Number(connection.LocalEndpoint.Port),
 +                    Safe(connection.RemoteEndpoint?.Address.ToString() ?? ""), Number(connection.RemoteEndpoint?.Port), connection.State?.ToString()], connection.LifetimeDomain);
-             }
++            }
          }
      }
+-
+-    private static void WriteEmptyConnectionRow(TextWriter writer, DateTimeOffset timestamp,
+-        NetworkConnectionsFrame? frame)
+-    {
+-        Row(writer, Utc(timestamp), Bool(frame?.Ipv4.Available ?? false),
+-            Bool(frame?.Ipv6.Available ?? false), null, null, null, null, null, null, null, null, null, null);
+-    }
+-
+-    private static void WriteConnectionRow(TextWriter writer, DateTimeOffset timestamp,
+-        NetworkConnectionsFrame frame, NetworkConnection connection, ProcessUsage? owner)
+-    {
+-        var (name, path) = OwnerText(owner);
+-        Row(writer, Utc(timestamp), Bool(frame.Ipv4.Available), Bool(frame.Ipv6.Available),
+-            Number(connection.ProcessId), Number(connection.ProcessCreationTicks), name, path,
+-            connection.Protocol.ToString(),
+-            Safe(connection.LocalEndpoint.Address.ToString()), Number(connection.LocalEndpoint.Port),
+-            Safe(connection.RemoteEndpoint?.Address.ToString() ?? ""),
+-            Number(connection.RemoteEndpoint?.Port), connection.State?.ToString());
+-    }
+-
+     private static void WriteNetworkTraffic(TextWriter writer, IReadOnlyList<ConnectionCapture> captures)
+     {
+         Row(writer, "timestamp_utc", "quality_flags", "pid", "creation_ticks", "name", "image_path",
+diff --git a/src/MonCore/Monitoring/IncidentTimeline.cs b/src/MonCore/Monitoring/IncidentTimeline.cs
+index 850674c..2cf4f14 100644
+--- a/src/MonCore/Monitoring/IncidentTimeline.cs
++++ b/src/MonCore/Monitoring/IncidentTimeline.cs
+@@ -200,8 +200,7 @@ public static class IncidentTimeline
+         ProcessNetworkFrame? frame)
+     {
+         return (frame?.Processes ?? []).ToDictionary(reading =>
+-            new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks,
+-                ProcessLifetimeIdentity.WindowsFileTime));
++            reading.Identity);
+     }
+ 
+     // Incomplete session totals can coexist with recovered, validated window rates.
 diff --git a/src/MonCore/Monitoring/MonitorSession.cs b/src/MonCore/Monitoring/MonitorSession.cs
-index 798d461..256d6a5 100644
+index 37ef4ca..4b67905 100644
 --- a/src/MonCore/Monitoring/MonitorSession.cs
 +++ b/src/MonCore/Monitoring/MonitorSession.cs
-@@ -45,6 +45,8 @@ public sealed record CapturedFrame(MonitorSample Full, ServiceFrame? Services =
+@@ -59,6 +59,8 @@ public sealed record CapturedFrame(MonitorSample Full, ServiceFrame? Services =
  {
      /// <summary>Endpoint observation taken in the same sampling pass, regardless of Connections tab visibility.</summary>
      public NetworkConnectionsFrame? Connections { get; init; }
@@ -113,116 +219,85 @@ index 798d461..256d6a5 100644
  }
  
  /// <summary>Reads one capture each tick on the sampling thread.</summary>
-@@ -73,7 +75,9 @@ public sealed class MonitorSession(
-     Func<SamplingOptions> options,
+@@ -88,7 +90,9 @@ public sealed class MonitorSession(
      Action<Action> post,
      TimeSpan? interval = null,
--    ProcessIdentityPolicy? identityPolicy = null)
-+    ProcessIdentityPolicy? identityPolicy = null,
+     ProcessIdentityPolicy? identityPolicy = null,
+-    bool retainUsageHistory = false)
++    bool retainUsageHistory = false,
 +    bool retainConnectionHistory = true,
 +    bool retainConnectionProcessSamples = true)
  {
-     private readonly ConcurrentQueue<Pending> _pending = new();
-     private readonly TimeSpan _interval = interval ?? TimeSpan.FromSeconds(1);
-@@ -99,7 +103,7 @@ public sealed class MonitorSession(
+     internal MonitorSession(Func<IFrameSource> createSource, Func<SamplingOptions> options, Action<Action> post,
+         TimeSpan interval, Func<long> getTimestamp) : this(createSource, options, post, interval)
+@@ -140,7 +144,7 @@ public sealed class MonitorSession(
      public ServiceHistory Services { get; } = new();
  
-     /// <summary>Live-only connection observations aligned with resource history for Capture mode.</summary>
+     /// <summary>Connection observations aligned with resource history for Capture mode.</summary>
 -    public ConnectionHistory Connections { get; } = new();
 +    public ConnectionHistory Connections { get; } = new(retainProcessSamples: retainConnectionProcessSamples);
  
      /// <summary>Per-app totals since WinMon started, from every live full sample.</summary>
      public UsageLedger Usage { get; } = new(DateTimeOffset.Now, identityPolicy);
-@@ -169,7 +173,7 @@ public sealed class MonitorSession(
-         LatestFull = full;
-         if (services is not null) Services.Add(services);
-         if (full is not null) Usage.Add(full);
+@@ -236,7 +240,7 @@ public sealed class MonitorSession(
+             if (retainUsageHistory) UsageHistory.Add(full);
+         }
+ 
 -        if (full is not null || connections is not null || network is not null)
 +        if (retainConnectionHistory && (full is not null || connections is not null || network is not null))
          {
              Connections.Resize(History.Capacity);
              Connections.Add(compacted, connections, ConnectionOwners(connections, full, network), network);
-@@ -197,7 +201,7 @@ public sealed class MonitorSession(
-                         ProcessRetention.Compact(frame.Full, retain: current.Retain, retainAll: current.RetainAll),
-                         frame.Error, frame.Full, frame.Services, current.ProcessNetwork,
-                         current.ProcessNetworkSessionId,
--                        frame.Connections));
-+                        frame.Connections, frame.ObservedNetwork));
-                 }
-                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                 {
-@@ -272,20 +276,29 @@ public sealed class MonitorSession(
-                 Error = pending.Error;
-                 try
-                 {
--                    if (_networkSessionId != pending.NetworkSessionId)
-+                    if (pending.ObservedNetwork is { } observedNetwork)
-                     {
--                        _network.Reset();
--                        _networkOwners.Clear();
--                        _networkSessionId = pending.NetworkSessionId;
-+                        // Native poll-based adapters own their baselines and executable attribution.
-+                        // Never rebase their counters through the optional service snapshot session.
-+                        ProcessNetwork = observedNetwork;
-                     }
--
--                    if (_networkSessionId == Guid.Empty) ProcessNetwork = null;
--                    else if (pending.Network is { } network)
--                        ProcessNetwork = _network.Add(network, Stopwatch.GetTimestamp());
-                     else
--                        ProcessNetwork = _network.Unavailable(Stopwatch.GetTimestamp(), Stopwatch.Frequency);
--                    if (ProcessNetwork is { } traffic)
--                        ProcessNetwork = AttachNetworkOwners(traffic, pending.Full);
-+                    {
-+                        if (_networkSessionId != pending.NetworkSessionId)
-+                        {
-+                            _network.Reset();
-+                            _networkOwners.Clear();
-+                            _networkSessionId = pending.NetworkSessionId;
-+                        }
-+
-+                        if (_networkSessionId == Guid.Empty) ProcessNetwork = null;
-+                        else if (pending.Network is { } network)
-+                            ProcessNetwork = _network.Add(network, Stopwatch.GetTimestamp());
-+                        else
-+                            ProcessNetwork = _network.Unavailable(Stopwatch.GetTimestamp(), Stopwatch.Frequency);
-+                        if (ProcessNetwork is { } traffic)
-+                            ProcessNetwork = AttachNetworkOwners(traffic, pending.Full);
-+                    }
-                 }
-                 catch (Exception networkError)
-                 {
-@@ -330,8 +343,7 @@ public sealed class MonitorSession(
+@@ -361,7 +365,7 @@ public sealed class MonitorSession(
+         }
+ 
+         Deliver(new Pending(observedAt, compacted, frame.Error, frame.Full, frame.Services, current.ProcessNetwork,
+-            current.ProcessNetworkSessionId, frame.Connections), attempt.Generation, attempt.Id);
++            current.ProcessNetworkSessionId, frame.Connections, ObservedNetwork: frame.ObservedNetwork), attempt.Generation, attempt.Id);
+     }
+ 
+     private static TimeSpan TimeUntilNext(Stopwatch clock, ref TimeSpan next, out bool scheduleReset)
+@@ -713,6 +717,12 @@ public sealed class MonitorSession(
+ 
+     private void UpdatePendingTraffic(Pending pending)
+     {
++        // Native adapters own counter baselines, executable attribution, and their source clock.
++        if (pending.ObservedNetwork is { } observedNetwork)
++        {
++            ProcessNetwork = observedNetwork;
++            return;
++        }
+         try
+         {
+             if (_networkSessionId != pending.NetworkSessionId)
+@@ -775,8 +785,7 @@ public sealed class MonitorSession(
          retained.Clear();
          var readings = frame.Processes;
          for (var i = 0; i < readings.Count; i++)
 -            retained.Add(new ProcessLifetimeIdentity(readings[i].ProcessId, readings[i].CreationTicks,
 -                ProcessLifetimeIdentity.WindowsFileTime));
 +            retained.Add(readings[i].Identity);
-         // Keep brief metadata for late ETW arrivals; lifetimes with observed totals retain their known path.
-         // Dictionary allows Remove during enumeration since .NET Core 3.0.
-         foreach (var pair in _networkOwners)
-@@ -342,7 +354,6 @@ public sealed class MonitorSession(
+         var flows = frame.Flows;
+         for (var i = 0; i < flows.Count; i++)
+             retained.Add(new ProcessLifetimeIdentity(flows[i].ProcessId, flows[i].CreationTicks,
+@@ -810,6 +819,7 @@ public sealed class MonitorSession(
          for (var i = 0; i < processes.Count; i++)
          {
              var process = processes[i];
--            if (process.LifetimeDomain != ProcessLifetimeIdentity.WindowsFileTime) continue;
-             var known = _networkOwners.TryGetValue(process.Identity, out var previous);
-             if (!known && _networkOwners.Count >= 8192)
-             {
-@@ -378,9 +389,8 @@ public sealed class MonitorSession(
-         identities.Clear();
-         var endpoints = connections?.Connections ?? [];
++            // The optional Windows service cache is separate from source-owned native frames.
+             if (process.LifetimeDomain != ProcessLifetimeIdentity.WindowsFileTime) continue;
+             if (!TryRememberNetworkOwner(process, now)) capacityExceeded = true;
+         }
+@@ -859,7 +869,7 @@ public sealed class MonitorSession(
          for (var i = 0; i < endpoints.Count; i++)
--            if (endpoints[i].ProcessCreationTicks is { } ticks)
--                identities.Add(new ProcessLifetimeIdentity(endpoints[i].ProcessId, ticks,
+             if (endpoints[i].ProcessCreationTicks is { } ticks)
+                 identities.Add(new ProcessLifetimeIdentity(endpoints[i].ProcessId, ticks,
 -                    ProcessLifetimeIdentity.WindowsFileTime));
-+            if (endpoints[i].Identity is { } identity)
-+                identities.Add(identity);
-         var networkOwners = network?.Owners ?? [];
++                    endpoints[i].LifetimeDomain));
          for (var i = 0; i < networkOwners.Count; i++) identities.Add(networkOwners[i].Identity);
-         _nextConnectionOwners.Clear();
-@@ -421,7 +431,7 @@ public sealed class MonitorSession(
+     }
+ 
+@@ -887,7 +897,7 @@ public sealed class MonitorSession(
          return new ProcessUsage(process.ProcessId, process.CreationTicks,
              process.Name, 0)
          {
@@ -231,7 +306,7 @@ index 798d461..256d6a5 100644
              AppName = process.AppName, ProductName = process.ProductName, Publisher = process.Publisher,
              HasAppWindow = process.HasAppWindow, HasHadAppWindow = process.HasHadAppWindow
          };
-@@ -430,7 +440,7 @@ public sealed class MonitorSession(
+@@ -896,7 +906,7 @@ public sealed class MonitorSession(
      /// <summary>Compares the fields <see cref="ConnectionOwner"/> copies; keep the two in step.</summary>
      private static bool SameConnectionOwner(ProcessUsage owner, ProcessUsage process)
      {
@@ -240,18 +315,18 @@ index 798d461..256d6a5 100644
                 owner.ImagePath == process.ImagePath && owner.AppName == process.AppName &&
                 owner.ProductName == process.ProductName && owner.Publisher == process.Publisher &&
                 owner.HasAppWindow == process.HasAppWindow && owner.HasHadAppWindow == process.HasHadAppWindow;
-@@ -444,5 +454,6 @@ public sealed class MonitorSession(
-         ServiceFrame? Services = null,
+@@ -912,7 +922,8 @@ public sealed class MonitorSession(
          ProcessNetworkSnapshot? Network = null,
          Guid NetworkSessionId = default,
--        NetworkConnectionsFrame? Connections = null);
--}
-\ No newline at end of file
-+        NetworkConnectionsFrame? Connections = null,
+         NetworkConnectionsFrame? Connections = null,
+-        DateTimeOffset FailedAt = default);
++        DateTimeOffset FailedAt = default,
 +        ProcessNetworkFrame? ObservedNetwork = null);
-+}
+ 
+     // Keep timing metadata outside the ordinary pending-frame allocation.
+     private sealed record MeasuredPending : Pending
 diff --git a/src/MonCore/Monitoring/NetworkConnection.cs b/src/MonCore/Monitoring/NetworkConnection.cs
-index 321bc9e..5ed4f27 100644
+index e9fb9fc..a11dda4 100644
 --- a/src/MonCore/Monitoring/NetworkConnection.cs
 +++ b/src/MonCore/Monitoring/NetworkConnection.cs
 @@ -10,7 +10,12 @@ public sealed record NetworkConnection(
@@ -285,20 +360,21 @@ index 321bc9e..5ed4f27 100644
  }
 \ No newline at end of file
 diff --git a/src/MonCore/Monitoring/ProcessNetworkSession.cs b/src/MonCore/Monitoring/ProcessNetworkSession.cs
-index 8de7b54..6a4c40b 100644
+index ba7f4f3..6174903 100644
 --- a/src/MonCore/Monitoring/ProcessNetworkSession.cs
 +++ b/src/MonCore/Monitoring/ProcessNetworkSession.cs
-@@ -10,6 +10,9 @@ public sealed record ProcessNetworkFrame(
+@@ -13,6 +13,10 @@ public sealed record ProcessNetworkFrame(
      ProcessNetworkQuality Quality,
      IReadOnlyList<ProcessNetworkReading> Processes)
  {
-+    /// <summary>Nonempty for source-owned client sessions; totals must not be differenced across distinct sessions.</summary>
++    /// <summary>Source-owned session identity; counters cannot be differenced across sessions.</summary>
 +    public Guid ObservationSessionId { get; init; }
 +    public ProcessNetworkIncompleteReason IncompleteReasons { get; init; }
-     /// <summary>Latest portable process metadata for current or retained network lifetimes.</summary>
-     public IReadOnlyList<ProcessUsage> Owners { get; init; } = [];
- 
-@@ -110,8 +113,7 @@ public sealed class ProcessNetworkSession
++
+     /// <summary>Identifies the client counter session. Empty denotes a frame recorded without a session ID.</summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+     public Guid CounterSessionId { get; init; }
+@@ -215,8 +219,7 @@ public sealed class ProcessNetworkSession
                  continue;
              }
  
@@ -306,11 +382,11 @@ index 8de7b54..6a4c40b 100644
 -                ProcessLifetimeIdentity.WindowsFileTime);
 +            var identity = reading.Identity;
              currentIdentities.Add(identity);
-             if (!_lifetimes.TryGetValue(identity, out var lifetime))
-             {
-@@ -141,8 +143,7 @@ public sealed class ProcessNetworkSession
-                 quality |= ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded;
-             }
+             var lifetime = GetProcessLifetime(identity);
+             if (lifetime is null)
+@@ -228,8 +231,7 @@ public sealed class ProcessNetworkSession
+ 
+             ObserveProcessCounters(lifetime, reading, snapshot.TimestampQpc, ref quality);
  
 -            var adjusted = new ProcessNetworkReading(reading.ProcessId, reading.CreationTicks,
 -                lifetime.Received, lifetime.Sent, reading.ReceiveBytesPerSecond, reading.SendBytesPerSecond);
@@ -318,9 +394,9 @@ index 8de7b54..6a4c40b 100644
              _lastReadings[identity] = adjusted;
              readings.Add(adjusted);
          }
-@@ -211,8 +212,7 @@ public sealed class ProcessNetworkSession
-         else if (forceNoRates) quality |= ProcessNetworkQuality.Incomplete;
-         if (_incomplete) quality |= ProcessNetworkQuality.Incomplete;
+@@ -353,8 +355,7 @@ public sealed class ProcessNetworkSession
+         quality = PublishedProcessQuality(quality, stale, freshWindow, warmingUp, forceNoRates);
+         var (flowRatesAvailable, adjustedFlowQuality) = FlowRateState(snapshot, flowQuality, ratesAvailable, stale);
          return new ProcessNetworkFrame(snapshot.TimestampQpc, snapshot.Frequency, quality,
 -            readings.Select(reading => ratesAvailable && currentLifetimes.Contains(new ProcessLifetimeIdentity(
 -                reading.ProcessId, reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime))
@@ -328,7 +404,7 @@ index 8de7b54..6a4c40b 100644
                  ? reading
                  : reading with
                  {
-@@ -223,8 +223,7 @@ public sealed class ProcessNetworkSession
+@@ -424,8 +425,7 @@ public sealed class ProcessNetworkSession
      private static IReadOnlySet<ProcessLifetimeIdentity> SnapshotIdentities(ProcessNetworkSnapshot snapshot)
      {
          return snapshot.Processes.Where(reading => reading is { ProcessId: > 0, CreationTicks: > 0 })
@@ -337,8 +413,8 @@ index 8de7b54..6a4c40b 100644
 +            .Select(reading => reading.Identity).ToHashSet();
      }
  
-     private sealed class Lifetime
-@@ -264,4 +263,4 @@ public sealed class ProcessNetworkSession
+     private IReadOnlyList<ProcessNetworkFlowReading> AddFlows(ProcessNetworkSnapshot snapshot,
+@@ -573,4 +573,4 @@ public sealed class ProcessNetworkSession
                  : (total + delta, false);
          }
      }
@@ -346,10 +422,10 @@ index 8de7b54..6a4c40b 100644
 \ No newline at end of file
 +}
 diff --git a/src/MonCore/Monitoring/ProcessNetworkSnapshot.cs b/src/MonCore/Monitoring/ProcessNetworkSnapshot.cs
-index 36e3883..0938863 100644
+index a274ba3..a8c313b 100644
 --- a/src/MonCore/Monitoring/ProcessNetworkSnapshot.cs
 +++ b/src/MonCore/Monitoring/ProcessNetworkSnapshot.cs
-@@ -40,14 +40,27 @@ public enum ProcessNetworkIncompleteReason
+@@ -42,14 +42,24 @@ public enum ProcessNetworkIncompleteReason
      ClockDiscontinuity = 128
  }
  
@@ -368,32 +444,177 @@ index 36e3883..0938863 100644
 +    public ProcessLifetimeIdentity Identity => new(ProcessId, CreationTicks, LifetimeDomain);
 +    /// <summary>Optional attribution path captured by a native adapter; null uses legacy lifetime-only ownership.</summary>
 +    public string? ImagePath { get; init; }
-+    /// <summary>Optional main-image UUID separating exec observations within one Unix lifetime.</summary>
 +    public Guid ExecutableUuid { get; init; }
-+    /// <summary>Source-owned segment liveness; null preserves legacy CurrentLifetimes-based interpretation.</summary>
 +    public bool? IsCurrent { get; init; }
-+    /// <summary>Optional cumulative subset localized to observed intervals, excluding unlocated initial bytes.</summary>
 +    public long? IntervalReceivedBytes { get; init; }
 +    public long? IntervalSentBytes { get; init; }
 +}
  
- /// <summary>A delayed, provisional event-time window. QPC timestamps use <see cref="Frequency"/> ticks per second.</summary>
- public sealed record ProcessNetworkSnapshot(
-@@ -73,4 +86,4 @@ public sealed record ProcessNetworkSnapshot(
+ /// <summary>Observed traffic for one process lifetime and endpoint pair. Addresses include the port.</summary>
+ public sealed record ProcessNetworkFlowReading(
+diff --git a/src/MonCore/Monitoring/UsageArchive.cs b/src/MonCore/Monitoring/UsageArchive.cs
+index bdb748a..def5b22 100644
+--- a/src/MonCore/Monitoring/UsageArchive.cs
++++ b/src/MonCore/Monitoring/UsageArchive.cs
+@@ -4,7 +4,10 @@ namespace MonCore.Monitoring;
  
-     /// <summary>Sticky coverage reasons; None also supports older protocol-1 services.</summary>
-     public ProcessNetworkIncompleteReason IncompleteReasons { get; init; }
--}
-\ No newline at end of file
+ public sealed record UsageArchiveDay(DateOnly Day, UsageLedgerState Totals, double ObservedSeconds);
+ 
+-public sealed record UsageArchiveState(int SchemaVersion, string TimeZoneId, UsageArchiveDay[] Days);
++public sealed record UsageArchiveState(int SchemaVersion, string TimeZoneId, UsageArchiveDay[] Days)
++{
++    public string IdentityPolicyId { get; init; } = ProcessIdentityPolicy.Windows.Id;
 +}
+ 
+ /// <summary>35 local calendar days of observed usage; missing monitoring time is never filled in.</summary>
+ public sealed class UsageArchive
+@@ -13,15 +16,17 @@ public sealed class UsageArchive
+     public const long MaximumFileBytes = 32 * 1024 * 1024;
+     private readonly SortedDictionary<DateOnly, (UsageLedger Ledger, double Seconds)> _days = [];
+     private readonly TimeZoneInfo _zone;
++    private readonly ProcessIdentityPolicy _identityPolicy;
+     public string TimeZoneId => _zone.Id;
+ 
+     /// <summary>The first and last retained calendar dates, or two nulls when empty.</summary>
+     public (DateOnly? First, DateOnly? Last) RetainedDates =>
+         _days.Count == 0 ? (null, null) : (_days.Keys.First(), _days.Keys.Last());
+ 
+-    public UsageArchive(TimeZoneInfo? zone = null)
++    public UsageArchive(TimeZoneInfo? zone = null, ProcessIdentityPolicy? identityPolicy = null)
+     {
+         _zone = zone ?? TimeZoneInfo.Local;
++        _identityPolicy = identityPolicy ?? ProcessIdentityPolicy.Windows;
+     }
+ 
+     /// <summary>The archive's calendar date for an instant, independent of the computer's current time zone.</summary>
+@@ -57,7 +62,7 @@ public sealed class UsageArchive
+     private void AccumulateDay(MonitorSample sample, DateOnly date, DateTimeOffset start, DateTimeOffset until,
+         double seconds)
+     {
+-        if (!_days.TryGetValue(date, out var day)) day = (new UsageLedger(start), 0);
++        if (!_days.TryGetValue(date, out var day)) day = (new UsageLedger(start, _identityPolicy), 0);
+         day.Ledger.Add(sample with
+         {
+             Timestamp = until, IntervalSeconds = seconds,
+@@ -76,7 +81,7 @@ public sealed class UsageArchive
+     public (UsagePeriod Period, double ObservedSeconds) Query(DateOnly first, DateOnly last)
+     {
+         var days = _days.Where(p => p.Key >= first && p.Key <= last).Select(p => p.Value).ToArray();
+-        var apps = days.SelectMany(d => d.Ledger.Apps).GroupBy(a => a.Key, ProcessIdentityPolicy.Windows.Comparer)
++        var apps = days.SelectMany(d => d.Ledger.Apps).GroupBy(a => a.Key, _identityPolicy.Comparer)
+             .Select(group =>
+             {
+                 var latest = group.Last();
+@@ -110,16 +115,19 @@ public sealed class UsageArchive
+     public UsageArchiveState Export()
+     {
+         return new UsageArchiveState(1, _zone.Id,
+-            _days.Select(p => new UsageArchiveDay(p.Key, p.Value.Ledger.Export(), p.Value.Seconds)).ToArray());
++            _days.Select(p => new UsageArchiveDay(p.Key, p.Value.Ledger.Export(), p.Value.Seconds)).ToArray())
++        { IdentityPolicyId = _identityPolicy.Id };
+     }
+ 
+-    public static UsageArchive Restore(UsageArchiveState state)
++    public static UsageArchive Restore(UsageArchiveState state, ProcessIdentityPolicy? identityPolicy = null)
+     {
+         Validate(state);
+-        var archive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById(state.TimeZoneId));
++        var policy = identityPolicy ?? ProcessIdentityPolicy.Windows;
++        if (state.IdentityPolicyId != policy.Id) throw new InvalidDataException("Usage identity policy mismatch.");
++        var archive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById(state.TimeZoneId), policy);
+         foreach (var day in state.Days)
+         {
+-            var ledger = new UsageLedger(day.Totals.Since);
++            var ledger = new UsageLedger(day.Totals.Since, policy);
+             ledger.Restore(day.Totals);
+             archive._days.Add(day.Day, (ledger, day.ObservedSeconds));
+         }
+@@ -131,8 +139,11 @@ public sealed class UsageArchive
+     {
+         if (state.SchemaVersion != 1 || !ValidDates(state.Days))
+             throw new InvalidDataException("Invalid usage archive.");
++        var policy = state.IdentityPolicyId == ProcessIdentityPolicy.Windows.Id ? ProcessIdentityPolicy.Windows
++            : state.IdentityPolicyId == ProcessIdentityPolicy.ExactPaths.Id ? ProcessIdentityPolicy.ExactPaths
++            : throw new InvalidDataException("Unknown usage identity policy.");
+         foreach (var day in state.Days)
+-            ValidateDay(day);
++            ValidateDay(day, policy);
+     }
+ 
+     private static bool ValidDates(UsageArchiveDay[]? days)
+@@ -141,14 +152,14 @@ public sealed class UsageArchive
+                !days.Any(day => day is null) && days.Select(day => day.Day).Distinct().Count() == days.Length;
+     }
+ 
+-    private static void ValidateDay(UsageArchiveDay day)
++    private static void ValidateDay(UsageArchiveDay day, ProcessIdentityPolicy policy)
+     {
+         ValidateDayMetadata(day);
+         var totals = day.Totals;
+         if (totals.Apps.Any(a => !ValidApp(a)) ||
+-            totals.Apps.Select(a => a.Key).Distinct(ProcessIdentityPolicy.Windows.Comparer).Count() !=
++            totals.Apps.Select(a => a.Key).Distinct(policy.Comparer).Count() !=
+             totals.Apps.Count ||
+-            totals.IdentityPolicyId != ProcessIdentityPolicy.Windows.Id ||
++            totals.IdentityPolicyId != policy.Id ||
+             totals.Lifetimes.Any(l =>
+                 l.ProcessId < 0 || l.CreationTicks < 0 || l.Absences < 0 || (uint)l.App >= (uint)totals.Apps.Count))
+             throw new InvalidDataException("Invalid usage totals.");
+@@ -202,14 +213,15 @@ public sealed class UsageArchive
+         return LoadAsync(path, false, token);
+     }
+ 
+-    public static async Task<UsageArchive> LoadAsync(string path, bool requireExisting, CancellationToken token)
++    public static async Task<UsageArchive> LoadAsync(string path, bool requireExisting, CancellationToken token,
++        ProcessIdentityPolicy? identityPolicy = null)
+     {
+-        if (!requireExisting && !File.Exists(path)) return new UsageArchive();
++        if (!requireExisting && !File.Exists(path)) return new UsageArchive(identityPolicy: identityPolicy);
+         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
+             4096, FileOptions.Asynchronous);
+         if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Usage archive is too large.");
+         return Restore(await JsonSerializer.DeserializeAsync<UsageArchiveState>(stream, cancellationToken: token)
+-                       ?? throw new InvalidDataException("Empty usage archive."));
++                       ?? throw new InvalidDataException("Empty usage archive."), identityPolicy);
+     }
+ 
+     public static async Task SaveAsync(string path, UsageArchiveState state, CancellationToken token = default)
+@@ -227,6 +239,7 @@ public sealed class UsageArchive
+                 writer.WriteStartObject();
+                 writer.WriteNumber(nameof(state.SchemaVersion), state.SchemaVersion);
+                 writer.WriteString(nameof(state.TimeZoneId), state.TimeZoneId);
++                writer.WriteString(nameof(state.IdentityPolicyId), state.IdentityPolicyId);
+                 writer.WriteStartArray(nameof(state.Days));
+                 while (days.TryPop(out var day))
+                 {
+diff --git a/tests/MonCore.Tests/ConnectionCsvCharacterizationTests.cs b/tests/MonCore.Tests/ConnectionCsvCharacterizationTests.cs
+index 29302f1..cbe3060 100644
+--- a/tests/MonCore.Tests/ConnectionCsvCharacterizationTests.cs
++++ b/tests/MonCore.Tests/ConnectionCsvCharacterizationTests.cs
+@@ -115,11 +115,12 @@ public sealed class ConnectionCsvCharacterizationTests
+     }
+ 
+     [Test]
+-    public void ExistingTupleLookupCanBorrowMetadataAcrossLifetimeDomains()
++    public void OwnerLookupNeverBorrowsMetadataAcrossLifetimeDomains()
+     {
+         Write(Capture(owner: Owner with { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds }));
+-
+-        AssertText(Timestamp + @",true,false,42,100,worker,C:\app.exe,Tcp,127.0.0.1,0,::1,65535,Established");
++        var lines = File.ReadAllLines(Pathname);
++        Assert.That(lines[0], Does.EndWith(",lifetime_domain,observation_incomplete,unavailable_processes,unavailable_sockets,limit_reached"));
++        Assert.That(lines[1], Is.EqualTo(Timestamp + ",true,false,42,100,,,Tcp,127.0.0.1,0,::1,65535,Established,WindowsFileTime,false,0,0,false"));
+     }
+ 
+     [Test]
 diff --git a/tests/MonCore.Tests/MonitorSessionTests.cs b/tests/MonCore.Tests/MonitorSessionTests.cs
-index 7c9434d..fe7546e 100644
+index 65f33c4..c453b94 100644
 --- a/tests/MonCore.Tests/MonitorSessionTests.cs
 +++ b/tests/MonCore.Tests/MonitorSessionTests.cs
-@@ -12,6 +12,28 @@ public sealed class MonitorSessionTests
+@@ -12,6 +12,28 @@ namespace MonCore.Tests;
+ public sealed class MonitorSessionTests
  {
      private const int Processes = 60;
- 
 +    [Test]
 +    public async Task SourceOwnedTrafficKeepsItsClockCountersAndExecutableAttribution()
 +    {
@@ -416,20 +637,138 @@ index 7c9434d..fe7546e 100644
 +        Assert.That(retained.Network.Processes.Single().IntervalReceivedBytes, Is.EqualTo(900));
 +    }
 +
+ 
      [Test]
-     public async Task NetworkTotalsSurviveMissingSnapshotAndCpuCaptureFailure()
-     {
+     public async Task QueuedNetworkRatesUseCollectionTimeAndRejectAlreadyStaleSnapshots()
+diff --git a/tests/MonCore.Tests/PortableArchiveTests.cs b/tests/MonCore.Tests/PortableArchiveTests.cs
+new file mode 100644
+index 0000000..42df528
+--- /dev/null
++++ b/tests/MonCore.Tests/PortableArchiveTests.cs
+@@ -0,0 +1,55 @@
++using MonCore.Monitoring;
++using NUnit.Framework;
++
++namespace MonCore.Tests;
++
++public sealed class PortableArchiveTests
++{
++    private static ProcessUsage Process(string path, int pid = 42) => new(pid, 100, "worker", 10)
++    { ImagePath = path, LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds };
++    private static MonitorSample Sample(params ProcessUsage[] rows) =>
++        new(DateTimeOffset.UnixEpoch.AddSeconds(1), 50, rows, 10_000_000) { IntervalSeconds = 1 };
++
++    [Test]
++    public void ArchiveRoundTripKeepsCaseSensitiveExecutablesAndRejectsPolicyMismatch()
++    {
++        var archive = new UsageArchive(TimeZoneInfo.Utc, ProcessIdentityPolicy.ExactPaths);
++        archive.Add(Sample(Process("/App"), Process("/app", 43)));
++        var state = archive.Export();
++        Assert.Throws<InvalidDataException>(() => UsageArchive.Restore(state));
++        var restored = UsageArchive.Restore(state, ProcessIdentityPolicy.ExactPaths);
++        var result = restored.Query(new DateOnly(1970, 1, 1), new DateOnly(1970, 1, 1));
++        Assert.That(result.Period.Apps, Has.Count.EqualTo(2));
++        Assert.That(result.ObservedSeconds, Is.EqualTo(1));
++        Assert.That(result.Period.Complete, Is.False);
++    }
++
++    [Test]
++    public async Task DiskArchivePreservesExplicitPolicyIncludingAnEmptyArchive()
++    {
++        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
++        try
++        {
++            var archive = new UsageArchive(identityPolicy: ProcessIdentityPolicy.ExactPaths);
++            await UsageArchive.SaveAsync(file, archive.Export());
++            var restored = await UsageArchive.LoadAsync(file, true, default, ProcessIdentityPolicy.ExactPaths);
++            Assert.That(restored.Export().IdentityPolicyId, Is.EqualTo(ProcessIdentityPolicy.ExactPaths.Id));
++            Assert.ThrowsAsync<InvalidDataException>(async () => await UsageArchive.LoadAsync(file));
++        }
++        finally { File.Delete(file); }
++    }
++
++    [Test]
++    public void TargetedCaptureUsesExactPathsAndTrafficLifetimeDomains()
++    {
++        var rule = new CaptureRuleSetting(CaptureMetric.ApplicationNetwork, true, 1, 1) { Target = "/App" };
++        var rules = new CaptureRules([rule], TimeSpan.Zero, 4, ProcessIdentityPolicy.ExactPaths);
++        var mac = Process("/App");
++        var frame = Sample(mac, Process("/app", 43));
++        var reading = new ProcessNetworkReading(42, 100, 0, 0, 1_000_000, 0);
++        var network = new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None, [reading]);
++        Assert.That(rules.Observe(frame, network: network), Is.Empty, "Windows tokens cannot match Unix lifetimes.");
++        network = network with { Processes = [reading with { LifetimeDomain = mac.LifetimeDomain, ImagePath = mac.ImagePath }] };
++        Assert.That(rules.Observe(frame, network: network).Single().PeakValue, Is.EqualTo(8));
++    }
++}
+diff --git a/tests/MonCore.Tests/PortableConnectionsTests.cs b/tests/MonCore.Tests/PortableConnectionsTests.cs
+new file mode 100644
+index 0000000..4be7b5d
+--- /dev/null
++++ b/tests/MonCore.Tests/PortableConnectionsTests.cs
+@@ -0,0 +1,51 @@
++using System.Diagnostics;
++using System.Net;
++using NUnit.Framework;
++using MonCore.Monitoring;
++
++namespace MonCore.Tests;
++
++[TestFixture]
++public sealed class PortableConnectionsTests
++{
++    [Test]
++    public void ThinConnectionHistoryKeepsOwnersWithoutRetainingProcessFrames()
++    {
++        var owner = new ProcessUsage(42, 123, "app", 0) { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds,
++            ImagePath = "/App", StartedAtUtc = DateTimeOffset.UnixEpoch };
++        var sample = new MonitorSample(DateTimeOffset.UtcNow, 0, [owner], 0, MonotonicTimestamp: Stopwatch.Frequency);
++        var session = new MonitorSession(() => throw new NotSupportedException(), () => new SamplingOptions(), action => action(),
++            retainConnectionProcessSamples: false);
++        var endpoint = new NetworkConnection(42, 123, TransportProtocol.Tcp, new(IPAddress.Loopback, 1234)) { LifetimeDomain = owner.LifetimeDomain };
++        session.Record(sample, sample, connections: new([endpoint], new(true), new(true)) { LifetimeDomain = owner.LifetimeDomain });
++        var capture = session.Connections.Find(sample)!;
++        Assert.That(capture.Sample.Processes, Is.Empty);
++        Assert.That(capture.Owners.Single().Identity, Is.EqualTo(owner.Identity));
++        Assert.That(capture.Owners.Single().StartedAtUtc, Is.EqualTo(owner.StartedAtUtc));
++        Assert.That(session.History.Latest!.Processes, Has.Count.EqualTo(1));
++    }
++
++    [Test]
++    public void PortableCsvPreservesDomainCoverageAndChoosesOnlyTheExactOwner()
++    {
++        var file = Path.Combine(TestContext.CurrentContext.WorkDirectory, Guid.NewGuid() + ".csv");
++        var mac = new ProcessUsage(42, 123, "mac", 0) { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds };
++        var windows = mac with { LifetimeDomain = ProcessLifetimeIdentity.WindowsFileTime, Name = "windows" };
++        var endpoint = new NetworkConnection(42, 123, TransportProtocol.Udp, new(IPAddress.IPv6Loopback, 4321)) { LifetimeDomain = mac.LifetimeDomain };
++        var frame = new NetworkConnectionsFrame([endpoint], new(true), new(true)) { LifetimeDomain = mac.LifetimeDomain, Incomplete = true,
++            UnavailableProcesses = 5, UnavailableSockets = 2, LimitReached = true };
++        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 0, [], 0);
++        try
++        {
++            CsvExport.Write(file, CsvExportKind.Connections, [], [], sample.Timestamp, 0, 0,
++                connections: [new(sample, frame, [windows, mac], null), new(sample, frame with { Connections = [] }, [], null)]);
++            var rows = File.ReadAllLines(file);
++            Assert.That(rows[0], Does.Contain("lifetime_domain").And.Contain("observation_incomplete"));
++            Assert.That(rows[1], Does.Contain(",mac,").And.Not.Contain("windows"));
++            Assert.That(rows[1], Does.EndWith(",UnixMicroseconds,true,5,2,true"));
++            Assert.That(rows[2], Does.EndWith(",UnixMicroseconds,true,5,2,true"));
++            Assert.That(rows.All(row => row.Split(',').Length == 18), Is.True);
++        }
++        finally { File.Delete(file); }
++    }
++}
 diff --git a/tests/MonCore.Tests/PortableNetworkIdentityTests.cs b/tests/MonCore.Tests/PortableNetworkIdentityTests.cs
 new file mode 100644
-index 0000000..7ed1b96
+index 0000000..43a61de
 --- /dev/null
 +++ b/tests/MonCore.Tests/PortableNetworkIdentityTests.cs
 @@ -0,0 +1,57 @@
 +using System.Net;
 +using NUnit.Framework;
-+using WinMon.Monitoring;
++using MonCore.Monitoring;
 +
-+namespace WinMon.Tests;
++namespace MonCore.Tests;
 +
 +[TestFixture]
 +public sealed class PortableNetworkIdentityTests
@@ -480,62 +819,5 @@ index 0000000..7ed1b96
 +        var session = new MonitorSession(() => throw new NotSupportedException(), () => new SamplingOptions(), action => action());
 +        session.Record(sample, sample, connections: new([endpoint], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success));
 +        Assert.That(session.Connections.Latest!.Owners.Single().Identity, Is.EqualTo(mac.Identity));
-+    }
-+}
-diff --git a/tests/MonCore.Tests/PortableConnectionsTests.cs b/tests/MonCore.Tests/PortableConnectionsTests.cs
-new file mode 100644
-index 0000000..bcfd878
---- /dev/null
-+++ b/tests/MonCore.Tests/PortableConnectionsTests.cs
-@@ -0,0 +1,51 @@
-+using System.Diagnostics;
-+using System.Net;
-+using NUnit.Framework;
-+using WinMon.Monitoring;
-+
-+namespace WinMon.Tests;
-+
-+[TestFixture]
-+public sealed class PortableConnectionsTests
-+{
-+    [Test]
-+    public void ThinConnectionHistoryKeepsOwnersWithoutRetainingProcessFrames()
-+    {
-+        var owner = new ProcessUsage(42, 123, "app", 0) { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds,
-+            ImagePath = "/App", StartedAtUtc = DateTimeOffset.UnixEpoch };
-+        var sample = new MonitorSample(DateTimeOffset.UtcNow, 0, [owner], 0, MonotonicTimestamp: Stopwatch.Frequency);
-+        var session = new MonitorSession(() => throw new NotSupportedException(), () => new SamplingOptions(), action => action(),
-+            retainConnectionProcessSamples: false);
-+        var endpoint = new NetworkConnection(42, 123, TransportProtocol.Tcp, new(IPAddress.Loopback, 1234)) { LifetimeDomain = owner.LifetimeDomain };
-+        session.Record(sample, sample, connections: new([endpoint], new(true), new(true)) { LifetimeDomain = owner.LifetimeDomain });
-+        var capture = session.Connections.Find(sample)!;
-+        Assert.That(capture.Sample.Processes, Is.Empty);
-+        Assert.That(capture.Owners.Single().Identity, Is.EqualTo(owner.Identity));
-+        Assert.That(capture.Owners.Single().StartedAtUtc, Is.EqualTo(owner.StartedAtUtc));
-+        Assert.That(session.History.Latest!.Processes, Has.Count.EqualTo(1));
-+    }
-+
-+    [Test]
-+    public void PortableCsvPreservesDomainCoverageAndChoosesOnlyTheExactOwner()
-+    {
-+        var file = Path.Combine(TestContext.CurrentContext.WorkDirectory, Guid.NewGuid() + ".csv");
-+        var mac = new ProcessUsage(42, 123, "mac", 0) { LifetimeDomain = ProcessLifetimeIdentity.UnixMicroseconds };
-+        var windows = mac with { LifetimeDomain = ProcessLifetimeIdentity.WindowsFileTime, Name = "windows" };
-+        var endpoint = new NetworkConnection(42, 123, TransportProtocol.Udp, new(IPAddress.IPv6Loopback, 4321)) { LifetimeDomain = mac.LifetimeDomain };
-+        var frame = new NetworkConnectionsFrame([endpoint], new(true), new(true)) { LifetimeDomain = mac.LifetimeDomain, Incomplete = true,
-+            UnavailableProcesses = 5, UnavailableSockets = 2, LimitReached = true };
-+        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 0, [], 0);
-+        try
-+        {
-+            CsvExport.Write(file, CsvExportKind.Connections, [], [], sample.Timestamp, 0, 0,
-+                connections: [new(sample, frame, [windows, mac], null), new(sample, frame with { Connections = [] }, [], null)]);
-+            var rows = File.ReadAllLines(file);
-+            Assert.That(rows[0], Does.Contain("lifetime_domain").And.Contain("observation_incomplete"));
-+            Assert.That(rows[1], Does.Contain(",mac,").And.Not.Contain("windows"));
-+            Assert.That(rows[1], Does.EndWith(",UnixMicroseconds,true,5,2,true"));
-+            Assert.That(rows[2], Does.EndWith(",UnixMicroseconds,true,5,2,true"));
-+            Assert.That(rows.All(row => row.Split(',').Length == 18), Is.True);
-+        }
-+        finally { File.Delete(file); }
 +    }
 +}

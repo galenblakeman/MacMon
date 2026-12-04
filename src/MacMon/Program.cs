@@ -1,6 +1,6 @@
 using Avalonia;
 using MonCore.MacOS;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

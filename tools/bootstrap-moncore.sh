@@ -3,8 +3,8 @@ set -euo pipefail
 
 macmon_root="$(cd "$(dirname "$0")/.." && pwd)"
 winmon_root="${1:-$(dirname "$macmon_root")/WinMon}"
-expected_commit=53474689c5bc5edfaa4e6dba858cfc0864dad3e8
-package_version=4.0.6-macos.8
+expected_commit=ba9e9a3e6558bada2e53f581d100d552a52113b3
+package_version=5.8.3-macos.2
 
 if [[ ! -d "$winmon_root/.git" ]]; then
     git clone https://github.com/galenblakeman/WinMon.git "$winmon_root"

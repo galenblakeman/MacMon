@@ -1,8 +1,9 @@
 # MonCore development package
 
-MacMon consumes **MonCore 4.0.6-macos.8**, built from WinMon commit
-`53474689c5bc5edfaa4e6dba858cfc0864dad3e8` (WinMon 4.0.6), plus
-`portable-network-identity.patch`. Shared source and its portable tests remain in
+MacMon consumes **MonCore 5.8.3-macos.2**, built from WinMon commit
+`ba9e9a3e6558bada2e53f581d100d552a52113b3` (WinMon 5.8.3), plus
+`portable-network-identity.patch`. The package now uses the upstream `MonCore.Monitoring` namespace.
+Shared source and its portable tests remain in
 WinMon; MacMon compiles against the resulting NuGet package only.
 
 The earlier portable-process-identity changes are present in this upstream base.
@@ -23,8 +24,8 @@ Portable connection frames carry explicit lifetime domains, incomplete coverage,
 unavailable-process/socket counts and scan-limit state. Connection CSV appends
 those fields for portable captures and joins owners by full lifetime identity;
 existing Windows columns stay unchanged. Two additional portable regressions cover
-thin retention and mixed-domain/partial/empty CSV records. The portable suite
-passes 200 tests on this Mac. The additional source-owned traffic regression
+thin retention and mixed-domain/partial/empty CSV records. The current portable suite
+passes 1,603 tests on this Mac. The additional source-owned traffic regression
 verifies that a sampling adapter's pre-baselined `ObservedNetwork` frame reaches
 live and retained observations without a second counter baseline, clock rebase or
 replacement of executable attribution. `ProcessNetworkReading` optionally records
@@ -49,3 +50,25 @@ intentionally updating dependencies; ordinary verification uses locked restore.
 Both direct package references and the three consuming lock files must agree.
 When a published portable package includes the network identity changes, replace
 this patch bootstrap with that version and regenerate the dependency locks.
+
+## Current-core portability adjustments (December 4, 2026)
+
+The patch is rebased onto 5.8.3 rather than replacing upstream sampling recovery,
+bounded queue/drains, performance instrumentation or endpoint-flow support.
+Source-owned native network frames bypass the Windows service counter session.
+Windows service owner-cache behavior remains unchanged. Portable CSV joins by
+full lifetime identity and keeps the legacy Windows-only schema unchanged.
+A characterization that formerly accepted cross-domain metadata borrowing now
+asserts that it is rejected; duplicate exact owners still fail atomically.
+
+Daily Usage archives explicitly record their identity policy, preserve exact
+case-sensitive executable keys, and require a matching policy at restore.
+Existing schema-1 Windows archives default to the Windows policy. Capture targets
+accept an adapter identity policy; Windows path matching works on Unix test hosts
+and exact-path matching does not strip extensions or fold case. Targeted network
+rules and incident comparisons join traffic by full lifetime domain.
+
+Verification: 1,603 portable tests passed, including the new case-sensitive
+archive round trip, empty-archive policy persistence and cross-domain targeted
+traffic regressions. Windows runtime acceptance has not been repeated for this
+revision; a portable test pass is not Windows UI/Store acceptance.

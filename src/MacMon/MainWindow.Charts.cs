@@ -8,7 +8,7 @@ namespace MacMon;
 public sealed partial class MainWindow
 {
     private readonly CaptureCard _captureCard = new();
-    private WinMon.Monitoring.SampleKey? _cardSampleKey;
+    private MonCore.Monitoring.SampleKey? _cardSampleKey;
     private string? _cardText;
     private string? _cardLanguage;
     private bool _restoringCharts;
@@ -197,7 +197,7 @@ public sealed partial class MainWindow
     {
         var sample = TrailHistory().LastOrDefault();
         var report = _captures.LastOrDefault(c => c.Peak == _inspection.SelectedKey && c.State == "Saved");
-        var key = sample is null ? (WinMon.Monitoring.SampleKey?)null : WinMon.Monitoring.SampleKey.Of(sample);
+        var key = sample is null ? (MonCore.Monitoring.SampleKey?)null : MonCore.Monitoring.SampleKey.Of(sample);
         if (!_captureCard.IsOpen || key != _cardSampleKey || _cardLanguage != UiText.Language)
         {
             _cardSampleKey = key;
@@ -206,7 +206,7 @@ public sealed partial class MainWindow
         }
         _captureCard.Update(sample, _cardText, report);
     }
-    private string CaptureText(WinMon.Monitoring.MonitorSample sample)
+    private string CaptureText(MonCore.Monitoring.MonitorSample sample)
     {
         var rows = PresentedProcesses(sample).Select(row => row.Process).ToArray();
         var note = UiText.Format("Displayed {0} rows: CPU and disk I/O averaged over five observed seconds; resident and threads are latest observations. Filter: {1}", UiText.Get(Grouped ? "grouped" : "individual"), ProcessSearchBox.Text);

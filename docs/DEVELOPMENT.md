@@ -4,14 +4,14 @@
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore retains the `WinMon.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 4.0.6-macos.8**, built from WinMon commit
-`53474689c5bc5edfaa4e6dba858cfc0864dad3e8` plus the
-[portable network identity patch](../dependencies/moncore/README.md). The earlier
-process identity patch is already upstream. The new patch preserves Unix lifetime
-domains throughout endpoint ownership and process-network accounting; Windows
-constructors keep their existing defaults. MacMon retains thin endpoint history without keeping full process frames alive
-in the connection queue; stages 1–4 previously disabled that unused queue. Bootstrap overrides upstream's stale
-package version, so existing locked packages are never overwritten with new bytes.
+MacMon consumes **MonCore 5.8.3-macos.2**, built from WinMon commit
+`ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
+[portable network identity patch](../dependencies/moncore/README.md).
+Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
+Unix lifetime domains, executable attribution and clocks; thin connection
+retention remains enabled. Daily archive and targeted capture policies support
+exact paths without changing Windows defaults. Locked package identities are
+never reused for different bytes.
 
 ```sh
 bash tools/bootstrap-moncore.sh
@@ -3100,3 +3100,31 @@ menu item selection and checks that all seven items dispatch their matching
 MacMon actions. The test passed. The manual check covers selecting commands
 from the visible macOS status item. See `menu-exporter-dispatch-test.log` in the
 audit.
+
+## Current WinMon core migration — December 4, 2026
+
+MonCore now targets WinMon 5.8.3 at `ba9e9a3e6558bada2e53f581d100d552a52113b3`.
+The saved portability patch passes 1,603 portable tests from a clean pinned
+bootstrap. MacMon's migrated source passes 682 tests with one explicit gallery
+skip, the 15 release-tool tests, localization audit, dual-architecture C layout
+checks and native smokes (including the exact 139,264-byte IPv4/IPv6 traffic
+fixture in each direction). Final locked-package verification is tracked in
+PARITY-STATUS.md.
+
+Headless UI fixtures now use a temporary AppSupport profile, preserving the
+user's real preferences and avoiding retention/range failures caused by a saved
+two-minute setting. The Jobs layout fixture explicitly allocates its dashboard
+split. A disk capture regression now requires a fresh consecutive hold after a
+six-second gap, matching current MonCore's recovery behavior.
+
+The existing 850-process, six-observation microbenchmark compared the previous
+4.0.6-macos.8 package with current 5.8.3 source on this M2 Pro. Across seven batches
+of 500 operations, grouped-ranking median changed from 171.30 to 90.92 µs
+(37,219 to 37,216 bytes), and Usage from 12.26 to 13.21 µs (32 bytes unchanged).
+The sub-microsecond Usage increase accompanies upstream accounting changes and
+is below one microsecond per one-second update in this workload; it does not
+establish whole-app CPU, native collection or sustained retention performance.
+Raw local runs: `/private/tmp/macmon-core-perf-before.log` and
+`/private/tmp/macmon-core-perf-after.log`. Re-run whole-app retention acceptance
+when the new history/incident features land. No Windows runtime or Store checks
+were executed in this migration.

@@ -23,7 +23,7 @@ public sealed partial class MacLaunchdReader
         (action == LaunchdAction.Start ? job.ReportedPid is null :
             job.ReportedPid is > 0 && job.ReportedPid != Environment.ProcessId &&
             job.ObservedIdentity is { } identity && identity.ProcessId == job.ReportedPid &&
-            identity.StartToken > 0 && identity.Domain == WinMon.Monitoring.ProcessLifetimeDomain.UnixMicroseconds);
+            identity.StartToken > 0 && identity.Domain == MonCore.Monitoring.ProcessLifetimeDomain.UnixMicroseconds);
 
     /// <summary>Requires explicit user confirmation by the caller. Revalidates the captured job before control.</summary>
     public async Task<LaunchdControlResult> Control(LaunchdJob expected, LaunchdAction action,

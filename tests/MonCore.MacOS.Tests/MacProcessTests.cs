@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using NUnit.Framework;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MonCore.MacOS.Tests;
 

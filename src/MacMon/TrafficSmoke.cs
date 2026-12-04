@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using MonCore.MacOS;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

@@ -2,7 +2,7 @@ using System.Globalization;
 using MacMon;
 using MonCore.MacOS;
 using NUnit.Framework;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MonCore.MacOS.Tests;
 

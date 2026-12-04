@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using System.Diagnostics;
 using Avalonia.Automation;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using MonCore.MacOS;
 using NUnit.Framework;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MonCore.MacOS.Tests;
 

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 

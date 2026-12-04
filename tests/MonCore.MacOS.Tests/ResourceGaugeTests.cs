@@ -10,7 +10,7 @@ using Avalonia.VisualTree;
 using MacMon;
 using NUnit.Framework;
 using SkiaSharp;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MonCore.MacOS.Tests;
 

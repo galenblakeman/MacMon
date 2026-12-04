@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
-using WinMon.Monitoring;
+using MonCore.Monitoring;
 
 namespace MacMon;
 
