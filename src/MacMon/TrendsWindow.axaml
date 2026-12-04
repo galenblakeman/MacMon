@@ -1,0 +1,10 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon"
+ x:Class="MacMon.TrendsWindow" Title="{local:Loc &quot;Resource trends&quot;}" Width="960" Height="620" MinWidth="660" MinHeight="480" WindowStartupLocation="CenterOwner">
+ <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto,*" RowSpacing="12">
+  <WrapPanel ItemSpacing="8"><ComboBox x:Name="TrendMetric" Width="180" AutomationProperties.Name="{local:Loc &quot;Resource&quot;}" /><ComboBox x:Name="TrendRange" Width="140" AutomationProperties.Name="{local:Loc &quot;Range&quot;}" /><Button x:Name="CopyTrends" Content="{local:Loc &quot;Copy details&quot;}" /></WrapPanel>
+  <TextBlock Grid.Row="1" x:Name="TrendCoverage" TextWrapping="Wrap" Classes="label" />
+  <local:TrendChart Grid.Row="2" x:Name="Plot" AutomationProperties.Name="{local:Loc &quot;Minute averages and peaks&quot;}" />
+  <TextBlock Grid.Row="3" Text="{local:Loc &quot;Minute averages and peaks. Gaps and source changes are not connected; missing time is excluded. This is a frozen archive snapshot.&quot;}" TextWrapping="Wrap" Classes="label" />
+  <TextBox Grid.Row="4" x:Name="TrendDetails" IsReadOnly="True" AcceptsReturn="True" FontFamily="Menlo" FontSize="12" AutomationProperties.Name="{local:Loc &quot;Trend observations&quot;}" />
+ </Grid>
+</Window>

@@ -30,7 +30,7 @@ public sealed partial class ExportDialog : Window
     {
         TimeChoices.IsVisible = UsageChoice.IsChecked != true;
         DataNote.Text = UiText.Get(UsageChoice.IsChecked == true ?
-            "Usage includes the entire session, including apps hidden by table filters." : JobsChoice.IsChecked == true ?
+            "Usage exports the selected period, including apps hidden by table filters." : JobsChoice.IsChecked == true ?
             "Job exports contain retained launchd inventory observations. Filters do not limit exports; not running does not mean disabled." : ConnectionsChoice.IsChecked == true ?
             "Connection exports contain addresses and process paths, without traffic counters. Filters do not limit exported observations." :
             "Exports include retained samples regardless of table filters. Choose a CSV file in the next step.");

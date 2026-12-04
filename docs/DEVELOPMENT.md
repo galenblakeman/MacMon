@@ -4,7 +4,7 @@
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore retains the `WinMon.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 5.8.3-macos.4**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.6**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
 [portable network identity patch](../dependencies/moncore/README.md).
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
@@ -3146,7 +3146,7 @@ Support/MacMon/Incidents; export is an independent native save-picker operation.
 Opening a file never restores live sampling or an actionable process selection.
 Legacy automatic text reports and Mac history format remain separate.
 
-MonCore 5.8.3-macos.4 validates network segments by lifetime domain, attribution
+MonCore 5.8.3-macos.6 validates network segments by lifetime domain, attribution
 path and image UUID. Native incident comparison distinguishes paths across exec
 and excludes inactive earlier-image rates; Windows lifetime grouping is preserved.
 The clean bootstrap passes 1,604 portable tests. Five Mac regressions cover frozen
@@ -3204,7 +3204,7 @@ an exact native lifetime, one matching label and an unshared host PID. Workers
 are excluded. Job rules keep discovery polling while their tab is inactive,
 without rebuilding hidden rows. Network rules require every targeted member's
 current exact-path/lifetime rates and an available native traffic session;
-unavailable readings break the hold. MonCore 5.8.3-macos.4's optional scoped-reading
+unavailable readings break the hold. MonCore 5.8.3-macos.6's optional scoped-reading
 delegate preserves shared duration/gap/cooldown/hysteresis behavior; its clean
 bootstrap passes 1,605 portable tests.
 
@@ -3233,3 +3233,49 @@ only its own test child is killed) with:
 ```sh
 python3 tools/verify-recovery.py --bundle artifacts/osx-arm64/MacMon.app --output artifacts/native-recovery
 ```
+
+
+## Durable Usage and resource archives (0.33)
+
+`LongTermHistory` records only uncompacted `LiveSampleRecorded` observations; restored
+resource samples never replay into accounting. Daily Usage retains 35 calendar days
+in the persisted time zone and exact executable-path policy. Its boot epoch resets
+only lifetime deduplication across reboots, preserving accumulated totals. Unknown
+boot identity uses a fresh session epoch. Seven-day resource trends retain bounded
+UTC minute aggregates, source identity, observed time and discontinuities. No Windows
+commit/paging or unavailable native thermal metrics are mapped to different Mac readings.
+
+Each archive has an independent exclusive profile lease, an asynchronous minute
+checkpoint and a final orderly checkpoint. Invalid or locked archives are preserved
+and reported. Disabling trends waits for the queued write before clearing its file.
+
+Recent history additionally stores a bounded portable investigation sidecar keyed by
+SHA-256 of the resource archive. A write lease makes pair reads/writes coherent; a
+stale sidecar never joins a different resource snapshot. Core gzip decoding is bounded
+and rejects invalid identities and readings before replacement. The resource archive’s
+exact key mapping rebases Usage keys without rewriting native process-network clocks.
+Only a verified same-boot subset is restored into the session’s investigation context.
+The same correlated pair is included in the single-use updater handoff.
+
+UI coverage checks use intentionally different session/archive totals, missing period
+endpoints, both trend ranges, and unavailable metric data. Ten-language light/dark
+renders cover Trends and minimum/default Usage tables.
+
+0.33 validation: clean pinned core bootstrap passed 1,610 portable tests;
+`tools/verify.sh --smoke` passed 706 Mac tests (one explicit gallery skip),
+15 release-tool tests, 909-key localization audit and native resource/endpoint/
+exact-byte traffic/launchd/identity/hardware smokes. Final targeted archive,
+copy-header, update-handoff and minimum-toolbar checks passed 20 tests.
+
+Native archive crash/restart evidence:
+`artifacts/parity-5.8.3/archive-native/native-recovery-6f8a35b4/validation.json`.
+The tested executable SHA-256 was
+`8e47c22853ac5b40cf53952865fd374d9bb07d850a64f0c11c4904d54db91a93`.
+Before forced stop it saved 61 correlated investigation frames, two resource minute
+buckets and 59.999 seconds of daily Usage. Restart started with 62 resource samples
+and ended with 91, extending daily Usage to 88.998 seconds; peak resident memory
+was 424.36 MiB. The automatic incident retained 33 observations including native
+traffic and 30.9995 seconds after trigger. This validates storage/recovery in the
+ad-hoc arm64 package; final toolbar sizing, localized gap labels and copy headers
+were subsequently checked by focused UI tests. It does not establish signing,
+physical Intel, older-macOS or sleep/wake acceptance.

@@ -4,7 +4,7 @@ using MonCore.Monitoring;
 
 namespace MacMon;
 
-public sealed record UpdateRestartResult(HistoryLoadResult History, UsageLedgerState Usage);
+public sealed record UpdateRestartResult(HistoryLoadResult History, UsageLedgerState Usage, InvestigationHistory? Investigation = null);
 
 /// <summary>A bounded, same-boot, single-use handoff for Sparkle's next launch.</summary>
 public static class MacUpdateRestart
@@ -14,7 +14,7 @@ public static class MacUpdateRestart
     public static readonly TimeSpan MaximumAge = TimeSpan.FromMinutes(10);
 
     public static void Save(string directory, string? bootId, DateTimeOffset now,
-        IReadOnlyList<MacHistoryEntry> history, UsageLedgerState usage)
+        IReadOnlyList<MacHistoryEntry> history, UsageLedgerState usage, InvestigationHistory? investigation = null)
     {
         if (string.IsNullOrEmpty(bootId)) throw new InvalidDataException("Update restart requires a boot identity.");
         Validate(usage);
@@ -22,7 +22,7 @@ public static class MacUpdateRestart
         Directory.CreateDirectory(staging);
         try
         {
-            MacHistoryStore.Save(Path.Combine(staging, "history.gz"), history);
+            MacHistoryFiles.Save(Path.Combine(staging, "history.gz"), history, investigation);
             var bytes = JsonSerializer.SerializeToUtf8Bytes(new Manifest(1, bootId, now, usage));
             if (bytes.LongLength > MaximumManifestBytes) throw new InvalidDataException("Update usage exceeds its size limit.");
             using (var file = new FileStream(Path.Combine(staging, "manifest.json"), FileMode.CreateNew))
@@ -51,11 +51,12 @@ public static class MacUpdateRestart
             Validate(manifest.Usage);
             var historyPath = Path.Combine(claimed, "history.gz");
             if (!File.Exists(historyPath)) return null;
-            var history = MacHistoryStore.Load(historyPath, retentionSeconds, now, monotonicNow);
+            var files = MacHistoryFiles.Load(historyPath, retentionSeconds, now, monotonicNow);
+            var history = files.History;
             if (history.Error is not null || !history.CanSave) return null;
             var usage = manifest.Usage with { Apps = manifest.Usage.Apps.Select(app => app with
             { LastActive = app.LastActive is { } key ? history.ResolvePeak(key) : null }).ToArray() };
-            return new(history, usage);
+            return new(history, usage, files.Investigation);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         { return null; }

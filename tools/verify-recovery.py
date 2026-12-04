@@ -72,7 +72,23 @@ def run(bundle, output):
                     - datetime.datetime.fromisoformat(selected["Timestamp"])).total_seconds()
             if post < 29:
                 raise RuntimeError("Automatic incident is missing its post-trigger context.")
+            usage_path = profile / "usage-history.json"
+            trend_path = profile / "resource-trends.json.gz"
+            sidecar = Path(str(history) + ".investigation.gz")
+            usage = json.loads(usage_path.read_text())
+            observed = sum(day["ObservedSeconds"] for day in usage["Days"])
+            with gzip.open(trend_path, "rt") as stream:
+                trends = json.load(stream)
+            with gzip.open(sidecar, "rt") as stream:
+                investigation = json.load(stream)
+            if observed < 45 or not trends["Buckets"] or not investigation["Frames"]:
+                raise RuntimeError("The periodic checkpoint did not include daily Usage, trends and investigation context.")
+            if investigation["CorrelationId"] != sha256(history).upper():
+                raise RuntimeError("Investigation checkpoint does not correlate with resource history.")
             summary = {
+                "usageObservedSecondsBeforeCrash": observed,
+                "trendMinutesBeforeCrash": len(trends["Buckets"]),
+                "investigationFramesBeforeCrash": len(investigation["Frames"]),
                 "appSha256": app_hash, "profile": str(profile),
                 "checkpointBytesBeforeCrash": history.stat().st_size,
                 "automaticIncidentBytes": incidents[0].stat().st_size,
@@ -96,7 +112,12 @@ def run(bundle, output):
     readings = json.loads((profile / "diagnostic-samples.json").read_text())
     if not readings or readings[0]["State"]["ResourceSamples"] < 45:
         raise RuntimeError("Restarted application did not restore recent observations.")
+    restored_usage = json.loads((profile / "usage-history.json").read_text())
+    observed_after = sum(day["ObservedSeconds"] for day in restored_usage["Days"])
+    if observed_after < observed + 20:
+        raise RuntimeError("Daily Usage was not restored and extended after restart.")
     summary.update({
+        "usageObservedSecondsAfterRestart": observed_after,
         "restartExitCode": code,
         "firstRestartResourceSamples": readings[0]["State"]["ResourceSamples"],
         "lastRestartResourceSamples": readings[-1]["State"]["ResourceSamples"],

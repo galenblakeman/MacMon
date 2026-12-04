@@ -19,7 +19,7 @@ public sealed partial class HistoryWindow : Window
 
     public HistoryWindow() : this(IncidentWorkspace.Capture([], [], null)) { }
 
-    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null)
+    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null, ResourceTrendArchiveState? trends = null, string? trendNotice = null)
     {
         InitializeComponent();
         _workspace = workspace;
@@ -41,6 +41,7 @@ public sealed partial class HistoryWindow : Window
                 _workspace.Select(Array.FindIndex(_workspace.Samples.ToArray(), SampleKey.Of(peak).Matches));
             Refresh();
         };
+        OpenTrends.Click += async (_, _) => await new TrendsWindow(trends, trendNotice).ShowDialog(this);
         SaveIncident.Click += async (_, _) => await Save();
         ExportIncident.Click += async (_, _) => await Export();
         Timeline.LiveRequested += () => { _workspace.Select(_workspace.Samples.Count - 1); Refresh(); };

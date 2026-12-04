@@ -92,6 +92,7 @@ public sealed record MacPreferences
     public double Height { get; init; } = 900;
     public double DashboardRatio { get; init; } = 1.15;
     public bool KeepHistory { get; init; }
+    public bool KeepResourceTrends { get; init; } = true;
     public SavedProcessPin[] Pins { get; init; } = [];
     public MacCaptureOptions Captures { get; init; } = MacCaptureOptions.Default;
 

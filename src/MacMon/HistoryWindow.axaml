@@ -3,6 +3,7 @@
   <Grid Margin="20" RowDefinitions="Auto,Auto,160,Auto,Auto,*,Auto" RowSpacing="10">
     <WrapPanel ItemSpacing="8" LineSpacing="6">
       <ComboBox x:Name="MetricChoice" Width="130" AutomationProperties.Name="{local:Loc &quot;Resource&quot;}" />
+      <Button x:Name="OpenTrends" Content="{local:Loc &quot;Resource trends&quot;}" />
       <Button x:Name="FindPeak" Content="{local:Loc &quot;Peak&quot;}" />
       <Button x:Name="SaveIncident" Content="{local:Loc &quot;Save incident&quot;}" />
       <Button x:Name="ExportIncident" Content="{local:Loc &quot;Export incident…&quot;}" />

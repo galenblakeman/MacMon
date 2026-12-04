@@ -126,10 +126,20 @@ public sealed class ParityBehaviorTests
         var ledger = new UsageLedger(sample.Timestamp, MacFrameSource.IdentityPolicy); ledger.Add(sample);
         try
         {
-            MacUpdateRestart.Save(directory, "boot", sample.Timestamp, [new(sample, "boot")], ledger.Export());
+            var session = new MonitorSession(() => throw new NotSupportedException(), () => new(), action => action(),
+                identityPolicy: MacFrameSource.IdentityPolicy, retainUsageHistory: true);
+            session.Record(sample, sample);
+            MacUpdateRestart.Save(directory, "boot", sample.Timestamp, [new(sample, "boot")], ledger.Export(), session.CaptureInvestigation());
             var restored = MacUpdateRestart.Consume(directory, "boot", 600, sample.Timestamp.AddSeconds(1), Stopwatch.GetTimestamp());
             Assert.That(restored, Is.Not.Null);
             Assert.That(restored!.History.Entries, Has.Count.EqualTo(1));
+            var retainedUsage = restored.Investigation!.Rebase(restored.History.Entries.Select(e => e.Sample).ToArray(), restored.History.RebasedKeys);
+            var restartedSession = new MonitorSession(() => throw new NotSupportedException(), () => new(), action => action(),
+                identityPolicy: MacFrameSource.IdentityPolicy, retainUsageHistory: true);
+            foreach (var entry in restored.History.Entries) restartedSession.Record(entry.Sample);
+            restartedSession.RestoreInvestigation(retainedUsage);
+            Assert.That(restartedSession.UsageHistory.Query(restored.History.Entries[0].Sample, 120)!.Apps.Select(a => a.CpuTicks),
+                Is.EqualTo(ledger.Apps.Select(a => a.CpuTicks)));
             var resumed = new UsageLedger(sample.Timestamp, MacFrameSource.IdentityPolicy); resumed.Restore(restored.Usage);
             Assert.That(resumed.MachineBusyTicks, Is.EqualTo(ledger.MachineBusyTicks));
             Assert.That(resumed.Apps.Select(app => app.CpuTicks), Is.EqualTo(ledger.Apps.Select(app => app.CpuTicks)));

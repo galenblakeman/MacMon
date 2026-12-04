@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MonCore.Monitoring;
 
 namespace MacMon;
 
@@ -8,7 +9,8 @@ internal sealed class HistoryCheckpointWriter
     private readonly string _path;
     private readonly TimeSpan _interval;
     private readonly Func<long> _clock;
-    private readonly Action<string, IReadOnlyList<MacHistoryEntry>> _write;
+    private readonly Action<string, IReadOnlyList<MacHistoryEntry>, InvestigationHistory?> _write;
+    private readonly Func<InvestigationHistory>? _investigation;
     private readonly Action<Exception>? _failed;
     private Task _pending = Task.CompletedTask;
     private long _lastQueuedAt;
@@ -16,11 +18,13 @@ internal sealed class HistoryCheckpointWriter
     internal bool Enabled { get; private set; }
 
     internal HistoryCheckpointWriter(string path, Action<Exception>? failed = null, TimeSpan? interval = null,
-        Func<long>? clock = null, Action<string, IReadOnlyList<MacHistoryEntry>>? write = null)
+        Func<long>? clock = null, Action<string, IReadOnlyList<MacHistoryEntry>>? write = null,
+        Func<InvestigationHistory>? investigation = null)
     {
         _path = path; _failed = failed; _interval = interval ?? TimeSpan.FromMinutes(1);
         _clock = clock ?? Stopwatch.GetTimestamp;
-        _write = write ?? ((file, entries) => MacHistoryStore.Save(file, entries));
+        _write = write is null ? MacHistoryFiles.Save : (file, entries, _) => write(file, entries);
+        _investigation = investigation;
         _lastQueuedAt = _clock();
     }
 
@@ -34,7 +38,7 @@ internal sealed class HistoryCheckpointWriter
         return _pending = Task.Run(async () =>
         {
             await previous.ConfigureAwait(false);
-            TryFileWork(() => { if (File.Exists(_path)) File.Delete(_path); });
+            TryFileWork(() => MacHistoryFiles.Delete(_path));
         });
     }
 
@@ -47,14 +51,15 @@ internal sealed class HistoryCheckpointWriter
         // Capture on the owning thread; never enumerate mutable live history in the writer.
         var entries = snapshot();
         if (entries.Count == 0) return false;
-        _pending = Task.Run(() => TryFileWork(() => _write(_path, entries)));
+        var investigation = _investigation?.Invoke();
+        _pending = Task.Run(() => TryFileWork(() => _write(_path, entries, investigation)));
         return true;
     }
 
     private void TryFileWork(Action action)
     {
         try { action(); }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException or OverflowException)
         { _failed?.Invoke(ex); }
     }
 

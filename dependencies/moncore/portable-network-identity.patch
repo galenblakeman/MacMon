@@ -334,6 +334,180 @@ index 850674c..811ff10 100644
      }
  
      // Incomplete session totals can coexist with recovered, validated window rates.
+diff --git a/src/MonCore/Monitoring/InvestigationHistory.Archive.cs b/src/MonCore/Monitoring/InvestigationHistory.Archive.cs
+new file mode 100644
+index 0000000..cb87c29
+--- /dev/null
++++ b/src/MonCore/Monitoring/InvestigationHistory.Archive.cs
+@@ -0,0 +1,117 @@
++using System.IO.Compression;
++using System.Text.Json;
++
++namespace MonCore.Monitoring;
++
++public sealed partial class InvestigationHistory
++{
++    public const long MaximumArchiveBytes = 64L * 1024 * 1024;
++    public const long MaximumArchiveDecodedBytes = 256L * 1024 * 1024;
++    private sealed record Archive(int Version, string CorrelationId, Frame[] Frames);
++
++    /// <summary>Atomically save bounded portable observations, correlated with their resource archive.</summary>
++    public void SaveArchive(string path, string correlationId)
++    {
++        var frames = _frames.Values.Select(frame => frame.Network?.AllProcesses == true
++            ? frame with { Network = null, Owners = [] } : frame).ToArray();
++        var archive = new Archive(1, correlationId, frames);
++        ValidateArchive(archive);
++        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
++        try
++        {
++            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
++            {
++                using (var compressed = new GZipStream(file, CompressionLevel.Fastest, true))
++                using (var budget = new ArchiveBudget(compressed)) JsonSerializer.Serialize(budget, archive, Json);
++                if (file.Length > MaximumArchiveBytes) throw new InvalidDataException("Investigation archive is too large.");
++                file.Flush(true);
++            }
++            File.Move(temporary, path, true);
++        }
++        finally { if (File.Exists(temporary)) File.Delete(temporary); }
++    }
++
++    /// <summary>Load only observations belonging to the exact resource file. A stale correlation returns null.</summary>
++    public static InvestigationHistory? LoadArchive(string path, string correlationId)
++    {
++        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
++        if (file.Length is <= 0 or > MaximumArchiveBytes) throw new InvalidDataException("Invalid investigation archive size.");
++        using var compressed = new GZipStream(file, CompressionMode.Decompress);
++        using var budget = new ArchiveBudget(compressed);
++        var archive = JsonSerializer.Deserialize<Archive>(budget, Json) ?? throw new InvalidDataException("Empty investigation archive.");
++        if (archive.Version != 1 || !ValidCorrelation(archive.CorrelationId)) throw new InvalidDataException("Unsupported investigation archive.");
++        if (archive.CorrelationId != correlationId) return null;
++        ValidateArchive(archive);
++        // Shared owner metadata is repeated in JSON but should not remain duplicated in retained memory.
++        var owners = new Dictionary<UsageHistory.Owner, UsageHistory.Owner>();
++        foreach (var frame in archive.Frames)
++            if (frame.Usage is { } usage)
++                for (var index = 0; index < usage.Observations.Length; index++)
++                {
++                    var observation = usage.Observations[index];
++                    if (!owners.TryGetValue(observation.Owner, out var canonical)) owners.Add(observation.Owner, canonical = observation.Owner);
++                    usage.Observations[index] = observation with { Owner = canonical };
++                }
++        return new InvestigationHistory(archive.Frames);
++    }
++
++    private static bool ValidCorrelation(string? value) => value is { Length: > 0 and <= 256 } && !value.Any(char.IsControl);
++    private static bool Nonnegative(double value) => double.IsFinite(value) && value >= 0;
++    private static bool Rate(double? value) => value is null || Nonnegative(value.Value);
++    private static bool ValidIdentity(ProcessLifetimeIdentity value) => value.ProcessId >= 0 && value.StartToken >= 0 && Enum.IsDefined(value.Domain);
++
++    private static void ValidateArchive(Archive archive)
++    {
++        if (archive.Version != 1 || !ValidCorrelation(archive.CorrelationId) || archive.Frames is not { Length: <= 3600 } ||
++            archive.Frames.Any(frame => frame is null || frame.Key.MonotonicTimestamp < 0 || !Valid(frame) || !ValidArchiveNumbers(frame)) ||
++            archive.Frames.Select(frame => frame.Key).Distinct().Count() != archive.Frames.Length)
++            throw new InvalidDataException("Invalid investigation archive.");
++        long entries = 0;
++        foreach (var frame in archive.Frames)
++        {
++            entries += (frame.Owners?.Count ?? 0) + (frame.Connections?.Connections.Count ?? 0) +
++                       (frame.Network?.Processes.Count ?? 0) + (frame.Network?.Owners.Count ?? 0) +
++                       (frame.Usage?.Observations.Length ?? 0) + (frame.Services?.Sum(group => group.Processes.Count) ?? 0);
++            if (entries > 2_000_000) throw new InvalidDataException("Investigation observation budget exceeded.");
++        }
++    }
++
++    private static bool ValidArchiveNumbers(Frame frame)
++    {
++        if (frame.Usage is { } usage && (!Nonnegative(usage.IntervalSeconds) || usage.IntervalSeconds > 60 ||
++            !Nonnegative(usage.MachineBusyTicks) || !Nonnegative(usage.AttributedTicks) ||
++            usage.Observations.Any(item => !ValidIdentity(item.Owner.Identity) || !Nonnegative(item.CpuTicks) ||
++                !Nonnegative(item.IoBytes) || !Rate(item.GpuSeconds)))) return false;
++        if (frame.Network is { } network && (network.TimestampQpc < 0 || network.Frequency is <= 0 or > 1_000_000_000_000 ||
++            network.Processes.Any(item => !ValidIdentity(item.Identity) || item.ReceivedBytes < 0 || item.SentBytes < 0 ||
++                !Rate(item.ReceiveBytesPerSecond) || !Rate(item.SendBytesPerSecond)))) return false;
++        return frame.Owners?.All(owner => ValidIdentity(owner.Identity)) != false &&
++               frame.Connections?.Connections.All(item => Enum.IsDefined(item.LifetimeDomain)) != false;
++    }
++
++    private sealed class ArchiveBudget(Stream inner) : Stream
++    {
++        private long _count;
++        public override bool CanRead => inner.CanRead;
++        public override bool CanWrite => inner.CanWrite;
++        public override bool CanSeek => false;
++        public override long Length => throw new NotSupportedException();
++        public override long Position { get => _count; set => throw new NotSupportedException(); }
++        public override void Flush() => inner.Flush();
++        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
++        public override void SetLength(long value) => throw new NotSupportedException();
++        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
++        public override int Read(Span<byte> buffer)
++        {
++            var read = inner.Read(buffer[..(int)Math.Min(buffer.Length, MaximumArchiveDecodedBytes - _count + 1)]);
++            Count(read); return read;
++        }
++        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
++        public override void Write(ReadOnlySpan<byte> buffer) { Count(buffer.Length); inner.Write(buffer); }
++        private void Count(int count)
++        {
++            _count += count;
++            if (_count > MaximumArchiveDecodedBytes) throw new InvalidDataException("Decoded investigation archive is too large.");
++        }
++    }
++}
+diff --git a/src/MonCore/Monitoring/InvestigationHistory.cs b/src/MonCore/Monitoring/InvestigationHistory.cs
+index ded72e4..5b8757c 100644
+--- a/src/MonCore/Monitoring/InvestigationHistory.cs
++++ b/src/MonCore/Monitoring/InvestigationHistory.cs
+@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
+ namespace MonCore.Monitoring;
+ 
+ /// <summary>Immutable aligned observations saved with resource history; never resumes live traffic counters.</summary>
+-public sealed class InvestigationHistory
++public sealed partial class InvestigationHistory
+ {
+     internal sealed record Frame(
+         SampleKey Key,
+@@ -130,20 +130,28 @@ public sealed class InvestigationHistory
+             (capture.Connections, capture.Owners, capture.Network);
+     }
+ 
+-    internal InvestigationHistory Align(IReadOnlyList<MonitorSample> samples)
++    internal InvestigationHistory Align(IReadOnlyList<MonitorSample> samples) => Rebase(samples);
++
++    /// <summary>Align a frozen archive to restored resource keys. Ambiguous wall-time matches stay unavailable.</summary>
++    public InvestigationHistory Rebase(IReadOnlyList<MonitorSample> samples,
++        IReadOnlyDictionary<SampleKey, SampleKey>? originalToNew = null)
+     {
+         var byTime = _frames.Values.ToLookup(frame => frame.Key.Timestamp);
++        var byNew = originalToNew?.GroupBy(pair => pair.Value)
++            .ToDictionary(group => group.Key, group => group.Select(pair => pair.Key).Take(2).ToArray());
+         return new InvestigationHistory(samples.Select(sample =>
+         {
+-            // Normal restart may rebase the monotonic clock, including after reboot. Wall time is unchanged.
+-            var original = Find(sample) ?? byTime[sample.Timestamp].FirstOrDefault();
+             var key = SampleKey.Of(sample);
+-            return original is null
+-                ? new Frame(key, null, false, null, null, null, null)
+-                : original with
+-                {
+-                    Key = key, Usage = original.Usage is { } usage ? usage with { Key = key } : null
+-                };
++            Frame? original;
++            if (byNew is not null)
++                original = byNew.TryGetValue(key, out var old) && old.Length == 1 ? _frames.GetValueOrDefault(old[0]) : null;
++            else
++            {
++                var candidates = byTime[sample.Timestamp].Take(2).ToArray();
++                original = Find(sample) ?? (candidates.Length == 1 ? candidates[0] : null);
++            }
++            return original is null ? new Frame(key, null, false, null, null, null, null)
++                : original with { Key = key, Usage = original.Usage is { } usage ? usage with { Key = key } : null };
+         }));
+     }
+ 
 diff --git a/src/MonCore/Monitoring/MonitorSession.cs b/src/MonCore/Monitoring/MonitorSession.cs
 index 37ef4ca..4b67905 100644
 --- a/src/MonCore/Monitoring/MonitorSession.cs
@@ -581,10 +755,10 @@ index a274ba3..a8c313b 100644
  /// <summary>Observed traffic for one process lifetime and endpoint pair. Addresses include the port.</summary>
  public sealed record ProcessNetworkFlowReading(
 diff --git a/src/MonCore/Monitoring/UsageArchive.cs b/src/MonCore/Monitoring/UsageArchive.cs
-index bdb748a..def5b22 100644
+index bdb748a..a6916b2 100644
 --- a/src/MonCore/Monitoring/UsageArchive.cs
 +++ b/src/MonCore/Monitoring/UsageArchive.cs
-@@ -4,7 +4,10 @@ namespace MonCore.Monitoring;
+@@ -4,7 +4,11 @@ namespace MonCore.Monitoring;
  
  public sealed record UsageArchiveDay(DateOnly Day, UsageLedgerState Totals, double ObservedSeconds);
  
@@ -592,15 +766,17 @@ index bdb748a..def5b22 100644
 +public sealed record UsageArchiveState(int SchemaVersion, string TimeZoneId, UsageArchiveDay[] Days)
 +{
 +    public string IdentityPolicyId { get; init; } = ProcessIdentityPolicy.Windows.Id;
++    public string? LifetimeEpoch { get; init; }
 +}
  
  /// <summary>35 local calendar days of observed usage; missing monitoring time is never filled in.</summary>
  public sealed class UsageArchive
-@@ -13,15 +16,17 @@ public sealed class UsageArchive
+@@ -13,15 +17,20 @@ public sealed class UsageArchive
      public const long MaximumFileBytes = 32 * 1024 * 1024;
      private readonly SortedDictionary<DateOnly, (UsageLedger Ledger, double Seconds)> _days = [];
      private readonly TimeZoneInfo _zone;
 +    private readonly ProcessIdentityPolicy _identityPolicy;
++    private readonly string? _lifetimeEpoch;
      public string TimeZoneId => _zone.Id;
  
      /// <summary>The first and last retained calendar dates, or two nulls when empty.</summary>
@@ -608,14 +784,16 @@ index bdb748a..def5b22 100644
          _days.Count == 0 ? (null, null) : (_days.Keys.First(), _days.Keys.Last());
  
 -    public UsageArchive(TimeZoneInfo? zone = null)
-+    public UsageArchive(TimeZoneInfo? zone = null, ProcessIdentityPolicy? identityPolicy = null)
++    public UsageArchive(TimeZoneInfo? zone = null, ProcessIdentityPolicy? identityPolicy = null, string? lifetimeEpoch = null)
      {
          _zone = zone ?? TimeZoneInfo.Local;
 +        _identityPolicy = identityPolicy ?? ProcessIdentityPolicy.Windows;
++        if (!ValidEpoch(lifetimeEpoch)) throw new ArgumentException("Invalid lifetime epoch.", nameof(lifetimeEpoch));
++        _lifetimeEpoch = lifetimeEpoch;
      }
  
      /// <summary>The archive's calendar date for an instant, independent of the computer's current time zone.</summary>
-@@ -57,7 +62,7 @@ public sealed class UsageArchive
+@@ -57,7 +66,7 @@ public sealed class UsageArchive
      private void AccumulateDay(MonitorSample sample, DateOnly date, DateTimeOffset start, DateTimeOffset until,
          double seconds)
      {
@@ -624,7 +802,7 @@ index bdb748a..def5b22 100644
          day.Ledger.Add(sample with
          {
              Timestamp = until, IntervalSeconds = seconds,
-@@ -76,7 +81,7 @@ public sealed class UsageArchive
+@@ -76,7 +85,7 @@ public sealed class UsageArchive
      public (UsagePeriod Period, double ObservedSeconds) Query(DateOnly first, DateOnly last)
      {
          var days = _days.Where(p => p.Key >= first && p.Key <= last).Select(p => p.Value).ToArray();
@@ -633,33 +811,39 @@ index bdb748a..def5b22 100644
              .Select(group =>
              {
                  var latest = group.Last();
-@@ -110,16 +115,19 @@ public sealed class UsageArchive
+@@ -110,17 +119,21 @@ public sealed class UsageArchive
      public UsageArchiveState Export()
      {
          return new UsageArchiveState(1, _zone.Id,
 -            _days.Select(p => new UsageArchiveDay(p.Key, p.Value.Ledger.Export(), p.Value.Seconds)).ToArray());
 +            _days.Select(p => new UsageArchiveDay(p.Key, p.Value.Ledger.Export(), p.Value.Seconds)).ToArray())
-+        { IdentityPolicyId = _identityPolicy.Id };
++        { IdentityPolicyId = _identityPolicy.Id, LifetimeEpoch = _lifetimeEpoch };
      }
  
 -    public static UsageArchive Restore(UsageArchiveState state)
-+    public static UsageArchive Restore(UsageArchiveState state, ProcessIdentityPolicy? identityPolicy = null)
++    public static UsageArchive Restore(UsageArchiveState state, ProcessIdentityPolicy? identityPolicy = null, string? lifetimeEpoch = null)
      {
          Validate(state);
 -        var archive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById(state.TimeZoneId));
 +        var policy = identityPolicy ?? ProcessIdentityPolicy.Windows;
 +        if (state.IdentityPolicyId != policy.Id) throw new InvalidDataException("Usage identity policy mismatch.");
-+        var archive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById(state.TimeZoneId), policy);
++        var archive = new UsageArchive(TimeZoneInfo.FindSystemTimeZoneById(state.TimeZoneId), policy, lifetimeEpoch ?? state.LifetimeEpoch);
++        var changedEpoch = lifetimeEpoch is not null && lifetimeEpoch != state.LifetimeEpoch;
          foreach (var day in state.Days)
          {
 -            var ledger = new UsageLedger(day.Totals.Since);
+-            ledger.Restore(day.Totals);
 +            var ledger = new UsageLedger(day.Totals.Since, policy);
-             ledger.Restore(day.Totals);
++            ledger.Restore(changedEpoch ? day.Totals with { Lifetimes = [] } : day.Totals);
              archive._days.Add(day.Day, (ledger, day.ObservedSeconds));
          }
-@@ -131,8 +139,11 @@ public sealed class UsageArchive
+ 
+@@ -129,26 +142,31 @@ public sealed class UsageArchive
+ 
+     private static void Validate(UsageArchiveState state)
      {
-         if (state.SchemaVersion != 1 || !ValidDates(state.Days))
+-        if (state.SchemaVersion != 1 || !ValidDates(state.Days))
++        if (state.SchemaVersion != 1 || !ValidDates(state.Days) || !ValidEpoch(state.LifetimeEpoch))
              throw new InvalidDataException("Invalid usage archive.");
 +        var policy = state.IdentityPolicyId == ProcessIdentityPolicy.Windows.Id ? ProcessIdentityPolicy.Windows
 +            : state.IdentityPolicyId == ProcessIdentityPolicy.ExactPaths.Id ? ProcessIdentityPolicy.ExactPaths
@@ -669,8 +853,11 @@ index bdb748a..def5b22 100644
 +            ValidateDay(day, policy);
      }
  
++    private static bool ValidEpoch(string? epoch) => epoch is null || epoch.Length is > 0 and <= 256 && !epoch.Any(char.IsControl);
++
      private static bool ValidDates(UsageArchiveDay[]? days)
-@@ -141,14 +152,14 @@ public sealed class UsageArchive
+     {
+         return days is { Length: <= RetainedDays } &&
                 !days.Any(day => day is null) && days.Select(day => day.Day).Distinct().Count() == days.Length;
      }
  
@@ -688,30 +875,31 @@ index bdb748a..def5b22 100644
              totals.Lifetimes.Any(l =>
                  l.ProcessId < 0 || l.CreationTicks < 0 || l.Absences < 0 || (uint)l.App >= (uint)totals.Apps.Count))
              throw new InvalidDataException("Invalid usage totals.");
-@@ -202,14 +213,15 @@ public sealed class UsageArchive
+@@ -202,14 +220,15 @@ public sealed class UsageArchive
          return LoadAsync(path, false, token);
      }
  
 -    public static async Task<UsageArchive> LoadAsync(string path, bool requireExisting, CancellationToken token)
 +    public static async Task<UsageArchive> LoadAsync(string path, bool requireExisting, CancellationToken token,
-+        ProcessIdentityPolicy? identityPolicy = null)
++        ProcessIdentityPolicy? identityPolicy = null, string? lifetimeEpoch = null)
      {
 -        if (!requireExisting && !File.Exists(path)) return new UsageArchive();
-+        if (!requireExisting && !File.Exists(path)) return new UsageArchive(identityPolicy: identityPolicy);
++        if (!requireExisting && !File.Exists(path)) return new UsageArchive(identityPolicy: identityPolicy, lifetimeEpoch: lifetimeEpoch);
          await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
              4096, FileOptions.Asynchronous);
          if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Usage archive is too large.");
          return Restore(await JsonSerializer.DeserializeAsync<UsageArchiveState>(stream, cancellationToken: token)
 -                       ?? throw new InvalidDataException("Empty usage archive."));
-+                       ?? throw new InvalidDataException("Empty usage archive."), identityPolicy);
++                       ?? throw new InvalidDataException("Empty usage archive."), identityPolicy, lifetimeEpoch);
      }
  
      public static async Task SaveAsync(string path, UsageArchiveState state, CancellationToken token = default)
-@@ -227,6 +239,7 @@ public sealed class UsageArchive
+@@ -227,6 +246,8 @@ public sealed class UsageArchive
                  writer.WriteStartObject();
                  writer.WriteNumber(nameof(state.SchemaVersion), state.SchemaVersion);
                  writer.WriteString(nameof(state.TimeZoneId), state.TimeZoneId);
 +                writer.WriteString(nameof(state.IdentityPolicyId), state.IdentityPolicyId);
++                if (state.LifetimeEpoch is not null) writer.WriteString(nameof(state.LifetimeEpoch), state.LifetimeEpoch);
                  writer.WriteStartArray(nameof(state.Days));
                  while (days.TryPop(out var day))
                  {
@@ -770,10 +958,10 @@ index 65f33c4..c453b94 100644
      public async Task QueuedNetworkRatesUseCollectionTimeAndRejectAlreadyStaleSnapshots()
 diff --git a/tests/MonCore.Tests/PortableArchiveTests.cs b/tests/MonCore.Tests/PortableArchiveTests.cs
 new file mode 100644
-index 0000000..e0bb411
+index 0000000..072c2f0
 --- /dev/null
 +++ b/tests/MonCore.Tests/PortableArchiveTests.cs
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,99 @@
 +using MonCore.Monitoring;
 +using NUnit.Framework;
 +
@@ -838,6 +1026,38 @@ index 0000000..e0bb411
 +        Assert.That(rules.Observe(Frame(2, true)), Is.Empty);
 +        Assert.That(rules.Observe(Frame(3)), Is.Empty);
 +        Assert.That(rules.Observe(Frame(4)).Single().PeakValue, Is.EqualTo(200));
++    }
++
++    [Test]
++    public void AChangedBootEpochPreservesTotalsButCannotReuseAnotherBootsLifetimeCache()
++    {
++        var archive = new UsageArchive(TimeZoneInfo.Utc, ProcessIdentityPolicy.ExactPaths, "boot-a");
++        archive.Add(Sample(Process("/App")));
++        var state = archive.Export();
++        var same = UsageArchive.Restore(state, ProcessIdentityPolicy.ExactPaths, "boot-a");
++        var changed = UsageArchive.Restore(state, ProcessIdentityPolicy.ExactPaths, "boot-b");
++        var next = Sample(Process("/App")) with { Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(2) };
++        same.Add(next); changed.Add(next);
++        var day = new DateOnly(1970, 1, 1);
++        Assert.That(same.Query(day, day).Period.Apps.Single().Lifetimes, Is.EqualTo(1));
++        Assert.That(changed.Query(day, day).Period.Apps.Single().Lifetimes, Is.EqualTo(2));
++        Assert.That(changed.Query(day, day).Period.Apps.Single().CpuTicks, Is.EqualTo(same.Query(day, day).Period.Apps.Single().CpuTicks));
++        Assert.That(changed.Export().LifetimeEpoch, Is.EqualTo("boot-b"));
++    }
++
++    [Test]
++    public async Task EmptyArchiveEpochSurvivesDiskAndMalformedEpochIsRejected()
++    {
++        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
++        try
++        {
++            var archive = new UsageArchive(identityPolicy: ProcessIdentityPolicy.ExactPaths, lifetimeEpoch: "boot-a");
++            await UsageArchive.SaveAsync(file, archive.Export());
++            var loaded = await UsageArchive.LoadAsync(file, true, default, ProcessIdentityPolicy.ExactPaths, "boot-a");
++            Assert.That(loaded.Export().LifetimeEpoch, Is.EqualTo("boot-a"));
++            Assert.Throws<InvalidDataException>(() => UsageArchive.Restore(archive.Export() with { LifetimeEpoch = new string('x', 257) }, ProcessIdentityPolicy.ExactPaths));
++        }
++        finally { File.Delete(file); }
 +    }
 +
 +}
@@ -940,6 +1160,88 @@ index 0000000..79cbe7e
 +        }
 +        finally { File.Delete(file); }
 +    }
++}
+diff --git a/tests/MonCore.Tests/PortableInvestigationArchiveTests.cs b/tests/MonCore.Tests/PortableInvestigationArchiveTests.cs
+new file mode 100644
+index 0000000..32f05f4
+--- /dev/null
++++ b/tests/MonCore.Tests/PortableInvestigationArchiveTests.cs
+@@ -0,0 +1,76 @@
++using System.Diagnostics;
++using MonCore.Monitoring;
++using NUnit.Framework;
++
++namespace MonCore.Tests;
++
++public sealed class PortableInvestigationArchiveTests
++{
++    [Test]
++    public void CorrelatedArchiveRestoresUsageAtRebasedKeysWithoutRebasingNativeTrafficClocks()
++    {
++        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
++        MonitorSession Session() => new(() => throw new NotSupportedException(), () => new(), action => action(),
++            identityPolicy: ProcessIdentityPolicy.ExactPaths, retainUsageHistory: true, retainConnectionProcessSamples: false);
++        var session = Session();
++        var process = new ProcessUsage(42, 100, "app", 10) { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/App" };
++        var samples = Enumerable.Range(1, 2).Select(second => new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 50,
++            [process], 0, MonotonicTimestamp: second * Stopwatch.Frequency) { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 }).ToArray();
++        var network = new ProcessNetworkFrame(123, Stopwatch.Frequency, ProcessNetworkQuality.Incomplete,
++            [new(42, 100, 10, 20, 1, 2) { LifetimeDomain = process.LifetimeDomain, ImagePath = process.ImagePath }])
++            { ObservationSessionId = Guid.NewGuid(), Owners = [process] };
++        foreach (var sample in samples) session.Record(sample, sample, network: network);
++        try
++        {
++            session.CaptureInvestigation().SaveArchive(file, "resource-sha");
++            Assert.That(InvestigationHistory.LoadArchive(file, "other-sha"), Is.Null);
++            var archive = InvestigationHistory.LoadArchive(file, "resource-sha")!;
++            var shifted = samples.Select(sample => sample with { MonotonicTimestamp = sample.MonotonicTimestamp + 10 * Stopwatch.Frequency }).ToArray();
++            var mapping = samples.Select((sample, index) => (Old: SampleKey.Of(sample), New: SampleKey.Of(shifted[index]))).ToDictionary(pair => pair.Old, pair => pair.New);
++            var restored = Session(); foreach (var sample in shifted) restored.Record(sample);
++            restored.RestoreInvestigation(archive.Rebase(shifted, mapping));
++            Assert.That(restored.UsageHistory.Query(shifted[^1], 2)!.Apps.Single().CpuTicks,
++                Is.EqualTo(session.UsageHistory.Query(samples[^1], 2)!.Apps.Single().CpuTicks));
++            Assert.That(restored.Connections.Find(shifted[^1])!.Network!.TimestampQpc, Is.EqualTo(123));
++            Assert.That(restored.Connections.Find(shifted[^1])!.Network!.Processes.Single().LifetimeDomain, Is.EqualTo(process.LifetimeDomain));
++        }
++        finally { File.Delete(file); }
++    }
++    [Test]
++    public void AmbiguousWallTimesRequireTheExactResourceKeyMapping()
++    {
++        MonitorSession Session() => new(() => throw new NotSupportedException(), () => new(), action => action(),
++            identityPolicy: ProcessIdentityPolicy.ExactPaths, retainUsageHistory: true);
++        var first = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 50,
++            [new ProcessUsage(42, 100, "old", 10) { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/old" }],
++            0, MonotonicTimestamp: Stopwatch.Frequency) { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
++        var second = first with { MonotonicTimestamp = 2 * Stopwatch.Frequency,
++            Processes = [first.Processes[0] with { Name = "new", ImagePath = "/new" }] };
++        var source = Session(); source.Record(first, first); source.Record(second, second);
++        var target = second with { MonotonicTimestamp = 20 * Stopwatch.Frequency };
++        var archive = source.CaptureInvestigation();
++        var ambiguous = Session(); ambiguous.Record(target); ambiguous.RestoreInvestigation(archive.Rebase([target]));
++        Assert.That(ambiguous.UsageHistory.Query(target, 1), Is.Null);
++        var exact = Session(); exact.Record(target);
++        exact.RestoreInvestigation(archive.Rebase([target], new Dictionary<SampleKey, SampleKey> { [SampleKey.Of(second)] = SampleKey.Of(target) }));
++        Assert.That(exact.UsageHistory.Query(target, 1)!.Apps.Single().ImagePath, Is.EqualTo("/new"));
++    }
++
++    [Test]
++    public void InvalidArchiveDoesNotReplaceAnExistingDestination()
++    {
++        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
++        File.WriteAllText(file, "preserve");
++        var session = new MonitorSession(() => throw new NotSupportedException(), () => new(), action => action(), retainUsageHistory: true);
++        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 50, [new(42, 100, "bad", double.NaN)], 0)
++            { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
++        session.Record(sample, sample);
++        try
++        {
++            Assert.Throws<InvalidDataException>(() => session.CaptureInvestigation().SaveArchive(file, "resource-sha"));
++            Assert.That(File.ReadAllText(file), Is.EqualTo("preserve"));
++        }
++        finally { File.Delete(file); }
++    }
++
 +}
 diff --git a/tests/MonCore.Tests/PortableNetworkIdentityTests.cs b/tests/MonCore.Tests/PortableNetworkIdentityTests.cs
 new file mode 100644

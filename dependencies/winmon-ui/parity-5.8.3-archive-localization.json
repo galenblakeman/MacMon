@@ -1,0 +1,10 @@
+{
+  "revision": "ba9e9a3e6558bada2e53f581d100d552a52113b3",
+  "source": "src/WinMon/Resources/Strings*.resx",
+  "keys": {
+    "7 days": "UsageWeekScope",
+    "Day": "UsageDayScope",
+    "Resource trends": "ResourceTrends",
+    "Usage totals": "ExportUsageTotals"
+  }
+}

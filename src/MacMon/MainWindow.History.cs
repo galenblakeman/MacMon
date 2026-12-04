@@ -17,11 +17,13 @@ public sealed partial class MainWindow
         _loadingHistory = true;
         try
         {
+            var selected = TrailHistory().LastOrDefault() ?? _session.Latest;
             var workspace = path is null
-                ? IncidentWorkspace.Capture(_session.History.Samples.ToArray(), _session.Connections.Captures, TrailHistory().LastOrDefault())
+                ? IncidentWorkspace.Capture(_session.History.Samples.Where(sample =>
+                    _historyOrigins.SameInvestigationContext(selected, sample)).ToArray(), _session.Connections.Captures, selected)
                 : new IncidentWorkspace(await Task.Run(() => IncidentRecording.Load(path)));
             if (_closing) return;
-            _historyWindow = new HistoryWindow(workspace, IncidentFolders());
+            _historyWindow = new HistoryWindow(workspace, IncidentFolders(), _archives.TrendSnapshot(), _archives.TrendNotice);
             _loadingHistory = false;
             await _historyWindow.ShowDialog(this);
         }

@@ -13,7 +13,8 @@ public sealed record UsageRow(AppUsage App, long MachineBusyTicks)
     public string Cpu => UsageAttribution.Duration(App.CpuTicks);
     public string Share => MachineBusyTicks > 0 ? $"{100d * App.CpuTicks / MachineBusyTicks:F1}%" : "—";
     public string DiskIo => TableUnits.IoTotal(App.IoBytes);
-    public string Processes => $"{App.Lifetimes} ({App.Running})";
+    public bool Archived { get; init; }
+    public string Processes => Archived ? App.Lifetimes.ToString(CultureInfo.CurrentCulture) : $"{App.Lifetimes} ({App.Running})";
     public string LastActive
     {
         get
@@ -41,16 +42,24 @@ public sealed record UsageAttribution(long CpuTicks, long MachineBusyTicks)
 
 public static class UsagePresentation
 {
-    public static string Report(IEnumerable<UsageRow> rows, DateTimeOffset since, UsageAttribution? attribution = null)
+    public static string Report(IEnumerable<UsageRow> rows, DateTimeOffset since, UsageAttribution? attribution = null, UsagePeriod? period = null)
     {
         static string Cell(string value) => value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
-        return UiText.Interpolate($"MacMon session usage since {since:O}\n") +
-            UiText.Get("App\tCPU time\tBusy share\tI/O\tSeen (running)\tLast active\tExecutable\n") +
+        var header = UiText.Get("App\tCPU time\tBusy share\tI/O\tSeen (running)\tLast active\tExecutable\n");
+        if (period is not null)
+        {
+            var cells = header.Split('\t'); cells[4] = UiText.Get("Processes"); header = string.Join('\t', cells);
+        }
+        return (period is null ? UiText.Interpolate($"MacMon session usage since {since:O}\n") : UiText.Format("Usage period {0:O} – {1:O}", period.Since, period.Latest) + "\n") +
+            header +
             string.Join("\n", rows.Select(r => string.Join('\t', new[] { r.Name, r.Cpu, r.Share, r.DiskIo, r.Processes, r.LastActive, r.Path }.Select(Cell)))) + (attribution is null ? "" : $"\n{UiText.Get("Not attributed")}\t{attribution.Cpu}\t{attribution.Share}\t—\t—\t—\t—");
     }
     public static UsageRow[] Rows(UsageLedger ledger, string search, UsageSort sort, int limit = 0, bool appsOnly = false, bool ascending = false, DateTimeOffset? latest = null)
+        => Rows(ledger.Apps, ledger.MachineBusyTicks, search, sort, limit, appsOnly, ascending, latest);
+    public static UsageRow[] Rows(IEnumerable<AppUsage> source, long machine, string search, UsageSort sort, int limit = 0,
+        bool appsOnly = false, bool ascending = false, DateTimeOffset? latest = null, bool archived = false)
     {
-        var matching = ledger.Apps.Where(app => (!appsOnly || TablePresentation.ApplicationBundle(app.ImagePath) is not null) &&
+        var matching = source.Where(app => (!appsOnly || TablePresentation.ApplicationBundle(app.ImagePath) is not null) &&
             (app.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || app.ImagePath.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
         var comparer = Comparer<AppUsage>.Create((a, b) =>
         {
@@ -67,6 +76,6 @@ public static class UsagePresentation
         var apps = matching.OrderBy(app => sort == UsageSort.LastActive && app.LastActive is null)
             .ThenBy(app => app, comparer).ThenBy(app => app.Key, StringComparer.Ordinal);
         var maximum = TablePresentation.NormalizeLimit(limit);
-        return (maximum == 0 ? apps.AsEnumerable() : apps.Take(maximum)).Select(app => new UsageRow(app, ledger.MachineBusyTicks) { LatestObservation = latest }).ToArray();
+        return (maximum == 0 ? apps.AsEnumerable() : apps.Take(maximum)).Select(app => new UsageRow(app, machine) { LatestObservation = latest, Archived = archived }).ToArray();
     }
 }

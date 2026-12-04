@@ -156,7 +156,9 @@ Choose **Usage** to see observed CPU time and disk I/O by executable since MacMo
 
 ![MacMon Usage view with illustrative session totals and app rankings](docs/example/example_usage.png)
 
-Search, rank, limit rows or enable App Only. **Copy Usage** copies displayed rows and Not attributed; Export includes all session totals. **Reset** begins totals again from now. Select an app for properties, copying and Reveal in Finder. **Show in Processes** returns to Live and filters by the exact executable path.
+Choose **Session / selected range** for live totals or the selected Capture range. Choose **Day** or **7 days** and an end date for the durable daily archive. It retains 35 local calendar days in the archive’s original time zone, with observed seconds shown explicitly. Missing monitoring time is excluded; historical rows show lifetime observations rather than current running counts.
+
+Search, rank, limit rows or enable App Only. **Copy Usage** copies displayed rows and Not attributed; Export includes all apps in the selected Usage period. **Reset** begins live session totals again from now; it is disabled for historical periods. Select an app for properties, copying and Reveal in Finder. **Show in Processes** resolves an available live or retained observation by the exact executable path and lifetime.
 
 ## Look back and catch the next spike
 
@@ -164,7 +166,9 @@ Hover the chart to preview readings. Click a moment or choose **Capture** to ins
 
 **Copy capture** copies the current resource summary and process rows, including averaging notes. Historical samples can omit idle processes; memory-pressure and compressed-memory details remain live.
 
-Enable **Keep history across restarts** under Settings → Monitoring to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Usage normally starts fresh; saved incident bundles and text reports remain available.
+Open **History → Resource trends** for a frozen 24-hour or seven-day view of minute averages and observed peaks. Missing, partial and changed-source minutes are not connected. Settings → Monitoring → **Keep 7-day resource trends** controls this independent archive; turning it off deletes saved trends. No process identities are stored in the resource trend archive.
+
+Enable **Keep history across restarts** under Settings → Monitoring to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Session Usage starts fresh; daily Usage persists independently. Recent same-boot investigation intervals and native traffic are correlated with the resource checkpoint; unknown or different boots cannot supply process/traffic context. Saved incident bundles and text reports remain available.
 
 ### Automatic captures
 
@@ -174,7 +178,7 @@ A fired rule marks the peak, saves a local text report and gathers an incident b
 
 ## Export readings as CSV
 
-Choose **Export** for resource history, retained process/job/connection observations or session Usage totals. History exports offer all retained samples or the current chart range, then a native save dialog. Usage covers the session or the period since Reset.
+Choose **Export** for resource history, retained process/job/connection observations or selected-period Usage totals. History exports offer all retained samples or the current chart range, then a native save dialog. Usage exports the session, selected historical chart range, day or seven-day period chosen in Usage, regardless of table filters. An unavailable historical period cannot fall back to live session totals.
 
 CSV columns and stored identifiers stay invariant when the UI language changes. Memory uses binary units in the UI; disk I/O uses decimal units and excludes network traffic. Exported process history contains retained observations, not every process in every interval. Local reports and exports can contain process names and executable paths.
 
@@ -252,7 +256,7 @@ The build uses SDK 10.0.401 and the patched .NET 10.0.14 runtime. Install that
 runtime alongside the SDK when it is not already available. Self-contained
 packages pin 10.0.14 and verify the bundled runtime before native smokes.
 
-Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.4** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
+Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.6** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
 
 To create a self-contained local application:
 

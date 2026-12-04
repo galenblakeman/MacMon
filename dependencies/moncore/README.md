@@ -1,6 +1,6 @@
 # MonCore development package
 
-MacMon consumes **MonCore 5.8.3-macos.4**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.6**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` (WinMon 5.8.3), plus
 `portable-network-identity.patch`. The package now uses the upstream `MonCore.Monitoring` namespace.
 Shared source and its portable tests remain in
@@ -25,7 +25,7 @@ unavailable-process/socket counts and scan-limit state. Connection CSV appends
 those fields for portable captures and joins owners by full lifetime identity;
 existing Windows columns stay unchanged. Two additional portable regressions cover
 thin retention and mixed-domain/partial/empty CSV records. The current portable suite
-passes 1,605 tests on this Mac. The additional source-owned traffic regression
+passes 1,610 tests on this Mac. The additional source-owned traffic regression
 verifies that a sampling adapter's pre-baselined `ObservedNetwork` frame reaches
 live and retained observations without a second counter baseline, clock rebase or
 replacement of executable attribution. `ProcessNetworkReading` optionally records
@@ -68,12 +68,12 @@ accept an adapter identity policy; Windows path matching works on Unix test host
 and exact-path matching does not strip extensions or fold case. Targeted network
 rules and incident comparisons join traffic by full lifetime domain.
 
-Verification: 1,605 portable tests passed, including the new case-sensitive
+Verification: 1,610 portable tests passed, including the new case-sensitive
 archive round trip, empty-archive policy persistence and cross-domain targeted
 traffic regressions. Windows runtime acceptance has not been repeated for this
 revision; a portable test pass is not Windows UI/Store acceptance.
 
-Version 5.8.3-macos.4 additionally preserves native exec segments in saved
+Version 5.8.3-macos.3 additionally preserves native exec segments in saved
 incidents and before/during/after comparisons. Duplicate traffic validation uses
 lifetime domain, attribution path and executable UUID; inactive old executable
 segments cannot supply the current executable's rates. A saved/reopened native
@@ -85,3 +85,13 @@ MacMon supplies native exact-path/resident-memory/traffic/launchd evaluation;
 Windows callers retain the existing behavior. Shared consecutive-sample, gap,
 hysteresis and cooldown logic remains authoritative. The additional portable
 regression verifies native delegated readings restart their held run after a gap.
+
+Version 5.8.3-macos.6 adds boot-epoch lifetime-cache isolation to the exact-path
+Usage archive while retaining accumulated totals, and a bounded correlated gzip
+archive for portable investigation observations. Resource keys rebase through an
+explicit one-to-one mapping; native process-network timestamps retain their own
+clock. Ambiguous wall-clock matches cannot supply identities. A stale correlation
+returns no observations. Malformed saves preserve the destination; load enforces
+compressed/decoded/reference budgets. Windows host-wide traffic is omitted from
+this archive, and existing Windows defaults remain unchanged. Five additional
+portable tests cover these contracts (1,610 total).

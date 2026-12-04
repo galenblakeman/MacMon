@@ -81,7 +81,9 @@
             <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Each chart remembers its resources, range and controls. Reset applies when you save Settings.&quot;}" />
             <Button x:Name="ResetCharts" Content="{local:Loc &quot;Reset chart preferences&quot;}" HorizontalAlignment="Left" />
             <CheckBox x:Name="KeepHistorySetting" Content="{local:Loc &quot;Keep history across restarts&quot;}" />
-            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Resources and process history are restored. Usage totals start fresh.&quot;}" />
+            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Recent investigations can be restored. Daily Usage retains 35 days of observed intervals; session totals start fresh.&quot;}" />
+            <CheckBox x:Name="KeepTrendsSetting" Content="{local:Loc &quot;Keep 7-day resource trends&quot;}" />
+            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Minute averages and peaks retain observed intervals only. Turning this off deletes saved resource trends.&quot;}" />
             <TextBlock Text="{local:Loc &quot;Disk monitoring&quot;}" FontWeight="SemiBold" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Primary disk&quot;}" Classes="label" VerticalAlignment="Center" /><ComboBox Grid.Column="1" x:Name="PrimaryDiskChoice" AutomationProperties.Name="{local:Loc &quot;Primary disk&quot;}" /></Grid>
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Second disk&quot;}" Classes="label" VerticalAlignment="Center" /><ComboBox Grid.Column="1" x:Name="SecondaryDiskChoice" AutomationProperties.Name="{local:Loc &quot;Second disk&quot;}" /></Grid>

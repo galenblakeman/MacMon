@@ -58,6 +58,7 @@ public sealed partial class SettingsWindow : Window
         MenuBarSetting.IsChecked = preferences.MenuBarEnabled; CloseToMenuBarSetting.IsChecked = preferences.CloseToMenuBar; MinimizeToMenuBarSetting.IsChecked = preferences.MinimizeToMenuBar;
         TopmostSetting.IsChecked = preferences.AlwaysOnTop;
         KeepHistorySetting.IsChecked = preferences.KeepHistory;
+        KeepTrendsSetting.IsChecked = preferences.KeepResourceTrends;
         PerAppTrafficSetting.IsChecked = preferences.PerAppTrafficEnabled;
         RangeChoice.SelectedIndex = Array.IndexOf(new[] { 120, 600, 1800, 3600 }, preferences.RetentionSeconds);
         PeakWindowChoice.SelectedIndex = Array.IndexOf(new[] { 60, 120, 300, 600 }, preferences.GaugePeakWindowSeconds);
@@ -199,7 +200,7 @@ public sealed partial class SettingsWindow : Window
                 StartupViewChoice.SelectedIndex switch { 1 => "Full", 2 => "Compact", _ => "Last" },
                 (ShortcutChoice.SelectedItem as ShortcutChoice)?.Id ?? "Off",
                 new[] { 120, 600, 1800, 3600 }[Math.Clamp(RangeChoice.SelectedIndex, 0, 3)],
-                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true);
+                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true);
             var error = await _save(values);
             if (error is not null) { SettingsStatus.Text = UiText.Get(error); return; }
             if (AutomaticUpdateChecks.IsEnabled && (AutomaticUpdateChecks.IsChecked == true) != _initialAutomaticUpdateChecks)

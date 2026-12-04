@@ -37,7 +37,7 @@ public sealed partial class MainWindow
     }
     private void NavigateToProcesses(UsageRow row)
     {
-        var app = _session.Usage.Apps.FirstOrDefault(app => app.Key == row.App.Key) ?? row.App;
+        var app = row.App;
         var target = UsageNavigation.Resolve(app, _session.History.Samples, _session.LatestFull);
         if (target is null)
         {

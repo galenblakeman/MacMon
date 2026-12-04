@@ -57,7 +57,6 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         UpdateTitleBarInsets();
         _historyOrigins = new HistoryProvenance(_bootId);
-        _checkpointWriter = new(_historyPath, ReportCheckpointFailure);
         VersionLabel.Text = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
         OpenInfo.Click += async (_, _) => await ShowHardwareInfo();
         OpenExport.Click += async (_, _) => await ShowExportDialog();
@@ -68,7 +67,10 @@ public sealed partial class MainWindow : Window
         MacDesktopIntegration.Activated += ShowFromShortcut;
         _session = new MonitorSession(() => _source,
             () => new SamplingOptions(Retain: _retain),
-            action => Dispatcher.UIThread.Post(action), identityPolicy: MacFrameSource.IdentityPolicy, retainConnectionProcessSamples: false);
+            action => Dispatcher.UIThread.Post(action), identityPolicy: MacFrameSource.IdentityPolicy, retainConnectionProcessSamples: false, retainUsageHistory: true);
+        _checkpointWriter = new(_historyPath, ReportCheckpointFailure, investigation: () => _session.CaptureInvestigation());
+        _archives = new(MacPaths.AppSupport, _bootId);
+        InitializeUsagePeriods();
         InitializeResourceDetails();
         _session.Recorded += Update;
         _session.Recorded += RecordDiagnosticState;
@@ -94,6 +96,7 @@ public sealed partial class MainWindow : Window
         _session.LiveSampleRecorded += ObserveCaptures;
         _session.LiveSampleRecorded += JobsView.ObserveLiveSample;
         _session.LiveSampleRecorded += CheckpointHistory;
+        _session.LiveSampleRecorded += _archives.Record;
         ConnectionsPanel.SummaryChanged += summary => { ConnectionSummary.Text = summary; ToolTip.SetTip(ConnectionSummary, ConnectionsPanel.SummaryDetails); };
         ConnectionsPanel.ProcessRequested += NavigateConnectionProcess;
         ConnectionsPanel.TrafficSettingsRequested += async () => await ShowSettings(2);
@@ -128,7 +131,7 @@ public sealed partial class MainWindow : Window
         CopyCapture.Click += async (_, _) => await CopySelectedCapture();
         UsageSearch.TextChanged += (_, _) => UpdateUsage();
 
-        ResetUsage.Click += (_, _) => { _session.Usage.Reset(DateTimeOffset.Now); UpdateUsage(); };
+        ResetUsage.Click += (_, _) => { if (UsageScope.SelectedIndex == 0 && !_inspection.IsHistorical) _session.Usage.Reset(DateTimeOffset.Now); UpdateUsage(); };
         DataTabs.SelectionChanged += (_, args) => { if (args.Source == DataTabs) { UpdateTabSummary(); UpdateProcesses(); UpdateUsage(); UpdateConnections(); JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1); } };
         ProcessSearchBox.TextChanged += (_, _) => UpdateProcesses();
 
@@ -351,13 +354,15 @@ public sealed partial class MainWindow : Window
         var sampleKeys = samples.Select(sample => sample.MonotonicTimestamp).ToHashSet();
         var connections = _session.Connections.Captures.Where(capture => !chartRange || sampleKeys.Contains(capture.Sample.MonotonicTimestamp)).ToArray();
         var jobs = JobsView.ExportSnapshots(chartRange && samples.Length > 0 ? samples[^1].Timestamp - TimeSpan.FromSeconds(RangeSeconds) : null);
-        var apps = _session.Usage.Apps.ToArray();
-        var since = _session.Usage.Since;
-        var machine = _session.Usage.MachineBusyTicks;
-        var notAttributed = _session.Usage.NotAttributedCpuTicks;
+        var period = SelectedUsagePeriod();
+        if (kind == CsvExportKind.UsageTotals && period is null) { _operationStatus = UiText.Get("Usage unavailable for this historical range."); return; }
+        var apps = period?.Apps.ToArray() ?? [];
+        var since = period?.Since ?? _session.Usage.Since;
+        var machine = period?.MachineBusyTicks ?? 0;
+        var notAttributed = period?.NotAttributedTicks ?? 0;
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = UiText.Get(kind switch { CsvExportKind.ResourceHistory => "Export resource history", CsvExportKind.UsageTotals => "Export session usage totals", CsvExportKind.Connections => "Export connection observations", CsvExportKind.Services => "Export job observations", _ => "Export retained process samples" }),
+            Title = UiText.Get(kind switch { CsvExportKind.ResourceHistory => "Export resource history", CsvExportKind.UsageTotals => "Export usage totals", CsvExportKind.Connections => "Export connection observations", CsvExportKind.Services => "Export job observations", _ => "Export retained process samples" }),
             SuggestedFileName = $"MacMon-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.csv",
             DefaultExtension = "csv",
             FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }]
@@ -368,8 +373,8 @@ public sealed partial class MainWindow : Window
         try
         {
             await Task.Run(() => { if (kind == CsvExportKind.Services) LaunchdCsv.Write(path, jobs);
-                else CsvExport.Write(path, kind, samples, apps, since, machine, notAttributed, connections: connections); });
-            _operationStatus = kind == CsvExportKind.Services ? UiText.Interpolate($"Exported {jobs.Length} job observations to {path}") : kind == CsvExportKind.UsageTotals ? UiText.Interpolate($"Exported session usage to {path}") : UiText.Interpolate($"Exported {samples.Length} retained samples to {path}");
+                else CsvExport.Write(path, kind, samples, apps, since, machine, notAttributed, connections: connections, usagePeriod: period); });
+            _operationStatus = kind == CsvExportKind.Services ? UiText.Interpolate($"Exported {jobs.Length} job observations to {path}") : kind == CsvExportKind.UsageTotals ? UiText.Interpolate($"Exported usage to {path}") : UiText.Interpolate($"Exported {samples.Length} retained samples to {path}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { _operationStatus = UiText.Interpolate($"Export failed: {ex.Message}"); }
@@ -381,8 +386,13 @@ public sealed partial class MainWindow : Window
     {
         if (_session is null || CompactMode || _preferences.ActivityPanelCollapsed || DataTabs.SelectedIndex != 2) return;
         UpdateUsageHeaders();
-        var rows = UsagePresentation.Rows(_session.Usage, UsageSearch.Text ?? "", (UsageSort)Math.Max(0, _usageRanking.Sort),
-            SelectedLimit(UsageLimitBox), UsageAppsOnly.IsChecked == true, _usageAscending, _session.Latest?.Timestamp);
+        _usagePeriod = SelectedUsagePeriod();
+        ResetUsage.IsEnabled = UsageScope.SelectedIndex == 0 && !_inspection.IsHistorical;
+        CopyUsage.IsEnabled = _usagePeriod is not null;
+        var rows = UsagePresentation.Rows(_usagePeriod?.Apps ?? [], _usagePeriod?.MachineBusyTicks ?? 0,
+            UsageSearch.Text ?? "", (UsageSort)Math.Max(0, _usageRanking.Sort), SelectedLimit(UsageLimitBox),
+            UsageAppsOnly.IsChecked == true, _usageAscending, _usagePeriod?.Latest,
+            UsageScope.SelectedIndex > 0 || _inspection.IsHistorical);
         _refreshingUsage = true;
         try
         {
@@ -391,10 +401,10 @@ public sealed partial class MainWindow : Window
         }
         finally { _refreshingUsage = false; }
         UpdateUsageSelection();
-        var attribution = new UsageAttribution(_session.Usage.NotAttributedCpuTicks, _session.Usage.MachineBusyTicks);
+        var attribution = new UsageAttribution(_usagePeriod?.NotAttributedTicks ?? 0, _usagePeriod?.MachineBusyTicks ?? 0);
         UnattributedCpu.Text = attribution.Cpu; UnattributedShare.Text = attribution.Share;
-        UsageStatus.Text = UiText.Interpolate($"{rows.Length} shown · live totals since {_session.Usage.Since:HH:mm:ss zzz}");
-        ToolTip.SetTip(UsageStatus,UiText.Get("Includes exited apps. Busy share uses observed machine CPU time. Missing intervals are excluded; disk I/O excludes network. Capture/chart range does not change these totals."));
+        UsageStatus.Text = _usagePeriod is { } period ? UiText.Format("{0} shown · {1:g} – {2:g}", rows.Length, period.Since.ToLocalTime(), period.Latest.ToLocalTime()) : UiText.Get("Usage unavailable for this historical range.");
+        ToolTip.SetTip(UsageStatus,UiText.Get("Includes exited apps. Busy share uses observed machine CPU time. Missing intervals are excluded; disk I/O excludes network. Historical periods show lifetime observations without live running counts."));
     }
 
     private void ObserveCaptures(MonitorSample sample)
@@ -572,6 +582,7 @@ public sealed partial class MainWindow : Window
         if (nativeError is not null) return UiText.Get(nativeError);
         var previousFolder = _captureOptions.ReportFolder;
         _preferences = snapshot;
+        await _archives.SetTrendsEnabled(snapshot.KeepResourceTrends);
         ConfigureMenuBar();
         AlwaysOnTop.IsChecked = snapshot.AlwaysOnTop;
         var previouslyKeptHistory = _keepHistory;
@@ -697,11 +708,16 @@ public sealed partial class MainWindow : Window
     {
         var shortcutError = MacDesktopIntegration.SetShortcut(_preferences.ShowShortcut);
         if (shortcutError is not null) _operationStatus = UiText.Get(shortcutError);
+        await _archives.SetTrendsEnabled(_preferences.KeepResourceTrends);
+        await _archives.Load();
+        if (_archives.Usage is { } usageArchive && UsageDate.SelectedDate == DateTime.Today)
+            UsageDate.SelectedDate = usageArchive.CalendarDate(DateTimeOffset.Now).ToDateTime(TimeOnly.MinValue);
         var keep = _keepHistory;
         var range = _preferences.RetentionSeconds;
         var restart = await Task.Run(() => MacUpdateRestart.Consume(_updateRestartPath, _bootId, range, DateTimeOffset.UtcNow, Stopwatch.GetTimestamp()));
-        var ordinaryHistory = await Task.Run(() => keep
-            ? MacHistoryStore.Load(_historyPath, range, DateTimeOffset.UtcNow, Stopwatch.GetTimestamp()) : new HistoryLoadResult([]));
+        var ordinaryFiles = await Task.Run(() => keep
+            ? MacHistoryFiles.Load(_historyPath, range, DateTimeOffset.UtcNow, Stopwatch.GetTimestamp()) : new MacHistoryFilesResult(new([])));
+        var ordinaryHistory = ordinaryFiles.History;
         var restored = restart?.History ?? ordinaryHistory;
         var reports = await Task.Run(() => MacCaptureReports.LoadRecords(_captureOptions.ReportFolder));
         if (_closing) return;
@@ -712,6 +728,9 @@ public sealed partial class MainWindow : Window
         _session.Recorded -= Update;
         try { foreach (var entry in restored.Entries) _session.Record(entry.Sample); }
         finally { _session.Recorded += Update; }
+        if ((restart is null ? ordinaryFiles.Investigation : restart.Investigation) is { } investigation && _bootId is not null)
+            _session.RestoreInvestigation(investigation.Rebase(restored.Entries.Where(entry => entry.BootId == _bootId)
+                .Select(entry => entry.Sample).ToArray(), restored.RebasedKeys));
         if (restart is not null) _session.Usage.Restore(restart.Usage);
         if (restored.Entries.LastOrDefault() is { } latest)
         {
@@ -762,12 +781,14 @@ public sealed partial class MainWindow : Window
         _session.LiveSampleRecorded -= ObserveCaptures;
         _session.LiveSampleRecorded -= JobsView.ObserveLiveSample;
         _session.LiveSampleRecorded -= CheckpointHistory;
+        _session.LiveSampleRecorded -= _archives.Record;
         await JobsView.Stop();
         await _shutdown.CancelAsync();
         if (_startup is not null) await _startup;
         if (_sampling is not null) await _sampling;
         if (_incidentRecorder is not null) await _incidentRecorder.Complete();
         await _checkpointWriter.Complete();
+        await _archives.Complete();
         await _reportWriter.Complete();
         if (_termination is not null) await _termination;
         if (_settingsSave is not null) await _settingsSave;
@@ -775,7 +796,8 @@ public sealed partial class MainWindow : Window
         {
             var updateHistory = _historyOrigins.Snapshot(_session.History.Samples);
             var usage = _session.Usage.Export();
-            try { await Task.Run(() => MacUpdateRestart.Save(_updateRestartPath, _bootId, DateTimeOffset.UtcNow, updateHistory, usage)); }
+            var updateInvestigation = _session.CaptureInvestigation();
+            try { await Task.Run(() => MacUpdateRestart.Save(_updateRestartPath, _bootId, DateTimeOffset.UtcNow, updateHistory, usage, updateInvestigation)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Update session could not be saved", ex.Message).ShowDialog<bool>(this); }
         }
@@ -783,14 +805,15 @@ public sealed partial class MainWindow : Window
         {
             var snapshot = PreferencesSnapshot().Normalized(_bootId);
             var history = _historyOrigins.Snapshot(_session.History.Samples);
+            var investigation = _session.CaptureInvestigation();
             try
             {
                 await Task.Run(() =>
                 {
                     if (_historyWritable)
                     {
-                        if (snapshot.KeepHistory) MacHistoryStore.Save(_historyPath, history);
-                        else if (File.Exists(_historyPath)) File.Delete(_historyPath);
+                        if (snapshot.KeepHistory) MacHistoryFiles.Save(_historyPath, history, investigation);
+                        else MacHistoryFiles.Delete(_historyPath);
                     }
                     MacPreferenceStore.Save(_preferencesPath, snapshot);
                 });

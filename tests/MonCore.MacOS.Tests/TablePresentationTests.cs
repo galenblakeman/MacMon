@@ -191,7 +191,10 @@ public sealed class TablePresentationTests
             main.FindControl<TextBlock>("JobSummary")!.Text = "20 shown · 20 jobs · 20 running";
             var shell = main.Content; main.Content = null;
             var window = new Window { Width = 800, Height = 760, Content = shell };
+            // The period selector refreshes on attachment. Install synthetic layout rows after that refresh.
+            var fixtureRows = list.ItemsSource;
             window.Show(); Dispatcher.UIThread.RunJobs();
+            list.ItemsSource = fixtureRows; Dispatcher.UIThread.RunJobs();
             var items = list.GetVisualDescendants().OfType<ListBoxItem>().ToArray();
             Assert.That(items.Length, Is.GreaterThan(2));
             Assert.That(items.All(item => item.Bounds.Height <= 44), Is.True);
@@ -234,9 +237,12 @@ public sealed class TablePresentationTests
             }
             var shell = main.Content; main.Content = null;
             var window = new Window { Width = size.Width, Height = size.Height, Content = shell };
+            // The period selector refreshes on attachment. Install synthetic layout rows after that refresh.
+            var fixtureRows = list.ItemsSource;
             window.Show(); Dispatcher.UIThread.RunJobs();
+            list.ItemsSource = fixtureRows; Dispatcher.UIThread.RunJobs();
             var items = list.GetVisualDescendants().OfType<ListBoxItem>().ToArray();
-            Assert.That(items.Length, Is.GreaterThanOrEqualTo(3));
+            Assert.That(items.Length, Is.GreaterThanOrEqualTo(3), $"{size} tab {tab} list {list.Bounds} items {list.ItemCount}");
             Assert.That(items.All(item => item.Bounds.Height <= 44), Is.True);
             var cpuCell = items[0].GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("cpuMetric"));
             Assert.That(cpuCell.Foreground, Is.EqualTo(items[0].Foreground), "CPU numbers use the ordinary table text color");

@@ -14,6 +14,13 @@ public sealed class HistoryProvenance(string? currentBoot)
     public string? Origin(MonitorSample? sample) => sample is not null && _origins.TryGetValue(SampleKey.Of(sample), out var boot)
         ? boot : currentBoot;
     public bool SameBoot(MonitorSample? before, MonitorSample? after) => Origin(before) is { } boot && boot == Origin(after);
+    public bool SameInvestigationContext(MonitorSample? before, MonitorSample? after)
+    {
+        if (before is null || after is null) return false;
+        var left = SampleKey.Of(before); var right = SampleKey.Of(after);
+        return left.Equals(right) || SameBoot(before, after) ||
+            !_origins.ContainsKey(left) && !_origins.ContainsKey(right);
+    }
     public bool CanPin(MonitorSample? sample, bool grouped, bool historical) => grouped || !historical ||
         currentBoot is not null && Origin(sample) == currentBoot;
     public MacHistoryEntry[] Snapshot(IReadOnlyList<MonitorSample> samples) =>

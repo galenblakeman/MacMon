@@ -6,7 +6,7 @@
     <Grid x:Name="MainLayout" Margin="20,0,20,8" RowSpacing="6">
       <Grid.RowDefinitions>
         <RowDefinition Height="36" /><RowDefinition Height="1.15*" MinHeight="240" />
-        <RowDefinition Height="6" /><RowDefinition Height="*" MinHeight="344" />
+        <RowDefinition Height="6" /><RowDefinition Height="*" MinHeight="384" />
       </Grid.RowDefinitions>
       <Grid x:Name="TitleActions" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="6" Background="{DynamicResource MacChromeBrush}" chrome:WindowDecorationProperties.ElementRole="TitleBar">
         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,8,0">
@@ -136,8 +136,13 @@
           </TabItem>
           <TabItem Header="{local:Loc &quot;Jobs&quot;}"><local:LaunchdView x:Name="JobsView" /></TabItem>
           <TabItem Header="{local:Loc &quot;Usage&quot;}">
-            <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="4">
-              <Border Classes="sectionHeader"><local:TableToolbarLayout>
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="4">
+              <Grid ColumnDefinitions="Auto,Auto,*">
+                <ComboBox x:Name="UsageScope" Width="210" Margin="6,0,8,0" AutomationProperties.Name="{local:Loc &quot;Usage period&quot;}" />
+                <CalendarDatePicker Grid.Column="1" x:Name="UsageDate" Width="150" IsVisible="False" AutomationProperties.Name="{local:Loc &quot;Usage end date&quot;}" />
+                <TextBlock Grid.Column="2" x:Name="UsageCoverage" Classes="label" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+              </Grid>
+              <Border Grid.Row="1" Classes="sectionHeader"><local:TableToolbarLayout>
                 <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,8,4"><TextBlock Text="{local:Loc &quot;Top&quot;}" Classes="toolbarLabel" /><ComboBox x:Name="UsageLimitBox" Width="54" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Usage row limit&quot;}" /><TextBlock Text="{local:Loc &quot;apps by&quot;}" Classes="toolbarLabel" /><ComboBox x:Name="UsageSortBox" Width="96" Classes="rankingChoice" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Sort usage&quot;}"></ComboBox></StackPanel>
                 <TextBox x:Name="UsageSearch" MinWidth="140" PlaceholderText="{local:Loc &quot;Search name or path&quot;}" AutomationProperties.Name="{local:Loc &quot;Search usage&quot;}" Margin="0,0,8,4" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -145,19 +150,19 @@
                   <Button x:Name="CopyUsage" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy usage&quot;}" Margin="0,0,6,4" /><Button x:Name="ResetUsage" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Reset&quot;}" Margin="0,0,0,4" />
                 </StackPanel>
               </local:TableToolbarLayout></Border>
-              <Grid Grid.Row="1" ColumnDefinitions="*,80,64,84,78,84" Margin="6,0,18,0">
+              <Grid Grid.Row="2" ColumnDefinitions="*,80,64,84,78,84" Margin="6,0,18,0">
                 <Button x:Name="UsageNameHeader" Content="{local:Loc &quot;App&quot;}" Classes="tableHeader" Tag="3" Click="OnUsageHeaderClick" /><Button Grid.Column="1" x:Name="UsageCpuHeader" Content="{local:Loc &quot;CPU time&quot;}" Classes="tableHeader numericHeader" Tag="0" Click="OnUsageHeaderClick" /><Button Grid.Column="2" x:Name="UsageShareHeader" Content="{local:Loc &quot;Share&quot;}" Classes="tableHeader numericHeader" Tag="4" Click="OnUsageHeaderClick" /><Button Grid.Column="3" x:Name="UsageIoHeader" Content="{local:Loc &quot;I/O&quot;}" Classes="tableHeader numericHeader" Tag="1" Click="OnUsageHeaderClick" /><Button Grid.Column="4" x:Name="UsageProcessesHeader" Content="{local:Loc &quot;Processes&quot;}" Classes="tableHeader numericHeader" Tag="5" Click="OnUsageHeaderClick" /><Button Grid.Column="5" x:Name="UsageLastHeader" Content="{local:Loc &quot;Last active&quot;}" Classes="tableHeader numericHeader" Tag="2" Click="OnUsageHeaderClick" />
               </Grid>
-              <ListBox Grid.Row="2" x:Name="UsageList" Classes="dataRows" AutoScrollToSelectedItem="False" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Session usage totals&quot;}">
+              <ListBox Grid.Row="3" x:Name="UsageList" Classes="dataRows" AutoScrollToSelectedItem="False" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Usage totals&quot;}">
                 <ListBox.ItemTemplate><DataTemplate x:DataType="local:UsageRow"><Border Classes="dataRow" ContextRequested="OnUsageContextRequested"><Grid ColumnDefinitions="*,80,64,84,78,84" ToolTip.Tip="{Binding Path}">
                   <Grid ColumnDefinitions="20,*" ColumnSpacing="5"><Image Source="{Binding Icon}" Width="16" Height="16" /><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Path}" Classes="label" FontSize="10" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
                   <TextBlock Grid.Column="1" Text="{Binding Cpu}" Classes="cpuMetric" VerticalAlignment="Center" HorizontalAlignment="Right" /><TextBlock Grid.Column="2" Text="{Binding Share}" VerticalAlignment="Center" HorizontalAlignment="Right" /><TextBlock Grid.Column="3" Text="{Binding DiskIo}" VerticalAlignment="Center" HorizontalAlignment="Right" /><TextBlock Grid.Column="4" Text="{Binding Processes}" VerticalAlignment="Center" HorizontalAlignment="Right" /><TextBlock Grid.Column="5" Text="{Binding LastActive}" VerticalAlignment="Center" HorizontalAlignment="Right" />
                 </Grid></Border></DataTemplate></ListBox.ItemTemplate>
               </ListBox>
-<Border Grid.Row="3" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Padding="6,6,18,6" ToolTip.Tip="{local:Loc &quot;Machine busy CPU time not assigned to observed apps. This session total is unaffected by table filters; missing intervals are excluded.&quot;}">
+<Border Grid.Row="4" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Padding="6,6,18,6" ToolTip.Tip="{local:Loc &quot;Machine busy CPU time not assigned to observed apps. This session total is unaffected by table filters; missing intervals are excluded.&quot;}">
                 <Grid ColumnDefinitions="*,80,64,84,78,84"><TextBlock Text="{local:Loc &quot;Not attributed&quot;}" Classes="label" /><TextBlock Grid.Column="1" x:Name="UnattributedCpu" HorizontalAlignment="Right" /><TextBlock Grid.Column="2" x:Name="UnattributedShare" HorizontalAlignment="Right" /><TextBlock Grid.Column="3" Text="—" HorizontalAlignment="Right" /><TextBlock Grid.Column="4" Text="—" HorizontalAlignment="Right" /><TextBlock Grid.Column="5" Text="—" HorizontalAlignment="Right" /></Grid>
               </Border>
-<Border Grid.Row="4" Classes="actionBar" Classes.collapsed="{Binding !IsChecked, ElementName=ShowUsageActions}"><Grid ColumnDefinitions="4,*,Auto">
+<Border Grid.Row="5" Classes="actionBar" Classes.collapsed="{Binding !IsChecked, ElementName=ShowUsageActions}"><Grid ColumnDefinitions="4,*,Auto">
                 <Border Background="{DynamicResource CpuStroke}" CornerRadius="3,0,0,3" />
                 <local:ActionBarLayout Grid.Column="1" Margin="14,6,6,6">
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Center" Margin="0,0,12,0"><Image x:Name="UsageSelectionIcon" Width="28" Height="28" IsVisible="False" /><StackPanel Grid.Column="1" Spacing="2"><TextBlock x:Name="UsageSelectionName" Text="{local:Loc &quot;Select an app&quot;}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock x:Name="UsageSelection" IsVisible="{Binding IsChecked, ElementName=ShowUsageActions}" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>

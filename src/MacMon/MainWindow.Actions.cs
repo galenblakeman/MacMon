@@ -108,7 +108,9 @@ public sealed partial class MainWindow
     {
         if (Clipboard is not { } clipboard) return;
         var rows = (UsageList.ItemsSource as IEnumerable<UsageRow> ?? []).ToArray();
-        var text = UsagePresentation.Report(rows, _session.Usage.Since, new(_session.Usage.NotAttributedCpuTicks, _session.Usage.MachineBusyTicks));
+        if (_usagePeriod is not { } period) return;
+        var text = UiText.Format("Usage period {0:O} – {1:O} · {2}", period.Since, period.Latest, UsageCoverage.Text ?? "") + "\n" +
+            UsagePresentation.Report(rows, period.Since, new(period.NotAttributedTicks, period.MachineBusyTicks), period);
         await clipboard.SetTextAsync(text); _operationStatus = UiText.Interpolate($"Copied {rows.Length} usage rows"); Update();
     }
 }
