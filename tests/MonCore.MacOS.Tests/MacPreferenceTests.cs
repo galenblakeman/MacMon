@@ -8,10 +8,10 @@ namespace MonCore.MacOS.Tests;
 public sealed class MacPreferenceTests
 {
     [TestCase(0, 3, 1, 3)]
-    [TestCase(1, 3, 4, 5)]
+    [TestCase(1, 3, 3, 5)]
     [TestCase(2, 4, 0, 6)]
     [TestCase(3, 3, 1, 5)]
-    [TestCase(4, 3, 2, 5)]
+    [TestCase(4, 3, 1, 5)]
     public void TrafficLayoutMigratesOldPeriodsAndSortsOnce(int oldDisplay, int oldSort, int display, int sort)
     {
         var migrated = new MacPreferences { ConnectionTrafficDisplay = oldDisplay, ConnectionSort = oldSort }.Normalized(null);
@@ -19,6 +19,19 @@ public sealed class MacPreferenceTests
         Assert.That(migrated.ConnectionSort, Is.EqualTo(sort));
         Assert.That(migrated.Normalized(null).ConnectionTrafficDisplay, Is.EqualTo(display));
         Assert.That(migrated.Normalized(null).ConnectionSort, Is.EqualTo(sort));
+    }
+
+    [TestCase(0, 0)]
+    [TestCase(1, 1)]
+    [TestCase(2, 1)]
+    [TestCase(3, 2)]
+    [TestCase(4, 3)]
+    public void TrafficPeriodMigrationPreservesSupportedDurationsAndDefaultsTenMinutesToFive(int oldDisplay, int display)
+    {
+        var migrated = new MacPreferences { ConnectionTrafficDisplay = oldDisplay, ConnectionTrafficLayoutVersion = 1 }.Normalized(null);
+        Assert.That(migrated.ConnectionTrafficDisplay, Is.EqualTo(display));
+        Assert.That(migrated.ConnectionTrafficLayoutVersion, Is.EqualTo(2));
+        Assert.That(migrated.Normalized(null).ConnectionTrafficDisplay, Is.EqualTo(display));
     }
 
     [Test]

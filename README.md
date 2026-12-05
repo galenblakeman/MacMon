@@ -132,8 +132,9 @@ samples. Localhost endpoints are included; no reverse DNS lookups are performed.
 
 Enable **Preferences → Process traffic → Observe per-app network traffic** to collect
 native transport counters with your current permissions. Connections can show
-receive/send rates alongside session bytes or bytes observed over the last 1, 5, 10 or 30
-minutes. The **Traffic settings** button opens the monitoring settings. The small charts show the last 30 seconds of observed rates. Capture
+receive/send rates alongside bytes observed over the last 1, 5 or 30 minutes, or since
+start. The period dropdown follows App only and Pinned only. The **Traffic settings**
+button opens Process traffic preferences. The small charts show the last 30 seconds of observed rates. Capture
 mode uses that moment's traffic and excludes later observations. Byte windows
 show the retained span when history is shorter than requested. Earlier bytes first
 discovered late stay in session totals and are excluded from newer byte windows.

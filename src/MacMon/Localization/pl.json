@@ -976,5 +976,10 @@
   "Installed version": "Zainstalowana wersja",
   "Automatic checks": "Automatyczne sprawdzanie",
   "Startup and menu bar": "Uruchamianie i pasek menu",
-  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "Historia określa przechowywanie niezależnie od zakresu wykresu. Wygląd zawiera okresy szczytów wskaźników, a Monitorowane urządzenia — dyski, interfejs sieciowy i sondy opóźnienia. Ruch procesów steruje monitorowaniem sieci dla aplikacji."
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "Historia określa przechowywanie niezależnie od zakresu wykresu. Wygląd zawiera okresy szczytów wskaźników, a Monitorowane urządzenia — dyski, interfejs sieciowy i sondy opóźnienia. Ruch procesów steruje monitorowaniem sieci dla aplikacji.",
+  "Traffic period": "Okres ruchu",
+  "Last 1 min": "Ostatnia minuta",
+  "Last 5 min": "Ostatnie 5 min",
+  "Last 30 min": "Ostatnie 30 min",
+  "Since start": "Od rozpoczęcia"
 }

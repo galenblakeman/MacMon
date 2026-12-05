@@ -976,5 +976,10 @@
   "Installed version": "已安装版本",
   "Automatic checks": "自动检查",
   "Startup and menu bar": "启动与菜单栏",
-  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "历史记录可独立于图表范围设置保留时长。外观包含仪表峰值时间窗口；受监控设备包含磁盘、网络接口和延迟探测。进程流量控制各应用的网络监控。"
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "历史记录可独立于图表范围设置保留时长。外观包含仪表峰值时间窗口；受监控设备包含磁盘、网络接口和延迟探测。进程流量控制各应用的网络监控。",
+  "Traffic period": "流量时间段",
+  "Last 1 min": "最近1分",
+  "Last 5 min": "最近5分",
+  "Last 30 min": "最近30分",
+  "Since start": "监测开始以来"
 }

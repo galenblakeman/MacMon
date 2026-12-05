@@ -122,8 +122,13 @@ public sealed record MacPreferences
         JobLimit = TablePresentation.NormalizeLimit(JobLimit), TabOrderVersion = 2,
         ProcessLimit = TablePresentation.NormalizeLimit(ProcessLimit), UsageLimit = TablePresentation.NormalizeLimit(UsageLimit),
         ConnectionLimit = TablePresentation.NormalizeLimit(ConnectionLimit), ConnectionSort = ConnectionTrafficLayoutVersion == 0 && ConnectionTrafficDisplay != 0 && ConnectionSort is 3 or 4 ? ConnectionSort + 2 : Math.Clamp(ConnectionSort, 0, 6),
-        ConnectionTrafficDisplay = ConnectionTrafficLayoutVersion == 0 ? ConnectionTrafficDisplay switch { 1 => 4, 2 => 0, 4 => 2, _ => 1 } : Math.Clamp(ConnectionTrafficDisplay, 0, 4),
-        ConnectionTrafficLayoutVersion = 1,
+        ConnectionTrafficDisplay = ConnectionTrafficLayoutVersion switch
+        {
+            0 => ConnectionTrafficDisplay switch { 1 => 3, 2 => 0, _ => 1 },
+            1 => ConnectionTrafficDisplay switch { 0 => 0, 3 => 2, 4 => 3, _ => 1 },
+            _ => Math.Clamp(ConnectionTrafficDisplay, 0, 3)
+        },
+        ConnectionTrafficLayoutVersion = 2,
         ConnectionPins = NormalizeConnectionPins(ConnectionPins), DataTab = Math.Clamp(DataTab, 0, 3), JobSort = Math.Clamp(JobSort, 0, 5), JobFilter = Math.Clamp(JobFilter, 0, 2), HistoryRange = Math.Clamp(HistoryRange, 0, 3),
         CompactWidth = double.IsFinite(CompactWidth) ? Math.Clamp(CompactWidth, WindowViewState.CompactMinimumWidth, 2400) : 1000,
         Width = double.IsFinite(Width) ? Math.Clamp(Width, 800, 2400) : 1000,

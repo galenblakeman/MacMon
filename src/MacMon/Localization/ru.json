@@ -976,5 +976,10 @@
   "Installed version": "Установленная версия",
   "Automatic checks": "Автоматическая проверка",
   "Startup and menu bar": "Запуск и строка меню",
-  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "История задаёт срок хранения независимо от диапазона графика. Оформление содержит интервалы пиков индикаторов; Отслеживаемые устройства — диски, сетевой интерфейс и проверки задержки. Трафик процессов управляет сетевым мониторингом приложений."
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "История задаёт срок хранения независимо от диапазона графика. Оформление содержит интервалы пиков индикаторов; Отслеживаемые устройства — диски, сетевой интерфейс и проверки задержки. Трафик процессов управляет сетевым мониторингом приложений.",
+  "Traffic period": "Период трафика",
+  "Last 1 min": "За 1 мин",
+  "Last 5 min": "За 5 мин",
+  "Last 30 min": "За 30 мин",
+  "Since start": "С начала"
 }

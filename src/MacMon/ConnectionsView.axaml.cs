@@ -20,8 +20,8 @@ public sealed partial class ConnectionsView : UserControl
     private bool _ascending;
     private ConnectionRow[] _all = [];
     private IReadOnlyList<ConnectionCapture> _trafficHistory = [];
-    public int TrafficDisplayIndex { get => Math.Clamp(ConnectionTrafficDisplay.SelectedIndex, 0, 4); set => ConnectionTrafficDisplay.SelectedIndex = Math.Clamp(value, 0, 4); }
-    private int TrafficSeconds => TrafficDisplayIndex switch { 0 => 60, 1 => 300, 2 => 600, 3 => 1800, _ => -1 };
+    public int TrafficDisplayIndex { get => Math.Clamp(ConnectionTrafficDisplay.SelectedIndex, 0, 3); set => ConnectionTrafficDisplay.SelectedIndex = Math.Clamp(value, 0, 3); }
+    private int TrafficSeconds => TrafficDisplayIndex switch { 0 => 60, 1 => 300, 2 => 1800, _ => -1 };
     public event Action<ProcessUsage>? ProcessRequested;
     public event Action? TrafficSettingsRequested;
     public event Action<string>? SummaryChanged;
@@ -47,7 +47,7 @@ public sealed partial class ConnectionsView : UserControl
         ConnectionSort.ItemTemplate = new FuncDataTemplate<string>((text, _) => text is null ? null : UiText.Label(text));
         ConnectionSort.SelectedIndex = 3;
         ConnectionTrafficSettings.Click += (_, _) => TrafficSettingsRequested?.Invoke();
-        ConnectionTrafficDisplay.ItemsSource = new[] { "1 min bytes", "5 min bytes", "10 min bytes", "30 min bytes", "Session bytes" };
+        ConnectionTrafficDisplay.ItemsSource = new[] { "Last 1 min", "Last 5 min", "Last 30 min", "Since start" };
         ConnectionTrafficDisplay.ItemTemplate = new FuncDataTemplate<string>((text, _) => text is null ? null : UiText.Label(text));
         ConnectionTrafficDisplay.SelectedIndex = 1;
         ConnectionTrafficDisplay.SelectionChanged += (_, _) => Rebuild();

@@ -976,5 +976,10 @@
   "Installed version": "Version installée",
   "Automatic checks": "Vérifications automatiques",
   "Startup and menu bar": "Démarrage et barre des menus",
-  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "Historique règle la conservation indépendamment de la plage du graphique. Apparence contient les fenêtres de pic ; Appareils surveillés contient les disques, l’interface réseau et les sondes de latence. Trafic des processus règle la surveillance réseau par app."
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "Historique règle la conservation indépendamment de la plage du graphique. Apparence contient les fenêtres de pic ; Appareils surveillés contient les disques, l’interface réseau et les sondes de latence. Trafic des processus règle la surveillance réseau par app.",
+  "Traffic period": "Période du trafic",
+  "Last 1 min": "Dernière min",
+  "Last 5 min": "5 dernières min",
+  "Last 30 min": "30 dernières min",
+  "Since start": "Depuis le début"
 }

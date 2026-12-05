@@ -1,5 +1,13 @@
 # MacMon development
 
+Build 82 (0.40.8) moves Connections traffic period after App only and Pinned
+only. Its choices match WinMon: Last 1 min, Last 5 min, Last 30 min, Since start.
+Traffic layout version 2 migrates saved minute/30-minute/session selections by
+duration; the removed 10-minute option falls back to the 5-minute default.
+Verification passed: 743 Mac tests (one skipped), 15 release-tool tests and
+the 983-key localization audit. The arm64 package passed its smokes; native
+review confirmed filter placement and all four period choices in order.
+
 Build 81 (0.40.7) aligns Preferences with WinMon 5.8.3: General, Appearance,
 Monitored devices, History, Process traffic, Automatic captures and Updates.
 Appearance has Theme and charts, Gauges and Custom palettes tabs. Gauge peak

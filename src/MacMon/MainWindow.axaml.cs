@@ -687,7 +687,7 @@ public sealed partial class MainWindow : Window
             ChartMode = Chart.Mode, VisibleMetrics = CurrentChart().VisibleMetrics, FocusMetric = Chart.FocusMetric,
             BootId = _bootId, Grouped = Grouped, PinnedOnly = PinnedOnly.IsChecked == true,
             Pins = _pins.Snapshot(), ProcessSort = _processRanking.Sort, UsageSort = _usageRanking.Sort,
-            ConnectionLimit = ConnectionsPanel.RowLimit, ConnectionSort = ConnectionsPanel.SortIndex, ConnectionTrafficDisplay = ConnectionsPanel.TrafficDisplayIndex, ConnectionTrafficLayoutVersion = 1, ConnectionAscending = ConnectionsPanel.SortAscending,
+            ConnectionLimit = ConnectionsPanel.RowLimit, ConnectionSort = ConnectionsPanel.SortIndex, ConnectionTrafficDisplay = ConnectionsPanel.TrafficDisplayIndex, ConnectionTrafficLayoutVersion = 2, ConnectionAscending = ConnectionsPanel.SortAscending,
             ConnectionAppsOnly = ConnectionsPanel.AppsOnly, ConnectionPinnedOnly = ConnectionsPanel.PinnedOnly, ConnectionPins = ConnectionsPanel.Pins,
             JobIncludeWorkers = JobsView.IncludeWorkers, JobPins = JobsView.Pins, JobPinnedOnly = JobsView.PinnedOnly, DataTab = DataTabs.SelectedIndex, JobSort = JobsView.SortIndex, JobAscending = JobsView.SortAscending, JobFilter = JobsView.FilterIndex, JobLimit = JobsView.RowLimit, HistoryRange = _historyRange, NetworkId = _source.NetworkInterfaceId,
             AlwaysOnTop = Topmost, Captures = _captureOptions, KeepHistory = _keepHistory,

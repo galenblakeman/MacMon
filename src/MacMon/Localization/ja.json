@@ -976,5 +976,10 @@
   "Installed version": "インストール済みのバージョン",
   "Automatic checks": "自動確認",
   "Startup and menu bar": "起動とメニューバー",
-  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "履歴ではグラフの表示範囲とは別に保持期間を設定します。外観ではゲージのピーク期間、監視対象デバイスではディスク、ネットワークインターフェイス、遅延プローブを設定します。プロセストラフィックではアプリごとのネットワーク監視を設定します。"
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "履歴ではグラフの表示範囲とは別に保持期間を設定します。外観ではゲージのピーク期間、監視対象デバイスではディスク、ネットワークインターフェイス、遅延プローブを設定します。プロセストラフィックではアプリごとのネットワーク監視を設定します。",
+  "Traffic period": "通信量の期間",
+  "Last 1 min": "過去1分",
+  "Last 5 min": "過去5分",
+  "Last 30 min": "過去30分",
+  "Since start": "監視開始以降"
 }
