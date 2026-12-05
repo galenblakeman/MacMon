@@ -6,7 +6,7 @@
     <Grid x:Name="MainLayout" Margin="8,0,8,8" RowSpacing="6">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" /><RowDefinition Height="1.15*" MinHeight="240" />
-        <RowDefinition Height="6" /><RowDefinition Height="*" MinHeight="384" />
+        <RowDefinition Height="6" /><RowDefinition Height="*" MinHeight="200" />
       </Grid.RowDefinitions>
       <Grid RowDefinitions="36">
         <Grid x:Name="TitleActions" Background="{DynamicResource MacChromeBrush}" chrome:WindowDecorationProperties.ElementRole="TitleBar">

@@ -1,5 +1,11 @@
 # MacMon development
 
+Build 88 (0.40.14) reduces the expanded activity pane minimum height from
+384 to 200 pixels, matching WinMon. The collapsed tabs header remains visible
+and reopening restores the existing split ratio. All 18 focused panel/header
+checks pass, and the arm64 package passed its smokes. Native dragging confirmed
+the pane stops at 200 pixels; the prior split was restored for testing.
+
 Build 87 (0.40.13) adds WinMon-style tab actions: process/job Copy history,
 Connections Copy traffic history, Processes → Connections/Usage links in both
 the row menu and More, and Jobs View process for an exactly verified host.

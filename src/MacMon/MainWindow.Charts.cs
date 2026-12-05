@@ -179,7 +179,7 @@ public sealed partial class MainWindow
         ChartProcessDivider.IsVisible = !_preferences.ChartPanelCollapsed && !_preferences.ActivityPanelCollapsed;
         MainLayout.RowDefinitions[1].MinHeight = _preferences.ChartPanelCollapsed ? 140 : 240;
         MainLayout.RowDefinitions[1].Height = _preferences.ChartPanelCollapsed ? GridLength.Auto : new GridLength(_preferences.DashboardRatio, GridUnitType.Star);
-        MainLayout.RowDefinitions[3].MinHeight = _preferences.ActivityPanelCollapsed ? 34 : 384;
+        MainLayout.RowDefinitions[3].MinHeight = _preferences.ActivityPanelCollapsed ? 34 : 200;
         MainLayout.RowDefinitions[3].Height = _preferences.ActivityPanelCollapsed ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         ButtonIcon.SetKind(ToggleChartPanel, _preferences.ChartPanelCollapsed ? "ChevronDown" : "ChevronUp");
         ButtonIcon.SetKind(ToggleActivityPanel, _preferences.ActivityPanelCollapsed ? "ChevronUp" : "ChevronDown");
