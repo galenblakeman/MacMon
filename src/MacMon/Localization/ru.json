@@ -1118,5 +1118,10 @@
   "Clock est.": "Частота ≈",
   "Compressed": "Сжатая",
   "Shared": "Общая",
-  "Temp": "Темп."
+  "Temp": "Темп.",
+  "Share of total processor capacity.": "Доля общей мощности процессора.",
+  "Estimated physical memory in use.": "Оценка используемой физической памяти.",
+  "Download on the selected interface, in bytes/s.": "Приём на выбранном интерфейсе, байт/с.",
+  "Device-wide utilization of the selected GPU.": "Общая загрузка выбранного GPU.",
+  "Estimated I/O activity, not space used.": "Оценка активности ввода-вывода, не занятого места."
 }

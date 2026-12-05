@@ -31,6 +31,16 @@
   </NativeMenu.Menu>
   <Application.Styles>
     <FluentTheme />
+    <Style Selector="ToolTip.resourceDetails">
+      <Setter Property="Width" Value="402" />
+      <Setter Property="MaxWidth" Value="402" />
+      <Setter Property="Background" Value="{DynamicResource MacCardBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MacTextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
     <Style Selector="Window">
       <Setter Property="Background" Value="{DynamicResource MacWindowBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource MacTextBrush}" />

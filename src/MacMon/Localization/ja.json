@@ -1118,5 +1118,10 @@
   "Clock est.": "推定クロック",
   "Compressed": "圧縮",
   "Shared": "共有",
-  "Temp": "温度"
+  "Temp": "温度",
+  "Share of total processor capacity.": "プロセッサ全体の処理能力に対する使用率。",
+  "Estimated physical memory in use.": "使用中の物理メモリの推定値。",
+  "Download on the selected interface, in bytes/s.": "選択したインターフェイスの受信速度（バイト/秒）。",
+  "Device-wide utilization of the selected GPU.": "選択したGPU全体の使用率。",
+  "Estimated I/O activity, not space used.": "使用容量ではなく、推定I/O活動率。"
 }

@@ -4,8 +4,17 @@ using MonCore.Monitoring;
 namespace MacMon;
 
 public enum ResourceMetric { Cpu, Memory, Network, Storage, Gpu, SecondDisk }
-public sealed record ResourceDetailRow(string Label, string Value);
-public sealed record ResourceDetailSnapshot(string Title, string Status, string Definition, IReadOnlyList<ResourceDetailRow> Rows);
+public sealed record ResourceDetailRow(string Label, string Value)
+{
+    public bool FullWidth { get; init; }
+    public bool IsPeak { get; init; }
+}
+public sealed record ResourceDetailSnapshot(string Title, string Status, string Definition, IReadOnlyList<ResourceDetailRow> Rows)
+{
+    public string DefinitionHelp { get; init; } = Definition;
+    public string Heading { get; init; } = Title;
+    public string Live { get; init; } = Status;
+}
 
 /// <summary>Supported live Mac measurements only. A null sample suppresses stale/restored values and metadata.</summary>
 public static class ResourceDetails
@@ -42,12 +51,12 @@ public static class ResourceDetails
             case ResourceMetric.Network:
                 definition = UiText.Get("The main reading is download on the selected interface, in bytes per second. Upload is shown separately. The adaptive gauge scale is not link speed or percent utilization. A source change starts a new peak window.");
                 rows.AddRange([
-                    new("Interface", Text(r?.NetworkName)), new("Interface ID", Text(r?.NetworkId)),
+                    new("Interface", Text(r?.NetworkName)), new("Interface ID", Text(r?.NetworkId)) { FullWidth = true },
                     new("Receive", Rate(r?.ReceiveBytesPerSecond)), new("Send", Rate(r?.SendBytesPerSecond))]);
                 break;
             case ResourceMetric.Gpu:
                 definition = UiText.Get("Device-wide utilization reported by the selected IOAccelerator. The first adapter by registry identity is monitored; renderer/tiler and per-process GPU utilization are not substituted. Shared memory is driver-reported and has no dedicated VRAM capacity on unified-memory hardware.");
-                rows.AddRange([new("GPU", Text(r?.GpuName)), new("Registry identity", Text(r?.GpuId)),
+                rows.AddRange([new("GPU", Text(r?.GpuName)), new("Registry identity", Text(r?.GpuId)) { FullWidth = true },
                     new("Shared memory in use", Bytes(r?.GpuSharedMemoryUsedBytes))]);
                 break;
             case ResourceMetric.Storage:
@@ -80,13 +89,28 @@ public static class ResourceDetails
         }
         if (sensors is not null && sample is not null)
             SensorPresentation.AddDetails(rows, metric, sample, sensors, fahrenheit, history ?? []);
+        var peakStart = rows.Count;
         rows.Add(new(UiText.Format("Peak · last {0} minutes", reading.WindowSeconds / 60), reading.PeakText));
         rows.Add(new(UiText.Get(metric is ResourceMetric.Storage or ResourceMetric.SecondDisk ? "Peak estimated I/O activity" : "Peak utilization"), reading.Maximum == 100 ? Percent(reading.Peak) : ResourceGaugeHistory.NetworkRate(reading.Peak)));
         if (reading.PeakTimestamp is { } peakTime)
             rows.Add(new("Peak time", UiText.Format("{0} · {1:F0} seconds ago", peakTime.ToLocalTime().ToString("HH:mm:ss zzz"), reading.PeakAgeSeconds ?? 0)));
         rows.Add(new("Gauge scale", reading.Value is null ? "—" : reading.Scale));
+        for (var i = peakStart; i < rows.Count; i++) rows[i] = rows[i] with { IsPeak = true };
+        var introduction = metric switch
+        {
+            ResourceMetric.Cpu => UiText.Get("Share of total processor capacity."),
+            ResourceMetric.Memory => UiText.Get("Estimated physical memory in use."),
+            ResourceMetric.Network => UiText.Get("Download on the selected interface, in bytes/s."),
+            ResourceMetric.Gpu => UiText.Get("Device-wide utilization of the selected GPU."),
+            _ => UiText.Get("Estimated I/O activity, not space used.")
+        };
         return new(metric == ResourceMetric.Cpu ? "CPU details" : metric == ResourceMetric.Gpu ? "GPU details" : metric == ResourceMetric.SecondDisk ? "Disk 2 details" : metric == ResourceMetric.Storage ? "Disk details" : $"{metric} details",
-            sample is null ? "Waiting for live readings…" : UiText.Interpolate($"Live · updated {sample.Timestamp:HH:mm:ss zzz}"), definition, rows);
+            sample is null ? "Waiting for live readings…" : UiText.Interpolate($"Live · updated {sample.Timestamp:HH:mm:ss zzz}"), introduction, rows)
+        {
+            DefinitionHelp = definition,
+            Heading = metric switch { ResourceMetric.Cpu => "CPU", ResourceMetric.Gpu => "GPU", ResourceMetric.Storage => "Disk", ResourceMetric.SecondDisk => "Disk 2", _ => metric.ToString() },
+            Live = sample is null ? UiText.Get("Waiting for live readings…") : UiText.Get("Live")
+        };
     }
     private static string Text(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
     private static double? PercentValue(double? value) => value is { } number && double.IsFinite(number) && number is >= 0 and <= 100 ? number : null;

@@ -119,6 +119,7 @@ public sealed class ResourceGauge : UserControl
     {
         Height = 98;
         _name.Text = UiText.Get(Title); SeriesToggle.Foreground = _name.Foreground = _value.Foreground = TextAccent ?? Fill;
+        _tip.Accent = _seriesTip.Accent = TextAccent ?? Fill;
         RefreshCheck();
         AutomationProperties.SetName(SeriesToggle, UiText.Format("Show {0} on chart", UiText.Get(Title)));
         var number = _reading.Text; var unit = "";

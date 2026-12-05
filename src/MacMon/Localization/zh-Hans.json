@@ -1118,5 +1118,10 @@
   "Clock est.": "估算频率",
   "Compressed": "压缩",
   "Shared": "共享",
-  "Temp": "温度"
+  "Temp": "温度",
+  "Share of total processor capacity.": "占处理器总容量的比例。",
+  "Estimated physical memory in use.": "估算的物理内存使用量。",
+  "Download on the selected interface, in bytes/s.": "所选接口的下载速率，单位为字节/秒。",
+  "Device-wide utilization of the selected GPU.": "所选 GPU 的整体利用率。",
+  "Estimated I/O activity, not space used.": "估算的 I/O 活动，而非已用空间。"
 }

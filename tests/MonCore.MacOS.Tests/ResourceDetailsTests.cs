@@ -75,7 +75,7 @@ public sealed class ResourceDetailsTests
         Assert.That(Row(model, "Cached"), Is.EqualTo("2.0 GiB"));
         Assert.That(Row(model, "Compressed storage"), Is.EqualTo("1.0 GiB"));
         Assert.That(Row(model, "Pressure"), Is.EqualTo("Normal"));
-        Assert.That(model.Definition, Does.Contain("not guaranteed allocatable").And.Contain("live adapter metadata"));
+        Assert.That(model.DefinitionHelp, Does.Contain("not guaranteed allocatable").And.Contain("live adapter metadata"));
         model = ResourceDetails.Create(ResourceMetric.Memory, Sample(), new(null, null, 0, "Unavailable"), GaugeReading.Empty, 10);
         Assert.That(Row(model, "Compressed storage"), Is.EqualTo("0.0 B"));
         Assert.That(Row(model, "Pressure"), Is.EqualTo("—"));
@@ -101,7 +101,7 @@ public sealed class ResourceDetailsTests
         Assert.That(Row(model, "Send"), Is.EqualTo("—"));
         Assert.That(Row(model, "Current"), Is.EqualTo("0.0 B/s"));
         Assert.That(Row(model, "Peak · last 2 minutes"), Is.EqualTo("0.0 B/s"));
-        Assert.That(model.Definition, Does.Contain("not link speed or percent utilization"));
+        Assert.That(model.DefinitionHelp, Does.Contain("not link speed or percent utilization"));
         Assert.That(Row(Snapshot(ResourceMetric.Network), "Current"), Is.EqualTo("1.0 KB/s"));
     }
 
@@ -113,8 +113,46 @@ public sealed class ResourceDetailsTests
         Assert.That(Row(model, "Write"), Is.EqualTo("0.0 B/s"));
         Assert.That(Row(model, "Capacity volume"), Is.EqualTo("/System/Volumes/Data"));
         Assert.That(Row(model, "Available capacity"), Is.EqualTo("30.0 GiB"));
-        Assert.That(model.Definition, Does.Contain("separate filesystem reading"));
+        Assert.That(model.DefinitionHelp, Does.Contain("separate filesystem reading"));
         Assert.That(model.Rows.Any(row => row.Label.Contains("Queue") || row.Label.Contains("utilization")), Is.False);
+    }
+
+    [AvaloniaTest]
+    public void TooltipSeparatesPeakFooterAndUsesSharedColumnsForMacMeasurements()
+    {
+        var gauge = new ResourceGauge { Title = "GPU", Fill = Brushes.Teal };
+        gauge.EnableDetails(() => Snapshot(ResourceMetric.Gpu));
+        var window = new Window { Width = 800, Height = 700, Content = gauge };
+        try
+        {
+            window.Show();
+            ToolTip.SetIsOpen(gauge, true); Dispatcher.UIThread.RunJobs();
+            var view = (ResourceDetailsView)ToolTip.GetTip(gauge)!;
+            Assert.That(view.FindControl<TextBlock>("DetailTitle")!.Text, Is.EqualTo("GPU"));
+            Assert.That(view.Accent, Is.EqualTo(Brushes.Teal));
+            Assert.That(view.FindControl<TextBlock>("DetailStatus")!.Text, Is.EqualTo(UiText.Get("Live")));
+            var rows = view.FindControl<ItemsControl>("DetailRows")!.ItemsSource!.Cast<ResourceDetailRow>().ToArray();
+            Assert.That(rows.Any(row => row.IsPeak), Is.False);
+            Assert.That(rows.Any(row => row.Label == "Current"), Is.True);
+            Assert.That(view.FindControl<TextBlock>("DetailPeak")!.Text, Does.Contain("Peak").And.Contain("Gauge scale"));
+            var identity = view.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Classes.Contains("detailValue") && text.Classes.Contains("fullWidth"));
+            Assert.That(Grid.GetRow(identity), Is.EqualTo(1));
+            Assert.That(Grid.GetColumnSpan(identity), Is.EqualTo(2));
+            Assert.That(identity.TextAlignment, Is.EqualTo(TextAlignment.Left));
+            var current = view.GetVisualDescendants().OfType<TextBlock>().First(text => text.Classes.Contains("detailValue") && !text.Classes.Contains("fullWidth"));
+            Assert.That(current.TextAlignment, Is.EqualTo(TextAlignment.Right));
+            Assert.That(view.Bounds.Width, Is.EqualTo(380).Within(1));
+            var tip = view.GetVisualAncestors().OfType<ToolTip>().Single();
+            Assert.That(tip.Padding, Is.EqualTo(new Thickness(10, 8)));
+            if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } output)
+            {
+                Directory.CreateDirectory(output);
+                using var image = new RenderTargetBitmap(new PixelSize((int)Math.Ceiling(view.Bounds.Width), (int)Math.Ceiling(view.Bounds.Height)));
+                image.Render(view);
+                image.Save(Path.Combine(output, "gauge-tooltip.png"), PngBitmapEncoderOptions.Default);
+            }
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaTest]

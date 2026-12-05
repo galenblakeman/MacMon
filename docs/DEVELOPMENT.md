@@ -3823,3 +3823,16 @@ Localization audit passed. Inspected Full and Compact renders in Light and Dark
 at minimum widths, including the optional second disk. Render and test evidence
 is under `artifacts/gauge-pullout/`. Native AppKit drag behavior was not manually
 exercised; pointer and keyboard interactions were verified with headless input.
+
+Gauge tooltips follow WinMon’s 380-unit content width, 16-point resource-accent heading,
+13-point body, shared label widths, right-aligned values, divider rules and separate
+peak footer. Identity and long sensor rows can span both columns below their labels.
+Mac descriptions, byte-rate units and peak measurements remain unchanged. The live
+update timestamp remains available as status accessibility help; the header shows
+Live or the waiting state. A 500-unit height cap and scrolling keep long macOS
+definitions and sensor lists within the popup. Both gauge and checkbox tooltips
+use the same view and styling in Full and Compact modes.
+
+Gauge tooltip introductions use one short sentence per resource. The full macOS
+measurement explanation remains available by hovering the introduction and through
+its accessibility help; numeric rows and the peak footer retain their measurements.

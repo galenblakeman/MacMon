@@ -1118,5 +1118,10 @@
   "Clock est.": "추정 클럭",
   "Compressed": "압축",
   "Shared": "공유",
-  "Temp": "온도"
+  "Temp": "온도",
+  "Share of total processor capacity.": "전체 프로세서 용량 대비 사용률.",
+  "Estimated physical memory in use.": "사용 중인 물리 메모리 추정치.",
+  "Download on the selected interface, in bytes/s.": "선택한 인터페이스의 다운로드 속도(바이트/초).",
+  "Device-wide utilization of the selected GPU.": "선택한 GPU 전체의 사용률.",
+  "Estimated I/O activity, not space used.": "사용 공간이 아닌 추정 I/O 활동률."
 }

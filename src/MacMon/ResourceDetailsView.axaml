@@ -1,25 +1,45 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="using:MacMon" x:Class="MacMon.ResourceDetailsView" MaxWidth="340" MaxHeight="500"
-             Foreground="{DynamicResource MacTextBrush}">
-  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
-    <StackPanel Spacing="5">
-      <TextBlock x:Name="DetailTitle" TextWrapping="Wrap" FontSize="20" FontWeight="SemiBold" />
-      <TextBlock x:Name="DetailStatus" TextWrapping="Wrap" Classes="label" FontSize="12" />
-    </StackPanel>
+             xmlns:local="using:MacMon" x:Class="MacMon.ResourceDetailsView" MaxWidth="380" MaxHeight="500"
+             FontSize="13" Foreground="{DynamicResource MacTextBrush}">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.detailValue">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="TextBlock.detailValue.fullWidth">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="TextAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+      <TextBlock x:Name="DetailTitle" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="1" x:Name="DetailStatus" TextWrapping="Wrap" Classes="label" MaxWidth="180" />
+    </Grid>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-      <StackPanel Spacing="12" Margin="0,0,8,0">
-        <TextBlock x:Name="Definition" Classes="label" FontSize="12" TextWrapping="Wrap" />
+      <StackPanel Grid.IsSharedSizeScope="True">
+        <TextBlock x:Name="Definition" Classes="label" Margin="0,5,0,9" TextWrapping="Wrap" />
+        <Border Height="1" Margin="0,0,0,6" Background="{DynamicResource MacGridBrush}" />
         <ItemsControl x:Name="DetailRows">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="local:ResourceDetailRow">
-              <Grid ColumnDefinitions="145,*" ColumnSpacing="12" Margin="0,5">
-                <TextBlock Text="{Binding Label}" Classes="label" TextWrapping="Wrap" FontSize="12" />
-                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+              <Grid RowDefinitions="Auto,Auto" Margin="0,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="DetailLabels" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" Classes="label" MaxWidth="210" Margin="0,0,10,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Value}" Classes="detailValue" Classes.fullWidth="{Binding FullWidth}"
+                           TextWrapping="Wrap" />
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock Text="{local:Loc &quot;— means unavailable. Readings stay live while the chart is in Capture mode.&quot;}" Classes="label" FontSize="11" TextWrapping="Wrap" />
+        <Border Height="1" Margin="0,8,0,6" Background="{DynamicResource MacGridBrush}" />
+        <TextBlock x:Name="DetailPeak" TextWrapping="Wrap" />
       </StackPanel>
     </ScrollViewer>
     <Button Grid.Row="2" x:Name="CloseDetails" local:ButtonIcon.Kind="Cancel" Content="{local:Loc &quot;Close&quot;}" HorizontalAlignment="Right" />

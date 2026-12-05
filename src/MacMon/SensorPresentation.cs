@@ -40,7 +40,7 @@ public static class SensorPresentation
         var peak = history.Reverse().TakeWhile(s => !s.IsGap && (sample.Timestamp - s.Timestamp).TotalSeconds is >= 0 and <= 600 &&
             Identity(s, index) == identity).Select(s => Value(s, index)).Where(v => v is not null).DefaultIfEmpty().Max();
         rows.Add(new(UiText.Get("Temperature peak · last 10 minutes"), Temperature(peak, fahrenheit)));
-        rows.Add(new(UiText.Get("Hardware sensors"), Status(sensors)));
+        rows.Add(new(UiText.Get("Hardware sensors"), Status(sensors)) { FullWidth = true });
         if (sensors.IsFresh(System.Diagnostics.Stopwatch.GetTimestamp()))
             rows.Add(new(UiText.Get("Sensor observation"), sensors.ObservedUtc.ToLocalTime().ToString("HH:mm:ss zzz")));
         if (metric != ResourceMetric.Cpu) return;

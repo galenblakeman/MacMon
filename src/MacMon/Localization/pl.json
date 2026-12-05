@@ -1118,5 +1118,10 @@
   "Clock est.": "Szac. takt.",
   "Compressed": "Skompres.",
   "Shared": "Współdziel.",
-  "Temp": "Temp."
+  "Temp": "Temp.",
+  "Share of total processor capacity.": "Udział w całkowitej mocy procesora.",
+  "Estimated physical memory in use.": "Szacowane użycie pamięci fizycznej.",
+  "Download on the selected interface, in bytes/s.": "Pobieranie na wybranym interfejsie w bajtach/s.",
+  "Device-wide utilization of the selected GPU.": "Wykorzystanie całego wybranego GPU.",
+  "Estimated I/O activity, not space used.": "Szacowana aktywność we/wy, nie zajęte miejsce."
 }
