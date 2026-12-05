@@ -148,3 +148,17 @@ Resource identifiers and source hashes for all ten languages are recorded in
 [parity-5.8.3-localization.json](parity-5.8.3-localization.json). Other new
 History labels are translated directly for MacMon. The existing MIT license
 covers the reused labels.
+
+Theme color parity uses WinMon 5.8.3 commit
+`ba9e9a3e6558bada2e53f581d100d552a52113b3`: `Controls/ApplicationTheme.cs`,
+`Preferences/ThemeFinishes.cs`, and `Preferences/ChartPalettes.cs`.
+`WinMonThemeFinishes.cs` adapts the complete finish catalog, brushed grain and
+header reflections to Avalonia. `Appearance.cs` uses the same surface and
+selection colors and the same HSL lightness contrast search (4.75:1 gauge
+readouts against the panel, 3.5:1 chart traces against the plot), including
+custom palettes and temperature overlays. macOS renders opaque surfaces;
+Windows DWM Mica/Acrylic backdrop composition remains platform-specific.
+The independent WinMon output fixture at
+`tests/MonCore.MacOS.Tests/Fixtures/winmon-theme-colors.json` records the source
+hashes and all 280 theme/palette combinations, including a custom palette.
+The retained MIT license covers these adaptations.

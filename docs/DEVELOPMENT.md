@@ -1,5 +1,13 @@
 # MacMon development
 
+Theme rendering now uses WinMon 5.8.3’s complete finish catalog and exact
+base Light/Dark resources. `WinMonThemeFinishes` adapts grain and reflections;
+`Appearance` ports the HSL contrast search separately for traces, readouts and
+temperature overlays. Gauge fills use readout colors in full, compact and
+Preferences views. Opaque macOS surfaces retain native window controls; DWM
+backdrops are Windows-specific. `WinMonThemeParityTests` checks the independent
+WinMon color fixture across every built-in theme/palette and a custom palette.
+
 Build 92 (4.0.0) standardizes MacMon menu/dialog wording on Preferences and
 assigns Command-P to its File, application and menu-bar entries plus the main
 window shortcut. Help text, palette messages, capture/traffic links and

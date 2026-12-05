@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:MacMon" xmlns:chrome="using:Avalonia.Controls.Chrome" x:Class="MacMon.MainWindow" Icon="/Assets/MacMon.png" Title="{local:Loc &quot;MacMon&quot;}" Width="1000" Height="900" MinWidth="800" MinHeight="760" ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="36">
-  <Grid>
-    <Border x:Name="TitleBackground" Height="36" VerticalAlignment="Top" Background="{DynamicResource MacChromeBrush}" IsHitTestVisible="False" />
+  <Grid Background="{DynamicResource MacPanelBrush}">
+    <Border x:Name="TitleBackground" Height="36" VerticalAlignment="Top" Background="{DynamicResource MacChromeSurfaceBrush}" IsHitTestVisible="False" />
     <local:CompactView x:Name="CompactPanel" IsVisible="False" />
     <Grid x:Name="MainLayout" Margin="8,0,8,8" RowSpacing="6">
       <Grid.RowDefinitions>
@@ -9,7 +9,7 @@
         <RowDefinition Height="6" /><RowDefinition Height="*" MinHeight="200" />
       </Grid.RowDefinitions>
       <Grid RowDefinitions="36">
-        <Grid x:Name="TitleActions" Background="{DynamicResource MacChromeBrush}" chrome:WindowDecorationProperties.ElementRole="TitleBar">
+        <Grid x:Name="TitleActions" Background="{DynamicResource MacChromeSurfaceBrush}" chrome:WindowDecorationProperties.ElementRole="TitleBar">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <TextBlock Text="{local:Loc &quot;MacMon&quot;}" FontSize="14" FontWeight="SemiBold" /><TextBlock x:Name="VersionLabel" Classes="label" FontSize="11" VerticalAlignment="Center" />
           </StackPanel>
@@ -18,12 +18,12 @@
       </Grid>
       <Grid Grid.Row="1" RowDefinitions="98,Auto,*" RowSpacing="8">
         <UniformGrid x:Name="ResourceCards" Columns="5">
-          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="CpuGauge" Title="CPU" Fill="{DynamicResource CpuStroke}" TextAccent="{DynamicResource CpuText}" /></Border>
-          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="MemoryGauge" Title="Memory" Fill="{DynamicResource MemoryStroke}" TextAccent="{DynamicResource MemoryText}" /></Border>
-          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="StorageGauge" Title="Disk" Fill="{DynamicResource StorageStroke}" TextAccent="{DynamicResource StorageText}" /></Border>
-          <Border x:Name="SecondDiskCard" IsVisible="False" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="SecondDiskGauge" Title="Disk 2" Fill="{DynamicResource SecondDiskStroke}" TextAccent="{DynamicResource SecondDiskText}" /></Border>
-          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="NetworkGauge" Title="Network" Fill="{DynamicResource NetworkStroke}" TextAccent="{DynamicResource NetworkText}" /></Border>
-          <Border Padding="5,0"><local:ResourceGauge x:Name="GpuGauge" Title="GPU" Fill="{DynamicResource GpuStroke}" TextAccent="{DynamicResource GpuText}" /></Border>
+          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="CpuGauge" Title="CPU" Fill="{DynamicResource CpuText}" TextAccent="{DynamicResource CpuText}" /></Border>
+          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="MemoryGauge" Title="Memory" Fill="{DynamicResource MemoryText}" TextAccent="{DynamicResource MemoryText}" /></Border>
+          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="StorageGauge" Title="Disk" Fill="{DynamicResource StorageText}" TextAccent="{DynamicResource StorageText}" /></Border>
+          <Border x:Name="SecondDiskCard" IsVisible="False" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="SecondDiskGauge" Title="Disk 2" Fill="{DynamicResource SecondDiskText}" TextAccent="{DynamicResource SecondDiskText}" /></Border>
+          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="NetworkGauge" Title="Network" Fill="{DynamicResource NetworkText}" TextAccent="{DynamicResource NetworkText}" /></Border>
+          <Border Padding="5,0"><local:ResourceGauge x:Name="GpuGauge" Title="GPU" Fill="{DynamicResource GpuText}" TextAccent="{DynamicResource GpuText}" /></Border>
         </UniformGrid>
         <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5,8,5">
           <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
@@ -58,7 +58,7 @@
         </Border>
         <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="*,Auto">
         <local:CpuChart Grid.Row="0" x:Name="Chart" MinHeight="80" AutomationProperties.Name="{local:Loc &quot;Resource history&quot;}" />
-          <Border Grid.Row="1" x:Name="ChartFooter" Margin="-8,0" Padding="16,3" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource MacHeaderBrush}">
+          <Border Grid.Row="1" x:Name="ChartFooter" Margin="-8,0" Padding="16,3" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource MacHeaderSurfaceBrush}">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
               <Button x:Name="ChartViewButton" MinWidth="150" local:ButtonIcon.Kind="Pause" Content="{local:Loc &quot;Pause&quot;}" Classes="titleAction" AutomationProperties.AcceleratorKey="F8" />
               <TextBlock Grid.Column="1" x:Name="ChartPauseTime" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" IsVisible="False" />
@@ -80,7 +80,7 @@
         </Grid></ControlTemplate></GridSplitter.Template>
       </GridSplitter>
       <Grid Grid.Row="3">
-        <Border x:Name="TabBarBackground" Height="34" VerticalAlignment="Top" Margin="-8,0" Background="{DynamicResource MacHeaderBrush}" IsHitTestVisible="False" />
+        <Border x:Name="TabBarBackground" Height="34" VerticalAlignment="Top" Margin="-8,0" Background="{DynamicResource MacHeaderSurfaceBrush}" IsHitTestVisible="False" />
         <local:ActivityTabs x:Name="DataTabs" ClipToBounds="False">
           <local:ActivityTabs.HeaderTools>
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinWidth="180" MaxWidth="360">
@@ -90,7 +90,7 @@
           </local:ActivityTabs.HeaderTools>
           <local:ActivityTabs.Template><ControlTemplate>
             <Grid RowDefinitions="Auto,*">
-              <Border Background="{DynamicResource MacHeaderBrush}" Padding="0,0,34,0">
+              <Border Background="{DynamicResource MacHeaderSurfaceBrush}" Padding="0,0,34,0">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                   <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" VerticalAlignment="Center" />
                   <ContentPresenter Grid.Column="1" Content="{TemplateBinding HeaderTools}" VerticalAlignment="Center" />

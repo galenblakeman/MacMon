@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
 
 namespace MacMon;
 
@@ -51,6 +53,17 @@ public sealed partial class App : Application
         var dark = ActualThemeVariant != ThemeVariant.Light;
         Appearance.SetThemeResources(Resources, _theme, dark);
         Appearance.SetPaletteResources(Resources, _palette, dark, _theme, _customPalette);
+        if (Styles.OfType<FluentTheme>().FirstOrDefault() is { } fluent)
+        {
+            // Standard controls (tab underline, checkbox, focus ring) share the theme accent.
+            var accent = ((ISolidColorBrush)Resources["MacAccentBrush"]!).Color;
+            foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+            {
+                if (!fluent.Palettes.TryGetValue(variant, out var palette))
+                    fluent.Palettes[variant] = palette = new ColorPaletteResources();
+                palette.Accent = accent;
+            }
+        }
     }
 
     public override void OnFrameworkInitializationCompleted()

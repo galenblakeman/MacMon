@@ -5,20 +5,20 @@
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="MacWindowBrush" Color="#0E1721" />
-          <SolidColorBrush x:Key="MacCardBrush" Color="#17222E" />
-          <SolidColorBrush x:Key="MacTextBrush" Color="#F2F5F8" />
-          <SolidColorBrush x:Key="MacMutedBrush" Color="#9BAAB9" />
-          <SolidColorBrush x:Key="MacGridBrush" Color="#394959" />
-          <SolidColorBrush x:Key="MacMarkerBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MacWindowBrush" Color="#15191E" />
+          <SolidColorBrush x:Key="MacCardBrush" Color="#20262D" />
+          <SolidColorBrush x:Key="MacTextBrush" Color="#EDF2F6" />
+          <SolidColorBrush x:Key="MacMutedBrush" Color="#B3BDC8" />
+          <SolidColorBrush x:Key="MacGridBrush" Color="#35404B" />
+          <SolidColorBrush x:Key="MacMarkerBrush" Color="#EDF2F6" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="MacWindowBrush" Color="#EDF2F7" />
+          <SolidColorBrush x:Key="MacWindowBrush" Color="#F0F5FA" />
           <SolidColorBrush x:Key="MacCardBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="MacTextBrush" Color="#17222E" />
-          <SolidColorBrush x:Key="MacMutedBrush" Color="#4D5E70" />
-          <SolidColorBrush x:Key="MacGridBrush" Color="#CDD7E2" />
-          <SolidColorBrush x:Key="MacMarkerBrush" Color="#17222E" />
+          <SolidColorBrush x:Key="MacTextBrush" Color="#20334A" />
+          <SolidColorBrush x:Key="MacMutedBrush" Color="#465D78" />
+          <SolidColorBrush x:Key="MacGridBrush" Color="#CCD9E5" />
+          <SolidColorBrush x:Key="MacMarkerBrush" Color="#20334A" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
@@ -39,15 +39,16 @@
     <Style Selector="TextBlock.columnLabel"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource MacMutedBrush}" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
     <Style Selector="ComboBox"><Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="MinHeight" Value="28" /><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="6,3" /></Style>
     <Style Selector="TextBox"><Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="MinHeight" Value="28" /><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="6,3" /></Style>
+    <Style Selector="TextBox, ComboBox, NumericUpDown"><Setter Property="Background" Value="{DynamicResource MacSearchBrush}" /><Setter Property="Foreground" Value="{DynamicResource MacTextBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /></Style>
     <Style Selector="TextBox[AcceptsReturn=True]"><Setter Property="VerticalContentAlignment" Value="Top" /></Style>
     <Style Selector="NumericUpDown"><Setter Property="FormatString" Value="F1" /><Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="MinHeight" Value="28" /><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="6,3" /></Style>
     <Style Selector="ComboBoxItem"><Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="MinHeight" Value="28" /><Setter Property="Padding" Value="6,3" /></Style>
     <Style Selector="ComboBox.rankingChoice"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="MinWidth" Value="0" /><Setter Property="Padding" Value="3,2" /></Style>
-    <Style Selector="Border.sectionHeader"><Setter Property="Margin" Value="-8,0" /><Setter Property="Background" Value="{DynamicResource MacHeaderBrush}" /><Setter Property="Padding" Value="14,5,14,1" /></Style>
+    <Style Selector="Border.sectionHeader"><Setter Property="Margin" Value="-8,0" /><Setter Property="Background" Value="{DynamicResource MacHeaderSurfaceBrush}" /><Setter Property="Padding" Value="14,5,14,1" /></Style>
     <Style Selector="TabControl#DataTabs Border.sectionHeader"><Setter Property="Margin" Value="-8,0" /><Setter Property="Padding" Value="14,5,14,1" /></Style>
     <Style Selector="Border.actionBar.collapsed Image"><Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="MaxHeight" Value="16" /><Setter Property="MaxWidth" Value="16" /></Style>
     <Style Selector="FlyoutPresenter.captureCard"><Setter Property="Background" Value="{DynamicResource MacCardBrush}" /><Setter Property="Foreground" Value="{DynamicResource MacTextBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /></Style>
-    <Style Selector="Border.actionBar"><Setter Property="Background" Value="{DynamicResource MacHeaderBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="4" /><Setter Property="MinHeight" Value="54" /></Style>
+    <Style Selector="Border.actionBar"><Setter Property="Background" Value="{DynamicResource MacHeaderSurfaceBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="4" /><Setter Property="MinHeight" Value="54" /></Style>
     <Style Selector="Border.actionBar.collapsed"><Setter Property="MinHeight" Value="32" /></Style>
     <Style Selector="Border.actionDivider"><Setter Property="Width" Value="1" /><Setter Property="Height" Value="24" /><Setter Property="Margin" Value="4,0,12,0" /><Setter Property="Background" Value="{DynamicResource MacGridBrush}" /></Style>
     <Style Selector="Button.dangerAction"><Setter Property="BorderBrush" Value="#964E4E" /></Style>
@@ -68,6 +69,7 @@
     <Style Selector="ListBox.dataRows ScrollBar:vertical"><Setter Property="Width" Value="12" /><Setter Property="MinWidth" Value="12" /></Style>
     <Style Selector="Button.numericHeader"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Right" /></Style>
     <Style Selector="ListBox.dataRows ListBoxItem"><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="36" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+    <Style Selector="TabItem /template/ Border#PART_SelectedPipe"><Setter Property="Background" Value="{DynamicResource MacAccentBrush}" /></Style>
     <Style Selector="TabItem"><Setter Property="FontSize" Value="14" /><Setter Property="Padding" Value="10,6" /></Style>
     <Style Selector="TabControl#DataTabs TabItem"><Setter Property="MinHeight" Value="34" /><Setter Property="Height" Value="34" /></Style>
     <Style Selector="TabControl#DataTabs TabItem:not(:selected)"><Setter Property="Foreground" Value="{DynamicResource MacInactiveTabBrush}" /></Style>
@@ -85,7 +87,8 @@
     <Style Selector="local|ResourceGauge">
       <Setter Property="Foreground" Value="{DynamicResource MacTextBrush}" />
       <Setter Property="GaugeStyle" Value="{DynamicResource ResourceGaugeStyle}" />
-      <Setter Property="Track" Value="{DynamicResource MacGaugeTrackBrush}" />
+      <Setter Property="Track" Value="{DynamicResource MacHeaderSurfaceBrush}" />
+      <Setter Property="Outline" Value="{DynamicResource MacGaugeTrackBrush}" />
       <Setter Property="Marker" Value="{DynamicResource MacMarkerBrush}" />
     </Style>
     <Style Selector="local|CpuChart">

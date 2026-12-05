@@ -26,6 +26,8 @@ public sealed class ResourceGauge : UserControl
     public IBrush? TextAccent { get => GetValue(TextAccentProperty); set => SetValue(TextAccentProperty, value); }
     public static readonly StyledProperty<IBrush> TrackProperty = AvaloniaProperty.Register<ResourceGauge, IBrush>(nameof(Track), Brushes.Gray);
     public IBrush Track { get => GetValue(TrackProperty); set => SetValue(TrackProperty, value); }
+    public static readonly StyledProperty<IBrush> OutlineProperty = AvaloniaProperty.Register<ResourceGauge, IBrush>(nameof(Outline), Brushes.Gray);
+    public IBrush Outline { get => GetValue(OutlineProperty); set => SetValue(OutlineProperty, value); }
     public static readonly StyledProperty<IBrush> MarkerProperty = AvaloniaProperty.Register<ResourceGauge, IBrush>(nameof(Marker), Brushes.White);
     public IBrush Marker { get => GetValue(MarkerProperty); set => SetValue(MarkerProperty, value); }
     public static readonly StyledProperty<double> ReadoutSizeProperty = AvaloniaProperty.Register<ResourceGauge, double>(nameof(ReadoutSize), 27);
@@ -111,7 +113,7 @@ public sealed class ResourceGauge : UserControl
         base.OnPropertyChanged(change);
         if (_marks is null) return;
         if (change.Property == GaugeStyleProperty || change.Property == FillProperty || change.Property == TrackProperty ||
-            change.Property == TextAccentProperty || change.Property == MarkerProperty || change.Property == IsCompactProperty || change.Property == ReadoutSizeProperty || change.Property == TitleProperty) Refresh();
+            change.Property == OutlineProperty || change.Property == TextAccentProperty || change.Property == MarkerProperty || change.Property == IsCompactProperty || change.Property == ReadoutSizeProperty || change.Property == TitleProperty) Refresh();
     }
     private void Refresh()
     {
@@ -158,7 +160,7 @@ public sealed class ResourceGauge : UserControl
             if (ToolTip.GetIsOpen(this)) RefreshTooltip();
             if (ToolTip.GetIsOpen(SeriesToggle)) _seriesTip.Update(_detailsProvider());
         }
-        _marks.Kind = NormalizeStyle(GaugeStyle); _marks.Fill = Fill; _marks.Track = Track; _marks.Marker = Marker; _marks.Reading = _reading;
+        _marks.Kind = NormalizeStyle(GaugeStyle); _marks.Fill = Fill; _marks.Track = Track; _marks.Outline = Outline; _marks.Marker = Marker; _marks.Reading = _reading;
         _marks.InvalidateVisual();
         LayoutReadout();
     }

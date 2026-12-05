@@ -44,9 +44,9 @@ public sealed class AppearanceTests
             Appearance.SetThemeResources(resources, theme, dark);
             Color Background(string name) => ((ISolidColorBrush)resources[name]!).Color;
             Assert.That(Appearance.Colors(palette, dark, true, theme).All.All(c =>
-                Appearance.Contrast(c, Background("MacCardBrush")) >= 4.5 && Appearance.Contrast(c, Background("MacWindowBrush")) >= 4.5), Is.True, theme + "/" + palette);
+                Appearance.Contrast(c, Background("MacPlotBrush")) >= 3.5 && Appearance.Contrast(c, Background("MacWindowBrush")) >= 4.75), Is.True, theme + "/" + palette);
             Assert.That(Appearance.Colors(palette, dark, false, theme).All.All(c =>
-                Appearance.Contrast(c, Background("MacPlotBrush")) >= 3), Is.True, theme + "/" + palette);
+                Appearance.Contrast(c, Background("MacPlotBrush")) >= 3.5), Is.True, theme + "/" + palette);
         }
     }
     [Test]
@@ -95,8 +95,8 @@ public sealed class AppearanceTests
         {
             var text = Appearance.Colors(palette, dark, true);
             var strokes = Appearance.Colors(palette, dark);
-            Assert.That(text.All.All(color => Appearance.Contrast(color, Appearance.Card(dark)) >= 4.5), Is.True, palette);
-            Assert.That(strokes.All.All(color => Appearance.Contrast(color, Appearance.Card(dark)) >= 3), Is.True, palette);
+            Assert.That(text.All.All(color => Appearance.Contrast(color, Color.Parse(dark ? "#15191E" : "#F0F5FA")) >= 4.75), Is.True, palette);
+            Assert.That(strokes.All.All(color => Appearance.Contrast(color, Color.Parse(dark ? "#15191E" : "#FFFFFF")) >= 3.5), Is.True, palette);
             Assert.That(strokes.All.Distinct().Count(), Is.EqualTo(6), palette);
         }
     }

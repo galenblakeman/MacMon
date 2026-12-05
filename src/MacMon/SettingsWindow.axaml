@@ -32,7 +32,7 @@
   </Window.Styles>
   <Grid RowDefinitions="*,Auto">
     <Grid ColumnDefinitions="216,*">
-      <Border Background="{DynamicResource MacHeaderBrush}" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="8,12">
+      <Border Background="{DynamicResource MacHeaderSurfaceBrush}" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="8,12">
         <ListBox x:Name="Sections" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Preferences section&quot;}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBoxItem Content="{local:TitleButtonContent Settings, 'General', Wrap=True}" AutomationProperties.Name="{local:Loc &quot;General&quot;}" />
           <ListBoxItem Content="{local:TitleButtonContent Appearance, 'Appearance', Wrap=True}" AutomationProperties.Name="{local:Loc &quot;Appearance&quot;}" />
@@ -93,8 +93,8 @@
                   </Grid>
                   <Border x:Name="ChartPreviewHost">
                     <ThemeVariantScope x:Name="PreviewScope">
-                      <Border Background="{DynamicResource MacWindowBrush}" CornerRadius="10" Padding="14">
-                        <Border Classes="card" Padding="14">
+                      <Border Background="{DynamicResource MacPanelBrush}" CornerRadius="10" Padding="14">
+                        <Border Background="{DynamicResource MacPanelBrush}" CornerRadius="8" Padding="14">
                           <StackPanel Spacing="8">
                             <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
                               <local:ResourceGauge x:Name="PreviewCpu" Title="CPU" ReadoutSize="16" Fill="{DynamicResource CpuText}" />
@@ -106,7 +106,7 @@
                               <local:CpuChart x:Name="PreviewChart" Height="60" VisibleMetrics="3" />
                               <local:CpuChart Grid.Column="1" x:Name="PreviewActivity" Height="60" VisibleMetrics="12" />
                             </Grid>
-                            <local:ResourceGauge x:Name="PreviewGpu" Title="GPU" ReadoutSize="16" Fill="{DynamicResource GpuStroke}" TextAccent="{DynamicResource GpuText}" />
+                            <local:ResourceGauge x:Name="PreviewGpu" Title="GPU" ReadoutSize="16" Fill="{DynamicResource GpuText}" TextAccent="{DynamicResource GpuText}" />
                           </StackPanel>
                         </Border>
                       </Border>

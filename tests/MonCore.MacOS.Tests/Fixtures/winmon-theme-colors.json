@@ -1,0 +1,6424 @@
+{
+  "Commit": "ba9e9a3e6558bada2e53f581d100d552a52113b3",
+  "Sources": {
+    "Controls/ApplicationTheme.cs": "3c5cddba00cf5527fc46f786f904b8403744bead92f9bc126441708b2f4b5ef7",
+    "Preferences/ThemeFinishes.cs": "5a26f74d07cb359f6d47e06843d71b9b6e8f2eaf8453722d926fdc012eecdea3",
+    "Preferences/ChartPalettes.cs": "c1795518aba44e7cd88298a603fb47a31f35ee477128a7717c3658b9fc9e9b2e"
+  },
+  "Themes": {
+    "Candy": {
+      "MacWindowBrush": "#FFF8F1",
+      "MacCardBrush": "#FFFFFF",
+      "MacChromeBrush": "#F7A6C7",
+      "MacHeaderBrush": "#F7A6C7",
+      "MacPlotBrush": "#FFFCF9",
+      "MacSearchBrush": "#FFFFFF",
+      "MacButtonSelectedBrush": "#C71D68",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#A9EFE3",
+      "MacTextBrush": "#2E2134",
+      "MacMutedBrush": "#655369",
+      "MacGridBrush": "#D3C6CE",
+      "MacGaugeTrackBrush": "#D9D2D2",
+      "MacMarkerBrush": "#2E2134",
+      "MacInactiveTabBrush": "#4E3B51",
+      "MacChipSelectedTextBrush": "#2E2134"
+    },
+    "Copper": {
+      "MacWindowBrush": "#574033",
+      "MacCardBrush": "#71503E",
+      "MacChromeBrush": "#A67556",
+      "MacHeaderBrush": "#77513C",
+      "MacPlotBrush": "#171D24",
+      "MacSearchBrush": "#2E2927",
+      "MacButtonSelectedBrush": "#B77A4D",
+      "MacButtonSelectedTextBrush": "#15191E",
+      "MacSegmentSelectedBrush": "#96664B",
+      "MacTextBrush": "#FFF1E6",
+      "MacMutedBrush": "#E0BEAA",
+      "MacGridBrush": "#956E59",
+      "MacGaugeTrackBrush": "#A47D68",
+      "MacMarkerBrush": "#FFF1E6",
+      "MacInactiveTabBrush": "#FFF9F4",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    },
+    "Gunmetal": {
+      "MacWindowBrush": "#1D252C",
+      "MacCardBrush": "#2A343D",
+      "MacChromeBrush": "#3A454D",
+      "MacHeaderBrush": "#303B43",
+      "MacPlotBrush": "#151D26",
+      "MacSearchBrush": "#1B252E",
+      "MacButtonSelectedBrush": "#49687C",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#465B68",
+      "MacTextBrush": "#ECF3F5",
+      "MacMutedBrush": "#B6C5CB",
+      "MacGridBrush": "#53626B",
+      "MacGaugeTrackBrush": "#667985",
+      "MacMarkerBrush": "#ECF3F5",
+      "MacInactiveTabBrush": "#B6C5CB",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    },
+    "Porcelain": {
+      "MacWindowBrush": "#F5F2EB",
+      "MacCardBrush": "#FFFEFA",
+      "MacChromeBrush": "#E8E2D8",
+      "MacHeaderBrush": "#EEE9E0",
+      "MacPlotBrush": "#FFFEFA",
+      "MacSearchBrush": "#FFFEFA",
+      "MacButtonSelectedBrush": "#365F85",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#D6E4EF",
+      "MacTextBrush": "#242B31",
+      "MacMutedBrush": "#59636A",
+      "MacGridBrush": "#CCC5B9",
+      "MacGaugeTrackBrush": "#D5D0C7",
+      "MacMarkerBrush": "#242B31",
+      "MacInactiveTabBrush": "#59636A",
+      "MacChipSelectedTextBrush": "#242B31"
+    },
+    "MidnightInk": {
+      "MacWindowBrush": "#101A28",
+      "MacCardBrush": "#1B2A3D",
+      "MacChromeBrush": "#23364C",
+      "MacHeaderBrush": "#1D3045",
+      "MacPlotBrush": "#0D1724",
+      "MacSearchBrush": "#0D1724",
+      "MacButtonSelectedBrush": "#315A82",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#294766",
+      "MacTextBrush": "#EAF1F7",
+      "MacMutedBrush": "#B9C9D8",
+      "MacGridBrush": "#43566A",
+      "MacGaugeTrackBrush": "#52677D",
+      "MacMarkerBrush": "#EAF1F7",
+      "MacInactiveTabBrush": "#B9C9D8",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    },
+    "EvergreenInstrument": {
+      "MacWindowBrush": "#172522",
+      "MacCardBrush": "#23352F",
+      "MacChromeBrush": "#30463D",
+      "MacHeaderBrush": "#273C34",
+      "MacPlotBrush": "#111E1B",
+      "MacSearchBrush": "#111E1B",
+      "MacButtonSelectedBrush": "#456C4B",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#345540",
+      "MacTextBrush": "#EFF3EA",
+      "MacMutedBrush": "#BFCCBE",
+      "MacGridBrush": "#52665A",
+      "MacGaugeTrackBrush": "#627968",
+      "MacMarkerBrush": "#EFF3EA",
+      "MacInactiveTabBrush": "#BFCCBE",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    },
+    "FrostedPorcelain": {
+      "MacWindowBrush": "#F2F4F6",
+      "MacCardBrush": "#FFFFFF",
+      "MacChromeBrush": "#EDF2F8",
+      "MacHeaderBrush": "#F1F5FA",
+      "MacPlotBrush": "#FFFFFF",
+      "MacSearchBrush": "#FFFFFF",
+      "MacButtonSelectedBrush": "#38698E",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#DCE9F3",
+      "MacTextBrush": "#202B39",
+      "MacMutedBrush": "#536476",
+      "MacGridBrush": "#B9C8D5",
+      "MacGaugeTrackBrush": "#C4D0DA",
+      "MacMarkerBrush": "#202B39",
+      "MacInactiveTabBrush": "#536476",
+      "MacChipSelectedTextBrush": "#202B39"
+    },
+    "SmokedSapphire": {
+      "MacWindowBrush": "#10213C",
+      "MacCardBrush": "#1B3050",
+      "MacChromeBrush": "#19395F",
+      "MacHeaderBrush": "#1A3658",
+      "MacPlotBrush": "#0B1930",
+      "MacSearchBrush": "#0B1930",
+      "MacButtonSelectedBrush": "#315D90",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#2B527F",
+      "MacTextBrush": "#F1F6FF",
+      "MacMutedBrush": "#C2D2E5",
+      "MacGridBrush": "#496787",
+      "MacGaugeTrackBrush": "#56718E",
+      "MacMarkerBrush": "#F1F6FF",
+      "MacInactiveTabBrush": "#C2D2E5",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    },
+    "Crystal": {
+      "MacWindowBrush": "#1C2938",
+      "MacCardBrush": "#344B61",
+      "MacChromeBrush": "#537399",
+      "MacHeaderBrush": "#435E7D",
+      "MacPlotBrush": "#121B27",
+      "MacSearchBrush": "#142333",
+      "MacButtonSelectedBrush": "#426992",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#516C89",
+      "MacTextBrush": "#EDF5FC",
+      "MacMutedBrush": "#C5D3E0",
+      "MacGridBrush": "#5A7894",
+      "MacGaugeTrackBrush": "#5C7185",
+      "MacMarkerBrush": "#EDF5FC",
+      "MacInactiveTabBrush": "#E0EBF4",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    },
+    "Slate": {
+      "MacWindowBrush": "#2B3A48",
+      "MacCardBrush": "#3D5061",
+      "MacChromeBrush": "#526878",
+      "MacHeaderBrush": "#4D6374",
+      "MacPlotBrush": "#111A23",
+      "MacSearchBrush": "#14212E",
+      "MacButtonSelectedBrush": "#56768C",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#566E80",
+      "MacTextBrush": "#F1F6F9",
+      "MacMutedBrush": "#CAD6DD",
+      "MacGridBrush": "#647986",
+      "MacGaugeTrackBrush": "#718591",
+      "MacMarkerBrush": "#F1F6F9",
+      "MacInactiveTabBrush": "#E6EFF4",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    },
+    "Prism": {
+      "MacWindowBrush": "#1A2031",
+      "MacCardBrush": "#303A53",
+      "MacChromeBrush": "#332F5C",
+      "MacHeaderBrush": "#303A63",
+      "MacPlotBrush": "#101624",
+      "MacSearchBrush": "#151F32",
+      "MacButtonSelectedBrush": "#455A91",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#43527A",
+      "MacTextBrush": "#F1F2FF",
+      "MacMutedBrush": "#C0C3E0",
+      "MacGridBrush": "#5467A0",
+      "MacGaugeTrackBrush": "#636F93",
+      "MacMarkerBrush": "#F1F2FF",
+      "MacInactiveTabBrush": "#C0C3E0",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    },
+    "Wildberry": {
+      "MacWindowBrush": "#211629",
+      "MacCardBrush": "#38203F",
+      "MacChromeBrush": "#492447",
+      "MacHeaderBrush": "#4A2549",
+      "MacPlotBrush": "#1D1424",
+      "MacSearchBrush": "#25162C",
+      "MacButtonSelectedBrush": "#753259",
+      "MacButtonSelectedTextBrush": "#FFF3F9",
+      "MacSegmentSelectedBrush": "#5C2B4F",
+      "MacTextBrush": "#FFF1FA",
+      "MacMutedBrush": "#D0AFC8",
+      "MacGridBrush": "#69405F",
+      "MacGaugeTrackBrush": "#796878",
+      "MacMarkerBrush": "#FFF1FA",
+      "MacInactiveTabBrush": "#D0AFC8",
+      "MacChipSelectedTextBrush": "#FFF3F9"
+    },
+    "Dark": {
+      "MacWindowBrush": "#15191E",
+      "MacCardBrush": "#20262D",
+      "MacChromeBrush": "#30343B",
+      "MacHeaderBrush": "#252A31",
+      "MacPlotBrush": "#15191E",
+      "MacSearchBrush": "#15191E",
+      "MacButtonSelectedBrush": "#20262D",
+      "MacButtonSelectedTextBrush": "#EDF2F6",
+      "MacSegmentSelectedBrush": "#3D4855",
+      "MacTextBrush": "#EDF2F6",
+      "MacMutedBrush": "#B3BDC8",
+      "MacGridBrush": "#35404B",
+      "MacGaugeTrackBrush": "#35404B",
+      "MacMarkerBrush": "#EDF2F6",
+      "MacInactiveTabBrush": "#B3BDC8",
+      "MacChipSelectedTextBrush": "#EDF2F6"
+    },
+    "Light": {
+      "MacWindowBrush": "#F0F5FA",
+      "MacCardBrush": "#FFFFFF",
+      "MacChromeBrush": "#DCE7F1",
+      "MacHeaderBrush": "#E5EEF7",
+      "MacPlotBrush": "#FFFFFF",
+      "MacSearchBrush": "#FFFFFF",
+      "MacButtonSelectedBrush": "#1469B5",
+      "MacButtonSelectedTextBrush": "#FFFFFF",
+      "MacSegmentSelectedBrush": "#1469B5",
+      "MacTextBrush": "#20334A",
+      "MacMutedBrush": "#465D78",
+      "MacGridBrush": "#CCD9E5",
+      "MacGaugeTrackBrush": "#CCD9E5",
+      "MacMarkerBrush": "#20334A",
+      "MacInactiveTabBrush": "#465D78",
+      "MacChipSelectedTextBrush": "#FFFFFF"
+    }
+  },
+  "Cases": [
+    {
+      "Theme": "Candy",
+      "Palette": "Classic",
+      "Readouts": [
+        "#36751B",
+        "#1469B5",
+        "#B8461B",
+        "#9A4AC9",
+        "#007B83",
+        "#876300"
+      ],
+      "Strokes": [
+        "#36751B",
+        "#1469B5",
+        "#B8461B",
+        "#9B4DCA",
+        "#007B83",
+        "#876300"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#006C96",
+        "#6745A5",
+        "#9E4810",
+        "#A02E62",
+        "#08765C",
+        "#776600"
+      ],
+      "Strokes": [
+        "#006C96",
+        "#6745A5",
+        "#9E4810",
+        "#A02E62",
+        "#08765C",
+        "#776600"
+      ],
+      "Temperature": "#8C3A9B",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#0173B3",
+        "#946534",
+        "#816E00",
+        "#8C356B",
+        "#0A7A59",
+        "#973B00"
+      ],
+      "Strokes": [
+        "#0173B3",
+        "#A8733B",
+        "#908000",
+        "#8C356B",
+        "#0A7A59",
+        "#973B00"
+      ],
+      "Temperature": "#8C3A9B",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#007E61",
+        "#0000CD",
+        "#C93F0C",
+        "#663791",
+        "#1074B1",
+        "#744E00"
+      ],
+      "Strokes": [
+        "#008A6A",
+        "#0000CD",
+        "#EF4B0E",
+        "#663791",
+        "#1280C3",
+        "#744E00"
+      ],
+      "Temperature": "#A33878",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#5E7736",
+        "#5B68BD",
+        "#A95940",
+        "#A05A6F",
+        "#367B69",
+        "#836C45"
+      ],
+      "Strokes": [
+        "#6E8C3F",
+        "#6673C2",
+        "#BF6F55",
+        "#A86478",
+        "#3E8F7A",
+        "#957A4E"
+      ],
+      "Temperature": "#664EB8",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#014421",
+        "#0072B5",
+        "#2F5F57",
+        "#0047AB",
+        "#1B7C76",
+        "#5E7648"
+      ],
+      "Strokes": [
+        "#014421",
+        "#0072B5",
+        "#2F5F57",
+        "#0047AB",
+        "#1F8F87",
+        "#6B8752"
+      ],
+      "Temperature": "#A33878",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#3F7B52",
+        "#95661E",
+        "#963712",
+        "#573669",
+        "#6F4E33",
+        "#706F33"
+      ],
+      "Strokes": [
+        "#428156",
+        "#A06D20",
+        "#963712",
+        "#573669",
+        "#6F4E33",
+        "#706F33"
+      ],
+      "Temperature": "#3956B8",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#0077A5",
+        "#007E69",
+        "#DB1D00",
+        "#4B6584",
+        "#12802C",
+        "#815AC1"
+      ],
+      "Strokes": [
+        "#0090C8",
+        "#009980",
+        "#FF391B",
+        "#4B6584",
+        "#169C35",
+        "#845EC2"
+      ],
+      "Temperature": "#895B09",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Studio",
+      "Readouts": [
+        "#447C3D",
+        "#4A729E",
+        "#AB5A0B",
+        "#985B87",
+        "#3F7974",
+        "#95660F"
+      ],
+      "Strokes": [
+        "#53964A",
+        "#4E79A7",
+        "#CF6D0D",
+        "#AD769E",
+        "#4D928D",
+        "#B37D12"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Signal",
+      "Readouts": [
+        "#007A57",
+        "#0B4F8A",
+        "#A33C00",
+        "#AA5083",
+        "#2275AA",
+        "#986500"
+      ],
+      "Strokes": [
+        "#007A57",
+        "#0B4F8A",
+        "#A33C00",
+        "#B0588A",
+        "#298DCD",
+        "#B57A00"
+      ],
+      "Temperature": "#9A387E",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#4C7B16",
+        "#6C67AE",
+        "#B85002",
+        "#D31878",
+        "#167E5F",
+        "#956601"
+      ],
+      "Strokes": [
+        "#5C961B",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1A9974",
+        "#B27D02"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#1A7D62",
+        "#2A6F8E",
+        "#457C1B",
+        "#3E4A8F",
+        "#5A0F6E",
+        "#806F00"
+      ],
+      "Strokes": [
+        "#1E8F70",
+        "#2A6F8E",
+        "#4F8F1F",
+        "#3E4A8F",
+        "#5A0F6E",
+        "#8A7A00"
+      ],
+      "Temperature": "#B4365A",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Neon",
+      "Readouts": [
+        "#0078A0",
+        "#D70E71",
+        "#417D00",
+        "#BF4A00",
+        "#9A00F0",
+        "#946700"
+      ],
+      "Strokes": [
+        "#0090C1",
+        "#F0127F",
+        "#4E9700",
+        "#E55900",
+        "#9A00F0",
+        "#B07D00"
+      ],
+      "Temperature": "#AD3C61",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#DD0E36",
+        "#2165F0",
+        "#008040",
+        "#946700",
+        "#B800D9",
+        "#BD4C00"
+      ],
+      "Strokes": [
+        "#F0153F",
+        "#2266F0",
+        "#009C4E",
+        "#B07D00",
+        "#B800D9",
+        "#C24E00"
+      ],
+      "Temperature": "#2562B7",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#DE003C",
+        "#007A90",
+        "#9A6400",
+        "#6452FF",
+        "#007E5F",
+        "#D72800"
+      ],
+      "Strokes": [
+        "#FF2F67",
+        "#0094AF",
+        "#B97A00",
+        "#6554FF",
+        "#009973",
+        "#FF3A0E"
+      ],
+      "Temperature": "#6941C6",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Candy",
+      "Readouts": [
+        "#1F6A2D",
+        "#1265C0",
+        "#C2430A",
+        "#910B43",
+        "#0E7A6C",
+        "#694100"
+      ],
+      "Strokes": [
+        "#1F6A2D",
+        "#1265C0",
+        "#C2430A",
+        "#910B43",
+        "#0E7A6C",
+        "#694100"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#457C29",
+        "#185BCF",
+        "#B4510C",
+        "#C2195B",
+        "#7436A8",
+        "#724700"
+      ],
+      "Strokes": [
+        "#4D8A2E",
+        "#185BCF",
+        "#B4510C",
+        "#C2195B",
+        "#7436A8",
+        "#724700"
+      ],
+      "Temperature": "#17668D",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Copper",
+      "Readouts": [
+        "#206B31",
+        "#2F60C6",
+        "#8A6A00",
+        "#B52162",
+        "#1A7A86",
+        "#602994"
+      ],
+      "Strokes": [
+        "#206B31",
+        "#2F60C6",
+        "#8A6A00",
+        "#B52162",
+        "#1A7B87",
+        "#602994"
+      ],
+      "Temperature": "#B4365A",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#297F3B",
+        "#2B60B7",
+        "#A85C00",
+        "#B0257F",
+        "#443BBA",
+        "#B32F21"
+      ],
+      "Strokes": [
+        "#297F3B",
+        "#2B60B7",
+        "#B66400",
+        "#B0257F",
+        "#443BBA",
+        "#B32F21"
+      ],
+      "Temperature": "#17668D",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Candy",
+      "Palette": "Custom",
+      "Readouts": [
+        "#6F6F6F",
+        "#000000",
+        "#6F6F6F",
+        "#946700",
+        "#0000FF",
+        "#C500C5"
+      ],
+      "Strokes": [
+        "#878787",
+        "#000000",
+        "#818181",
+        "#AB8000",
+        "#0000FF",
+        "#ED00ED"
+      ],
+      "Temperature": "#717171",
+      "Accent": "#BF155D"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#90B7FF",
+        "#FF9E74",
+        "#CEA9E5",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4ECA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#73FF35"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#BAACFF",
+        "#FFAE70",
+        "#FF97BD",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#55CFFF"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#70C0EC",
+        "#F3A800",
+        "#F0E442",
+        "#DDA7C5",
+        "#3FCDA3",
+        "#FF9E7B"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#70C0EC"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05CFA2",
+        "#A0B3FF",
+        "#FD9F7D",
+        "#C5ABEB",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#05CFA2"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#E0AB98",
+        "#D3ADB5",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#D5E8A3"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#52CD86",
+        "#7FBEEB",
+        "#8EC1B8",
+        "#98B7F2",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#52CD86"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#62CB83",
+        "#E6AC56",
+        "#E8A88E",
+        "#BCAFE4",
+        "#E7CCA3",
+        "#CEB56B"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#62CB83"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#27C4FF",
+        "#00CEAB",
+        "#FF9C8C",
+        "#A7B9CD",
+        "#80ED99",
+        "#C1AEE0"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#567497",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#27C4FF"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Studio",
+      "Readouts": [
+        "#8EC486",
+        "#A1B9D3",
+        "#F5A555",
+        "#CEADC5",
+        "#88C1BC",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#8EC486"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Signal",
+      "Readouts": [
+        "#00D097",
+        "#51C1FF",
+        "#FFA054",
+        "#DDA7C5",
+        "#70C0EC",
+        "#F3A800"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0077B9",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#00D097"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#7CCB25",
+        "#B5B3D7",
+        "#FDA15A",
+        "#F49CC9",
+        "#23CF9C",
+        "#E8AD02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#7CCB25"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#2ACEA1",
+        "#80C0D3",
+        "#7AD151",
+        "#B0B4E1",
+        "#D0A8E8",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#2ACEA1"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF95CE",
+        "#B6FF00",
+        "#FFA058",
+        "#DB9FFF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#AB1BFF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#00E5FF"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF99AC",
+        "#8DB8FF",
+        "#00E676",
+        "#FFEA00",
+        "#F095FF",
+        "#FFA226"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#FF99AC"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF98B3",
+        "#00C8EB",
+        "#FFAB00",
+        "#B5ADFF",
+        "#00CF9B",
+        "#FF9D86"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6656FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#FF98B3"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#81BAFF",
+        "#FFA058",
+        "#FF96C5",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#7EE36E"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#95B6FF",
+        "#FDA15E",
+        "#FF96C2",
+        "#C9ABE5",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#9BD87B"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#77DC95"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#76BDFA",
+        "#FFAF21",
+        "#F598DF",
+        "#B9ACFE",
+        "#FF9D87"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#5CE47F"
+    },
+    {
+      "Theme": "Copper",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#B7B7B7",
+        "#B7B7B7",
+        "#FFF100",
+        "#AFAFFF",
+        "#FF8BFF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#727272",
+        "#818181",
+        "#FFF100",
+        "#5A5AFF",
+        "#FF00FF"
+      ],
+      "Temperature": "#888888",
+      "Accent": "#73FF35"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#4B8BFF",
+        "#FF773D",
+        "#B276D6",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4ECA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#73FF35"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#55CFFF"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#56B4E9"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#6886FF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#05C49A"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#D5E8A3"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#2FA260",
+        "#3A9AE0",
+        "#559B8F",
+        "#5D8DEA",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#2FA260"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#DA7147",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#60CA81"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#7591B1",
+        "#80ED99",
+        "#9E80CF"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#567497",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#00A8E8"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Studio",
+      "Readouts": [
+        "#59A14F",
+        "#6C92BA",
+        "#F28E2B",
+        "#B37EA4",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#59A14F"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Signal",
+      "Readouts": [
+        "#00A276",
+        "#0095E8",
+        "#EA6700",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0077B9",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#00A276"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#66A61E",
+        "#8D89C0",
+        "#EA6702",
+        "#EC57A3",
+        "#1CA17A",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#66A61E"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#22A884",
+        "#3E9AB4",
+        "#7AD151",
+        "#8389D0",
+        "#B474DA",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#22A884"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF3CA5",
+        "#B6FF00",
+        "#FF6D00",
+        "#C45FFF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#AB1BFF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#00E5FF"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF4A6D",
+        "#478CFF",
+        "#00E676",
+        "#FFEA00",
+        "#E340FF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#FF4A6D"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF4779",
+        "#00B8D9",
+        "#FFAB00",
+        "#897DFF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6656FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#FF4779"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#7EE36E"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#9BD87B"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#77DC95"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#5CE47F"
+    },
+    {
+      "Theme": "Gunmetal",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#8F8F8F",
+        "#8F8F8F",
+        "#FFF100",
+        "#8080FF",
+        "#FF00FF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#727272",
+        "#818181",
+        "#FFF100",
+        "#5A5AFF",
+        "#FF00FF"
+      ],
+      "Temperature": "#888888",
+      "Accent": "#73FF35"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Classic",
+      "Readouts": [
+        "#36751B",
+        "#1469B5",
+        "#B8461B",
+        "#9644C7",
+        "#00777F",
+        "#876300"
+      ],
+      "Strokes": [
+        "#36751B",
+        "#1469B5",
+        "#B8461B",
+        "#9B4DCA",
+        "#007B83",
+        "#876300"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#006C96",
+        "#6745A5",
+        "#9E4810",
+        "#A02E62",
+        "#08765C",
+        "#776600"
+      ],
+      "Strokes": [
+        "#006C96",
+        "#6745A5",
+        "#9E4810",
+        "#A02E62",
+        "#08765C",
+        "#776600"
+      ],
+      "Temperature": "#8C3A9B",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#0170AF",
+        "#8E6232",
+        "#7D6A00",
+        "#8C356B",
+        "#0A7A59",
+        "#973B00"
+      ],
+      "Strokes": [
+        "#0173B3",
+        "#A8733B",
+        "#908000",
+        "#8C356B",
+        "#0A7A59",
+        "#973B00"
+      ],
+      "Temperature": "#8C3A9B",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#007A5E",
+        "#0000CD",
+        "#C13D0B",
+        "#663791",
+        "#1070AB",
+        "#744E00"
+      ],
+      "Strokes": [
+        "#008A6A",
+        "#0000CD",
+        "#EF4B0E",
+        "#663791",
+        "#1280C3",
+        "#744E00"
+      ],
+      "Temperature": "#A33878",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#5B7334",
+        "#5664BC",
+        "#A2563D",
+        "#9A576B",
+        "#337665",
+        "#7E6842"
+      ],
+      "Strokes": [
+        "#6E8C3F",
+        "#6673C2",
+        "#BF6F55",
+        "#A86478",
+        "#3E8F7A",
+        "#957A4E"
+      ],
+      "Temperature": "#664EB8",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#014421",
+        "#0070B1",
+        "#2F5F57",
+        "#0047AB",
+        "#1A7771",
+        "#5B7246"
+      ],
+      "Strokes": [
+        "#014421",
+        "#0072B5",
+        "#2F5F57",
+        "#0047AB",
+        "#1F8F87",
+        "#6B8752"
+      ],
+      "Temperature": "#A33878",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#3D7750",
+        "#90621D",
+        "#963712",
+        "#573669",
+        "#6F4E33",
+        "#6F6E33"
+      ],
+      "Strokes": [
+        "#428156",
+        "#A06D20",
+        "#963712",
+        "#573669",
+        "#6F4E33",
+        "#706F33"
+      ],
+      "Temperature": "#3956B8",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00739F",
+        "#007965",
+        "#D31C00",
+        "#4B6584",
+        "#127C2A",
+        "#7E55BF"
+      ],
+      "Strokes": [
+        "#0091C9",
+        "#009A80",
+        "#FF3D20",
+        "#4B6584",
+        "#169D35",
+        "#845EC2"
+      ],
+      "Temperature": "#895B09",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Studio",
+      "Readouts": [
+        "#42773B",
+        "#476E98",
+        "#A4570A",
+        "#935783",
+        "#3D7470",
+        "#90620E"
+      ],
+      "Strokes": [
+        "#54974A",
+        "#4E79A7",
+        "#D06E0D",
+        "#AE779F",
+        "#4E938E",
+        "#B47E12"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Signal",
+      "Readouts": [
+        "#007A57",
+        "#0B4F8A",
+        "#A33C00",
+        "#A44D7F",
+        "#2170A4",
+        "#926100"
+      ],
+      "Strokes": [
+        "#007A57",
+        "#0B4F8A",
+        "#A33C00",
+        "#B0588A",
+        "#298DCD",
+        "#B57A00"
+      ],
+      "Temperature": "#9A387E",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#497716",
+        "#6862AC",
+        "#B14D02",
+        "#CC1774",
+        "#15795C",
+        "#906201"
+      ],
+      "Strokes": [
+        "#5D971B",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1A9A74",
+        "#B37E02"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#19795F",
+        "#2A6F8E",
+        "#43781A",
+        "#3E4A8F",
+        "#5A0F6E",
+        "#7C6A00"
+      ],
+      "Strokes": [
+        "#1E8F70",
+        "#2A6F8E",
+        "#4F8F1F",
+        "#3E4A8F",
+        "#5A0F6E",
+        "#8A7A00"
+      ],
+      "Temperature": "#B4365A",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00739B",
+        "#CF0D6D",
+        "#3F7900",
+        "#B84700",
+        "#9A00F0",
+        "#8F6300"
+      ],
+      "Strokes": [
+        "#0090C1",
+        "#F0127F",
+        "#4E9700",
+        "#E55900",
+        "#9A00F0",
+        "#B07D00"
+      ],
+      "Temperature": "#AD3C61",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#D50E34",
+        "#195FEF",
+        "#007C3E",
+        "#8F6300",
+        "#B500D6",
+        "#B64900"
+      ],
+      "Strokes": [
+        "#F0153F",
+        "#2266F0",
+        "#009C4E",
+        "#B07D00",
+        "#B800D9",
+        "#C24E00"
+      ],
+      "Temperature": "#2562B7",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#D7003A",
+        "#00758B",
+        "#946000",
+        "#5E4CFF",
+        "#007A5C",
+        "#CF2600"
+      ],
+      "Strokes": [
+        "#FF336A",
+        "#0095B0",
+        "#BA7B00",
+        "#6554FF",
+        "#009B75",
+        "#FF3D12"
+      ],
+      "Temperature": "#6941C6",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Candy",
+      "Readouts": [
+        "#1F6A2D",
+        "#1265C0",
+        "#BE410A",
+        "#910B43",
+        "#0E786B",
+        "#694100"
+      ],
+      "Strokes": [
+        "#1F6A2D",
+        "#1265C0",
+        "#C2430A",
+        "#910B43",
+        "#0E7A6C",
+        "#694100"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#437728",
+        "#185BCF",
+        "#AF4F0C",
+        "#C2195B",
+        "#7436A8",
+        "#724700"
+      ],
+      "Strokes": [
+        "#4D8A2E",
+        "#185BCF",
+        "#B4510C",
+        "#C2195B",
+        "#7436A8",
+        "#724700"
+      ],
+      "Temperature": "#17668D",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Copper",
+      "Readouts": [
+        "#206B31",
+        "#2F60C6",
+        "#866700",
+        "#B52162",
+        "#197681",
+        "#602994"
+      ],
+      "Strokes": [
+        "#206B31",
+        "#2F60C6",
+        "#8A6A00",
+        "#B52162",
+        "#1A7B87",
+        "#602994"
+      ],
+      "Temperature": "#B4365A",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#287A39",
+        "#2B60B7",
+        "#A15900",
+        "#B0257F",
+        "#443BBA",
+        "#B32F21"
+      ],
+      "Strokes": [
+        "#297F3B",
+        "#2B60B7",
+        "#B66400",
+        "#B0257F",
+        "#443BBA",
+        "#B32F21"
+      ],
+      "Temperature": "#17668D",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "Porcelain",
+      "Palette": "Custom",
+      "Readouts": [
+        "#6B6B6B",
+        "#000000",
+        "#6B6B6B",
+        "#8F6300",
+        "#0000FF",
+        "#BE00BE"
+      ],
+      "Strokes": [
+        "#888888",
+        "#000000",
+        "#818181",
+        "#AC8100",
+        "#0000FF",
+        "#EF00EF"
+      ],
+      "Temperature": "#727272",
+      "Accent": "#365F85"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#AB6AD2",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4DCA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#509185",
+        "#4F82E9",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#6A88AA",
+        "#80ED99",
+        "#9675CB"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#537092",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Studio",
+      "Readouts": [
+        "#59A14F",
+        "#5F89B4",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Signal",
+      "Readouts": [
+        "#009E73",
+        "#008BDA",
+        "#DB6100",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0073B3",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#66A61E",
+        "#837FBB",
+        "#DC6002",
+        "#EA4297",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#22A884",
+        "#3A90A9",
+        "#7AD151",
+        "#797FCC",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#BE4EFF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#A509FF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF2A53",
+        "#3581FF",
+        "#00E676",
+        "#FFEA00",
+        "#DE1BFF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#7F71FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6554FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "MidnightInk",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#868686",
+        "#868686",
+        "#FFF100",
+        "#7575FF",
+        "#FF00FF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#6E6E6E",
+        "#818181",
+        "#FFF100",
+        "#5454FF",
+        "#FF00FF"
+      ],
+      "Temperature": "#838383",
+      "Accent": "#477DAE"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#4789FF",
+        "#FF773D",
+        "#B174D5",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4DCA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#6584FF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#2EA05F",
+        "#3A9AE0",
+        "#54998D",
+        "#5A8BEA",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#D96F45",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#748FB0",
+        "#80ED99",
+        "#9D7ECE"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#567397",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Studio",
+      "Readouts": [
+        "#59A14F",
+        "#6990B9",
+        "#F28E2B",
+        "#B17DA3",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Signal",
+      "Readouts": [
+        "#00A175",
+        "#0093E5",
+        "#E76600",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0076B9",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#66A61E",
+        "#8B87BF",
+        "#E86502",
+        "#EC53A1",
+        "#1BA078",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#22A884",
+        "#3D98B2",
+        "#7AD151",
+        "#8187CF",
+        "#B372D9",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF36A2",
+        "#B6FF00",
+        "#FF6D00",
+        "#C35CFF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#AA19FF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF4569",
+        "#438AFF",
+        "#00E676",
+        "#FFEA00",
+        "#E33AFF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF4375",
+        "#00B8D9",
+        "#FFAB00",
+        "#887BFF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6555FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "EvergreenInstrument",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#8D8D8D",
+        "#8D8D8D",
+        "#FFF100",
+        "#7E7EFF",
+        "#FF00FF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#717171",
+        "#818181",
+        "#FFF100",
+        "#5959FF",
+        "#FF00FF"
+      ],
+      "Temperature": "#878787",
+      "Accent": "#87B782"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Classic",
+      "Readouts": [
+        "#36751B",
+        "#1469B5",
+        "#B8461B",
+        "#9745C8",
+        "#007880",
+        "#876300"
+      ],
+      "Strokes": [
+        "#36751B",
+        "#1469B5",
+        "#B8461B",
+        "#9B4DCA",
+        "#007B83",
+        "#876300"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#006C96",
+        "#6745A5",
+        "#9E4810",
+        "#A02E62",
+        "#08765C",
+        "#776600"
+      ],
+      "Strokes": [
+        "#006C96",
+        "#6745A5",
+        "#9E4810",
+        "#A02E62",
+        "#08765C",
+        "#776600"
+      ],
+      "Temperature": "#8C3A9B",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#0171B1",
+        "#906233",
+        "#7E6B00",
+        "#8C356B",
+        "#0A7A59",
+        "#973B00"
+      ],
+      "Strokes": [
+        "#0173B3",
+        "#A8733B",
+        "#908000",
+        "#8C356B",
+        "#0A7A59",
+        "#973B00"
+      ],
+      "Temperature": "#8C3A9B",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#007B5F",
+        "#0000CD",
+        "#C33D0B",
+        "#663791",
+        "#1071AD",
+        "#744E00"
+      ],
+      "Strokes": [
+        "#008A6A",
+        "#0000CD",
+        "#EF4B0E",
+        "#663791",
+        "#1280C3",
+        "#744E00"
+      ],
+      "Temperature": "#A33878",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#5C7434",
+        "#5765BC",
+        "#A3573E",
+        "#9C576C",
+        "#347766",
+        "#806843"
+      ],
+      "Strokes": [
+        "#6E8C3F",
+        "#6673C2",
+        "#BF6F55",
+        "#A86478",
+        "#3E8F7A",
+        "#957A4E"
+      ],
+      "Temperature": "#664EB8",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#014421",
+        "#0070B3",
+        "#2F5F57",
+        "#0047AB",
+        "#1A7872",
+        "#5C7346"
+      ],
+      "Strokes": [
+        "#014421",
+        "#0072B5",
+        "#2F5F57",
+        "#0047AB",
+        "#1F8F87",
+        "#6B8752"
+      ],
+      "Temperature": "#A33878",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#3E7850",
+        "#91631D",
+        "#963712",
+        "#573669",
+        "#6F4E33",
+        "#706E33"
+      ],
+      "Strokes": [
+        "#428156",
+        "#A06D20",
+        "#963712",
+        "#573669",
+        "#6F4E33",
+        "#706F33"
+      ],
+      "Temperature": "#3956B8",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#0074A0",
+        "#007A66",
+        "#D51C00",
+        "#4B6584",
+        "#127D2A",
+        "#7E57BF"
+      ],
+      "Strokes": [
+        "#0092CA",
+        "#009A80",
+        "#FF3F22",
+        "#4B6584",
+        "#169E36",
+        "#845EC2"
+      ],
+      "Temperature": "#895B09",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Studio",
+      "Readouts": [
+        "#43783B",
+        "#486F99",
+        "#A6570A",
+        "#955884",
+        "#3E7571",
+        "#91630E"
+      ],
+      "Strokes": [
+        "#54984B",
+        "#4E79A7",
+        "#D16F0D",
+        "#AF779F",
+        "#4E948F",
+        "#B57E12"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Signal",
+      "Readouts": [
+        "#007A57",
+        "#0B4F8A",
+        "#A33C00",
+        "#A54E80",
+        "#2171A5",
+        "#946200"
+      ],
+      "Strokes": [
+        "#007A57",
+        "#0B4F8A",
+        "#A33C00",
+        "#B0588A",
+        "#298DCD",
+        "#B57A00"
+      ],
+      "Temperature": "#9A387E",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#4A7816",
+        "#6963AC",
+        "#B34E02",
+        "#CE1775",
+        "#157A5C",
+        "#926301"
+      ],
+      "Strokes": [
+        "#5E981C",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9B75",
+        "#B47F02"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#1A7A60",
+        "#2A6F8E",
+        "#43791A",
+        "#3E4A8F",
+        "#5A0F6E",
+        "#7D6B00"
+      ],
+      "Strokes": [
+        "#1E8F70",
+        "#2A6F8E",
+        "#4F8F1F",
+        "#3E4A8F",
+        "#5A0F6E",
+        "#8A7A00"
+      ],
+      "Temperature": "#B4365A",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00749C",
+        "#D10D6E",
+        "#3F7A00",
+        "#B94800",
+        "#9A00F0",
+        "#906400"
+      ],
+      "Strokes": [
+        "#0090C1",
+        "#F0127F",
+        "#4E9700",
+        "#E55900",
+        "#9A00F0",
+        "#B07D00"
+      ],
+      "Temperature": "#AD3C61",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#D70E34",
+        "#1B61EF",
+        "#007D3F",
+        "#906400",
+        "#B700D8",
+        "#B74A00"
+      ],
+      "Strokes": [
+        "#F0153F",
+        "#2266F0",
+        "#009C4E",
+        "#B07D00",
+        "#B800D9",
+        "#C24E00"
+      ],
+      "Temperature": "#2562B7",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#D8003A",
+        "#00768C",
+        "#956100",
+        "#5F4DFF",
+        "#007B5D",
+        "#D12600"
+      ],
+      "Strokes": [
+        "#FF366C",
+        "#0096B1",
+        "#BB7C00",
+        "#6554FF",
+        "#009B75",
+        "#FF4016"
+      ],
+      "Temperature": "#6941C6",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Candy",
+      "Readouts": [
+        "#1F6A2D",
+        "#1265C0",
+        "#BF420A",
+        "#910B43",
+        "#0E796C",
+        "#694100"
+      ],
+      "Strokes": [
+        "#1F6A2D",
+        "#1265C0",
+        "#C2430A",
+        "#910B43",
+        "#0E7A6C",
+        "#694100"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#437928",
+        "#185BCF",
+        "#B14F0C",
+        "#C2195B",
+        "#7436A8",
+        "#724700"
+      ],
+      "Strokes": [
+        "#4D8A2E",
+        "#185BCF",
+        "#B4510C",
+        "#C2195B",
+        "#7436A8",
+        "#724700"
+      ],
+      "Temperature": "#17668D",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Copper",
+      "Readouts": [
+        "#206B31",
+        "#2F60C6",
+        "#876700",
+        "#B52162",
+        "#197783",
+        "#602994"
+      ],
+      "Strokes": [
+        "#206B31",
+        "#2F60C6",
+        "#8A6A00",
+        "#B52162",
+        "#1A7B87",
+        "#602994"
+      ],
+      "Temperature": "#B4365A",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#287B39",
+        "#2B60B7",
+        "#A35900",
+        "#B0257F",
+        "#443BBA",
+        "#B32F21"
+      ],
+      "Strokes": [
+        "#297F3B",
+        "#2B60B7",
+        "#B66400",
+        "#B0257F",
+        "#443BBA",
+        "#B32F21"
+      ],
+      "Temperature": "#17668D",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "FrostedPorcelain",
+      "Palette": "Custom",
+      "Readouts": [
+        "#6C6C6C",
+        "#000000",
+        "#6C6C6C",
+        "#906400",
+        "#0000FF",
+        "#C000C0"
+      ],
+      "Strokes": [
+        "#888888",
+        "#000000",
+        "#818181",
+        "#AD8200",
+        "#0000FF",
+        "#F000F0"
+      ],
+      "Temperature": "#727272",
+      "Accent": "#38698E"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#4688FF",
+        "#FF773D",
+        "#B072D5",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4DCA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#6483FF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#2E9F5E",
+        "#3A9AE0",
+        "#54988C",
+        "#598AEA",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#D96D42",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#728EAF",
+        "#80ED99",
+        "#9B7DCE"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#547294",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Studio",
+      "Readouts": [
+        "#59A14F",
+        "#688FB8",
+        "#F28E2B",
+        "#B07BA2",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Signal",
+      "Readouts": [
+        "#009F73",
+        "#0092E3",
+        "#E66500",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0075B6",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#66A61E",
+        "#8A86BE",
+        "#E66502",
+        "#EB51A0",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#22A884",
+        "#3D97B1",
+        "#7AD151",
+        "#8086CF",
+        "#B270D9",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF31A0",
+        "#B6FF00",
+        "#FF6D00",
+        "#C25AFF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#A812FF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF4166",
+        "#4289FF",
+        "#00E676",
+        "#FFEA00",
+        "#E236FF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF3F72",
+        "#00B8D9",
+        "#FFAB00",
+        "#8779FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6554FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "SmokedSapphire",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#8C8C8C",
+        "#8C8C8C",
+        "#FFF100",
+        "#7D7DFF",
+        "#FF00FF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#707070",
+        "#818181",
+        "#FFF100",
+        "#5757FF",
+        "#FF00FF"
+      ],
+      "Temperature": "#858585",
+      "Accent": "#5C9BE0"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#5290FF",
+        "#FF773D",
+        "#B57BD8",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4DCA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#6E8BFF",
+        "#FC5E25",
+        "#A680E0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#30A763",
+        "#3A9AE0",
+        "#589F92",
+        "#6391EB",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#DB774F",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#7A95B4",
+        "#80ED99",
+        "#A185D1"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#557396",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Studio",
+      "Readouts": [
+        "#5AA350",
+        "#7196BD",
+        "#F28E2B",
+        "#B583A7",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Signal",
+      "Readouts": [
+        "#00A779",
+        "#0099EE",
+        "#F06A00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0076B7",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#66A61E",
+        "#918DC2",
+        "#F16A02",
+        "#ED5FA7",
+        "#1CA67D",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#22A884",
+        "#409EB9",
+        "#7AD151",
+        "#888DD1",
+        "#B779DB",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF48AB",
+        "#B6FF00",
+        "#FF6D00",
+        "#C766FF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#A916FF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF5475",
+        "#4F90FF",
+        "#00E676",
+        "#FFEA00",
+        "#E54BFF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF5280",
+        "#00B8D9",
+        "#FFAB00",
+        "#8E82FF",
+        "#00C896",
+        "#FF5A34"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6554FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AC7FD7",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Crystal",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#939393",
+        "#939393",
+        "#FFF100",
+        "#8585FF",
+        "#FF0FFF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#717171",
+        "#818181",
+        "#FFF100",
+        "#5858FF",
+        "#FF00FF"
+      ],
+      "Temperature": "#868686",
+      "Accent": "#A5D0F2"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#74A5FF",
+        "#FF834D",
+        "#C393DF",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4DCA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#D591B7",
+        "#3DCCA2",
+        "#FF8255"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#89A1FF",
+        "#FD8357",
+        "#B697E6",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#37BC70",
+        "#5EADE6",
+        "#72B1A7",
+        "#80A6EF",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#E29272",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00B1F4",
+        "#00C9A7",
+        "#FF806D",
+        "#92A8C1",
+        "#80ED99",
+        "#B29BD9"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#547294",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Studio",
+      "Readouts": [
+        "#73B669",
+        "#8BA9C9",
+        "#F28E2B",
+        "#C399B7",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Signal",
+      "Readouts": [
+        "#00BD89",
+        "#1FAFFF",
+        "#FF8422",
+        "#D591B7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0075B6",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#71B821",
+        "#A4A1CD",
+        "#FD8529",
+        "#F181BA",
+        "#20BC8D",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#26BB93",
+        "#60B1C8",
+        "#7AD151",
+        "#9DA2DA",
+        "#C592E2",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF75C0",
+        "#B6FF00",
+        "#FF8427",
+        "#D286FF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#A812FF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF7C95",
+        "#70A6FF",
+        "#00E676",
+        "#FFEA00",
+        "#EB76FF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF7B9E",
+        "#00B8D9",
+        "#FFAB00",
+        "#A399FF",
+        "#00C896",
+        "#FF8164"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6554FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#60A9FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF78B1",
+        "#BC96DF",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F37AD6",
+        "#A998FD",
+        "#FF8164"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Slate",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#A6A6A6",
+        "#A6A6A6",
+        "#FFF100",
+        "#9C9CFF",
+        "#FF65FF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#707070",
+        "#818181",
+        "#FFF100",
+        "#5757FF",
+        "#FF00FF"
+      ],
+      "Temperature": "#858585",
+      "Accent": "#B6CAD7"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#4487FF",
+        "#FF773D",
+        "#B071D5",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4DCA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#6382FF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#53978B",
+        "#5789EA",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#D86D42",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#728EAF",
+        "#80ED99",
+        "#9B7CCD"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#537092",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Studio",
+      "Readouts": [
+        "#59A14F",
+        "#678FB8",
+        "#F28E2B",
+        "#B07BA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Signal",
+      "Readouts": [
+        "#009F73",
+        "#0091E3",
+        "#E46500",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0073B3",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#66A61E",
+        "#8985BE",
+        "#E56402",
+        "#EB4F9F",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#22A884",
+        "#3D96B0",
+        "#7AD151",
+        "#8085CE",
+        "#B26FD9",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF2F9F",
+        "#B6FF00",
+        "#FF6D00",
+        "#C259FF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#A509FF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF3F65",
+        "#4088FF",
+        "#00E676",
+        "#FFEA00",
+        "#E233FF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#8679FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6554FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Prism",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#8B8B8B",
+        "#8B8B8B",
+        "#FFF100",
+        "#7C7CFF",
+        "#FF00FF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#6E6E6E",
+        "#818181",
+        "#FFF100",
+        "#5454FF",
+        "#FF00FF"
+      ],
+      "Temperature": "#838383",
+      "Accent": "#8DCAFF"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#AC6AD3",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4DCA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#509286",
+        "#4F83E9",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#6B89AB",
+        "#80ED99",
+        "#9776CB"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#547193",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Studio",
+      "Readouts": [
+        "#59A14F",
+        "#618AB5",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Signal",
+      "Readouts": [
+        "#009E73",
+        "#008CDA",
+        "#DD6100",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0074B4",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#66A61E",
+        "#8480BB",
+        "#DD6102",
+        "#EA4398",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#22A884",
+        "#3B90AA",
+        "#7AD151",
+        "#7A80CC",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#BE50FF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#A60DFF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF2D55",
+        "#3782FF",
+        "#00E676",
+        "#FFEA00",
+        "#DF1EFF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#8072FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6554FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Wildberry",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#868686",
+        "#868686",
+        "#FFF100",
+        "#7676FF",
+        "#FF00FF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#6F6F6F",
+        "#818181",
+        "#FFF100",
+        "#5555FF",
+        "#FF00FF"
+      ],
+      "Temperature": "#848484",
+      "Accent": "#E36B9D"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Classic",
+      "Readouts": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#AA69D2",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Strokes": [
+        "#73FF35",
+        "#4285FF",
+        "#FF773D",
+        "#9B4DCA",
+        "#00F0C8",
+        "#FFD044"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#73FF35"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Strokes": [
+        "#55CFFF",
+        "#B0A0FF",
+        "#FFAE70",
+        "#FF89B5",
+        "#60E0BD",
+        "#E5D66A"
+      ],
+      "Temperature": "#B779FF",
+      "Accent": "#55CFFF"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Strokes": [
+        "#56B4E9",
+        "#E69F00",
+        "#F0E442",
+        "#CC79A7",
+        "#3DCCA2",
+        "#FF8053"
+      ],
+      "Temperature": "#D8A3FF",
+      "Accent": "#56B4E9"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Strokes": [
+        "#05C49A",
+        "#5C7CFF",
+        "#FC581E",
+        "#A67FE0",
+        "#87CEFA",
+        "#ECB925"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#05C49A"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Strokes": [
+        "#D5E8A3",
+        "#C5CBEF",
+        "#DFA895",
+        "#C99AA4",
+        "#B4E3D3",
+        "#CDBA96"
+      ],
+      "Temperature": "#91A0FF",
+      "Accent": "#D5E8A3"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F9084",
+        "#4E82E8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Strokes": [
+        "#2E9E5E",
+        "#3A9AE0",
+        "#4F8F84",
+        "#4A7FE8",
+        "#8AD6CF",
+        "#B8C9A8"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#2E9E5E"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Strokes": [
+        "#60CA81",
+        "#E29F3D",
+        "#D7673B",
+        "#B7A8E2",
+        "#E7CCA3",
+        "#CAAF60"
+      ],
+      "Temperature": "#7EA9FF",
+      "Accent": "#60CA81"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#6A87AA",
+        "#80ED99",
+        "#9575CB"
+      ],
+      "Strokes": [
+        "#00A8E8",
+        "#00C9A7",
+        "#FF6F59",
+        "#547194",
+        "#80ED99",
+        "#845EC2"
+      ],
+      "Temperature": "#FFC266",
+      "Accent": "#00A8E8"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Studio",
+      "Readouts": [
+        "#59A14F",
+        "#5E88B4",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Strokes": [
+        "#59A14F",
+        "#4E79A7",
+        "#F28E2B",
+        "#B07AA1",
+        "#76B7B2",
+        "#EDC949"
+      ],
+      "Temperature": "#D28DFF",
+      "Accent": "#59A14F"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Signal",
+      "Readouts": [
+        "#009E73",
+        "#008BD8",
+        "#DA6000",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Strokes": [
+        "#009E73",
+        "#0074B5",
+        "#D55E00",
+        "#CC79A7",
+        "#56B4E9",
+        "#E69F00"
+      ],
+      "Temperature": "#FF83CA",
+      "Accent": "#009E73"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#66A61E",
+        "#837EBA",
+        "#DA6002",
+        "#EA4096",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Strokes": [
+        "#66A61E",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9E77",
+        "#E6AB02"
+      ],
+      "Temperature": "#CC9CFF",
+      "Accent": "#66A61E"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#787ECC",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Strokes": [
+        "#22A884",
+        "#3A8FA8",
+        "#7AD151",
+        "#6F75C8",
+        "#B06CD8",
+        "#FDE725"
+      ],
+      "Temperature": "#F9A17C",
+      "Accent": "#22A884"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#BD4DFF",
+        "#FFE600"
+      ],
+      "Strokes": [
+        "#00E5FF",
+        "#FF1493",
+        "#B6FF00",
+        "#FF6D00",
+        "#A711FF",
+        "#FFE600"
+      ],
+      "Temperature": "#FF86A5",
+      "Accent": "#00E5FF"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#FF2750",
+        "#3380FF",
+        "#00E676",
+        "#FFEA00",
+        "#DE17FF",
+        "#FF9100"
+      ],
+      "Strokes": [
+        "#FF1744",
+        "#2979FF",
+        "#00E676",
+        "#FFEA00",
+        "#D500F9",
+        "#FF9100"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#FF2750"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#7F70FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Strokes": [
+        "#FF3D71",
+        "#00B8D9",
+        "#FFAB00",
+        "#6554FF",
+        "#00C896",
+        "#FF5630"
+      ],
+      "Temperature": "#A6ADFF",
+      "Accent": "#FF3D71"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Candy",
+      "Readouts": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Strokes": [
+        "#7EE36E",
+        "#5FA8FF",
+        "#FF9C52",
+        "#FF7DB8",
+        "#45E0C6",
+        "#FFD25E"
+      ],
+      "Temperature": "#A18CFF",
+      "Accent": "#7EE36E"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Strokes": [
+        "#9BD87B",
+        "#81A8FF",
+        "#FD9E5A",
+        "#FF5BA0",
+        "#AA7BD6",
+        "#FFD56C"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#9BD87B"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Copper",
+      "Readouts": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Strokes": [
+        "#77DC95",
+        "#AFC0E5",
+        "#F3D447",
+        "#FD9CB6",
+        "#97F4F0",
+        "#C9A9FF"
+      ],
+      "Temperature": "#FF9478",
+      "Accent": "#77DC95"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Strokes": [
+        "#5CE47F",
+        "#6BB7FA",
+        "#FFAF21",
+        "#F05FCE",
+        "#9A86FD",
+        "#FF6B4A"
+      ],
+      "Temperature": "#6DD0FF",
+      "Accent": "#5CE47F"
+    },
+    {
+      "Theme": "Dark",
+      "Palette": "Custom",
+      "Readouts": [
+        "#FFFFFF",
+        "#858585",
+        "#858585",
+        "#FFF100",
+        "#7474FF",
+        "#FF00FF"
+      ],
+      "Strokes": [
+        "#FFFFFF",
+        "#6F6F6F",
+        "#818181",
+        "#FFF100",
+        "#5656FF",
+        "#FF00FF"
+      ],
+      "Temperature": "#858585",
+      "Accent": "#73FF35"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Classic",
+      "Readouts": [
+        "#36751B",
+        "#1469B5",
+        "#B8461B",
+        "#9746C8",
+        "#007880",
+        "#876300"
+      ],
+      "Strokes": [
+        "#36751B",
+        "#1469B5",
+        "#B8461B",
+        "#9B4DCA",
+        "#007B83",
+        "#876300"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Ocean",
+      "Readouts": [
+        "#006C96",
+        "#6745A5",
+        "#9E4810",
+        "#A02E62",
+        "#08765C",
+        "#776600"
+      ],
+      "Strokes": [
+        "#006C96",
+        "#6745A5",
+        "#9E4810",
+        "#A02E62",
+        "#08765C",
+        "#776600"
+      ],
+      "Temperature": "#8C3A9B",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Colorblind",
+      "Readouts": [
+        "#0171B1",
+        "#906333",
+        "#7E6B00",
+        "#8C356B",
+        "#0A7A59",
+        "#973B00"
+      ],
+      "Strokes": [
+        "#0173B3",
+        "#A8733B",
+        "#908000",
+        "#8C356B",
+        "#0A7A59",
+        "#973B00"
+      ],
+      "Temperature": "#8C3A9B",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "High-Contrast & Inclusive",
+      "Readouts": [
+        "#007B5F",
+        "#0000CD",
+        "#C43D0B",
+        "#663791",
+        "#1071AD",
+        "#744E00"
+      ],
+      "Strokes": [
+        "#008A6A",
+        "#0000CD",
+        "#EF4B0E",
+        "#663791",
+        "#1280C3",
+        "#744E00"
+      ],
+      "Temperature": "#A33878",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Sophisticated Pastel",
+      "Readouts": [
+        "#5C7434",
+        "#5765BC",
+        "#A4573E",
+        "#9C586C",
+        "#347867",
+        "#806943"
+      ],
+      "Strokes": [
+        "#6E8C3F",
+        "#6673C2",
+        "#BF6F55",
+        "#A86478",
+        "#3E8F7A",
+        "#957A4E"
+      ],
+      "Temperature": "#664EB8",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Vibrant Monochromatic Shift",
+      "Readouts": [
+        "#014421",
+        "#0071B4",
+        "#2F5F57",
+        "#0047AB",
+        "#1A7973",
+        "#5C7346"
+      ],
+      "Strokes": [
+        "#014421",
+        "#0072B5",
+        "#2F5F57",
+        "#0047AB",
+        "#1F8F87",
+        "#6B8752"
+      ],
+      "Temperature": "#A33878",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Warm Earth Tones",
+      "Readouts": [
+        "#3E7850",
+        "#92631D",
+        "#963712",
+        "#573669",
+        "#6F4E33",
+        "#706F33"
+      ],
+      "Strokes": [
+        "#428156",
+        "#A06D20",
+        "#963712",
+        "#573669",
+        "#6F4E33",
+        "#706F33"
+      ],
+      "Temperature": "#3956B8",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Cool Tech",
+      "Readouts": [
+        "#0074A1",
+        "#007B67",
+        "#D61C00",
+        "#4B6584",
+        "#127D2A",
+        "#7F57C0"
+      ],
+      "Strokes": [
+        "#0092CA",
+        "#009A80",
+        "#FF3F22",
+        "#4B6584",
+        "#169E36",
+        "#845EC2"
+      ],
+      "Temperature": "#895B09",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Studio",
+      "Readouts": [
+        "#43783B",
+        "#486F9A",
+        "#A6580A",
+        "#955884",
+        "#3E7571",
+        "#91630E"
+      ],
+      "Strokes": [
+        "#54984B",
+        "#4E79A7",
+        "#D16F0D",
+        "#AF779F",
+        "#4E948F",
+        "#B57E12"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Signal",
+      "Readouts": [
+        "#007A57",
+        "#0B4F8A",
+        "#A33C00",
+        "#A64E80",
+        "#2172A6",
+        "#946200"
+      ],
+      "Strokes": [
+        "#007A57",
+        "#0B4F8A",
+        "#A33C00",
+        "#B0588A",
+        "#298DCD",
+        "#B57A00"
+      ],
+      "Temperature": "#9A387E",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Botanical",
+      "Readouts": [
+        "#4A7816",
+        "#6964AD",
+        "#B34E02",
+        "#CE1775",
+        "#157B5D",
+        "#926301"
+      ],
+      "Strokes": [
+        "#5E981C",
+        "#7570B3",
+        "#D95F02",
+        "#E7298A",
+        "#1B9B75",
+        "#B47F02"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Spectrum",
+      "Readouts": [
+        "#1A7A60",
+        "#2A6F8E",
+        "#43791A",
+        "#3E4A8F",
+        "#5A0F6E",
+        "#7D6C00"
+      ],
+      "Strokes": [
+        "#1E8F70",
+        "#2A6F8E",
+        "#4F8F1F",
+        "#3E4A8F",
+        "#5A0F6E",
+        "#8A7A00"
+      ],
+      "Temperature": "#B4365A",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Neon",
+      "Readouts": [
+        "#00759C",
+        "#D20D6E",
+        "#3F7A00",
+        "#BA4800",
+        "#9A00F0",
+        "#916400"
+      ],
+      "Strokes": [
+        "#0090C1",
+        "#F0127F",
+        "#4E9700",
+        "#E55900",
+        "#9A00F0",
+        "#B07D00"
+      ],
+      "Temperature": "#AD3C61",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Arcade",
+      "Readouts": [
+        "#D70E34",
+        "#1B61F0",
+        "#007D3F",
+        "#916400",
+        "#B800D8",
+        "#B84A00"
+      ],
+      "Strokes": [
+        "#F0153F",
+        "#2266F0",
+        "#009C4E",
+        "#B07D00",
+        "#B800D9",
+        "#C24E00"
+      ],
+      "Temperature": "#2562B7",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Tropical",
+      "Readouts": [
+        "#D9003A",
+        "#00778D",
+        "#956200",
+        "#5F4EFF",
+        "#007B5D",
+        "#D22700"
+      ],
+      "Strokes": [
+        "#FF366C",
+        "#0096B1",
+        "#BB7C00",
+        "#6554FF",
+        "#009B75",
+        "#FF4016"
+      ],
+      "Temperature": "#6941C6",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Candy",
+      "Readouts": [
+        "#1F6A2D",
+        "#1265C0",
+        "#C0420A",
+        "#910B43",
+        "#0E7A6C",
+        "#694100"
+      ],
+      "Strokes": [
+        "#1F6A2D",
+        "#1265C0",
+        "#C2430A",
+        "#910B43",
+        "#0E7A6C",
+        "#694100"
+      ],
+      "Temperature": "#7439B3",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Wildberry",
+      "Readouts": [
+        "#447928",
+        "#185BCF",
+        "#B1500C",
+        "#C2195B",
+        "#7436A8",
+        "#724700"
+      ],
+      "Strokes": [
+        "#4D8A2E",
+        "#185BCF",
+        "#B4510C",
+        "#C2195B",
+        "#7436A8",
+        "#724700"
+      ],
+      "Temperature": "#17668D",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Copper",
+      "Readouts": [
+        "#206B31",
+        "#2F60C6",
+        "#886800",
+        "#B52162",
+        "#197783",
+        "#602994"
+      ],
+      "Strokes": [
+        "#206B31",
+        "#2F60C6",
+        "#8A6A00",
+        "#B52162",
+        "#1A7B87",
+        "#602994"
+      ],
+      "Temperature": "#B4365A",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Gunmetal",
+      "Readouts": [
+        "#287B39",
+        "#2B60B7",
+        "#A35A00",
+        "#B0257F",
+        "#443BBA",
+        "#B32F21"
+      ],
+      "Strokes": [
+        "#297F3B",
+        "#2B60B7",
+        "#B66400",
+        "#B0257F",
+        "#443BBA",
+        "#B32F21"
+      ],
+      "Temperature": "#17668D",
+      "Accent": "#1469B5"
+    },
+    {
+      "Theme": "Light",
+      "Palette": "Custom",
+      "Readouts": [
+        "#6C6C6C",
+        "#000000",
+        "#6C6C6C",
+        "#916400",
+        "#0000FF",
+        "#C000C0"
+      ],
+      "Strokes": [
+        "#888888",
+        "#000000",
+        "#818181",
+        "#AD8200",
+        "#0000FF",
+        "#F000F0"
+      ],
+      "Temperature": "#727272",
+      "Accent": "#1469B5"
+    }
+  ]
+}

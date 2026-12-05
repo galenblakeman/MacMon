@@ -86,8 +86,8 @@ public sealed class CustomPaletteTests
                 var colors = Appearance.Colors(entry.Selection, dark, text, theme, entry.Colors);
                 var resources = new Avalonia.Controls.ResourceDictionary(); Appearance.SetThemeResources(resources, theme, dark);
                 foreach (var color in colors.All)
-                foreach (var key in text ? new[] { "MacWindowBrush", "MacCardBrush" } : new[] { "MacPlotBrush", "MacCardBrush" })
-                    Assert.That(Appearance.Contrast(color, ((Avalonia.Media.SolidColorBrush)resources[key]!).Color), Is.GreaterThanOrEqualTo(text ? 4.5 : 3));
+                foreach (var key in text ? new[] { "MacWindowBrush", "MacPlotBrush" } : new[] { "MacPlotBrush" })
+                    Assert.That(Appearance.Contrast(color, ((Avalonia.Media.SolidColorBrush)resources[key]!).Color), Is.GreaterThanOrEqualTo(text && key == "MacWindowBrush" ? 4.75 : 3.5));
             }
         }
         Assert.That(entry.Colors, Is.SameAs(source));

@@ -18,15 +18,16 @@ public static class Appearance
     public static ThemeVariant Variant(string? theme) => NormalizeTheme(theme) switch
     { "Light" => ThemeVariant.Light, "Dark" => ThemeVariant.Dark, var name when WinMonAppearanceCatalog.Finishes.TryGetValue(name, out var finish) => finish.Light ? ThemeVariant.Light : ThemeVariant.Dark, _ => ThemeVariant.Default };
 
-    public static Color Card(bool dark) => Color.Parse(dark ? "#17222E" : "#FFFFFF");
+    public static Color Card(bool dark) => Color.Parse(dark ? "#20262D" : "#FFFFFF");
     public static PaletteColors Colors(string? palette, bool dark, bool text = false, string? theme = null, CustomChartPalette? custom = null)
     {
         var source = custom?.Normalize()?.Resources ?? WinMonAppearanceCatalog.Colors(palette, !dark);
         var hues = new[] { source[0], source[1], source[3], source[2], source[4], source[5] };
         var finish = theme is not null ? WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme) : null;
-        var surfaces = text ? new[] { Color.Parse(finish?.Surface ?? (dark ? "#0E1721" : "#EDF2F7")), Color.Parse(finish?.Card ?? (dark ? "#17222E" : "#FFFFFF")) }
-            : new[] { Color.Parse(finish?.Plot ?? (dark ? "#0E1721" : "#EDF2F7")), Color.Parse(finish?.Card ?? (dark ? "#17222E" : "#FFFFFF")) };
-        var colors = hues.Select(hue => EnsureContrast(Color.Parse(hue), surfaces, text ? 4.5 : 3, dark)).ToArray();
+        var surface = Color.Parse(finish?.Surface ?? (dark ? "#15191E" : "#F0F5FA"));
+        var plot = Color.Parse(finish?.Plot ?? (dark ? "#15191E" : "#FFFFFF"));
+        var colors = hues.Select(hue => EnsureContrast(Color.Parse(hue), text ? surface : plot, plot,
+            !dark, text ? 4.75 : 3.5, 3.5)).ToArray();
         return new(colors[0], colors[1], colors[2], colors[3], colors[4], colors[5]);
     }
 
@@ -45,20 +46,19 @@ public static class Appearance
     {
         var f = WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
         (string Key, string Value)[] values = [
-            ("MacWindowBrush", f?.Surface ?? (dark ? "#0E1721" : "#EDF2F7")), ("MacCardBrush", f?.Card ?? (dark ? "#17222E" : "#FFFFFF")),
-            ("MacChromeBrush", f?.Chrome ?? (dark ? "#0E1721" : "#EDF2F7")), ("MacHeaderBrush", f?.Header ?? (dark ? "#17222E" : "#FFFFFF")),
-            ("MacPlotBrush", f?.Plot ?? (dark ? "#0E1721" : "#EDF2F7")), ("MacTextBrush", f?.Text ?? (dark ? "#F2F5F8" : "#17222E")),
-            ("MacMutedBrush", f?.Muted ?? (dark ? "#9BAAB9" : "#4D5E70")), ("MacGridBrush", f?.Line ?? (dark ? "#394959" : "#CDD7E2")),
-            ("MacGaugeTrackBrush", f?.Track ?? (dark ? "#394959" : "#CDD7E2")), ("MacMarkerBrush", f?.Text ?? (dark ? "#FFFFFF" : "#17222E"))];
+            ("MacWindowBrush", f?.Surface ?? (dark ? "#15191E" : "#F0F5FA")), ("MacCardBrush", f?.Raised ?? (dark ? "#20262D" : "#FFFFFF")),
+            ("MacChromeBrush", f?.Chrome ?? (dark ? "#30343B" : "#DCE7F1")), ("MacHeaderBrush", f?.Header ?? (dark ? "#252A31" : "#E5EEF7")),
+            ("MacPlotBrush", f?.Plot ?? (dark ? "#15191E" : "#FFFFFF")), ("MacTextBrush", f?.Text ?? (dark ? "#EDF2F6" : "#20334A")),
+            ("MacMutedBrush", f?.Muted ?? (dark ? "#B3BDC8" : "#465D78")), ("MacGridBrush", f?.Line ?? (dark ? "#35404B" : "#CCD9E5")),
+            ("MacGaugeTrackBrush", f?.GaugeTrack ?? (dark ? "#35404B" : "#CCD9E5")), ("MacMarkerBrush", f?.Text ?? (dark ? "#EDF2F6" : "#20334A")),
+            ("MacSearchBrush", f?.Search ?? (dark ? "#15191E" : "#FFFFFF"))];
         foreach (var (key, value) in values) resources[key] = new SolidColorBrush(Color.Parse(value));
-        var inactive = theme switch
-        {
-            "Candy" => "#4E3B51", "Copper" => "#FFF9F4", "Crystal" => "#E0EBF4", "Slate" => "#E6EFF4",
-            _ => f?.Muted ?? (dark ? "#9BAAB9" : "#4D5E70")
-        };
-        resources["MacInactiveTabBrush"] = new SolidColorBrush(EnsureContrast(Color.Parse(inactive),
-            [Color.Parse(f?.Header ?? (dark ? "#17222E" : "#FFFFFF")),
-             Color.Parse(f?.Surface ?? (dark ? "#0E1721" : "#EDF2F7"))], 4.5, dark));
+        resources["MacPanelBrush"] = f is { Brushed: true } ? WinMonThemeFinishes.PanelBrush(f) : resources["MacWindowBrush"];
+        resources["MacChromeSurfaceBrush"] = f is { Brushed: true } ? WinMonThemeFinishes.ChromeBrush(f, false) : resources["MacChromeBrush"];
+        resources["MacHeaderSurfaceBrush"] = f is { Brushed: true } ? WinMonThemeFinishes.ChromeBrush(f, true)
+            : f is { GlassSheen: true } ? WinMonThemeFinishes.GlassHeaderBrush(f, 255) : resources["MacHeaderBrush"];
+        var inactive = f is null ? (dark ? "#B3BDC8" : "#465D78") : WinMonThemeFinishes.InactiveTabText(theme, f);
+        resources["MacInactiveTabBrush"] = new SolidColorBrush(Color.Parse(inactive));
     }
 
     public static double Contrast(Color left, Color right)
@@ -72,32 +72,90 @@ public static class Appearance
         return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
     }
 
-    private static Color EnsureContrast(Color color, Color[] backgrounds, double minimum, bool dark)
+    // Ported from WinMon 5.8.3 ChartPalettes.cs; retained MIT license in dependencies/winmon-ui.
+    private static Color EnsureContrast(Color color, Color surface, Color plot, bool light,
+        double readoutMinimum, double traceMinimum)
     {
-        for (var i = 0; i <= 100; i++)
+        bool Passes(Color candidate)
         {
-            byte Adjust(byte channel) => (byte)Math.Round(channel + ((dark ? 255 : 0) - channel) * i / 100d);
-            var adjusted = Color.FromRgb(Adjust(color.R), Adjust(color.G), Adjust(color.B));
-            if (backgrounds.All(background => Contrast(adjusted, background) >= minimum)) return adjusted;
+            return Contrast(candidate, surface) >= readoutMinimum &&
+                   Contrast(candidate, plot) >= traceMinimum;
         }
-        return dark ? ColorsWhite : ColorsBlack;
+
+        if (Passes(color)) return color;
+
+        // Move along the original hue and saturation, changing lightness only.
+        var r = color.R / 255d;
+        var g = color.G / 255d;
+        var b = color.B / 255d;
+        var maximum = Math.Max(r, Math.Max(g, b));
+        var minimum = Math.Min(r, Math.Min(g, b));
+        var delta = maximum - minimum;
+        var originalLightness = (maximum + minimum) / 2;
+        var saturation = delta == 0 ? 0 : delta / (1 - Math.Abs(2 * originalLightness - 1));
+        var hue = delta == 0 ? 0
+            : maximum == r ? ((g - b) / delta + 6) % 6
+            : maximum == g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+
+        Color At(double value)
+        {
+            var chroma = (1 - Math.Abs(2 * value - 1)) * saturation;
+            // Darkened yellow reads as olive, so turn yellows toward amber as they darken; limes stay green.
+            var shifted = light && hue is > 0.65 and < 1.1
+                ? hue - (hue - 0.65) * Math.Min(1, (originalLightness - value) / 0.25)
+                : hue;
+            var x = chroma * (1 - Math.Abs(shifted % 2 - 1));
+            var offset = value - chroma / 2;
+            var (red, green, blue) = shifted switch
+            {
+                < 1 => (chroma, x, 0d),
+                < 2 => (x, chroma, 0d),
+                < 3 => (0d, chroma, x),
+                < 4 => (0d, x, chroma),
+                < 5 => (x, 0d, chroma),
+                _ => (chroma, 0d, x)
+            };
+            return Color.FromRgb((byte)Math.Round((red + offset) * 255),
+                (byte)Math.Round((green + offset) * 255), (byte)Math.Round((blue + offset) * 255));
+        }
+
+        var low = light ? 0d : originalLightness;
+        var high = light ? originalLightness : 1d;
+        for (var i = 0; i < 20; i++)
+        {
+            var middle = (low + high) / 2;
+            if (Passes(At(middle)) == light) low = middle;
+            else high = middle;
+        }
+
+        var adjusted = At(light ? low : high);
+        return adjusted;
     }
-    private static Color ColorsWhite => Color.FromRgb(255, 255, 255);
-    private static Color ColorsBlack => Color.FromRgb(0, 0, 0);
+
+    public static Color TemperatureColor(string? palette, bool dark, string? theme = null, CustomChartPalette? custom = null)
+    {
+        var finish = theme is null ? null : WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
+        var plot = Color.Parse(finish?.Plot ?? (dark ? "#15191E" : "#FFFFFF"));
+        var color = Color.Parse(custom?.Temperature ?? WinMonAppearanceCatalog.Temperature(palette, !dark));
+        return EnsureContrast(color, plot, plot, !dark, 4.75, 3.5);
+    }
 
     public static void SetPaletteResources(IResourceDictionary resources, string palette, bool dark, string? theme = null, CustomChartPalette? custom = null)
     {
         resources["MacSeriesPatterns"] = palette is "Colorblind" or "High-Contrast & Inclusive";
+        var temperature = TemperatureColor(palette, dark, theme, custom);
+        resources["TemperatureStroke"] = new SolidColorBrush(temperature);
         var strokes = Colors(palette, dark, false, theme, custom).All;
         var labels = Colors(palette, dark, true, theme, custom).All;
         var finish = theme is null ? null : WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
-        resources["MacAccentBrush"] = new SolidColorBrush(Color.Parse(finish?.UiAccent ?? (dark ? labels[0].ToString() : "#1469B5")));
+        resources["MacAccentBrush"] = new SolidColorBrush(Color.Parse(finish?.UiAccent ?? (dark ? (custom is null ? labels[0] : Colors("Classic", true, true).Cpu).ToString() : "#1469B5")));
         resources["MacButtonSelectedBrush"] = new SolidColorBrush(Color.Parse(finish?.Selected ?? (dark ? "#20262D" : "#1469B5")));
-        resources["MacButtonSelectedTextBrush"] = new SolidColorBrush(Color.Parse(finish?.SelectedText ?? "#FFFFFF"));
+        resources["MacButtonSelectedTextBrush"] = new SolidColorBrush(Color.Parse(finish?.SelectedText ?? (dark ? "#EDF2F6" : "#FFFFFF")));
         var segment = Color.Parse(finish?.SegmentSelected ?? (dark ? "#3D4855" : "#1469B5"));
-        var chipText = Color.Parse(finish?.ChipSelectedText ?? finish?.Text ?? "#FFFFFF");
+        var chipText = Color.Parse(finish is null ? (dark ? "#EDF2F6" : "#FFFFFF")
+            : finish.ChipSelectedText ?? (finish.Light ? finish.Text : finish.SelectedText!));
         resources["MacSegmentSelectedBrush"] = new SolidColorBrush(segment);
-        resources["MacChipSelectedTextBrush"] = new SolidColorBrush(EnsureContrast(chipText, [segment], 4.5, dark));
+        resources["MacChipSelectedTextBrush"] = new SolidColorBrush(chipText);
         var names = new[] { "Cpu", "Memory", "Network", "Storage", "Gpu", "SecondDisk" };
         for (var i = 0; i < names.Length; i++)
         {

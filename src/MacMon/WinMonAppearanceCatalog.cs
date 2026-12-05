@@ -2,28 +2,12 @@ using Avalonia.Media;
 
 namespace MacMon;
 
-// Solid-surface adaptation of WinMon's MIT-licensed theme/palette catalog.
+// Avalonia adaptation of WinMon's MIT-licensed theme/palette catalog.
 // See dependencies/winmon-ui for source provenance and license.
 internal static class WinMonAppearanceCatalog
 {
-    internal sealed record Finish(string Surface, string Card, string Chrome, string Header, string Plot,
-        string Text, string Muted, string Line, string Track, bool Light,
-        string? Selected = null, string? SelectedText = null, string? SegmentSelected = null, string? ChipSelectedText = null, string? UiAccent = null);
-    internal static readonly Dictionary<string, Finish> Finishes = new()
-    {
-        ["Candy"] = new("#FFF8F1", "#FFFFFF", "#F7A6C7", "#F7A6C7", "#FFFCF9", "#2E2134", "#655369", "#D3C6CE", "#D9D2D2", true, Selected: "#C71D68", SelectedText: "#FFFFFF", SegmentSelected: "#A9EFE3", UiAccent: "#BF155D"),
-        ["Copper"] = new("#574033", "#71503E", "#A67556", "#77513C", "#171D24", "#FFF1E6", "#E0BEAA", "#956E59", "#A47D68", false, Selected: "#B77A4D", SelectedText: "#15191E", SegmentSelected: "#96664B", ChipSelectedText: "#FFFFFF"),
-        ["Gunmetal"] = new("#1D252C", "#2A343D", "#3A454D", "#303B43", "#151D26", "#ECF3F5", "#B6C5CB", "#53626B", "#667985", false, Selected: "#49687C", SelectedText: "#FFFFFF", SegmentSelected: "#465B68"),
-        ["Porcelain"] = new("#F5F2EB", "#FFFEFA", "#E8E2D8", "#EEE9E0", "#FFFEFA", "#242B31", "#59636A", "#CCC5B9", "#D5D0C7", true, Selected: "#365F85", SelectedText: "#FFFFFF", SegmentSelected: "#D6E4EF", UiAccent: "#365F85"),
-        ["MidnightInk"] = new("#101A28", "#1B2A3D", "#23364C", "#1D3045", "#0D1724", "#EAF1F7", "#B9C9D8", "#43566A", "#52677D", false, Selected: "#315A82", SelectedText: "#FFFFFF", SegmentSelected: "#294766", UiAccent: "#477DAE"),
-        ["EvergreenInstrument"] = new("#172522", "#23352F", "#30463D", "#273C34", "#111E1B", "#EFF3EA", "#BFCCBE", "#52665A", "#627968", false, Selected: "#456C4B", SelectedText: "#FFFFFF", SegmentSelected: "#345540", UiAccent: "#87B782"),
-        ["FrostedPorcelain"] = new("#F2F4F6", "#FFFFFF", "#EDF2F8", "#F1F5FA", "#FFFFFF", "#202B39", "#536476", "#B9C8D5", "#C4D0DA", true, Selected: "#38698E", SelectedText: "#FFFFFF", SegmentSelected: "#DCE9F3", UiAccent: "#38698E"),
-        ["SmokedSapphire"] = new("#10213C", "#1B3050", "#19395F", "#1A3658", "#0B1930", "#F1F6FF", "#C2D2E5", "#496787", "#56718E", false, Selected: "#315D90", SelectedText: "#FFFFFF", SegmentSelected: "#2B527F", UiAccent: "#5C9BE0"),
-        ["Crystal"] = new("#1C2938", "#344B61", "#537399", "#435E7D", "#121B27", "#EDF5FC", "#C5D3E0", "#5A7894", "#5C7185", false, Selected: "#426992", SelectedText: "#FFFFFF", SegmentSelected: "#516C89", UiAccent: "#A5D0F2"),
-        ["Slate"] = new("#2B3A48", "#3D5061", "#526878", "#4D6374", "#111A23", "#F1F6F9", "#CAD6DD", "#647986", "#718591", false, Selected: "#56768C", SelectedText: "#FFFFFF", SegmentSelected: "#566E80", UiAccent: "#B6CAD7"),
-        ["Prism"] = new("#1A2031", "#303A53", "#332F5C", "#303A63", "#101624", "#F1F2FF", "#C0C3E0", "#5467A0", "#636F93", false, Selected: "#455A91", SelectedText: "#FFFFFF", SegmentSelected: "#43527A", UiAccent: "#8DCAFF"),
-        ["Wildberry"] = new("#211629", "#38203F", "#492447", "#4A2549", "#1D1424", "#FFF1FA", "#D0AFC8", "#69405F", "#796878", false, Selected: "#753259", SelectedText: "#FFF3F9", SegmentSelected: "#5C2B4F", UiAccent: "#E36B9D"),
-    };
+    internal static readonly IReadOnlyDictionary<string, WinMonThemeFinishes.Finish> Finishes =
+        WinMonThemeFinishes.Names.ToDictionary(name => name, WinMonThemeFinishes.For, StringComparer.Ordinal);
     internal static IReadOnlyList<string> Palettes { get; } = [
         "Classic", "Ocean", "Colorblind",
         "High-Contrast & Inclusive", "Sophisticated Pastel", "Vibrant Monochromatic Shift",
@@ -42,6 +26,24 @@ internal static class WinMonAppearanceCatalog
         "SmokedSapphire" => "Tropical",
         "Slate" => "Ocean",
         _ => "Classic"
+    };
+    // Seventh channel is temperature. Resource storage indices stay unchanged.
+    internal static string Temperature(string? name, bool light) => (Appearance.NormalizePalette(name), light) switch
+    {
+        ("Ocean" or "Colorblind", true) => "#8C3A9B",
+        ("Ocean", false) => "#B779FF", ("Colorblind", false) => "#D8A3FF",
+        ("High-Contrast & Inclusive" or "Vibrant Monochromatic Shift", true) => "#A33878",
+        ("High-Contrast & Inclusive" or "Vibrant Monochromatic Shift" or "Signal", false) => "#FF83CA",
+        ("Sophisticated Pastel", true) => "#664EB8", ("Sophisticated Pastel", false) => "#91A0FF",
+        ("Warm Earth Tones", true) => "#3956B8", ("Warm Earth Tones", false) => "#7EA9FF",
+        ("Cool Tech", true) => "#895B09", ("Cool Tech", false) => "#FFC266",
+        ("Studio", false) => "#D28DFF", ("Signal", true) => "#9A387E",
+        ("Botanical", false) => "#CC9CFF", ("Spectrum" or "Copper", true) => "#B4365A",
+        ("Spectrum", false) => "#F9A17C", ("Neon", true) => "#AD3C61", ("Neon", false) => "#FF86A5",
+        ("Arcade", true) => "#2562B7", ("Arcade" or "Wildberry" or "Gunmetal", false) => "#6DD0FF",
+        ("Tropical", true) => "#6941C6", ("Tropical", false) => "#A6ADFF",
+        ("Wildberry" or "Gunmetal", true) => "#17668D", ("Copper", false) => "#FF9478",
+        (_, true) => "#7439B3", _ => "#A18CFF"
     };
     internal static string[] Colors(string? name, bool light)
     {

@@ -10,6 +10,7 @@ public sealed class ResourceGaugeMarks : Control
     public string Kind { get; set; } = "Bowl";
     public IBrush Fill { get; set; } = Brushes.Teal;
     public IBrush Track { get; set; } = Brushes.Gray;
+    public IBrush Outline { get; set; } = Brushes.Gray;
     public IBrush Marker { get; set; } = Brushes.White;
     public GaugeReading Reading { get; set; } = GaugeReading.Empty;
     public override void Render(DrawingContext dc)
@@ -22,7 +23,7 @@ public sealed class ResourceGaugeMarks : Control
         var mark = new Pen(Marker, 2);
         if (Kind == "LeftBar")
         {
-            dc.DrawRectangle(Track, new Pen(Track, 1), new Rect(size));
+            dc.DrawRectangle(Track, new Pen(Outline, 1), new Rect(size));
             var inner = new Rect(1, 2, size.Width - 2, size.Height - 4);
             dc.DrawRectangle(Fill, null, new Rect(inner.X, inner.Bottom - inner.Height * level, inner.Width, inner.Height * level));
             var y = inner.Bottom - inner.Height * peak;
@@ -34,13 +35,13 @@ public sealed class ResourceGaugeMarks : Control
             if (Kind == "SegmentedBar")
             {
                 var width = Math.Max(0, (size.Width - 18) / 10);
-                for (var i = 0; i < 10; i++) dc.DrawRectangle(i < Math.Round(level * 10) ? Fill : Track, null,
+                for (var i = 0; i < 10; i++) dc.DrawRectangle(i < Math.Round(level * 10) ? Fill : Outline, null,
                     new Rect(i * (width + 2), (size.Height - 6) / 2, width, 6));
             }
             else
             {
                 var bar = new Rect(0, (size.Height - 5) / 2, size.Width, 5);
-                dc.DrawRectangle(Track, null, bar, 2.5, 2.5);
+                dc.DrawRectangle(Outline, null, bar, 2.5, 2.5);
                 if (level > 0) dc.DrawRectangle(Fill, null, new Rect(bar.X, bar.Y, Math.Max(5, size.Width * level), 5), 2.5, 2.5);
             }
             var x = Math.Clamp(size.Width * peak, 1, size.Width - 1);
@@ -67,12 +68,12 @@ public sealed class ResourceGaugeMarks : Control
         if (Kind == "SegmentedArc")
         {
             var gap = 1 / (Math.PI * rx);
-            for (var i = 0; i < 10; i++) dc.DrawGeometry(null, new Pen(i < Math.Round(level * 10) ? Fill : Track, thickness),
+            for (var i = 0; i < 10; i++) dc.DrawGeometry(null, new Pen(i < Math.Round(level * 10) ? Fill : Outline, thickness),
                 Arc(i / 10d + gap, (i + 1) / 10d - gap));
         }
         else
         {
-            dc.DrawGeometry(null, new Pen(Track, thickness), Arc(0, 1));
+            dc.DrawGeometry(null, new Pen(Outline, thickness), Arc(0, 1));
             if (level > 0) dc.DrawGeometry(null, new Pen(Fill, thickness), Arc(0, level));
         }
         dc.DrawLine(mark, At(rx - thickness / 2 - 2, ry - thickness / 2 - 2, peak),
