@@ -145,3 +145,8 @@ installation. It expires readings after five seconds and clears failed individua
 passes immediately; it does not copy WinMon's longer CPU display-hold policy.
 Fans live in resource details and session samples; there is no separate fan gauge
 or RPM chart. Temperature thresholds and thermal capture rules were not added.
+
+When no disk selection has been saved, MacMon defaults to the single recognized
+Apple SSD once disk discovery completes, falling back to the aggregate when no
+unambiguous Apple SSD is found. Saved selections, including the aggregate, remain
+unchanged.

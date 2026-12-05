@@ -7,6 +7,31 @@ namespace MonCore.MacOS.Tests;
 
 public sealed class MacPreferenceTests
 {
+    [Test]
+    public void DefaultDiskRequiresOneRecognizedAppleSsd()
+    {
+        var ssd = new MacDiskChoice("ssd", "disk0 · APPLE SSD AP0512Z Media");
+        var image = new MacDiskChoice("image", "disk2 · Apple Disk Image Media");
+        Assert.That(MacPreferences.DefaultDisk([image, ssd]), Is.EqualTo("ssd"));
+        Assert.That(MacPreferences.DefaultDisk([image]), Is.Null);
+        Assert.That(MacPreferences.DefaultDisk([ssd, ssd with { Id = "other" }]), Is.Null);
+    }
+
+    [TestCase("{}", true)]
+    [TestCase("{\"PrimaryDiskId\":null}", false)]
+    [TestCase("{\"PrimaryDiskId\":\"gpt:saved\"}", false)]
+    public void DiskDefaultOnlyAppliesWhenNoSelectionWasSaved(string json, bool useDefault)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            Assert.That(MacPreferenceStore.Load(path, null).DefaultPrimaryDisk, Is.True);
+            File.WriteAllText(path, json);
+            Assert.That(MacPreferenceStore.Load(path, null).DefaultPrimaryDisk, Is.EqualTo(useDefault));
+        }
+        finally { File.Delete(path); }
+    }
+
     [TestCase(0, 3, 1, 3)]
     [TestCase(1, 3, 3, 5)]
     [TestCase(2, 4, 0, 6)]

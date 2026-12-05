@@ -183,9 +183,17 @@ public sealed partial class MainWindow : Window
 
     private readonly ResourceGaugeHistory _gaugeHistory = new();
 
+    private bool _defaultPrimaryDisk;
+
     private void Update()
     {
         if (_session is null || !IsVisible || WindowState == WindowState.Minimized) return;
+        if (_defaultPrimaryDisk && _source.DiskChoices.Count > 0)
+        {
+            _defaultPrimaryDisk = false;
+            _preferences = _preferences with { PrimaryDiskId = MacPreferences.DefaultDisk(_source.DiskChoices) };
+            _source.PrimaryDiskId = _preferences.PrimaryDiskId;
+        }
         var sample = _session.Latest;
         UpdateGaugeDetails();
         if (CompactMode)
@@ -588,6 +596,7 @@ public sealed partial class MainWindow : Window
             () => Task.Run(() => MacPreferenceStore.Save(_preferencesPath, snapshot)));
         if (nativeError is not null) return UiText.Get(nativeError);
         var previousFolder = _captureOptions.ReportFolder;
+        _defaultPrimaryDisk = false;
         _preferences = snapshot;
         await _archives.SetTrendsEnabled(snapshot.KeepResourceTrends);
         ConfigureMenuBar();
@@ -643,6 +652,7 @@ public sealed partial class MainWindow : Window
     {
         var loaded = MacPreferenceStore.Load(_preferencesPath, _bootId);
         _preferences = loaded.Preferences; _preferencesWritable = loaded.CanSave;
+        _defaultPrimaryDisk = loaded.DefaultPrimaryDisk;
         UiText.Apply(_preferences.Language);
         (Application.Current as App)?.ApplyAppearance(_preferences.Theme, _preferences.Palette, _preferences.GaugeStyle, _preferences.CustomPalettes);
         if (loaded.Error is not null) { LocalDiagnostics.Current?.Write(DiagnosticEvent.PreferencesRecovered); _operationStatus = loaded.Error; }

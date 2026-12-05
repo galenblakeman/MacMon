@@ -152,10 +152,19 @@ public sealed record MacPreferences
     internal static string[] NormalizeConnectionPins(IEnumerable<string>? paths) => (paths ?? [])
         .Where(path => !string.IsNullOrEmpty(path) && path.Length <= 4096 && path.StartsWith('/') && !path.Any(char.IsControl))
         .Take(256).Distinct(StringComparer.Ordinal).ToArray();
+    // Apple names its built-in SSD media "APPLE SSD <model>". Require one
+    // unambiguous device; never pick an arbitrary disk or a disk image.
+    internal static string? DefaultDisk(IEnumerable<MacDiskChoice> disks)
+    {
+        var candidates = disks.Where(d => d.Name.Contains(" · APPLE SSD ", StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToArray();
+        return candidates.Length == 1 ? candidates[0].Id : null;
+    }
+
     internal static string? NormalizeDiskId(string? value) => string.IsNullOrWhiteSpace(value) || value.Length > 512 || value.Any(char.IsControl) ? null : value;
 }
 
-public sealed record PreferenceLoadResult(MacPreferences Preferences, string? Error = null, bool CanSave = true);
+public sealed record PreferenceLoadResult(MacPreferences Preferences, string? Error = null, bool CanSave = true, bool DefaultPrimaryDisk = true);
 
 public static class MacPreferenceStore
 {
@@ -179,7 +188,7 @@ public static class MacPreferenceStore
             if (!document.RootElement.TryGetProperty(nameof(MacPreferences.RetentionSeconds), out _))
                 settings = settings with { RetentionSeconds = settings.HistoryRange switch { 1 => 600, 2 => 1800, 3 => 3600, _ => 120 } };
             if (settings.Version != 1) return new(new MacPreferences().Normalized(bootId), "Settings use an unsupported version; the original file will be preserved.", false);
-            return new(settings.Normalized(bootId));
+            return new(settings.Normalized(bootId), DefaultPrimaryDisk: !document.RootElement.TryGetProperty(nameof(MacPreferences.PrimaryDiskId), out _));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
