@@ -1276,5 +1276,13 @@
   "{0} of {1} process lifetimes shown · {2} missing I/O readings in shown rows. Estimated bytes use valid measured intervals only; gaps and missing readings are excluded.": "{0} of {1} process lifetimes shown · {2} missing I/O readings in shown rows. Estimated bytes use valid measured intervals only; gaps and missing readings are excluded.",
   "±15 seconds": "±15 seconds",
   "Click to sort largest first. Unavailable values remain last.": "Click to sort largest first. Unavailable values remain last.",
-  "Measurement details": "Measurement details"
+  "Measurement details": "Measurement details",
+  "Global": "Global",
+  "Main window": "Main window",
+  "When the main chart has focus": "When the main chart has focus",
+  "Change the global shortcut in Preferences → General.": "Change the global shortcut in Preferences → General.",
+  "Pause or resume the view (Full view)": "Pause or resume the view (Full view)",
+  "Select the previous or next sample": "Select the previous or next sample",
+  "Jump to the earliest visible sample": "Jump to the earliest visible sample",
+  "Jump to the previous or next marker": "Jump to the previous or next marker"
 }

@@ -1276,5 +1276,13 @@
   "{0} of {1} process lifetimes shown · {2} missing I/O readings in shown rows. Estimated bytes use valid measured intervals only; gaps and missing readings are excluded.": "{0} durées de vie de processus affichées sur {1} · {2} mesures d’E/S manquantes dans les lignes affichées. Les octets estimés utilisent uniquement les intervalles mesurés valides ; lacunes et mesures manquantes sont exclues.",
   "±15 seconds": "±15 secondes",
   "Click to sort largest first. Unavailable values remain last.": "Cliquez pour trier par ordre décroissant. Les valeurs indisponibles restent à la fin.",
-  "Measurement details": "Détails des mesures"
+  "Measurement details": "Détails des mesures",
+  "Global": "Globaux",
+  "Main window": "Fenêtre principale",
+  "When the main chart has focus": "Quand le graphique principal a le focus",
+  "Change the global shortcut in Preferences → General.": "Modifiez le raccourci global dans Paramètres → Général.",
+  "Pause or resume the view (Full view)": "Mettre en pause ou reprendre l’affichage (Vue complète)",
+  "Select the previous or next sample": "Sélectionner le point précédent ou suivant",
+  "Jump to the earliest visible sample": "Aller au premier point visible",
+  "Jump to the previous or next marker": "Aller au marqueur précédent ou suivant"
 }

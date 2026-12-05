@@ -1,5 +1,11 @@
 # MacMon development
 
+Keyboard shortcuts uses a dedicated 640 × 680 window (minimum 420 × 320),
+matching WinMon’s grouped section headers, ruled action/key rows, key badges
+and fixed Preferences hint/Close footer. It retains Mac gestures and displays
+the configured global shortcut without registering it. The scrolling content
+and Close focus/Escape dismissal remain available at minimum size.
+
 The native application menu restores its localized Preferences title when it
 opens. AppKit automatically renames Preferences to Settings after launch while
 Avalonia's managed Header remains unchanged, so updating that Header alone does

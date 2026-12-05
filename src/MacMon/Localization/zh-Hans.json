@@ -1276,5 +1276,13 @@
   "{0} of {1} process lifetimes shown · {2} missing I/O readings in shown rows. Estimated bytes use valid measured intervals only; gaps and missing readings are excluded.": "显示 {1} 个进程生存期中的 {0} 个 · 显示行中缺少 {2} 个 I/O 读数。估算字节数仅使用有效测量区间；空缺和缺失读数均被排除。",
   "±15 seconds": "前后15秒",
   "Click to sort largest first. Unavailable values remain last.": "点击按从大到小排序。不可用的值始终排在最后。",
-  "Measurement details": "测量详情"
+  "Measurement details": "测量详情",
+  "Global": "全局",
+  "Main window": "主窗口",
+  "When the main chart has focus": "主图表获得焦点时",
+  "Change the global shortcut in Preferences → General.": "在“设置 → 常规”中更改全局快捷键。",
+  "Pause or resume the view (Full view)": "暂停或恢复显示（完整视图）",
+  "Select the previous or next sample": "选择上一个或下一个采样点",
+  "Jump to the earliest visible sample": "跳到最早的可见采样点",
+  "Jump to the previous or next marker": "跳到上一个或下一个标记"
 }

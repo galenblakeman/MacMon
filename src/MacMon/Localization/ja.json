@@ -1276,5 +1276,13 @@
   "{0} of {1} process lifetimes shown · {2} missing I/O readings in shown rows. Estimated bytes use valid measured intervals only; gaps and missing readings are excluded.": "{1} 件のプロセス生存期間のうち {0} 件を表示 · 表示行の欠損 I/O 測定 {2} 件。推定バイト数には有効な測定区間のみを使用し、欠損区間と測定値は除外します。",
   "±15 seconds": "前後15秒",
   "Click to sort largest first. Unavailable values remain last.": "クリックすると大きい順に並べ替えます。利用できない値は最後に表示されます。",
-  "Measurement details": "測定の詳細"
+  "Measurement details": "測定の詳細",
+  "Global": "グローバル",
+  "Main window": "メイン ウィンドウ",
+  "When the main chart has focus": "メイン グラフにフォーカスがあるとき",
+  "Change the global shortcut in Preferences → General.": "グローバル ショートカットは［設定］→［全般］で変更できます。",
+  "Pause or resume the view (Full view)": "表示を一時停止または再開（フル表示）",
+  "Select the previous or next sample": "前または次のサンプルを選択",
+  "Jump to the earliest visible sample": "表示範囲の先頭サンプルへ移動",
+  "Jump to the previous or next marker": "前または次のマーカーへ移動"
 }

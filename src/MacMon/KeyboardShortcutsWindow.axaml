@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon"
+        x:Class="MacMon.KeyboardShortcutsWindow" Title="{local:Loc &quot;Keyboard shortcuts&quot;}"
+        Width="640" Height="680" MinWidth="420" MinHeight="320" FontSize="14"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Grid RowDefinitions="*,Auto" KeyboardNavigation.TabNavigation="Cycle">
+    <ScrollViewer x:Name="ShortcutScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  Focusable="True" AutomationProperties.Name="{local:Loc &quot;Keyboard shortcuts&quot;}">
+      <ItemsControl x:Name="ShortcutGroups" Margin="20,12,20,8">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:ShortcutGroup">
+            <StackPanel Margin="0,0,0,10">
+              <Border Background="{DynamicResource MacHeaderSurfaceBrush}" BorderBrush="{DynamicResource MacGridBrush}"
+                      BorderThickness="0,0,0,1" Padding="8,3">
+                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.HeadingLevel="1" />
+              </Border>
+              <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:ShortcutRow">
+                    <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,0,1" Padding="8,3">
+                      <Grid ColumnDefinitions="3*,2*">
+                        <TextBlock Text="{Binding Action}" TextWrapping="Wrap" Margin="0,0,12,0" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="4" Padding="7,1"
+                                Background="{DynamicResource MacCardBrush}" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="1">
+                          <TextBlock Text="{Binding Keys}" TextWrapping="Wrap" TextAlignment="Right" FontWeight="SemiBold" />
+                        </Border>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Border Grid.Row="1" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{local:Loc &quot;Change the global shortcut in Preferences → General.&quot;}" TextWrapping="Wrap"
+                   Margin="0,0,16,0" VerticalAlignment="Center" Foreground="{DynamicResource MacMutedBrush}" />
+        <Button x:Name="CloseButton" Grid.Column="1" MinWidth="90" Margin="0" IsCancel="True" Content="{local:Loc &quot;Close&quot;}" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

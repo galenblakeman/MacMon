@@ -46,7 +46,7 @@ public sealed partial class MainWindow
             case TopMenuAction.Guide: await ShowGuide(); break;
             case TopMenuAction.About: await ShowAbout(); break;
             case TopMenuAction.Shortcuts:
-                await new ProcessDialog("Keyboard shortcuts", UiText.Get("⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live") + "\n\n" + UiText.Get("In History: ⌘S Save incident · ⌘O Open incident · Esc Close")).ShowDialog<bool>(this);
+                await new KeyboardShortcutsWindow(_preferences.ShowShortcut).ShowDialog(this);
                 break;
         }
     }

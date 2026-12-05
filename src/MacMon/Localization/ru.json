@@ -1276,5 +1276,13 @@
   "{0} of {1} process lifetimes shown · {2} missing I/O readings in shown rows. Estimated bytes use valid measured intervals only; gaps and missing readings are excluded.": "Показано времён жизни процессов: {0} из {1} · Недостающих измерений I/O в показанных строках: {2}. Оценка байтов использует только допустимые интервалы измерений; пропуски и отсутствующие значения исключены.",
   "±15 seconds": "±15 секунд",
   "Click to sort largest first. Unavailable values remain last.": "Нажмите для сортировки по убыванию. Недоступные значения остаются в конце.",
-  "Measurement details": "Сведения об измерениях"
+  "Measurement details": "Сведения об измерениях",
+  "Global": "Глобальные",
+  "Main window": "Главное окно",
+  "When the main chart has focus": "Когда главный график в фокусе",
+  "Change the global shortcut in Preferences → General.": "Глобальное сочетание клавиш можно изменить в разделе «Настройки → Общие».",
+  "Pause or resume the view (Full view)": "Приостановить или возобновить просмотр (полный вид)",
+  "Select the previous or next sample": "Выбрать предыдущий или следующий замер",
+  "Jump to the earliest visible sample": "Перейти к самому раннему видимому замеру",
+  "Jump to the previous or next marker": "Перейти к предыдущей или следующей метке"
 }

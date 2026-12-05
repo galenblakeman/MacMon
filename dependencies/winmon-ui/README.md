@@ -249,3 +249,11 @@ Hardware info layout adapts `Controls/HardwareInfoWindow.xaml` and
 geometry, ruled headers, collapsed summaries, indented details and divided footer.
 MacMon retains native macOS window controls and its hardware inventory semantics.
 Avalonia adaptation: `src/MacMon/HardwareInfoWindow.axaml`.
+
+The dedicated `KeyboardShortcutsWindow` adapts the sibling WinMon
+`Controls/KeyboardShortcutsWindow.xaml` layout: 640 × 680 geometry, grouped
+headers, 3:2 action/key columns, bordered key badges and a fixed footer.
+Matching group/action labels and the Preferences hint reuse all ten WinMon
+resource catalogs. MacMon retains its implemented Mac gestures and global
+shortcut choices; Windows-only activity/Preferences navigation is omitted.
+The existing MIT license covers these adaptations.
