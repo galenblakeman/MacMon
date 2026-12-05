@@ -39,7 +39,7 @@ public sealed class ParityStagesTests
         preferences = JsonSerializer.Deserialize<MacPreferences>(JsonSerializer.Serialize(preferences))!.Normalized(null);
         Assert.That(preferences.SelectChart(ResourceChartMode.Heatmap).VisibleMetrics, Is.EqualTo(2));
         Assert.That(preferences.SelectChart(ResourceChartMode.LogicalProcessors).VisibleMetrics & 1, Is.EqualTo(1));
-        Assert.That(preferences.ResetCharts().ChartConfigurations.All(item => item.HistoryRange == 0 && item.VisibleMetrics == 63 && item.ControlsCollapsed), Is.True);
+        Assert.That(preferences.ResetCharts().ChartConfigurations.All(item => item.HistoryRange == 2 && item.VisibleMetrics == 63 && item.ControlsCollapsed), Is.True);
         var invalid = (preferences with { RetentionSeconds = -1, GaugePeakWindowSeconds = 5,
             ChartConfigurations = [null!, new() { Mode = (ResourceChartMode)42 }, new() { HistoryRange = 99 }, new()] }).Normalized(null);
         Assert.That(invalid.RetentionSeconds, Is.EqualTo(1800));
@@ -56,7 +56,10 @@ public sealed class ParityStagesTests
             File.WriteAllText(path, "{\"Version\":1,\"HistoryRange\":3}");
             var preferences = MacPreferenceStore.Load(path, null).Preferences;
             Assert.That(preferences.RetentionSeconds, Is.EqualTo(3600));
-            Assert.That(MacPreferenceStore.Load(path + ".missing", null).Preferences.RetentionSeconds, Is.EqualTo(1800));
+            var defaults = MacPreferenceStore.Load(path + ".missing", null).Preferences;
+            Assert.That(defaults.RetentionSeconds, Is.EqualTo(1800));
+            Assert.That(defaults.HistoryRange, Is.EqualTo(2));
+            Assert.That(new ChartConfiguration().HistoryRange, Is.EqualTo(2));
             var draft = SettingsValues.From(preferences);
             var live = preferences with { ChartMode = ResourceChartMode.Focus, HistoryRange = 1, VisibleMetrics = 8 };
             Assert.That(draft.ApplyTo(live, null).HistoryRange, Is.EqualTo(1));

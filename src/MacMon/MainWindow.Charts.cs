@@ -12,7 +12,7 @@ public sealed partial class MainWindow
     private string? _cardText;
     private string? _cardLanguage;
     private bool _restoringCharts;
-    private int _historyRange;
+    private int _historyRange = 2;
     private CheckBox CpuVisible => CpuGauge.SeriesToggle;
     private CheckBox MemoryVisible => MemoryGauge.SeriesToggle;
     private CheckBox NetworkVisible => NetworkGauge.SeriesToggle;

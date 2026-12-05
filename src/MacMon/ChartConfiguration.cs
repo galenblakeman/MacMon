@@ -5,7 +5,7 @@ public sealed record ChartConfiguration
 {
     public ResourceChartMode Mode { get; init; }
     public int VisibleMetrics { get; init; } = 63;
-    public int HistoryRange { get; init; }
+    public int HistoryRange { get; init; } = 2;
     public int FocusMetric { get; init; }
     public bool ControlsCollapsed { get; init; } = true;
     public ChartConfiguration Normalized() => this with

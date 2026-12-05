@@ -1,5 +1,11 @@
 # MacMon development
 
+Build 80 (0.40.6) defaults the chart history range to 30 minutes, matching the
+default retention. Fresh profiles, new chart configurations and Reset charts
+use 30 minutes; explicitly saved ranges continue to restore. All 736 Mac tests
+(one skipped), 15 release-tool tests and localization audit pass. The arm64
+package passed its smokes, and 30m remained selected after a native restart.
+
 Build 79 (0.40.5) integrates the Top label into each activity row-limit choice.
 The selector follows WinMon's order: Top 5, Top 10, Top 15, Top 20, Top 50, All.
 The separate Top caption is removed; `RowLimitChoice` shares localized labels

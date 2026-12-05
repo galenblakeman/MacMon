@@ -40,7 +40,7 @@ public sealed record MacPreferences
     public ResourceChartMode ChartMode { get; init; }
     public int VisibleMetrics { get; init; } = 31;
     public int FocusMetric { get; init; }
-    public int HistoryRange { get; init; }
+    public int HistoryRange { get; init; } = 2;
     public int RetentionSeconds { get; init; } = 1800;
     public int GaugePeakWindowSeconds { get; init; } = 120;
     public bool ChartControlsCollapsed { get; init; } = true;
@@ -68,7 +68,7 @@ public sealed record MacPreferences
             FocusMetric = focus ?? chart.FocusMetric, ChartControlsCollapsed = chart.ControlsCollapsed };
     }
     public MacPreferences ResetCharts() => (this with { ChartMode = ResourceChartMode.Overlay,
-        VisibleMetrics = 63, HistoryRange = 0, FocusMetric = 0, ChartControlsCollapsed = true,
+        VisibleMetrics = 63, HistoryRange = 2, FocusMetric = 0, ChartControlsCollapsed = true,
         ChartConfigurations = [] }).RememberChart();
     public string? NetworkId { get; init; }
     public bool PerAppTrafficEnabled { get; init; }
