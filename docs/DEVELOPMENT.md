@@ -1,5 +1,25 @@
 # MacMon development
 
+## Chart controls and window toolbars
+
+Build 71 (0.38.0) follows WinMon's chart layout: layout selection and a larger
+configuration button on the left of the header, History and Auto Capture on the
+right, and a footer containing one Pause/Return to Live button, selected time,
+collection status and retained-history ranges. F8 toggles pause/live. Pausing
+holds inspection without opening the capture card or stopping collection;
+explicit chart selection still opens the card. Expired observations are labelled
+and can always return to Live. Collapsing the chart moves focus out of the footer.
+
+Full and Compact views keep application actions in a toolbar below the native
+title bar. Compact height is 224 pixels to preserve gauge space after the move;
+Full and Compact retain separate size/position anchors. The native top menu is
+unchanged. Layout checks cover all ten languages at 800 and 1000 pixels, and
+interaction coverage verifies pause/resume while new samples continue arriving.
+The build passes 734 Mac tests (one gallery skip), 15 release-tool tests and the
+960-key localization audit, plus arm64 native package smokes. Native F8
+pause/resume, footer state and Full/Compact toolbar placement were verified on
+the unlocked Mac; 280 final focused icon/layout tests pass.
+
 ## Native top menu
 
 Build 70 (0.37.0) adds the WinMon initial-release File/View/Tools/Help actions

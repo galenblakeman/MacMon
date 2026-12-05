@@ -955,5 +955,8 @@
   "Tools": "Ferramentas",
   "Help": "Ajuda",
   "Keyboard shortcuts": "Atalhos de teclado",
-  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view": "⌘O  Abrir incidente\n⌘E  Exportar\n⌘⇧M  Visualização compacta\n⌘,  Ajustes\nF7  Histórico\n⌘⇧I  Hardware\nF1  Guia\nEsc  Vista completa"
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  Abrir incidente\n⌘E  Exportar\n⌘⇧M  Visualização compacta\n⌘,  Ajustes\nF7  Histórico\n⌘⇧I  Hardware\nF1  Guia\nEsc  Vista completa\nF8  Pausar / Voltar para Ao vivo",
+  "Pause": "Pausar",
+  "Collection continues": "A coleta continua",
+  "Auto Capture": "Captura automática"
 }

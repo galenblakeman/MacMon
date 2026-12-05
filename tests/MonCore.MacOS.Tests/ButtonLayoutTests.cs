@@ -61,7 +61,7 @@ public sealed class ButtonLayoutTests
         {
             window.Show(); Dispatcher.UIThread.RunJobs();
             foreach (var (name, kind) in new[] { ("OpenExport", "Download"), ("AlwaysOnTop", "AlwaysOnTop"),
-                ("EnterCompactView", "Compact"), ("LiveMode", "Start"), ("CaptureMode", "CaptureFrame"),
+                ("EnterCompactView", "Compact"), ("ChartViewButton", "Pause"),
                 ("MoreProcessActions", "More"), ("EndProcess", "Cancel") })
             {
                 var button = main.FindControl<Button>(name)!;
@@ -73,9 +73,6 @@ public sealed class ButtonLayoutTests
             }
             Assert.That(main.FindControl<Button>("AutomaticCaptures")!.GetVisualDescendants()
                 .OfType<Avalonia.Controls.Shapes.Path>().Single().Data, Is.SameAs(ButtonIcon.GeometryFor("AutomaticCapture")));
-            var capture = main.FindControl<Button>("CaptureMode")!;
-            var dot = capture.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Single();
-            Assert.That(dot.Width, Is.EqualTo(3)); Assert.That(dot.Fill, Is.Not.Null);
             foreach (var name in new[] { "Range2", "Range10", "Range30", "Range60", "IndividualProcesses", "GroupProcesses", "ProcessCpuHeader" })
                 Assert.That(main.FindControl<Button>(name)!.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Any(), Is.False, name);
             var collapse = main.FindControl<ToggleButton>("ShowProcessActions")!;

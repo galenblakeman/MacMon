@@ -1,5 +1,29 @@
 # MacMon / WinMon parity acceptance
 
+## Chart and toolbar alignment — December 4, 2026
+
+MacMon 0.38.0/build 71 replaces the two Live/Capture buttons with one
+Pause/Return to Live control (F8). The chart footer holds that control, selected
+time, continued-collection status and time ranges. Header layout/configuration
+stays left; History and Auto Capture sit right beside the collapse control.
+The configuration button has a 38×36 target and a 22-pixel vector gear.
+Full and Compact action toolbars now sit below the native title bar; Compact
+height increases to 224 pixels to retain its gauge space.
+
+Pause/resume tests retain the selected sample while new samples arrive without
+opening a capture card. Explicit chart inspection still opens the card.
+Minimum-width layout checks cover all ten languages; English, German and
+Japanese footer renders were reviewed. CLI, MCP and performance tools remain
+post-release work.
+
+Verification: zero-warning Release build, 734 Mac tests (one gallery skip),
+15 release-tool tests, 960-key localization audit and arm64 native package
+smokes pass. Final icon/layout checks pass in 280 focused cases. On the unlocked
+Mac, Return to Live and F8 pause/resume update the footer without opening a
+capture card; the selected time and continued-collection status are visible.
+Full/Compact switching confirms the separate action toolbars and preserved gauge
+space. Build 71 was left running in Full/Live for manual testing.
+
 ## Native top menu parity — December 4, 2026
 
 MacMon 0.37.0/build 70 exposes the WinMon initial-release File/View/Tools/Help

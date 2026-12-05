@@ -103,7 +103,7 @@ public sealed class DocumentationExamples
                     Get<TextBlock>("EmptyProcessLabel").IsVisible = false;
                     Get<TextBlock>("ProcessCountLabel").Text = "Processes 12 · observed threads 186";
                     Get<TextBlock>("SelectionLabel").Text = "CPU averaged over 5 seconds · resident memory · disk I/O";
-                    Get<Button>("CaptureMode").IsEnabled = true;
+                    Get<Button>("ChartViewButton").IsEnabled = true;
                     if (name == "usage")
                     {
                         var ledger = new UsageLedger(history[0].Timestamp, MacFrameSource.IdentityPolicy);

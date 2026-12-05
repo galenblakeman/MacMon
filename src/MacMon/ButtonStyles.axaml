@@ -65,6 +65,7 @@
     <Setter Property="MinHeight" Value="26" /><Setter Property="CornerRadius" Value="3" />
   </Style>
   <Style Selector="Button.chip.active"><Setter Property="BorderBrush" Value="{DynamicResource MacAccentBrush}" /></Style>
+  <Style Selector="Button.titleAction.active"><Setter Property="BorderBrush" Value="{DynamicResource MacAccentBrush}" /></Style>
   <Style Selector="RadioButton.chip">
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Template"><ControlTemplate>

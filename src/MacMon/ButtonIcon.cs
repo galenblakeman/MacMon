@@ -41,6 +41,8 @@ public sealed class ButtonIcon : AvaloniaObject
         ["Copy"] = "M 5,5 L 14,5 L 14,14 L 5,14 Z M 2,11 L 2,2 L 11,2",
         ["Folder"] = "M 1,13 L 1,3 L 6,3 L 8,5 L 15,5 L 15,13 Z M 1,7 L 15,7",
         ["Start"] = "M 4,2 L 13,8 L 4,14 Z",
+        ["Cog"] = "M 6,1 L 10,1 L 10,3 L 12,4 L 14,3 L 16,6 L 14,7 L 14,9 L 16,10 L 14,13 L 12,12 L 10,13 L 10,15 L 6,15 L 6,13 L 4,12 L 2,13 L 0,10 L 2,9 L 2,7 L 0,6 L 2,3 L 4,4 L 6,3 Z M 11,8 A 3,3 0 1 1 5,8 A 3,3 0 1 1 11,8",
+        ["Pause"] = "M 5,2 L 5,14 M 11,2 L 11,14",
         ["Stop"] = "M 3,3 L 13,3 L 13,13 L 3,13 Z",
         ["Process"] = "M 1,2 L 15,2 L 15,11 L 1,11 Z M 8,11 L 8,14 M 4,14 L 12,14 M 4,8 L 4,6 M 8,8 L 8,4 M 12,8 L 12,5",
         ["More"] = "M 3,7 A 1,1 0 1 1 3,9 A 1,1 0 1 1 3,7 M 8,7 A 1,1 0 1 1 8,9 A 1,1 0 1 1 8,7 M 13,7 A 1,1 0 1 1 13,9 A 1,1 0 1 1 13,7",
@@ -48,6 +50,7 @@ public sealed class ButtonIcon : AvaloniaObject
         ["Monitoring"] = "M 1,9 L 4,9 L 6,3 L 9,13 L 11,7 L 15,7",
         ["AutomaticCapture"] = "M 2,3 L 14,3 L 8,13 Z",
     }.ToDictionary(pair => pair.Key, pair => Geometry.Parse(pair.Value));
+    public static Geometry CogGeometry => GeometryFor("Cog");
     public static Geometry PinGeometry => GeometryFor("Pin");
     public static Geometry GeometryFor(string kind) => Catalog.TryGetValue(kind == "Capture" ? "CaptureFrame" : kind, out var geometry)
         ? geometry : throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown button icon");

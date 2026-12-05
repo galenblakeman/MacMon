@@ -90,6 +90,34 @@ public sealed class NavigationInteractionTests
         finally { window.Close(); }
     }
     [AvaloniaTest]
+    public void CombinedChartButtonPausesWithoutCardAndResumesWhileCollectionContinues()
+    {
+        var main = new MainWindow(); var window = Host(main);
+        try
+        {
+            UiText.Apply("en");
+            var sample = TablePresentationTests.Sample(); var session = Record(main, sample);
+            var button = main.FindControl<Button>("ChartViewButton")!;
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            typeof(MainWindow).GetMethod("UpdateChartReadout", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, null);
+            Assert.That(Field<HistoryInspection>(main, "_inspection").SelectedKey, Is.EqualTo(SampleKey.Of(sample)));
+            Assert.That(Field<CaptureCard>(main, "_captureCard").IsOpen, Is.False);
+            Assert.That(button.Content, Is.EqualTo("Return to Live"));
+            Assert.That(main.FindControl<TextBlock>("ChartPauseTime")!.IsVisible, Is.True);
+            var next = sample with { Timestamp = sample.Timestamp.AddSeconds(1), MonotonicTimestamp = sample.MonotonicTimestamp + 1 };
+            session.Record(next);
+            Assert.That(session.History.Latest, Is.EqualTo(next));
+            Assert.That(Field<HistoryInspection>(main, "_inspection").SelectedKey, Is.EqualTo(SampleKey.Of(sample)));
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            typeof(MainWindow).GetMethod("UpdateChartReadout", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, null);
+            Assert.That(Field<HistoryInspection>(main, "_inspection").IsHistorical, Is.False);
+            Assert.That(button.Content, Is.EqualTo("Pause"));
+            Assert.That(main.FindControl<TextBlock>("ChartPauseTime")!.IsVisible, Is.False);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaTest]
     public void CaptureEntryOpensTheInteractiveCardAndEndReturnsToLive()
     {
         var main = new MainWindow(); var window = Host(main);
@@ -97,7 +125,7 @@ public sealed class NavigationInteractionTests
         {
             UiText.Apply("en");
             var sample = TablePresentationTests.Sample(); var session = Record(main, sample);
-            main.FindControl<Button>("CaptureMode")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            typeof(MainWindow).GetMethod("InspectSample", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, [sample]);
             Dispatcher.UIThread.RunJobs();
             var card = Field<CaptureCard>(main, "_captureCard");
             Assert.That(card.IsOpen, Is.True);

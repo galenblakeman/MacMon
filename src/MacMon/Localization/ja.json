@@ -955,5 +955,8 @@
   "Tools": "ツール",
   "Help": "ヘルプ",
   "Keyboard shortcuts": "キーボードショートカット",
-  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view": "⌘O  インシデントを開く\n⌘E  エクスポート\n⌘⇧M  コンパクト表示\n⌘,  設定\nF7  履歴\n⌘⇧I  ハードウェア\nF1  ガイド\nEsc  全体表示"
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  インシデントを開く\n⌘E  エクスポート\n⌘⇧M  コンパクト表示\n⌘,  設定\nF7  履歴\n⌘⇧I  ハードウェア\nF1  ガイド\nEsc  全体表示\nF8  一時停止 / ライブに戻る",
+  "Pause": "一時停止",
+  "Collection continues": "収集は継続中",
+  "Auto Capture": "自動キャプチャ"
 }

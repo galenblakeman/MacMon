@@ -164,7 +164,7 @@ public sealed partial class MainWindow
         if (ChartBody is null) return;
         if (_preferences.ChartPanelCollapsed)
         {
-            if (Chart.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin || ChartLegend.IsKeyboardFocusWithin) ToggleChartPanel.Focus();
+            if (ChartBody.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin) ToggleChartPanel.Focus();
             _captureCard.Hide(); Chart.ClearHover();
         }
         if (_preferences.ActivityPanelCollapsed && DataTabs.Items.OfType<TabItem>().Any(item => item.Content is Control content && content.IsKeyboardFocusWithin))
@@ -186,12 +186,31 @@ public sealed partial class MainWindow
     }
     private void UpdateChartReadout()
     {
-        LiveMode.Content = UiText.Get("● Live"); CaptureMode.Content = UiText.Get("◎ Capture");
-        LiveMode.Classes.Set("active", !_inspection.IsHistorical);
-        CaptureMode.Classes.Set("active", _inspection.IsHistorical);
-        CaptureMode.IsEnabled = _session.Latest is not null;
-        ToolTip.SetTip(LiveMode,UiText.Get("Return to current readings; sampling continues during inspection"));
-        ToolTip.SetTip(CaptureMode,UiText.Get("Inspect the latest retained sample; click the plot or use arrow keys to select another"));
+        var paused = _inspection.IsHistorical;
+        var label = UiText.Get(paused ? "Return to Live" : "Pause");
+        ButtonIcon.SetKind(ChartViewButton, paused ? "Start" : "Pause");
+        ChartViewButton.Content = label;
+        ChartViewButton.Classes.Set("active", paused);
+        ChartViewButton.IsEnabled = paused || _session.Latest is not null;
+        Avalonia.Automation.AutomationProperties.SetName(ChartViewButton, label);
+        ToolTip.SetTip(ChartViewButton, label + " (F8)");
+        ChartPauseTime.IsVisible = paused;
+        ChartPauseTime.Text = _inspection.SelectedKey?.Timestamp.ToLocalTime().ToString("HH:mm:ss");
+        ChartViewStatus.Text = UiText.Get(paused
+            ? TrailHistory().Count == 0 ? "Capture expired from retained history · return to Live or select another moment" : "Collection continues"
+            : "Live");
+        ToolTip.SetTip(ChartViewStatus, ChartViewStatus.Text);
+    }
+    private void ToggleChartView()
+    {
+        SetPanelCollapsed(true, false);
+        if (_inspection.IsHistorical) ReturnToLive();
+        else if (_session.Latest is { } sample)
+        {
+            _captureCard.Hide();
+            if (!_historyOrigins.SameBoot(TrailHistory().LastOrDefault(), sample)) ClearSelection();
+            _inspection.Select(sample); Chart.ClearHover(); Update();
+        }
     }
     private void UpdateCaptureCard()
     {

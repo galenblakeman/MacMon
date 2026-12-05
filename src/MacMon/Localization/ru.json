@@ -955,5 +955,8 @@
   "Tools": "Инструменты",
   "Help": "Справка",
   "Keyboard shortcuts": "Сочетания клавиш",
-  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view": "⌘O  Открыть инцидент\n⌘E  Экспорт\n⌘⇧M  Компактный вид\n⌘,  Настройки\nF7  История\n⌘⇧I  Оборудование\nF1  Руководство\nEsc  Полный вид"
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  Открыть инцидент\n⌘E  Экспорт\n⌘⇧M  Компактный вид\n⌘,  Настройки\nF7  История\n⌘⇧I  Оборудование\nF1  Руководство\nEsc  Полный вид\nF8  Пауза / Вернуться в «Онлайн»",
+  "Pause": "Пауза",
+  "Collection continues": "Сбор данных продолжается",
+  "Auto Capture": "Автозахват"
 }

@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
+using Avalonia.Headless;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using MacMon;
 using NUnit.Framework;
@@ -23,15 +25,19 @@ public sealed class CaptureToolbarTests
             window.Show();
             var auto = main.FindControl<Button>("AutomaticCaptures")!;
             var choice = main.FindControl<ComboBox>("ChartModeBox")!;
-            var live = main.FindControl<Button>("LiveMode")!;
+            var live = main.FindControl<Button>("ChartViewButton")!;
             foreach (var language in LocalizationTests.SupportedLanguages)
             foreach (var width in new[] { 800, 1000 })
             foreach (var enabled in new[] { false, true })
             foreach (var count in new[] { 0, 2, 200 })
             {
                 UiText.Apply(language); window.Width = width;
+                live.Content = UiText.Get(enabled ? "Return to Live" : "Pause");
+                var time = main.FindControl<TextBlock>("ChartPauseTime")!;
+                time.IsVisible = enabled; time.Text = "12:34:56";
+                main.FindControl<TextBlock>("ChartViewStatus")!.Text = UiText.Get(enabled ? "Collection continues" : "Live");
                 CaptureToolbar.Update(auto, enabled, count); Dispatcher.UIThread.RunJobs();
-                var shortLabel = language switch { "ja" => "自動", "ko" => "자동", "ru" => "Авто", "zh-Hans" => "自动", _ => "Auto" };
+                var shortLabel = UiText.Get("Auto Capture");
                 Assert.That(auto.Content, Is.EqualTo(count == 0 ? shortLabel : $"{shortLabel} {count}"));
                 var description = AutomationProperties.GetName(auto);
                 Assert.That(description, Is.EqualTo(ToolTip.GetTip(auto)));
@@ -53,13 +59,33 @@ public sealed class CaptureToolbarTests
                 var selectorRight = choice.TranslatePoint(new(choice.Bounds.Width, 0), window)!.Value;
                 var autoLeft = auto.TranslatePoint(default, window)!.Value;
                 Assert.That(choice.Width, Is.EqualTo(150));
-                var capture = main.FindControl<Button>("CaptureMode")!;
-                var captureRight = capture.TranslatePoint(new(capture.Bounds.Width, 0), window)!.Value.X;
-                Assert.That(autoLeft.X - captureRight, Is.EqualTo(8).Within(1));
-                Assert.That((live.TranslatePoint(default, window)!.Value.X + captureRight) / 2, Is.EqualTo(width / 2.0).Within(1));
-                Assert.That(selectorRight.X, Is.LessThanOrEqualTo(live.TranslatePoint(default, window)!.Value.X));
-                Assert.That(auto.TranslatePoint(new(auto.Bounds.Width, 0), window)!.Value.X,
-                    Is.LessThanOrEqualTo(main.FindControl<RadioButton>("Range2")!.TranslatePoint(default, window)!.Value.X));
+                var footer = main.FindControl<Border>("ChartFooter")!;
+                var chart = main.FindControl<CpuChart>("Chart")!;
+                var range = main.FindControl<RadioButton>("Range2")!;
+                Assert.That(footer.TranslatePoint(default, window)!.Value.Y,
+                    Is.GreaterThanOrEqualTo(chart.TranslatePoint(new(0, chart.Bounds.Height), window)!.Value.Y - 1));
+                Assert.That(live.TranslatePoint(new(live.Bounds.Width, 0), window)!.Value.X,
+                    Is.LessThan(range.TranslatePoint(default, window)!.Value.X));
+                Assert.That(selectorRight.X, Is.LessThanOrEqualTo(autoLeft.X));
+                var history = main.FindControl<Button>("OpenHistory")!;
+                Assert.That(history.TranslatePoint(new(history.Bounds.Width, 0), window)!.Value.X,
+                    Is.LessThanOrEqualTo(autoLeft.X));
+                var config = main.FindControl<Button>("ToggleChartControls")!;
+                Assert.That(config.Bounds.Width, Is.GreaterThanOrEqualTo(36));
+                Assert.That(config.Bounds.Height, Is.GreaterThanOrEqualTo(36));
+                if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } output &&
+                    width == 800 && count == 200 && language is "en" or "de" or "ja")
+                {
+                    Directory.CreateDirectory(output);
+                    main.FindControl<CpuChart>("Chart")!.Update(ResourceChartTests.Samples());
+                    ButtonIcon.SetKind(live, enabled ? "Start" : "Pause");
+                    live.IsEnabled = true; live.Content = UiText.Get(enabled ? "Return to Live" : "Pause");
+                    time.IsVisible = enabled; time.Text = "12:34:56";
+                    main.FindControl<TextBlock>("ChartViewStatus")!.Text = UiText.Get(enabled ? "Collection continues" : "Live");
+                    Dispatcher.UIThread.RunJobs();
+                    using var frame = window.CaptureRenderedFrame();
+                    frame!.Save(Path.Combine(output, $"chart-footer-{language}-{enabled}.png"), PngBitmapEncoderOptions.Default);
+                }
             }
         }
         finally { window.Close(); UiText.Apply("en"); }

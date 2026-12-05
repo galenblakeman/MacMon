@@ -83,7 +83,7 @@ Capture mode uses the most recent job inventory observed at or before the select
 
 ## Investigate and save an incident
 
-Open **History** from the title bar to freeze the retained timeline while live
+Open **History** from the right side of the chart header to freeze the retained timeline while live
 monitoring continues. Select a resource, move between observations or jump to its
 peak. Compare the ten-second windows before, during and after the selected moment,
 inspect observed process traffic, and review process starts/stops where complete
@@ -162,7 +162,7 @@ Search, rank, limit rows or enable App Only. **Copy Usage** copies displayed row
 
 ## Look back and catch the next spike
 
-Hover the chart to preview readings. Click a moment or choose **Capture** to inspect retained process observations while recording and the top readouts stay live. Focus the chart and use Left/Right to step through samples, Home/End for visible boundaries, and Escape to return to Live.
+Hover the chart to preview readings. Use the single **Pause / Return to Live** button in the chart footer (F8) to hold a reading while recording and the top readouts stay live. The footer shows the selected time and history-range controls. Click a moment to open its capture card; focus the chart and use Left/Right to step through samples, Home/End for visible boundaries, and Escape to return to Live. The chart header keeps layout/configuration on the left and History/Auto Capture on the right. Full and Compact views put action buttons in a separate toolbar below the native title bar.
 
 **Copy capture** copies the current resource summary and process rows, including averaging notes. Historical samples can omit idle processes; memory-pressure and compressed-memory details remain live.
 

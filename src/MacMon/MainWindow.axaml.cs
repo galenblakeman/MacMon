@@ -115,7 +115,9 @@ public sealed partial class MainWindow : Window
         ConfigureCaptures.Click += async (_, _) => { AutomaticCaptures.Flyout?.Hide(); await ShowSettings(3); };
         KeyDown += async (_, args) =>
         {
-            if (args.Key == Key.M && args.KeyModifiers == (KeyModifiers.Meta | KeyModifiers.Shift))
+            if (args.Key == Key.F8 && args.KeyModifiers == KeyModifiers.None && !CompactMode)
+            { args.Handled = true; ToggleChartView(); }
+            else if (args.Key == Key.M && args.KeyModifiers == (KeyModifiers.Meta | KeyModifiers.Shift))
             { args.Handled = true; SetCompactView(!CompactMode); }
             else if (args.Key == Key.Escape && CompactMode)
             { args.Handled = true; SetCompactView(false); }
@@ -163,8 +165,7 @@ public sealed partial class MainWindow : Window
         Chart.CaptureSelected += SelectCapture;
 
         Chart.SampleSelected += InspectSample;
-        CaptureMode.Click += (_, _) => { SetPanelCollapsed(true, false); if (_session.Latest is { } sample) InspectSample(sample); };
-        LiveMode.Click += (_, _) => { SetPanelCollapsed(true, false); ReturnToLive(); };
+        ChartViewButton.Click += (_, _) => ToggleChartView();
         AlwaysOnTop.IsCheckedChanged += (_, _) => { Topmost = AlwaysOnTop.IsChecked == true; CompactPanel.AlwaysOnTop = Topmost; };
         ShowProperties.Click += async (_, _) => await ShowProcessDetails();
         CopyProcessDetails.Click += async (_, _) => await CopyProcess();

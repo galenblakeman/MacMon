@@ -37,7 +37,7 @@ public sealed partial class MainWindow
             case TopMenuAction.Guide: await ShowHardwareInfo(1); break;
             case TopMenuAction.About: await ShowHardwareInfo(2); break;
             case TopMenuAction.Shortcuts:
-                await new ProcessDialog("Keyboard shortcuts", UiText.Get("⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view")).ShowDialog<bool>(this);
+                await new ProcessDialog("Keyboard shortcuts", UiText.Get("⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live")).ShowDialog<bool>(this);
                 break;
         }
     }
