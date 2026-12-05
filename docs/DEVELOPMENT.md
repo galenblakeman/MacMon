@@ -3393,8 +3393,8 @@ and `--retention`. The current default-window run uses 2,100 seconds with
 1,800-second retention, Jobs/worker totals and per-app traffic enabled, latency
 probes disabled, and a named palette. Progress contains process counts/CPU/RSS
 only; final archives stay in the disposable profile. It terminates only its own
-child if the shutdown deadline expires. Current results will be recorded after
-completion; the earlier build-61 35-minute result is not substituted for them.
+child if the shutdown deadline expires. Results of the corrected compact-codec run are recorded below; the earlier
+build-61 35-minute result is not substituted for them.
 
 The native UI walkthrough remains blocked by the locked desktop. The specific
 unlocked-desktop, physical hardware, sleep/reboot/display and Developer ID/
@@ -3467,5 +3467,48 @@ buckets, started with 63 resource samples and ended with 92, and extended daily
 Usage from 60 to 90 observed seconds. The automatic incident retained 33 native
 traffic observations and 31 seconds after trigger. Restart peak resident memory
 was 568.91 MiB; no whole-run steady-state comparison is inferred from that peak.
-The restarted default-retention run remains in progress and will be recorded
-only after it completes.
+The restarted default-retention run completed successfully; its final evidence
+is recorded below.
+
+
+## Completed current-core sustained acceptance
+
+December 4, 2026, 0.36.0/build 69 and MonCore 5.8.3-macos.8:
+`artifacts/parity-5.8.3/compact-default-retention/native-retention-6b5b54df/validation.json`
+and `additional-validation.json`. The executable SHA-256 matches compact recovery:
+`48a3fdd61066646081ffb158cc20f4a990ee5fc4e2a4a60debf75754bbd80712`.
+
+The marked disposable native app ran 2,100.231 seconds with 1,800-second retention,
+Jobs/worker totals and per-app traffic enabled, probes disabled, and a named
+palette. It exited normally with 2,099 diagnostic observations. In the final
+31 observations, resource history stayed exactly 1,800 samples and connection
+history held 1,101–1,102 samples under its independent reference budget. All 31
+had fresh Job inventory (509 jobs) and available native traffic (31 owners).
+No worker rows were expanded, so populated inline-worker UI acceptance is not
+inferred from this run. The desktop was locked; these performance conditions
+are recorded rather than treated as equivalent to an unlocked interactive run.
+
+Peak resident memory was 607.53 MiB; final-window median was 605.91 MiB and CPU
+16.84% of one core. The first 100 seconds after rollover had median 594.10 MiB
+and the final 100 seconds 599.66 MiB. These measurements establish this run’s
+bounded rollover behavior, not a controlled performance comparison to build 61.
+
+Daily Usage retained 2,098.999 observed seconds; resource trends held 36 minute
+buckets. The final correlated investigation had 1,800 frames, including 1,102
+traffic frames and 1,405 Usage frames / 499,995 observations, respecting the
+500,000-Usage-reference budget. It decoded to 47.04 MiB and compressed to 6.87 MiB,
+well within the unchanged 256/64 MiB safety bounds. Original named-palette colors
+and selection survived orderly shutdown.
+
+Using the production `IncidentWorkspace` and core incident save/load path against
+the final checkpoint, the full retained History saved and reopened with 1,800
+observations, 1,102 traffic observations and 149,469 process rows. The bundle
+decoded to 142.53 MiB, compressed to 17.87 MiB and saved in 703.64 ms. Artifact:
+`artifacts/parity-5.8.3/compact-default-retention/final-retained-history.mmincident`.
+This is a direct storage/workspace acceptance check, not a native picker click.
+
+Current implementation and local verification are complete. External/manual
+release gates remain in RELEASING.md; no physical Intel/macOS 15, sleep/reboot/
+display, locked-desktop picker/status-item, Developer ID/notarization or signed
+Sparkle upgrade success is claimed. CLI, MCP and user-facing performance tools
+remain follow-on work after initial release.
