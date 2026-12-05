@@ -1,5 +1,9 @@
 # MacMon development
 
+Build 91 sets the app version to 4.0.0. Assembly, displayed product version
+and bundle short version derive from the project version; the monotonic bundle
+build advances to 91.
+
 Build 90 (0.40.16) colors active filled row pins with the theme accent, matching
 WinMon. Unset outline pins use the muted text color. The shared pin template
 covers Processes, Jobs and Connections and updates on pin and theme changes.
