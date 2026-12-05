@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -127,6 +128,80 @@ public sealed class HardwareInventoryTests
         Assert.That(window.FindControl<ItemsControl>("InfoSections")!.ItemsSource, Is.SameAs(snapshot.Sections));
     }
     [AvaloniaTest]
+    public void HardwareSummariesFollowExpansionAndActionsStayOutsideTheScrollArea()
+    {
+        var snapshot = HardwarePresentation.Create(Inventory());
+        Assert.That(snapshot.Sections.Where(section => section.Expanded).Select(section => section.Title), Is.EqualTo(new[] { UiText.Get("System") }));
+        Assert.That(snapshot.Sections[0].Summary, Is.EqualTo("Mac mini"));
+        Assert.That(snapshot.Sections[1].Summary, Is.EqualTo("Apple M2 Pro"));
+        var app = (App)Application.Current!;
+        foreach (var theme in new[] { "Dark", "Light" })
+        {
+            app.ApplyAppearance(theme, "Classic");
+            var window = new HardwareInfoWindow(_ => Task.FromResult(snapshot));
+            try
+            {
+                window.Show(); Dispatcher.UIThread.RunJobs();
+                var processor = window.GetVisualDescendants().OfType<Expander>().ElementAt(1);
+                var summary = processor.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "SectionSummary");
+                var toggle = processor.GetVisualDescendants().OfType<ToggleButton>().Single();
+                Assert.That(summary.Text, Is.EqualTo("Apple M2 Pro"));
+                Assert.That(summary.IsVisible, Is.True);
+                Assert.That(summary.TranslatePoint(default, window)!.Value.X, Is.GreaterThan(window.ClientSize.Width / 2));
+                toggle.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.That(processor.IsExpanded, Is.True);
+                Assert.That(summary.IsVisible, Is.False);
+                toggle.IsChecked = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.That(summary.IsVisible, Is.True);
+                var refresh = window.FindControl<Button>("RefreshInfo")!;
+                var copy = window.FindControl<Button>("CopyDetails")!;
+                var close = window.FindControl<Button>("CancelAction")!;
+                Assert.That(refresh.TranslatePoint(default, window)!.Value.X, Is.LessThan(copy.TranslatePoint(default, window)!.Value.X));
+                Assert.That(close.TranslatePoint(default, window)!.Value.Y, Is.GreaterThan(copy.TranslatePoint(default, window)!.Value.Y + copy.Bounds.Height));
+                Assert.That(close.TranslatePoint(default, window)!.Value.X, Is.GreaterThan(copy.TranslatePoint(default, window)!.Value.X));
+                if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } output)
+                {
+                    Directory.CreateDirectory(output);
+                    using var frame = window.CaptureRenderedFrame();
+                    frame!.Save(Path.Combine(output, $"hardware-default-{theme}.png"), PngBitmapEncoderOptions.Default);
+                }
+            }
+            finally { window.Close(); app.ApplyAppearance("Dark", "Classic"); }
+        }
+    }
+    [AvaloniaTest]
+    public void HardwareHeadersFillTheInventoryWidthAfterCollapsingAndResizing()
+    {
+        var window = new HardwareInfoWindow(() => [
+            new("System", [new("Model", "Mac mini")], true),
+            new("A section title that needs the entire header width when expanded", [new("Status", "Available")], SummaryText: "Summary")]);
+        try
+        {
+            window.Show(); Dispatcher.UIThread.RunJobs();
+            foreach (var width in new[] { 420, 620, 900 })
+            foreach (var expanded in new[] { false, true })
+            {
+                window.Width = width;
+                var sections = window.GetVisualDescendants().OfType<Expander>().ToArray();
+                foreach (var section in sections) section.IsExpanded = expanded;
+                Dispatcher.UIThread.RunJobs();
+                var inventory = window.FindControl<ItemsControl>("InfoSections")!;
+                foreach (var section in sections)
+                {
+                    var toggle = section.GetVisualDescendants().OfType<ToggleButton>().Single();
+                    var title = section.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "SectionTitle");
+                    Assert.That(section.Bounds.Width, Is.EqualTo(inventory.Bounds.Width).Within(1), $"section width at {width}/{expanded}");
+                    Assert.That(toggle.Bounds.Width, Is.EqualTo(section.Bounds.Width).Within(1), $"clickable header width at {width}/{expanded}");
+                    if (expanded)
+                        Assert.That(title.Bounds.Width, Is.EqualTo(toggle.Bounds.Width - 44).Within(1), $"expanded title width at {width}");
+                }
+            }
+        }
+        finally { window.Close(); }
+    }
+    [AvaloniaTest]
     public void ExpandedHardwareDetailsFitMinimumSizeInBothLanguages()
     {
         try
@@ -135,14 +210,14 @@ public sealed class HardwareInventoryTests
             {
                 UiText.Apply(language);
                 var snapshot = HardwarePresentation.Create(Inventory());
-                var window = new HardwareInfoWindow(_ => Task.FromResult(snapshot)) { Width = 480, Height = 350, Position = new PixelPoint(0, 0) };
+                var window = new HardwareInfoWindow(_ => Task.FromResult(snapshot)) { Width = 420, Height = 350, Position = new PixelPoint(0, 0) };
                 try
                 {
                     window.Show(); Dispatcher.UIThread.RunJobs();
                     foreach (var expander in window.GetVisualDescendants().OfType<Expander>()) expander.IsExpanded = true;
                     Dispatcher.UIThread.RunJobs();
                     var copy = window.FindControl<Button>("CopyDetails")!;
-                    var title = window.FindControl<TextBlock>("ProductVersion")!;
+                    var title = window.FindControl<ItemsControl>("InfoSections")!;
                     Assert.That(title.TranslatePoint(default, window)!.Value.X, Is.GreaterThanOrEqualTo(0));
                     Assert.That(title.TranslatePoint(default, window)!.Value.Y, Is.GreaterThanOrEqualTo(0));
                     Assert.That(copy.TranslatePoint(default, window)!.Value.Y + copy.Bounds.Height, Is.LessThanOrEqualTo(window.ClientSize.Height));

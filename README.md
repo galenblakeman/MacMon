@@ -335,7 +335,7 @@ Network traffic uses decimal byte rates (KB/s, MB/s, GB/s); adapter link speeds 
 
 History selects retention; Monitored devices selects a primary whole disk, an optional second disk and a network interface. Automatic network selection prefers an active Ethernet/Wi-Fi interface. Disconnected manual choices stay selected with unavailable readings. Disk images may appear; APFS volumes and partitions are excluded from disk choices. Aggregate readings include any selected second disk.
 
-**Tools → Hardware** shows model/macOS build, processor and core counts, installed memory, reported memory-device details, graphics adapters, whole disks, mounted volumes and network adapters. Expand sections, refresh asynchronously or copy the timestamped report. Missing specifications stay unavailable; APFS volumes may share container capacity.
+**Tools → Hardware** shows model/macOS build, processor and core counts, installed memory, reported memory-device details, graphics adapters, whole disks, mounted volumes and network adapters. The dialog uses flat section headers with summaries while collapsed; only System starts expanded. Refresh and Copy sit beneath the inventory, with Close in a separate footer. Expand sections, refresh asynchronously or copy the timestamped report. Missing specifications stay unavailable; APFS volumes may share container capacity.
 
 **Help → Guide** explains the main workflows and offers **Show me** links to their views or settings. **Help → About MacMon** opens a separate dialog explaining metric scope, runtime details and local diagnostics. Logs stay on this Mac, rotate within 10 MiB and omit messages, process names, paths and endpoints. No logs are uploaded.
 

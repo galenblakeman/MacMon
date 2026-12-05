@@ -20,27 +20,27 @@ public static class HardwarePresentation
         {
             new(UiText.Get("System"), [Entry("Computer", Environment.MachineName), Entry("Model", inventory.Model),
                 Entry("Model identifier", inventory.ModelIdentifier), Entry("macOS", inventory.OsVersion), Entry("OS build", inventory.OsBuild),
-                Entry("Architecture", System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString())]),
+                Entry("Architecture", System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString())], true, Value(inventory.Model)),
             new(UiText.Get("Processor"), [Entry("Chip / processor", inventory.Processor), Entry("Physical CPU cores", Count(inventory.PhysicalCores)),
                 Entry("Logical CPU cores", Count(inventory.LogicalCores))]),
             new(UiText.Get("Memory"), [Entry("Installed memory", Bytes(inventory.MemoryBytes)),
                 Entry("Scope", UiText.Get("Reported hardware specifications; live usage and pressure remain in the resource tiles."))]),
             new(UiText.Get("Memory details"), Items(inventory.Memory.Select((memory, index) => (memory, index)), item =>
                 new(Value(item.memory.Slot ?? UiText.Format("Memory device {0}", item.index + 1)),
-                    Lines(("Reported size", item.memory.Size), ("Type", item.memory.Type), ("Reported speed", item.memory.Speed), ("Manufacturer", item.memory.Manufacturer)))), false),
+                    Lines(("Reported size", item.memory.Size), ("Type", item.memory.Type), ("Reported speed", item.memory.Speed), ("Manufacturer", item.memory.Manufacturer)), true)), false),
             new(UiText.Get("Graphics adapters"), Items(inventory.Graphics.Select((gpu, index) => (gpu, index)), item =>
                 new(Value(item.gpu.Model ?? UiText.Format("Graphics adapter {0}", item.index + 1)),
                     Lines(("Vendor", Vendor(item.gpu.Vendor)), ("Interface", Bus(item.gpu.Bus)), ("GPU cores", Count(item.gpu.Cores)),
-                        ("Reported graphics memory", item.gpu.ReportedMemory)))), false),
-            new(UiText.Get("Whole disk devices"), Items(inventory.Disks, disk => new(disk.Name, Lines(("Capacity", Bytes(disk.Capacity))))), false),
+                        ("Reported graphics memory", item.gpu.ReportedMemory)), true)), false),
+            new(UiText.Get("Whole disk devices"), Items(inventory.Disks, disk => new(disk.Name, Lines(("Capacity", Bytes(disk.Capacity))), true)), false),
             new(UiText.Get("Mounted volumes"), Items(inventory.Volumes, volume => new(Value(volume.Name),
                 Lines(("Device", volume.Device), ("Mount point", volume.MountPoint), ("File system", volume.FileSystem),
                     ("Capacity", Bytes(volume.Capacity)), ("Available", Bytes(volume.Available)),
-                    ("Writable", volume.Writable is { } writable ? UiText.Get(writable ? "Yes" : "No") : null)))), false),
+                    ("Writable", volume.Writable is { } writable ? UiText.Get(writable ? "Yes" : "No") : null)), true)), false),
             new(UiText.Get("Network interfaces"), Items(inventory.Networks, adapter => new(adapter.Name,
                 Lines(("Description", adapter.Description), ("Type", NetworkType(adapter.Type)), ("Status", UiText.Get(adapter.Status)),
                     ("Reported link speed", adapter.LinkSpeed is > 0 ? ResourceGaugeHistory.LinkSpeed(adapter.LinkSpeed.Value) : null),
-                    ("IP addresses", adapter.Addresses.Count > 0 ? string.Join("\n", adapter.Addresses) : null)))), false)
+                    ("IP addresses", adapter.Addresses.Count > 0 ? string.Join("\n", adapter.Addresses) : null)), true)), false)
         };
         if (inventory.UnavailableSections.Count > 0)
             sections.Add(new(UiText.Get("Unavailable details"), inventory.UnavailableSections.Select(section => Entry(section, UiText.Get("Unavailable"))).ToArray()));

@@ -243,3 +243,9 @@ precision and byte-based 1–2–5 chart maxima with a 100 KB/s minimum.
 MacMon measures full lane ranges (including disk detail ranges) in every
 language to prevent clipping. Its existing download-only overlay trace and
 native metric availability are retained. The existing MIT license applies.
+
+Hardware info layout adapts `Controls/HardwareInfoWindow.xaml` and
+`Controls/DialogExpander.xaml` from the sibling WinMon checkout at `ba9e9a3`: window
+geometry, ruled headers, collapsed summaries, indented details and divided footer.
+MacMon retains native macOS window controls and its hardware inventory semantics.
+Avalonia adaptation: `src/MacMon/HardwareInfoWindow.axaml`.

@@ -8,6 +8,13 @@ menu's Command-P item and preserves its action and shortcut. Eight focused
 desktop tests and arm64 package smokes pass; native review confirmed Preferences
 in the running menu and Command-P opened the Preferences window.
 
+Hardware info follows WinMon’s 620 × 720 dialog layout: 24/12/24/16 margins,
+flat ruled section headers, right-aligned collapsed summaries, full-width
+selectable details and bold device headings. Only System starts expanded.
+Refresh/Copy remain below the scrolling inventory and Close occupies a separate
+divided footer. The version remains in copied reports rather than the header.
+The local Expander template reuses the shared chevron geometry and theme brushes.
+
 Theme rendering now uses WinMon 5.8.3’s complete finish catalog and exact
 base Light/Dark resources. `WinMonThemeFinishes` adapts grain and reflections;
 `Appearance` ports the HSL contrast search separately for traces, readouts and

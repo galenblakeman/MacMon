@@ -3,8 +3,15 @@ using Avalonia.Input.Platform;
 
 namespace MacMon;
 
-public sealed record HardwareEntry(string Label, string Value);
-public sealed record HardwareSection(string Title, IReadOnlyList<HardwareEntry> Entries, bool Expanded = true);
+public sealed record HardwareEntry(string Label, string Value, bool IsDevice = false)
+{
+    public string Details => IsDevice ? Value : $"{Label}: {Value}";
+}
+public sealed record HardwareSection(string Title, IReadOnlyList<HardwareEntry> Entries, bool Expanded = false, string? SummaryText = null)
+{
+    public string Summary => SummaryText ?? (Entries.FirstOrDefault() is { } first
+        ? (first.IsDevice ? first.Label : first.Value).Split('\n')[0] : "");
+}
 public sealed partial class HardwareInfoWindow : Window
 {
     private readonly CancellationTokenSource _closed = new();
@@ -12,6 +19,7 @@ public sealed partial class HardwareInfoWindow : Window
     private HardwareInfoSnapshot? _snapshot;
     private bool _refreshing;
     private bool _isClosed;
+    private static string ProductVersion => $"MacMon {typeof(HardwareInfoWindow).Assembly.GetName().Version?.ToString(3)}";
     public HardwareInfoWindow() : this(() => []) { }
     public HardwareInfoWindow(Func<IReadOnlyList<HardwareSection>> snapshot)
         : this(_ => Task.FromResult(new HardwareInfoSnapshot(DateTimeOffset.Now, snapshot()))) { }
@@ -19,14 +27,13 @@ public sealed partial class HardwareInfoWindow : Window
     {
         _read = read;
         InitializeComponent();
-        ProductVersion.Text = $"MacMon {typeof(HardwareInfoWindow).Assembly.GetName().Version?.ToString(3)}";
         RefreshInfo.Click += async (_, _) => await Refresh();
         CancelAction.Click += (_, _) => Close();
         Closed += (_, _) => { _isClosed = true; _closed.Cancel(); _closed.Dispose(); };
         CopyDetails.Click += async (_, _) =>
         {
             if (Clipboard is not { } clipboard || _snapshot is null) return;
-            try { await clipboard.SetTextAsync(HardwarePresentation.Report(ProductVersion.Text!, _snapshot)); }
+            try { await clipboard.SetTextAsync(HardwarePresentation.Report(ProductVersion, _snapshot)); }
             catch (Exception ex) when (ex is IOException or InvalidOperationException)
             { InventoryStatus.Text = UiText.Get("Could not copy hardware details."); }
         };

@@ -1,23 +1,82 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon"
-        x:Class="MacMon.HardwareInfoWindow" Title="{local:Loc &quot;Hardware&quot;}" Width="640" Height="620" MinWidth="480" MinHeight="350" WindowStartupLocation="CenterOwner">
-  <Grid Margin="24" RowDefinitions="Auto,*,Auto" RowSpacing="18">
-    <StackPanel Spacing="6"><TextBlock Text="{local:Loc &quot;Hardware&quot;}" FontSize="22" FontWeight="SemiBold" /><TextBlock x:Name="ProductVersion" Classes="label" /></StackPanel>
-    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+        x:Class="MacMon.HardwareInfoWindow" Title="{local:Loc &quot;Hardware info&quot;}"
+        Width="620" Height="720" MinWidth="420" MinHeight="350" FontSize="14"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Window.Styles>
+    <!-- WinMon DialogExpander: ruled headers, collapsed summaries and indented details. -->
+    <Style Selector="Expander.hardwareSection">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel>
+            <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0">
+              <ToggleButton x:Name="SectionToggle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Foreground="{DynamicResource MacTextBrush}" AutomationProperties.Name="{TemplateBinding Header}"
+                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                <ToggleButton.Template>
+                  <ControlTemplate>
+                    <Border x:Name="SectionHeader" Padding="8,12" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                      <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" />
+                    </Border>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+                <Grid ColumnDefinitions="14,*" ColumnSpacing="12">
+                  <Path x:Name="SectionChevron" Width="14" Height="14" Data="{x:Static local:ButtonIcon.ChevronDownGeometry}"
+                        Stretch="Uniform" Stroke="{DynamicResource MacTextBrush}" StrokeThickness="1.5"
+                        RenderTransformOrigin="50%,50%" RenderTransform="rotate(-90deg)" />
+                  <Grid Grid.Column="1" ColumnDefinitions="*,*">
+                    <TextBlock x:Name="SectionTitle" Text="{TemplateBinding Header}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="SectionSummary" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                               Text="{TemplateBinding Tag}" ToolTip.Tip="{TemplateBinding Tag}"
+                               TextTrimming="CharacterEllipsis" TextAlignment="Right" FontSize="12" Classes="label" />
+                  </Grid>
+                </Grid>
+              </ToggleButton>
+            </Border>
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Margin="34,0,12,12" IsVisible="{TemplateBinding IsExpanded}" />
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Expander.hardwareSection:expanded /template/ TextBlock#SectionSummary"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Expander.hardwareSection:expanded /template/ TextBlock#SectionTitle"><Setter Property="Grid.ColumnSpan" Value="2" /></Style>
+    <Style Selector="Expander.hardwareSection:expanded /template/ Path#SectionChevron"><Setter Property="RenderTransform" Value="rotate(0deg)" /></Style>
+    <Style Selector="ToggleButton#SectionToggle:pointerover /template/ Border#SectionHeader"><Setter Property="Background" Value="{DynamicResource MacCardBrush}" /></Style>
+    <Style Selector="ToggleButton#SectionToggle:focus-visible /template/ Border#SectionHeader"><Setter Property="BorderBrush" Value="{DynamicResource MacAccentBrush}" /></Style>
+    <Style Selector="Button.hardwareAction"><Setter Property="MinWidth" Value="90" /><Setter Property="Margin" Value="0" /></Style>
+  </Window.Styles>
+  <Grid Margin="24,12,24,16" RowDefinitions="Auto,*,Auto,Auto,Auto">
+    <TextBlock Text="{local:Loc &quot;Hardware&quot;}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,16" />
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <ItemsControl x:Name="InfoSections">
-        <ItemsControl.ItemTemplate><DataTemplate x:DataType="local:HardwareSection">
-          <Expander Header="{Binding Title}" IsExpanded="{Binding Expanded}" HorizontalAlignment="Stretch" Margin="0,0,0,10" Background="{DynamicResource MacCardBrush}" BorderBrush="{DynamicResource MacGridBrush}">
-          <StackPanel Spacing="8">
-            <ItemsControl ItemsSource="{Binding Entries}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="local:HardwareEntry">
-              <Grid ColumnDefinitions="155,*" ColumnSpacing="12" Margin="0,3"><TextBlock Text="{Binding Label}" Classes="label" TextWrapping="Wrap" /><SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" /></Grid>
-            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-          </StackPanel></Expander>
-        </DataTemplate></ItemsControl.ItemTemplate>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:HardwareSection">
+            <Expander Classes="hardwareSection" Header="{Binding Title}" Tag="{Binding Summary}" IsExpanded="{Binding Expanded}"
+                      AutomationProperties.HelpText="{Binding Summary}" HorizontalAlignment="Stretch">
+              <ItemsControl ItemsSource="{Binding Entries}" Margin="0,0,0,20">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:HardwareEntry">
+                    <StackPanel Margin="0,0,0,8">
+                      <TextBlock Text="{Binding Label}" IsVisible="{Binding IsDevice}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                      <SelectableTextBlock Text="{Binding Details}" TextWrapping="Wrap" AutomationProperties.Name="{Binding Label}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Expander>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
-
-    <Grid Grid.Row="2" RowDefinitions="Auto,Auto" RowSpacing="10">
-      <TextBlock x:Name="InventoryStatus" Text="{local:Loc &quot;Snapshot taken when opened or refreshed.&quot;}" Classes="label" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"><Button x:Name="RefreshInfo" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Refresh&quot;}" /><Button x:Name="CopyDetails" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy details&quot;}" /><Button x:Name="CancelAction" local:ButtonIcon.Kind="Cancel" Content="{local:Loc &quot;Close&quot;}" IsCancel="True" /></StackPanel>
-    </Grid>
+    <TextBlock Grid.Row="2" x:Name="InventoryStatus" Margin="0,8,0,0" Classes="label" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <WrapPanel Grid.Row="3" Margin="0,12,0,8">
+      <Button x:Name="RefreshInfo" Classes="hardwareAction" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Refresh&quot;}" />
+      <Button x:Name="CopyDetails" Classes="hardwareAction" Margin="8,0,0,0" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy&quot;}"
+              AutomationProperties.Name="{local:Loc &quot;Copy details&quot;}" ToolTip.Tip="{local:Loc &quot;Copy details&quot;}" />
+    </WrapPanel>
+    <Border Grid.Row="4" Padding="0,12,0,0" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0">
+      <Button x:Name="CancelAction" Classes="hardwareAction" HorizontalAlignment="Right" local:ButtonIcon.Kind="Cancel" Content="{local:Loc &quot;Close&quot;}" IsCancel="True" />
+    </Border>
   </Grid>
 </Window>
