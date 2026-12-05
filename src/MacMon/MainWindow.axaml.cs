@@ -651,8 +651,8 @@ public sealed partial class MainWindow : Window
         _processRanking.Sort = _preferences.ProcessSort == 5 ? 0 : _preferences.ProcessSort; _usageRanking.Sort = _preferences.UsageSort is 3 or 4 ? 0 : _preferences.UsageSort;
         IndividualProcesses.IsChecked = !Grouped;
         RestoreTables();
-        ConnectionsPanel.Restore(_preferences);
-        JobsView.IncludeWorkers = _preferences.JobIncludeWorkers; JobsView.Pins = _preferences.JobPins; JobsView.PinnedOnly = _preferences.JobPinnedOnly; JobsView.SortIndex = _preferences.JobSort; JobsView.SortAscending = _preferences.JobAscending ?? _preferences.JobSort < 3; JobsView.FilterIndex = _preferences.JobFilter; JobsView.RowLimit = _preferences.JobLimit;
+        ConnectionsPanel.Restore(_preferences with { ConnectionLimit = _preferences.ProcessLimit });
+        JobsView.IncludeWorkers = _preferences.JobIncludeWorkers; JobsView.Pins = _preferences.JobPins; JobsView.PinnedOnly = _preferences.JobPinnedOnly; JobsView.SortIndex = _preferences.JobSort; JobsView.SortAscending = _preferences.JobAscending ?? _preferences.JobSort < 3; JobsView.FilterIndex = _preferences.JobFilter; JobsView.RowLimit = _preferences.ProcessLimit;
         _source.PrimaryDiskId = _preferences.PrimaryDiskId; _source.SecondaryDiskId = _preferences.SecondaryDiskId;
         UpdateDiskLayout();
         RestoreCharts();

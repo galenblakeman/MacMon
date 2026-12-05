@@ -99,7 +99,7 @@ public static class LaunchdPresentation
                 job.ObservedIdentity is { } identity && current.TryGetValue(identity, out var process) ? process.Name : "—")
             { WorkerMetrics = includeWorkers ? workers is null ? new(null, null, null, 0, false) : LaunchdMetrics.Sum(workers.Build(job)) : null,
                 Pinned = pins?.Contains(SavedLaunchdPin.From(job.Id)) == true, Process = job.ObservedIdentity is { } key && current.TryGetValue(key, out var matched) ? matched : null })
-            .Where(row => (!pinnedOnly || row.Pinned) && (query.Length == 0 || row.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            .Where(row => (!pinnedOnly || row.Pinned) && (query.StartsWith("path:", StringComparison.OrdinalIgnoreCase) ? row.Process?.ImagePath == query[5..] : query.Length == 0 || row.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 row.Pid.Contains(query, StringComparison.Ordinal) || row.ProcessName.Contains(query, StringComparison.OrdinalIgnoreCase)));
         var direction = ascending ?? sort < 3;
         double? Value(LaunchdRow row) => sort switch

@@ -14,7 +14,7 @@ namespace MonCore.MacOS.Tests;
 public sealed class ShellLayoutTests
 {
     [AvaloniaTest]
-    public void SharedHeaderPreservesEachViewsSearchAndLimit()
+    public void SharedHeaderCarriesSearchAndLimitAcrossEveryTab()
     {
         var main = new MainWindow();
         var tabs = main.FindControl<TabControl>("DataTabs")!;
@@ -32,13 +32,65 @@ public sealed class ShellLayoutTests
             Assert.That(limit.Items[0]!.ToString(), Is.EqualTo(UiText.Format("Top {0}", 5)));
             Assert.That(limit.Items[^1]!.ToString(), Is.EqualTo(UiText.Get("All")));
             search.Text = "query-" + index;
-            ((ComboBox)limitHost.Content!).SelectedIndex = index;
+            limit.SelectedIndex = index;
+            Dispatcher.UIThread.RunJobs();
+            for (var other = 0; other < 4; other++)
+            {
+                tabs.SelectedIndex = other;
+                Assert.That(((TextBox)searchHost.Content!).Text, Is.EqualTo("query-" + index));
+                Assert.That(((ComboBox)limitHost.Content!).SelectedIndex, Is.EqualTo(index));
+            }
         }
         for (var index = 0; index < 4; index++)
         {
             tabs.SelectedIndex = index;
-            Assert.That(((TextBox)searchHost.Content!).Text, Is.EqualTo("query-" + index));
-            Assert.That(((ComboBox)limitHost.Content!).SelectedIndex, Is.EqualTo(index));
+            Assert.That(((TextBox)searchHost.Content!).Text, Is.EqualTo("query-3"));
+            Assert.That(((ComboBox)limitHost.Content!).SelectedIndex, Is.EqualTo(3));
+        }
+        main.FindControl<TextBox>("ProcessSearchBox")!.Text = "first";
+        main.FindControl<TextBox>("UsageSearch")!.Text = "latest";
+        Dispatcher.UIThread.RunJobs();
+        for (var index = 0; index < 4; index++)
+        {
+            tabs.SelectedIndex = index;
+            Assert.That(((TextBox)searchHost.Content!).Text, Is.EqualTo("latest"), "Queued filter events cannot restore an earlier query");
+        }
+        var activeSearch = (TextBox)searchHost.Content!;
+        ((Button)activeSearch.InnerRightContent!).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        for (var index = 0; index < 4; index++)
+        {
+            tabs.SelectedIndex = index;
+            Assert.That(((TextBox)searchHost.Content!).Text, Is.Empty);
+        }
+        var saved = (MacPreferences)typeof(MainWindow).GetMethod("PreferencesSnapshot", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(main, null)!;
+        Assert.That(new[] { saved.ProcessLimit, saved.JobLimit, saved.ConnectionLimit, saved.UsageLimit }, Is.All.EqualTo(20));
+    }
+
+    [AvaloniaTest]
+    public void LegacyProfilesRestoreOneTopLimitEvenWhenStartingOnAnotherTab()
+    {
+        var previous = MacPaths.DiagnosticAppSupport;
+        var directory = Path.Combine(Path.GetTempPath(), "macmon-shared-filters-" + Guid.NewGuid());
+        try
+        {
+            Directory.CreateDirectory(directory); MacPaths.DiagnosticAppSupport = directory;
+            MacPreferenceStore.Save(Path.Combine(directory, "settings.json"), new MacPreferences
+            { ProcessLimit = 15, JobLimit = 5, ConnectionLimit = 10, UsageLimit = 50, DataTab = 2 });
+            var main = new MainWindow();
+            var tabs = main.FindControl<TabControl>("DataTabs")!;
+            Assert.That(tabs.SelectedIndex, Is.EqualTo(2));
+            foreach (var index in new[] { 2, 3, 1, 0 })
+            {
+                tabs.SelectedIndex = index;
+                var limit = (ComboBox)main.FindControl<ContentControl>("ActivityLimitHost")!.Content!;
+                Assert.That(((RowLimitChoice)limit.SelectedItem!).Count, Is.EqualTo(15));
+            }
+        }
+        finally
+        {
+            MacPaths.DiagnosticAppSupport = previous;
+            Directory.Delete(directory, true);
         }
     }
 

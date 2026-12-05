@@ -60,7 +60,7 @@ public sealed partial class MainWindow
         {
             _processAscending = _preferences.ProcessAscending; _usageAscending = _preferences.UsageAscending;
             ProcessLimitBox.SelectedIndex = Array.IndexOf(TablePresentation.Limits, _preferences.ProcessLimit);
-            UsageLimitBox.SelectedIndex = Array.IndexOf(TablePresentation.Limits, _preferences.UsageLimit);
+            UsageLimitBox.SelectedIndex = Array.IndexOf(TablePresentation.Limits, _preferences.ProcessLimit);
             ProcessAppsOnly.IsChecked = _preferences.ProcessAppsOnly; UsageAppsOnly.IsChecked = _preferences.UsageAppsOnly;
             _actionBars.Hidden = _preferences.ActionsHidden ?? _preferences.ProcessActionsHidden;
         }

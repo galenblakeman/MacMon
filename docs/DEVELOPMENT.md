@@ -1,5 +1,15 @@
 # MacMon development
 
+Build 89 (0.40.15) shares Top and search across all four activity tabs. Edits,
+clear-search actions and navigation queries synchronize every view. Legacy
+profiles restore the Processes Top count, matching WinMon; subsequent saves
+keep all four legacy count fields aligned. Search remains session-only. Job
+search also accepts the exact path queries used by cross-tab navigation.
+Verification passed: 751 Mac tests (one skipped), 15 release-tool tests and
+the localization audit. Native review carried Top 15 and one query through
+all four tabs, then restored All and empty search. The arm64 package passed
+its smokes and build 89 was left running.
+
 Build 88 (0.40.14) reduces the expanded activity pane minimum height from
 384 to 200 pixels, matching WinMon. The collapsed tabs header remains visible
 and reopening restores the existing split ratio. All 18 focused panel/header
