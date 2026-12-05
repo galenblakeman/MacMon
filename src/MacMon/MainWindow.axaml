@@ -53,7 +53,7 @@
                 </Flyout></Button.Flyout>
               </Button>
             </Grid>
-              <Button Grid.Column="3" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction" />
+              <Button Grid.Column="3" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction sectionCollapse" />
           </Grid>
         </Border>
         <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="*,Auto">
@@ -208,7 +208,7 @@
           <TextBlock x:Name="ConnectionSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
           <TextBlock x:Name="UsageStatus" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
         </Grid>
-        <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction" />
+        <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction sectionCollapse" />
 
       </Grid>
       <TextBlock IsVisible="False" x:Name="StatusLabel" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" />

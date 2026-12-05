@@ -16,6 +16,34 @@ namespace MonCore.MacOS.Tests;
 public sealed class ButtonLayoutTests
 {
     [AvaloniaTest]
+    public void SectionArrowsTrackRenderedCollapseStateAcrossRepeatedClicks()
+    {
+        var main = new MainWindow();
+        main.FindControl<Grid>("MainLayout")!.IsVisible = true;
+        main.FindControl<CompactView>("CompactPanel")!.IsVisible = false;
+        var shell = main.Content; main.Content = null;
+        var host = new Window { Width = 1000, Height = 900, Content = shell };
+        try
+        {
+            host.Show(); Dispatcher.UIThread.RunJobs();
+            foreach (var name in new[] { "ToggleChartPanel", "ToggleActivityPanel" })
+            {
+                var button = main.FindControl<Button>(name)!;
+                var arrow = button.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single();
+                Assert.That(arrow.Data, Is.SameAs(ButtonIcon.GeometryFor("ChevronUp")));
+                for (var click = 0; click < 4; click++)
+                {
+                    button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.That(arrow.Data, Is.SameAs(ButtonIcon.GeometryFor(click % 2 == 0 ? "ChevronDown" : "ChevronUp")));
+                    Assert.That(button.IsEffectivelyVisible, Is.True, "The section can always be reopened");
+                }
+            }
+        }
+        finally { host.Close(); }
+    }
+
+    [AvaloniaTest]
     public void ButtonFeedbackKeepsGeometryStableAndSelectedChipsReadableAcrossThemes()
     {
         var button = new Button { Content = "Properties", Width = 160, Height = 40 };

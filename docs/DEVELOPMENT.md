@@ -1,5 +1,13 @@
 # MacMon development
 
+Build 76 (0.40.2), December 5, binds the chart/activity collapse arrows directly
+to their current icon data. They now point down when collapsed and up when
+expanded, including repeated toggles; the reopen controls remain visible.
+A regression checks the actual rendered path rather than only its backing state.
+All 22 focused button/panel/layout checks and arm64 package smokes pass. Native
+review confirmed both down arrows while collapsed and both up arrows after
+reopening; the app was left with both sections expanded.
+
 Build 75 (0.40.1), December 5, places Logical processors after Heatmap and before
 the Focus options in the chart selector, with a divider immediately below it.
 The divider is container styling rather than a selectable row; persisted mode
