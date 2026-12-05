@@ -18,11 +18,12 @@ public sealed partial class MainWindow
     {
         ProcessCountLabel.IsVisible = DataTabs.SelectedIndex == 0;
         JobSummary.IsVisible = DataTabs.SelectedIndex == 1;
-        UsageStatus.IsVisible = DataTabs.SelectedIndex == 2;
-        ConnectionSummary.IsVisible = DataTabs.SelectedIndex == 3;
+        UsageStatus.IsVisible = DataTabs.SelectedIndex == 3;
+        ConnectionSummary.IsVisible = DataTabs.SelectedIndex == 2;
     }
     private async Task ShowHardwareInfo(int section = 0)
     {
+        AppActionsButton.Flyout?.Hide();
         var reader = new MonCore.MacOS.MacHardwareInventoryReader();
         var dialog = new HardwareInfoWindow(async cancellationToken =>
             HardwarePresentation.Create(await reader.Read(cancellationToken)), section);
@@ -38,8 +39,8 @@ public sealed partial class MainWindow
         {
             case GuideDestination.Processes: DataTabs.SelectedIndex = 0; SetPanelCollapsed(false, false); break;
             case GuideDestination.Jobs: DataTabs.SelectedIndex = 1; SetPanelCollapsed(false, false); break;
-            case GuideDestination.Usage: DataTabs.SelectedIndex = 2; SetPanelCollapsed(false, false); break;
-            case GuideDestination.Connections: DataTabs.SelectedIndex = 3; SetPanelCollapsed(false, false); break;
+            case GuideDestination.Usage: DataTabs.SelectedIndex = 3; SetPanelCollapsed(false, false); break;
+            case GuideDestination.Connections: DataTabs.SelectedIndex = 2; SetPanelCollapsed(false, false); break;
             case GuideDestination.LogicalProcessors:
                 SetPanelCollapsed(true, false);
                 _preferences = CurrentChart().SelectChart(ResourceChartMode.LogicalProcessors);
@@ -53,6 +54,7 @@ public sealed partial class MainWindow
     }
     private async Task ShowExportDialog()
     {
+        AppActionsButton.Flyout?.Hide();
         var dialog = new ExportDialog(ExportDialog.InitialKind(CompactMode, DataTabs.SelectedIndex));
         if (CompactMode) dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         if (await dialog.ShowDialog<ExportSelection?>(this) is { } selection)

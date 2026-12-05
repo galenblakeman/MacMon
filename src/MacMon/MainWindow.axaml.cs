@@ -111,7 +111,7 @@ public sealed partial class MainWindow : Window
         {
             if (!_switchingView && IsVisible) _viewState.ObserveSize(args.NewSize, WindowState == WindowState.Normal);
         };
-        OpenSettings.Click += async (_, _) => await ShowSettings();
+        OpenSettings.Click += async (_, _) => { AppActionsButton.Flyout?.Hide(); await ShowSettings(); };
         ConfigureCaptures.Click += async (_, _) => { AutomaticCaptures.Flyout?.Hide(); await ShowSettings(3); };
         KeyDown += async (_, args) =>
         {
@@ -162,6 +162,7 @@ public sealed partial class MainWindow : Window
         };
         InitializeCharts();
         InitializeTables();
+        InitializeActivityHeader();
         Chart.CaptureSelected += SelectCapture;
 
         Chart.SampleSelected += InspectSample;
@@ -385,7 +386,7 @@ public sealed partial class MainWindow : Window
 
     private void UpdateUsage()
     {
-        if (_session is null || CompactMode || _preferences.ActivityPanelCollapsed || DataTabs.SelectedIndex != 2) return;
+        if (_session is null || CompactMode || _preferences.ActivityPanelCollapsed || DataTabs.SelectedIndex != 3) return;
         UpdateUsageHeaders();
         _usagePeriod = SelectedUsagePeriod();
         ResetUsage.IsEnabled = UsageScope.SelectedIndex == 0 && !_inspection.IsHistorical;

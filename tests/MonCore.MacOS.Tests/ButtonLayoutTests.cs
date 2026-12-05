@@ -60,6 +60,7 @@ public sealed class ButtonLayoutTests
         try
         {
             window.Show(); Dispatcher.UIThread.RunJobs();
+            var more = main.FindControl<Button>("AppActionsButton")!; more.Flyout!.ShowAt(more); Dispatcher.UIThread.RunJobs();
             foreach (var (name, kind) in new[] { ("OpenExport", "Download"), ("AlwaysOnTop", "AlwaysOnTop"),
                 ("EnterCompactView", "Compact"), ("ChartViewButton", "Pause"),
                 ("MoreProcessActions", "More"), ("EndProcess", "Cancel") })

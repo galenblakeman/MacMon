@@ -19,7 +19,7 @@ public sealed class UsagePeriodUiTests
     {
         var main = new MainWindow();
         Field<WindowViewState>(main, "_viewState").SetMode(false);
-        main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 2;
+        main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 3;
         var session = Field<MonitorSession>(main, "_session");
         var folder = Path.Combine(Path.GetTempPath(), "macmon-period-ui-" + Guid.NewGuid());
         var archive = new LongTermHistory(folder, "boot-test");

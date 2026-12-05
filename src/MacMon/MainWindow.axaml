@@ -3,24 +3,18 @@
   <Grid>
     <Border x:Name="TitleBackground" Height="36" VerticalAlignment="Top" Background="{DynamicResource MacChromeBrush}" IsHitTestVisible="False" />
     <local:CompactView x:Name="CompactPanel" IsVisible="False" />
-    <Grid x:Name="MainLayout" Margin="20,0,20,8" RowSpacing="6">
+    <Grid x:Name="MainLayout" Margin="8,0,8,8" RowSpacing="6">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" /><RowDefinition Height="1.15*" MinHeight="240" />
         <RowDefinition Height="6" /><RowDefinition Height="*" MinHeight="384" />
       </Grid.RowDefinitions>
-      <Grid RowDefinitions="36,Auto">
+      <Grid RowDefinitions="36">
         <Grid x:Name="TitleActions" Background="{DynamicResource MacChromeBrush}" chrome:WindowDecorationProperties.ElementRole="TitleBar">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <TextBlock Text="{local:Loc &quot;MacMon&quot;}" FontSize="14" FontWeight="SemiBold" /><TextBlock x:Name="VersionLabel" Classes="label" FontSize="11" VerticalAlignment="Center" />
           </StackPanel>
         </Grid>
-        <StackPanel Grid.Row="1" x:Name="AppActions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,4,0,2">
-          <Button x:Name="OpenInfo" Content="{local:TitleButtonContent Info, Info}" AutomationProperties.Name="{local:Loc &quot;Info&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;About MacMon and hardware information&quot;}" />
-          <Button x:Name="OpenSettings" Content="{local:TitleButtonContent Settings, Settings}" AutomationProperties.Name="{local:Loc &quot;Settings&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Settings (⌘,)&quot;}" />
-          <Button x:Name="OpenExport" Content="{local:TitleButtonContent Download, Export}" AutomationProperties.Name="{local:Loc &quot;Export&quot;}" Classes="titleAction" />
-          <Button x:Name="EnterCompactView" Content="{local:TitleButtonContent Compact, Compact view}" AutomationProperties.Name="{local:Loc &quot;Compact view&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Compact view (⌘⇧M)&quot;}" />
-          <ToggleButton x:Name="AlwaysOnTop" Content="{local:TitleButtonContent AlwaysOnTop, Always on top}" AutomationProperties.Name="{local:Loc &quot;Always on top&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Keep MacMon above other windows&quot;}" />
-        </StackPanel>
+
       </Grid>
       <Grid Grid.Row="1" RowDefinitions="98,Auto,*" RowSpacing="8">
         <UniformGrid x:Name="ResourceCards" Columns="5">
@@ -32,12 +26,13 @@
           <Border Padding="5,0"><local:ResourceGauge x:Name="GpuGauge" Title="GPU" Fill="{DynamicResource GpuStroke}" TextAccent="{DynamicResource GpuText}" /></Border>
         </UniformGrid>
         <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5">
-          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{local:Loc &quot;Chart&quot;}" Classes="toolbarLabel" />
               <ComboBox x:Name="ChartModeBox" Width="150" HorizontalAlignment="Left" AutomationProperties.Name="{local:Loc &quot;Chart layout or focus metric&quot;}" />
               <Button x:Name="ToggleChartControls" Width="38" Height="36" Padding="0" AutomationProperties.Name="{local:Loc &quot;Show or hide chart resources&quot;}" Classes="titleAction">
                 <Viewbox Width="22" Height="22"><Path Width="16" Height="16" Data="{x:Static local:ButtonIcon.CogGeometry}" Stroke="{DynamicResource MacTextBrush}" StrokeThickness="1.2" StrokeJoin="Round" /></Viewbox>
+                <Button.Flyout><Flyout Placement="Bottom"><WrapPanel x:Name="ChartLegend" MaxWidth="380" /></Flyout></Button.Flyout>
               </Button>
             </StackPanel>
             <Button Grid.Column="1" x:Name="OpenHistory" Content="{local:TitleButtonContent Capture, History}" AutomationProperties.Name="{local:Loc &quot;History&quot;}" Classes="titleAction" VerticalAlignment="Center" />
@@ -53,13 +48,21 @@
                 </Flyout></Button.Flyout>
               </Button>
             </Grid>
-              <Button Grid.Column="3" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction" />
+            <Button Grid.Column="3" x:Name="AppActionsButton" local:ButtonIcon.Kind="More" Content="" Width="30" AutomationProperties.Name="{local:Loc &quot;More…&quot;}" Classes="titleAction">
+              <Button.Flyout><Flyout Placement="Bottom">        <StackPanel x:Name="AppActions" Orientation="Vertical" HorizontalAlignment="Stretch" Spacing="6" Margin="0,4,0,2">
+          <Button x:Name="OpenInfo" Content="{local:TitleButtonContent Info, Info}" AutomationProperties.Name="{local:Loc &quot;Info&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;About MacMon and hardware information&quot;}" />
+          <Button x:Name="OpenSettings" Content="{local:TitleButtonContent Settings, Settings}" AutomationProperties.Name="{local:Loc &quot;Settings&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Settings (⌘,)&quot;}" />
+          <Button x:Name="OpenExport" Content="{local:TitleButtonContent Download, Export}" AutomationProperties.Name="{local:Loc &quot;Export&quot;}" Classes="titleAction" />
+          <Button x:Name="EnterCompactView" Content="{local:TitleButtonContent Compact, Compact view}" AutomationProperties.Name="{local:Loc &quot;Compact view&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Compact view (⌘⇧M)&quot;}" />
+          <ToggleButton x:Name="AlwaysOnTop" Content="{local:TitleButtonContent AlwaysOnTop, Always on top}" AutomationProperties.Name="{local:Loc &quot;Always on top&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Keep MacMon above other windows&quot;}" />
+        </StackPanel></Flyout></Button.Flyout>
+            </Button>
+              <Button Grid.Column="4" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction" />
           </Grid>
         </Border>
-        <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="Auto,*,Auto">
-          <WrapPanel x:Name="ChartLegend" HorizontalAlignment="Center" />
-        <local:CpuChart Grid.Row="1" x:Name="Chart" MinHeight="80" AutomationProperties.Name="{local:Loc &quot;Resource history&quot;}" />
-          <Border Grid.Row="2" x:Name="ChartFooter" Padding="8,3" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource MacHeaderBrush}">
+        <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="*,Auto">
+        <local:CpuChart Grid.Row="0" x:Name="Chart" MinHeight="80" AutomationProperties.Name="{local:Loc &quot;Resource history&quot;}" />
+          <Border Grid.Row="1" x:Name="ChartFooter" Padding="8,3" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource MacHeaderBrush}">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
               <Button x:Name="ChartViewButton" MinWidth="150" local:ButtonIcon.Kind="Pause" Content="{local:Loc &quot;Pause&quot;}" Classes="titleAction" AutomationProperties.AcceleratorKey="F8" />
               <TextBlock Grid.Column="1" x:Name="ChartPauseTime" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" IsVisible="False" />
@@ -81,8 +84,25 @@
         </Grid></ControlTemplate></GridSplitter.Template>
       </GridSplitter>
       <Grid Grid.Row="3">
-        <Border x:Name="TabBarBackground" Height="34" VerticalAlignment="Top" Margin="-20,0" Background="{DynamicResource MacHeaderBrush}" IsHitTestVisible="False" />
-        <TabControl x:Name="DataTabs" ClipToBounds="False">
+        <Border x:Name="TabBarBackground" Height="34" VerticalAlignment="Top" Margin="-8,0" Background="{DynamicResource MacHeaderBrush}" IsHitTestVisible="False" />
+        <local:ActivityTabs x:Name="DataTabs" ClipToBounds="False">
+          <local:ActivityTabs.HeaderTools>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MinWidth="180" MaxWidth="360">
+              <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"><TextBlock Text="{local:Loc &quot;Top&quot;}" VerticalAlignment="Center" /><ContentControl x:Name="ActivityLimitHost" /></StackPanel>
+              <ContentControl Grid.Column="1" x:Name="ActivitySearchHost" MinWidth="100" />
+            </Grid>
+          </local:ActivityTabs.HeaderTools>
+          <local:ActivityTabs.Template><ControlTemplate>
+            <Grid RowDefinitions="Auto,*">
+              <Border Background="{DynamicResource MacHeaderBrush}" Padding="0,0,34,0">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                  <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" VerticalAlignment="Center" />
+                  <ContentPresenter Grid.Column="1" Content="{TemplateBinding HeaderTools}" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+              <ContentPresenter Grid.Row="1" x:Name="PART_SelectedContentHost" Content="{TemplateBinding SelectedContent}" ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+            </Grid>
+          </ControlTemplate></local:ActivityTabs.Template>
           <TabItem Header="{local:Loc &quot;Processes&quot;}">
             <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="4">
               <Border Classes="sectionHeader">
@@ -145,7 +165,10 @@
             </Grid>
           </TabItem>
           <TabItem Header="{local:Loc &quot;Jobs&quot;}"><local:LaunchdView x:Name="JobsView" /></TabItem>
-          <TabItem Header="{local:Loc &quot;Usage&quot;}">
+          <TabItem Header="{local:Loc &quot;Connections&quot;}" ToolTip.Tip="{local:Loc &quot;Observed endpoints and optional per-app traffic, grouped by executable. Coverage may be incomplete.&quot;}">
+            <local:ConnectionsView x:Name="ConnectionsPanel" />
+          </TabItem>
+                  <TabItem Header="{local:Loc &quot;Usage&quot;}">
             <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="4">
               <Grid ColumnDefinitions="Auto,Auto,*">
                 <ComboBox x:Name="UsageScope" Width="210" Margin="6,0,8,0" AutomationProperties.Name="{local:Loc &quot;Usage period&quot;}" />
@@ -182,17 +205,15 @@
               </Grid></Border>
             </Grid>
           </TabItem>
-          <TabItem Header="{local:Loc &quot;Connections&quot;}" ToolTip.Tip="{local:Loc &quot;Observed endpoints and optional per-app traffic, grouped by executable. Coverage may be incomplete.&quot;}">
-            <local:ConnectionsView x:Name="ConnectionsPanel" />
-          </TabItem>
-        </TabControl>
-        <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction" />
-        <Grid HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" MaxWidth="440" Margin="240,0,32,0">
+</local:ActivityTabs>
+        <Grid Grid.Row="1" HorizontalAlignment="Right" Height="20" MaxWidth="400" Margin="0,0,0,0" x:Name="ActivitySummary">
           <TextBlock x:Name="ProcessCountLabel" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
           <TextBlock x:Name="JobSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
           <TextBlock x:Name="ConnectionSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
           <TextBlock x:Name="UsageStatus" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
         </Grid>
+        <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction" />
+
       </Grid>
       <TextBlock IsVisible="False" x:Name="StatusLabel" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" />
     </Grid>

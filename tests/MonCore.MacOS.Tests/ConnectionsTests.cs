@@ -123,7 +123,7 @@ public sealed class ConnectionsTests
     [AvaloniaTest]
     public void ConnectionExportAndActionBarJoinTheExistingShell()
     {
-        var dialog = new ExportDialog(ExportDialog.InitialKind(false, 3));
+        var dialog = new ExportDialog(ExportDialog.InitialKind(false, 2));
         Assert.That(dialog.Selection.Kind, Is.EqualTo(CsvExportKind.Connections));
         Assert.That(dialog.FindControl<StackPanel>("TimeChoices")!.IsVisible, Is.True);
         var main = new MainWindow();
@@ -168,7 +168,7 @@ public sealed class ConnectionsTests
             UiText.Apply(language); ((App)Application.Current!).ApplyAppearance(language == "en" ? "Dark" : "Light", "Classic");
             main.FindControl<Grid>("MainLayout")!.IsVisible = true;
             main.FindControl<CompactView>("CompactPanel")!.IsVisible = false;
-            main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 3;
+            main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 2;
             var chart = main.FindControl<CpuChart>("Chart")!;
             chart.Update(ResourceChartTests.Samples());
             var shell = main.Content; main.Content = null;

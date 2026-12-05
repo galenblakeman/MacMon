@@ -43,15 +43,15 @@
     <Style Selector="NumericUpDown"><Setter Property="FormatString" Value="F1" /><Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="MinHeight" Value="28" /><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="6,3" /></Style>
     <Style Selector="ComboBoxItem"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
     <Style Selector="ComboBox.rankingChoice"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="MinWidth" Value="0" /><Setter Property="Padding" Value="3,2" /></Style>
-    <Style Selector="Border.sectionHeader"><Setter Property="Margin" Value="-20,0" /><Setter Property="Background" Value="{DynamicResource MacHeaderBrush}" /><Setter Property="Padding" Value="26,5,26,1" /></Style>
-    <Style Selector="TabControl#DataTabs Border.sectionHeader"><Setter Property="Margin" Value="-32,0" /><Setter Property="Padding" Value="38,5,38,1" /></Style>
+    <Style Selector="Border.sectionHeader"><Setter Property="Margin" Value="-8,0" /><Setter Property="Background" Value="{DynamicResource MacHeaderBrush}" /><Setter Property="Padding" Value="14,5,14,1" /></Style>
+    <Style Selector="TabControl#DataTabs Border.sectionHeader"><Setter Property="Margin" Value="-8,0" /><Setter Property="Padding" Value="14,5,14,1" /></Style>
     <Style Selector="Border.actionBar.collapsed Image"><Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="MaxHeight" Value="16" /><Setter Property="MaxWidth" Value="16" /></Style>
     <Style Selector="FlyoutPresenter.captureCard"><Setter Property="Background" Value="{DynamicResource MacCardBrush}" /><Setter Property="Foreground" Value="{DynamicResource MacTextBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /></Style>
     <Style Selector="Border.actionBar"><Setter Property="Background" Value="{DynamicResource MacHeaderBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="4" /><Setter Property="MinHeight" Value="54" /></Style>
     <Style Selector="Border.actionBar.collapsed"><Setter Property="MinHeight" Value="32" /></Style>
     <Style Selector="Border.actionDivider"><Setter Property="Width" Value="1" /><Setter Property="Height" Value="24" /><Setter Property="Margin" Value="4,0,12,0" /><Setter Property="Background" Value="{DynamicResource MacGridBrush}" /></Style>
     <Style Selector="Button.dangerAction"><Setter Property="BorderBrush" Value="#964E4E" /></Style>
-    <Style Selector="Border.dataRow"><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="Padding" Value="6,3" /><Setter Property="MinHeight" Value="42" /></Style>
+    <Style Selector="Border.dataRow"><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="Padding" Value="6,3" /><Setter Property="MinHeight" Value="36" /></Style>
     <Style Selector="Button.rowPin"><Setter Property="local:ButtonIcon.Kind" Value="Pin" /><Setter Property="MinWidth" Value="0" /><Setter Property="MaxWidth" Value="28" /><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="2" /><Setter Property="MinHeight" Value="24" /><Setter Property="FontSize" Value="16" /></Style>
     <Style Selector="Button, ToggleButton, RadioButton.chip">
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -66,8 +66,9 @@
     <Style Selector="ListBox.dataRows"><Setter Property="FontSize" Value="12" /><Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Visible" /><Setter Property="ScrollViewer.AllowAutoHide" Value="False" /></Style>
     <Style Selector="ListBox.dataRows ScrollBar:vertical"><Setter Property="Width" Value="12" /><Setter Property="MinWidth" Value="12" /></Style>
     <Style Selector="Button.numericHeader"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Right" /></Style>
-    <Style Selector="ListBox.dataRows ListBoxItem"><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="42" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+    <Style Selector="ListBox.dataRows ListBoxItem"><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="36" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
     <Style Selector="TabItem"><Setter Property="FontSize" Value="14" /><Setter Property="Padding" Value="10,6" /></Style>
+    <Style Selector="TabControl#DataTabs TabItem"><Setter Property="MinHeight" Value="34" /><Setter Property="Height" Value="34" /></Style>
     <Style Selector="TabControl#DataTabs TabItem:not(:selected)"><Setter Property="Foreground" Value="{DynamicResource MacInactiveTabBrush}" /></Style>
     <Style Selector="TabControl#DataTabs TabItem:selected"><Setter Property="Foreground" Value="{DynamicResource MacTextBrush}" /></Style>
     <Style Selector="TextBlock.label"><Setter Property="Foreground" Value="{DynamicResource MacMutedBrush}" /></Style>

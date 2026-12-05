@@ -958,5 +958,9 @@
   "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  인시던트 열기\n⌘E  내보내기\n⌘⇧M  간단히 보기\n⌘,  설정\nF7  기록\n⌘⇧I  하드웨어\nF1  가이드\nEsc  전체 보기\nF8  일시 중지 / 실시간으로 돌아가기",
   "Pause": "일시 중지",
   "Collection continues": "수집 계속 중",
-  "Auto Capture": "자동 캡처"
+  "Auto Capture": "자동 캡처",
+  "Sort by": "정렬 기준",
+  "{0}s": "{0}초",
+  "{0}m": "{0}분",
+  "{0} min ago": "{0}분 전"
 }

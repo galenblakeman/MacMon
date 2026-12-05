@@ -19,7 +19,7 @@ public sealed class UsageAttributionTests
     [AvaloniaTest]
     public void AttributionFooterIsSeparateFromSelectableAppRows()
     {
-        var main = new MainWindow(); main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 2;
+        var main = new MainWindow(); main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 3;
         var list = main.FindControl<ListBox>("UsageList")!;
         Assert.That(list.ItemCount, Is.Zero);
         Assert.That(main.FindControl<TextBlock>("UnattributedCpu")!.Text, Is.EqualTo("0:00:00"));

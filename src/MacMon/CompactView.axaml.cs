@@ -16,10 +16,10 @@ public sealed partial class CompactView : UserControl
     {
         InitializeComponent();
         Gauges = [Cpu, Memory, Network, Storage, Gpu, SecondDisk];
-        CompactInfo.Click += (_, _) => InfoRequested?.Invoke();
-        CompactExport.Click += (_, _) => ExportRequested?.Invoke();
+        CompactInfo.Click += (_, _) => { CompactMore.Flyout?.Hide(); InfoRequested?.Invoke(); };
+        CompactExport.Click += (_, _) => { CompactMore.Flyout?.Hide(); ExportRequested?.Invoke(); };
         ExpandView.Click += (_, _) => FullViewRequested?.Invoke();
-        CompactSettings.Click += (_, _) => SettingsRequested?.Invoke();
+        CompactSettings.Click += (_, _) => { CompactMore.Flyout?.Hide(); SettingsRequested?.Invoke(); };
         CompactOnTop.IsCheckedChanged += (_, _) => TopmostChanged?.Invoke(AlwaysOnTop);
     }
     public void SetSecondDiskVisible(bool visible) { SecondDiskCard.IsVisible = visible; ResourceCards.Columns = visible ? 6 : 5; }

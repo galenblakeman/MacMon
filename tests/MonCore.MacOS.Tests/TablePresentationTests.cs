@@ -216,7 +216,7 @@ public sealed class TablePresentationTests
         if (output is not null) Directory.CreateDirectory(output);
         foreach (var size in new[] { new Size(800, 760), new Size(1000, 900) })
         foreach (var theme in new[] { "Light", "Dark" })
-        foreach (var tab in new[] { 0, 2 })
+        foreach (var tab in new[] { 0, 3 })
         {
             var main = new MainWindow();
             ((App)Application.Current!).ApplyAppearance(theme, "Classic", "Bowl");

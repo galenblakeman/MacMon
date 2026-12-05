@@ -46,7 +46,7 @@ public sealed class DocumentationExamples
             Get<CompactView>("CompactPanel").IsVisible = false;
             Get<Border>("SecondDiskCard").IsVisible = false;
             Get<Avalonia.Controls.Primitives.UniformGrid>("ResourceCards").Columns = 5;
-            Get<TabControl>("DataTabs").SelectedIndex = name == "jobs" ? 1 : name == "usage" ? 2 : 0;
+            Get<TabControl>("DataTabs").SelectedIndex = name == "jobs" ? 1 : name == "usage" ? 3 : 0;
             Get<LaunchdView>("JobsView").SetActive(false);
             Get<RadioButton>("Range2").IsChecked = true;
             Get<ComboBox>("ChartModeBox").SelectedIndex = name == "small_multiples" ? 1 : name == "heatmap" ? 2 : name == "focus_network" ? 6 : 0;

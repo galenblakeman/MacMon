@@ -112,14 +112,21 @@ public sealed class MacPreferenceTests
             var path = Path.Combine(root, "settings.json");
             File.WriteAllText(path, "{\"DataTab\":1,\"GaugeStyle\":\"Bar\",\"Grouped\":true,\"DashboardRatio\":2}");
             var loaded = MacPreferenceStore.Load(path, null);
-            Assert.That(loaded.Preferences.DataTab, Is.EqualTo(2), "Old Usage remains Usage");
+            Assert.That(loaded.Preferences.DataTab, Is.EqualTo(3), "Old Usage remains Usage");
             Assert.That(loaded.Preferences.GaugeStyle, Is.EqualTo("BottomBar"));
             Assert.That(loaded.Preferences.DashboardRatio, Is.EqualTo(1.15));
             Assert.That(loaded.Preferences.Grouped, Is.True);
             MacPreferenceStore.Save(path, loaded.Preferences);
-            Assert.That(MacPreferenceStore.Load(path, null).Preferences.DataTab, Is.EqualTo(2), "Migration is not repeated");
+            Assert.That(MacPreferenceStore.Load(path, null).Preferences.DataTab, Is.EqualTo(3), "Migration is not repeated");
             File.WriteAllText(path, "{\"DataTab\":2}");
             Assert.That(MacPreferenceStore.Load(path, null).Preferences.DataTab, Is.EqualTo(1), "Old Jobs remains Jobs");
+            File.WriteAllText(path, "{\"TabOrderVersion\":1,\"DataTab\":2}");
+            var usage = MacPreferenceStore.Load(path, null).Preferences;
+            Assert.That(usage.DataTab, Is.EqualTo(3));
+            MacPreferenceStore.Save(path, usage);
+            Assert.That(MacPreferenceStore.Load(path, null).Preferences.DataTab, Is.EqualTo(3));
+            File.WriteAllText(path, "{\"TabOrderVersion\":1,\"DataTab\":3}");
+            Assert.That(MacPreferenceStore.Load(path, null).Preferences.DataTab, Is.EqualTo(2));
         }
         finally { Directory.Delete(root, true); }
     }

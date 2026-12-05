@@ -31,7 +31,7 @@ public sealed class ChromeLayoutTests
             foreach (var tab in new[] { 0, 1, 2 })
             {
                 window.Width = width;
-                main.FindControl<TabControl>("DataTabs")!.SelectedIndex = tab;
+                main.FindControl<TabControl>("DataTabs")!.SelectedIndex = tab == 2 ? 3 : tab;
                 Dispatcher.UIThread.RunJobs();
                 var toggle = shell.GetVisualDescendants().OfType<ToggleButton>().Single(t =>
                     t.Name == new[] { "ShowProcessActions", "ShowJobActions", "ShowUsageActions" }[tab]);

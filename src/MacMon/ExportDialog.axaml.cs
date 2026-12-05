@@ -7,7 +7,7 @@ public sealed record ExportSelection(CsvExportKind Kind, bool ChartRange);
 public sealed partial class ExportDialog : Window
 {
     public static CsvExportKind InitialKind(bool compact, int tab) => compact ? CsvExportKind.ResourceHistory : tab == 1 ? CsvExportKind.Services :
-        tab == 2 ? CsvExportKind.UsageTotals : tab == 3 ? CsvExportKind.Connections : CsvExportKind.ProcessSamples;
+        tab == 3 ? CsvExportKind.UsageTotals : tab == 2 ? CsvExportKind.Connections : CsvExportKind.ProcessSamples;
     public ExportDialog() : this(CsvExportKind.ResourceHistory) { }
     public ExportDialog(CsvExportKind initialKind)
     {

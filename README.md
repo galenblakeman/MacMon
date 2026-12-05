@@ -20,6 +20,8 @@ Monitoring runs without administrator privileges. macOS can deny access to indiv
 
 Native validation currently covers the M2 Pro on macOS 26.6.2. Intel execution and older supported macOS versions still need hardware validation. Local development packages are ad-hoc signed; official distribution requires the signing and notarization setup described in the [release guide](docs/RELEASING.md).
 
+Activity tabs follow **Processes → Jobs → Connections → Usage**. Their shared header contains the active view’s row limit and search; each view keeps its own choices. Sort/filter controls and counts stay below the tabs. Existing saved tabs migrate automatically.
+
 ## Your Mac, at a glance
 
 Live resource readouts sit above a shared timeline, so CPU spikes, disk activity and network transfers can be compared at the same moment.
@@ -162,7 +164,7 @@ Search, rank, limit rows or enable App Only. **Copy Usage** copies displayed row
 
 ## Look back and catch the next spike
 
-Hover the chart to preview readings. Use the single **Pause / Return to Live** button in the chart footer (F8) to hold a reading while recording and the top readouts stay live. The footer shows the selected time and history-range controls. Click a moment to open its capture card; focus the chart and use Left/Right to step through samples, Home/End for visible boundaries, and Escape to return to Live. The chart header keeps layout/configuration on the left and History/Auto Capture on the right. Full and Compact views put action buttons in a separate toolbar below the native title bar.
+Hover the chart to preview readings. Use the single **Pause / Return to Live** button in the chart footer (F8) to hold a reading while recording and the top readouts stay live. The footer shows the selected time and history-range controls. Click a moment to open its capture card; focus the chart and use Left/Right to step through samples, Home/End for visible boundaries, and Escape to return to Live. The chart header keeps layout/configuration on the left and History/Auto Capture on the right. Resource configuration opens in a popup without changing plot height. Live charts use relative time labels; captured readings use clock times. Application actions are available from the native menus and the chart header’s More menu. Compact view keeps Full view and Always on top beside its status line, with secondary actions under More.
 
 **Copy capture** copies the current resource summary and process rows, including averaging notes. Historical samples can omit idle processes; memory-pressure and compressed-memory details remain live.
 

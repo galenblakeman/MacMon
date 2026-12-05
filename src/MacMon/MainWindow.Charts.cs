@@ -68,11 +68,6 @@ public sealed partial class MainWindow
             label.Children.Add(toggle); label.Children.Add(UiText.Label(ResourceCharts.Names[index]));
             ChartLegend.Children.Add(label);
         }
-        ToggleChartControls.Click += (_, _) =>
-        {
-            _preferences = _preferences with { ChartControlsCollapsed = !_preferences.ChartControlsCollapsed };
-            ApplyPanelVisibility();
-        };
         ToggleChartPanel.Click += (_, _) => SetPanelCollapsed(true, !_preferences.ChartPanelCollapsed);
         ToggleActivityPanel.Click += (_, _) => SetPanelCollapsed(false, !_preferences.ActivityPanelCollapsed);
         DataTabs.SelectionChanged += (_, args) =>
@@ -164,13 +159,16 @@ public sealed partial class MainWindow
         if (ChartBody is null) return;
         if (_preferences.ChartPanelCollapsed)
         {
-            if (ChartBody.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin) ToggleChartPanel.Focus();
+            if (ChartBody.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin || ChartLegend.IsKeyboardFocusWithin) ToggleChartPanel.Focus();
+            ToggleChartControls.Flyout?.Hide();
             _captureCard.Hide(); Chart.ClearHover();
         }
         if (_preferences.ActivityPanelCollapsed && DataTabs.Items.OfType<TabItem>().Any(item => item.Content is Control content && content.IsKeyboardFocusWithin))
             ToggleActivityPanel.Focus();
         ChartBody.IsVisible = !_preferences.ChartPanelCollapsed;
-        ChartLegend.IsVisible = !_preferences.ChartControlsCollapsed && Chart.Mode != ResourceChartMode.LogicalProcessors;
+        ActivitySummary.IsVisible = !_preferences.ActivityPanelCollapsed;
+        ChartLegend.IsVisible = Chart.Mode != ResourceChartMode.LogicalProcessors;
+        if (_preferences.ChartPanelCollapsed || Chart.Mode == ResourceChartMode.LogicalProcessors) ToggleChartControls.Flyout?.Hide();
         ToggleChartControls.IsVisible = Chart.Mode != ResourceChartMode.LogicalProcessors;
         foreach (var item in DataTabs.Items.OfType<TabItem>())
             if (item.Content is Control content) content.IsVisible = !_preferences.ActivityPanelCollapsed;

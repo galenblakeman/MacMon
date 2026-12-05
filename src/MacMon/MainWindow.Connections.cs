@@ -8,7 +8,7 @@ public sealed partial class MainWindow
 {
     private void UpdateConnections()
     {
-        if (_session is null || CompactMode || _preferences.ActivityPanelCollapsed || DataTabs.SelectedIndex != 3) return;
+        if (_session is null || CompactMode || _preferences.ActivityPanelCollapsed || DataTabs.SelectedIndex != 2) return;
         var sample = _inspection.IsHistorical ? TrailHistory().LastOrDefault() : _session.Latest;
         var capture = sample is null ? null : _session.Connections.Find(sample);
         ConnectionsPanel.Update(capture, _session.LatestFull, _inspection.IsHistorical, _session.Connections.Captures);

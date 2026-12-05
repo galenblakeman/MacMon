@@ -207,6 +207,9 @@ public sealed class ParityStagesTests
             try
             {
                 window.Show(); Dispatcher.UIThread.RunJobs();
+                var plotBounds = chart.Bounds;
+                var config = main.FindControl<Button>("ToggleChartControls")!; config.Flyout!.ShowAt(config); Dispatcher.UIThread.RunJobs();
+                Assert.That(chart.Bounds, Is.EqualTo(plotBounds), "Resource configuration must not resize the plot");
                 var legend = main.FindControl<WrapPanel>("ChartLegend")!;
                 Assert.That(legend.IsVisible, Is.True);
                 Assert.That(legend.Children.Count(control => control.IsVisible), Is.EqualTo(5));
@@ -220,6 +223,7 @@ public sealed class ParityStagesTests
                 if (directory is not null) frame!.Save(Path.Combine(directory, $"dashboard-{language}-{theme}.png"), PngBitmapEncoderOptions.Default);
                 main.FindControl<Button>("ToggleChartPanel")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.That(main.FindControl<Grid>("ChartBody")!.IsVisible, Is.False);
+                Assert.That(config.Flyout.IsOpen, Is.False, "Collapsing the chart dismisses resource configuration");
                 using var collapsed = window.CaptureRenderedFrame();
                 if (directory is not null) collapsed!.Save(Path.Combine(directory, $"collapsed-{language}-{theme}.png"), PngBitmapEncoderOptions.Default);
             }

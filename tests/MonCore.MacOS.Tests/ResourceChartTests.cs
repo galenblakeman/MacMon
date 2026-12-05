@@ -177,6 +177,8 @@ public sealed class ResourceChartTests
         var end = DateTimeOffset.Parse("2026-10-26T12:00:00-05:00");
         Assert.That(CpuChart.TimeLabels(end, 120), Is.EqualTo(new[] { "11:58:00", "11:58:30", "11:59:00", "11:59:30", "12:00:00" }));
         Assert.That(CpuChart.TimeLabels(end, 3600).First(), Is.EqualTo("11:00"));
+        UiText.Apply("en");
+        Assert.That(CpuChart.TimeLabels(end, 120, live: true), Is.EqualTo(new[] { "2 min ago", "90s", "60s", "30s", "0s" }));
         var sample = Samples()[0] with { Resources = Samples()[0].Resources with { ReceiveBytesPerSecond = 125000, SendBytesPerSecond = 9999999 } };
         Assert.That(ResourceCharts.Value(sample, 2), Is.EqualTo(125000), "Upload must not inflate the download plot");
         Assert.That(ResourceCharts.Reading(sample, 2), Is.EqualTo("125.0 KB/s"));

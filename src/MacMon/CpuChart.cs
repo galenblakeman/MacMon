@@ -215,8 +215,12 @@ public sealed class CpuChart : Control
         context.DrawText(formatted, right ? point - new Vector(formatted.Width, 0) : point);
     }
 
-    public static string[] TimeLabels(DateTimeOffset end, int seconds) => Enumerable.Range(0, 5)
-        .Select(i => end.AddSeconds(-seconds * (1 - i / 4d)).ToString(seconds <= 600 ? "HH:mm:ss" : "HH:mm")).ToArray();
+    public static string[] TimeLabels(DateTimeOffset end, int seconds, bool live = false) => Enumerable.Range(0, 5)
+        .Select(i => live
+            ? i == 0 && seconds >= 120 ? UiText.Format("{0} min ago", seconds / 60d)
+                : UiText.Format(seconds * (1 - i / 4d) < 120 ? "{0}s" : "{0}m",
+                    seconds * (1 - i / 4d) < 120 ? seconds * (1 - i / 4d) : seconds * (1 - i / 4d) / 60)
+            : end.AddSeconds(-seconds * (1 - i / 4d)).ToString(seconds <= 600 ? "HH:mm:ss" : "HH:mm")).ToArray();
 
     public override void Render(DrawingContext context)
     {
@@ -311,7 +315,7 @@ public sealed class CpuChart : Control
         if (_samples.Count > 0)
         {
             var plot = Mode == ResourceChartMode.LogicalProcessors ? new Rect(4, 0, Math.Max(0, Bounds.Width - 8), 1) : ResourceCharts.Plot(Panels.Last());
-            var labels = TimeLabels(_samples[^1].Timestamp, RangeSeconds);
+            var labels = TimeLabels(_samples[^1].Timestamp, RangeSeconds, SelectedTimestamp is null);
             var step = plot.Width < 240 ? 4 : plot.Width < 400 ? 2 : 1;
             for (var i = 0; i < labels.Length; i += step)
             {

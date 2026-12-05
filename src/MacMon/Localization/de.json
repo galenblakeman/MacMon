@@ -958,5 +958,9 @@
   "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  Vorfall öffnen\n⌘E  Exportieren\n⌘⇧M  Kompakte Ansicht\n⌘,  Einstellungen\nF7  Verlauf\n⌘⇧I  Hardware\nF1  Anleitung\nEsc  Vollansicht\nF8  Pause / Zu Live zurückkehren",
   "Pause": "Pause",
   "Collection continues": "Erfassung läuft weiter",
-  "Auto Capture": "Automatische Aufnahme"
+  "Auto Capture": "Automatische Aufnahme",
+  "Sort by": "Sortieren nach",
+  "{0}s": "{0}s",
+  "{0}m": "{0}m",
+  "{0} min ago": "vor {0} Min."
 }

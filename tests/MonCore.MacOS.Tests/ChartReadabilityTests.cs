@@ -66,7 +66,7 @@ public sealed class ChartReadabilityTests
             {
                 app.ApplyAppearance(theme, Appearance.DefaultPalette(theme)); Dispatcher.UIThread.RunJobs();
                 Color Resource(string name) => ((ISolidColorBrush)app.Resources[name]!).Color;
-                foreach (var index in new[] { 0, 1, 2 })
+                foreach (var index in new[] { 0, 1, 2, 3 })
                 {
                     tabs.SelectedIndex = index; Dispatcher.UIThread.RunJobs();
                     if (index == 0 && output is not null && theme is "Candy" or "Copper" or "Crystal" or "Slate")

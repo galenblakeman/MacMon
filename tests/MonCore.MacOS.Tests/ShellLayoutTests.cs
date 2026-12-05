@@ -14,6 +14,30 @@ namespace MonCore.MacOS.Tests;
 public sealed class ShellLayoutTests
 {
     [AvaloniaTest]
+    public void SharedHeaderPreservesEachViewsSearchAndLimit()
+    {
+        var main = new MainWindow();
+        var tabs = main.FindControl<TabControl>("DataTabs")!;
+        var searchHost = main.FindControl<ContentControl>("ActivitySearchHost")!;
+        var limitHost = main.FindControl<ContentControl>("ActivityLimitHost")!;
+        var names = new[] { "ProcessSearchBox", "JobSearch", "ConnectionSearch", "UsageSearch" };
+        for (var index = 0; index < 4; index++)
+        {
+            tabs.SelectedIndex = index;
+            var search = (TextBox)searchHost.Content!;
+            Assert.That(search.Name, Is.EqualTo(names[index]));
+            search.Text = "query-" + index;
+            ((ComboBox)limitHost.Content!).SelectedIndex = index;
+        }
+        for (var index = 0; index < 4; index++)
+        {
+            tabs.SelectedIndex = index;
+            Assert.That(((TextBox)searchHost.Content!).Text, Is.EqualTo("query-" + index));
+            Assert.That(((ComboBox)limitHost.Content!).SelectedIndex, Is.EqualTo(index));
+        }
+    }
+
+    [AvaloniaTest]
     public void FocusAndVisibilityControlsStayConsistentWhenMetricsAreHidden()
     {
         var main = new MainWindow();
@@ -42,13 +66,13 @@ public sealed class ShellLayoutTests
         Assert.That(chart.RangeSeconds, Is.EqualTo(1800));
         Assert.That(main.FindControl<RadioButton>("Range2")!.IsChecked, Is.False);
         var tabs = main.FindControl<TabControl>("DataTabs")!;
-        Assert.That(tabs.Items.OfType<TabItem>().Select(t => t.Header?.ToString()), Is.EqualTo(new[] { "Processes", "Jobs", "Usage", "Connections" }.Select(UiText.Get)));
-        foreach (var index in new[] { 0, 1, 2 })
+        Assert.That(tabs.Items.OfType<TabItem>().Select(t => t.Header?.ToString()), Is.EqualTo(new[] { "Processes", "Jobs", "Connections", "Usage" }.Select(UiText.Get)));
+        foreach (var index in new[] { 0, 1, 2, 3 })
         {
             tabs.SelectedIndex = index;
             Assert.That(main.FindControl<TextBlock>("ProcessCountLabel")!.IsVisible, Is.EqualTo(index == 0));
             Assert.That(main.FindControl<TextBlock>("JobSummary")!.IsVisible, Is.EqualTo(index == 1));
-            Assert.That(main.FindControl<TextBlock>("UsageStatus")!.IsVisible, Is.EqualTo(index == 2));
+            Assert.That(main.FindControl<TextBlock>("UsageStatus")!.IsVisible, Is.EqualTo(index == 3));
         }
     }
 
@@ -61,7 +85,7 @@ public sealed class ShellLayoutTests
         var shell = main.Content; main.Content = null;
         var window = new Window { Width = 800, Height = 900, Content = shell };
         window.Show(); Dispatcher.UIThread.RunJobs();
-        foreach (var name in new[] { "AutomaticCaptures" })
+        foreach (var name in new[] { "AutomaticCaptures", "ToggleChartControls", "AppActionsButton" })
         {
             var button = main.FindControl<Button>(name)!;
             var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;

@@ -1,5 +1,35 @@
 # MacMon development
 
+## WinMon layout alignment
+
+Build 72 (0.39.0) closes the remaining layout differences identified against
+WinMon 5.8.3. `ActivityTabs` supplies a shared tab/search/row-limit header;
+`MainWindow.ActivityHeader.cs` moves the actual controls between header hosts,
+preserving independent filters, limits, handlers and accessibility names.
+`TableToolbarLayout` retains sort/filter controls and counts below the tabs.
+Standalone Jobs and Connections views keep their complete original toolbars.
+
+Tab order is Processes, Jobs, Connections, Usage. `TabOrderVersion=2` migrates
+both the original layout and version-1 saved selections once; export defaults,
+Guide navigation, visibility guards and diagnostics follow the new order.
+
+Chart resource controls live in a dismissible flyout, leaving plot geometry
+unchanged. Live axes show localized relative ages; inspection retains clock
+labels. The full action toolbar is replaced by a More flyout; Compact moves its
+essential Full/always-on-top controls into the status footer, reducing fixed
+height from 224 to 186 without putting buttons back in the native title bar.
+Outer margins shrink from 20 to 8; ordinary table rows have a 36-pixel minimum.
+Platform-specific metrics and Jobs terminology are preserved. CLI, MCP and
+user-facing performance tools remain follow-on work after initial release.
+
+Build 72 validation: 735 Mac tests (one gallery skip), 15 release-tool tests,
+964 localization keys, 16 final shell/popup checks and arm64 package smokes pass.
+Native review verifies shared per-view search/limit controls, retained queries,
+relative live labels, denser rows and the shortened Compact footer. The native
+popup windows are omitted by the desktop-control capture surface; their visual
+appearance still needs manual confirmation, although pointer opening, geometry
+and dismissal regressions pass.
+
 ## Chart controls and window toolbars
 
 Build 71 (0.38.0) follows WinMon's chart layout: layout selection and a larger

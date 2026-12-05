@@ -20,7 +20,7 @@ public sealed record MacPreferences
     public bool UsageAppsOnly { get; init; }
     public bool ProcessActionsHidden { get; init; }
     public bool? ActionsHidden { get; init; }
-    public int TabOrderVersion { get; init; } = 1;
+    public int TabOrderVersion { get; init; } = 2;
     public int JobLimit { get; init; }
     public int DataTab { get; init; }
     public int ConnectionLimit { get; init; } = 10;
@@ -119,7 +119,7 @@ public sealed record MacPreferences
         VisibleMetrics = VisibleMetrics & 63, FocusMetric = ResourceCharts.Focus(VisibleMetrics & 63, FocusMetric),
         ProcessSort = Math.Clamp(ProcessSort, 0, 5), UsageSort = Math.Clamp(UsageSort, 0, 5),
         JobPins = SavedLaunchdPin.Normalize(JobPins),
-        JobLimit = TablePresentation.NormalizeLimit(JobLimit), TabOrderVersion = 1,
+        JobLimit = TablePresentation.NormalizeLimit(JobLimit), TabOrderVersion = 2,
         ProcessLimit = TablePresentation.NormalizeLimit(ProcessLimit), UsageLimit = TablePresentation.NormalizeLimit(UsageLimit),
         ConnectionLimit = TablePresentation.NormalizeLimit(ConnectionLimit), ConnectionSort = ConnectionTrafficLayoutVersion == 0 && ConnectionTrafficDisplay != 0 && ConnectionSort is 3 or 4 ? ConnectionSort + 2 : Math.Clamp(ConnectionSort, 0, 6),
         ConnectionTrafficDisplay = ConnectionTrafficLayoutVersion == 0 ? ConnectionTrafficDisplay switch { 1 => 4, 2 => 0, 4 => 2, _ => 1 } : Math.Clamp(ConnectionTrafficDisplay, 0, 4),
@@ -163,6 +163,8 @@ public static class MacPreferenceStore
                     DataTab = settings.DataTab switch { 1 => 2, 2 => 1, _ => settings.DataTab },
                     DashboardRatio = settings.DashboardRatio == 2 ? 1.15 : settings.DashboardRatio
                 };
+            if (!document.RootElement.TryGetProperty(nameof(MacPreferences.TabOrderVersion), out var tabOrder) || tabOrder.GetInt32() < 2)
+                settings = settings with { DataTab = settings.DataTab switch { 2 => 3, 3 => 2, _ => settings.DataTab }, TabOrderVersion = 2 };
             if (!document.RootElement.TryGetProperty(nameof(MacPreferences.RetentionSeconds), out _))
                 settings = settings with { RetentionSeconds = settings.HistoryRange switch { 1 => 600, 2 => 1800, 3 => 3600, _ => 120 } };
             if (settings.Version != 1) return new(new MacPreferences().Normalized(bootId), "Settings use an unsupported version; the original file will be preserved.", false);

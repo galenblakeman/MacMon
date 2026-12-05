@@ -1,5 +1,29 @@
 # MacMon / WinMon parity acceptance
 
+## Remaining layout parity — December 4, 2026
+
+MacMon 0.39.0/build 72 aligns the remaining dashboard layout with pinned WinMon
+5.8.3: shared activity search/limit header, Processes/Jobs/Connections/Usage order,
+sort/filter/count strip, popup chart resources, relative live time labels,
+36-pixel minimum table rows and eight-pixel outer margins. Application actions
+move to More/native menus; Compact's Full/always-on-top footer reduces its height
+to 186 pixels while keeping controls out of the title bar. Saved tab selections
+migrate through `TabOrderVersion=2`; per-view search/limits remain independent.
+
+Native macOS menu placement, supported metrics and Jobs terminology are deliberate
+platform differences. CLI, MCP and user-facing performance tools remain deferred.
+
+Verification: zero-warning Release build; 735 Mac tests (one gallery skip),
+15 release-tool tests and 964-key localization audit pass. Final focused checks
+cover 16 shell/popup tests, including real pointer opening of Auto Capture,
+resource configuration and More, unchanged plot bounds, and dismissal on collapse.
+Arm64 package/native collector smokes pass. English, German and Japanese minimum
+width renders were reviewed. On the unlocked Mac, all four tabs expose their own
+search/limit controls; a Process query survives switching through Jobs,
+Connections and Usage. The 186-pixel Compact footer was visually checked.
+The desktop-control tool omits the native popup windows from its captures;
+manual confirmation of gear/More appearance remains pending.
+
 ## Chart and toolbar alignment — December 4, 2026
 
 MacMon 0.38.0/build 71 replaces the two Live/Capture buttons with one

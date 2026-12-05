@@ -39,7 +39,7 @@ public sealed class DialogLayoutTests
         foreach (var compact in new[] { false, true })
         for (var tab = 0; tab < 4; tab++)
         {
-            var expected = compact ? CsvExportKind.ResourceHistory : tab == 1 ? CsvExportKind.Services : tab == 2 ? CsvExportKind.UsageTotals : tab == 3 ? CsvExportKind.Connections : CsvExportKind.ProcessSamples;
+            var expected = compact ? CsvExportKind.ResourceHistory : tab == 1 ? CsvExportKind.Services : tab == 3 ? CsvExportKind.UsageTotals : tab == 2 ? CsvExportKind.Connections : CsvExportKind.ProcessSamples;
             var dialog = new ExportDialog(ExportDialog.InitialKind(compact, tab));
             Assert.That(dialog.Selection, Is.EqualTo(new ExportSelection(expected, false)));
             dialog.Close();
