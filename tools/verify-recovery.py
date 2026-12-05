@@ -81,14 +81,14 @@ def run(bundle, output):
                 trends = json.load(stream)
             with gzip.open(sidecar, "rt") as stream:
                 investigation = json.load(stream)
-            if observed < 45 or not trends["Buckets"] or not investigation["Frames"]:
+            if observed < 45 or not trends["Buckets"] or not (investigation.get("Frames") or investigation.get("EncodedFrames")):
                 raise RuntimeError("The periodic checkpoint did not include daily Usage, trends and investigation context.")
             if investigation["CorrelationId"] != sha256(history).upper():
                 raise RuntimeError("Investigation checkpoint does not correlate with resource history.")
             summary = {
                 "usageObservedSecondsBeforeCrash": observed,
                 "trendMinutesBeforeCrash": len(trends["Buckets"]),
-                "investigationFramesBeforeCrash": len(investigation["Frames"]),
+                "investigationFramesBeforeCrash": len(investigation.get("Frames") or investigation.get("EncodedFrames") or []),
                 "appSha256": app_hash, "profile": str(profile),
                 "checkpointBytesBeforeCrash": history.stat().st_size,
                 "automaticIncidentBytes": incidents[0].stat().st_size,

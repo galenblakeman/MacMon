@@ -1,6 +1,6 @@
 # MonCore development package
 
-MacMon consumes **MonCore 5.8.3-macos.6**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.8**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` (WinMon 5.8.3), plus
 `portable-network-identity.patch`. The package now uses the upstream `MonCore.Monitoring` namespace.
 Shared source and its portable tests remain in
@@ -95,3 +95,10 @@ returns no observations. Malformed saves preserve the destination; load enforces
 compressed/decoded/reference budgets. Windows host-wide traffic is omitted from
 this archive, and existing Windows defaults remain unchanged. Five additional
 portable tests cover these contracts (1,610 total).
+
+Version 5.8.3-macos.8 writes investigation archive format 2. Usage and process
+owner metadata is stored in validated index tables instead of repeated per frame.
+It reads format 1, retains the 64 MiB compressed/256 MiB decoded/2,000,000-reference
+bounds, rejects invalid indices and preserves exact-path/lifetime/clock semantics.
+A dense 1,800-frame/500,000-Usage-observation regression reproduces the old decoded
+limit and passes with the compact codec. The full portable suite passes 1,613 tests.

@@ -71,7 +71,7 @@ def run(bundle, output, seconds=180, retention=120):
     history = profile / 'history.mmh.gz'
     with gzip.open(Path(str(history) + '.investigation.gz'), 'rt') as stream:
         investigation = json.load(stream)
-    if observed < seconds - 30 or not trends['Buckets'] or len(investigation['Frames']) > retention + 1:
+    if observed < seconds - 30 or not trends['Buckets'] or len(investigation.get('Frames') or investigation.get('EncodedFrames') or []) > retention + 1:
         raise RuntimeError('Final daily, trend or investigation archive is missing or unbounded.')
     if investigation['CorrelationId'] != hashlib.sha256(history.read_bytes()).hexdigest().upper():
         raise RuntimeError('Resource and investigation archives do not correlate.')
@@ -85,7 +85,7 @@ def run(bundle, output, seconds=180, retention=120):
         'residentPeakMiB': max(r['ResidentBytes'] for r in readings) / 1048576,
         'tailResidentMedianMiB': statistics.median(r['ResidentBytes'] for r in tail) / 1048576,
         'tailCpuPercentOfOneCore': cpu, 'usageObservedSeconds': observed,
-        'trendMinutes': len(trends['Buckets']), 'investigationFrames': len(investigation['Frames']),
+        'trendMinutes': len(trends['Buckets']), 'investigationFrames': len(investigation.get('Frames') or investigation.get('EncodedFrames') or []),
         'tailJobFreshObservations': sum(r['State']['JobInventoryFresh'] for r in tail),
         'tailJobInventoryRange': [min(r['State']['JobInventoryCount'] for r in tail), max(r['State']['JobInventoryCount'] for r in tail)],
         'tailTrafficAvailableObservations': sum(not r['State']['TrafficUnavailable'] for r in tail),

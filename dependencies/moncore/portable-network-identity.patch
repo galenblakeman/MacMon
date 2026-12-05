@@ -336,10 +336,10 @@ index 850674c..811ff10 100644
      // Incomplete session totals can coexist with recovered, validated window rates.
 diff --git a/src/MonCore/Monitoring/InvestigationHistory.Archive.cs b/src/MonCore/Monitoring/InvestigationHistory.Archive.cs
 new file mode 100644
-index 0000000..cb87c29
+index 0000000..3ae10e7
 --- /dev/null
 +++ b/src/MonCore/Monitoring/InvestigationHistory.Archive.cs
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,192 @@
 +using System.IO.Compression;
 +using System.Text.Json;
 +
@@ -349,15 +349,89 @@ index 0000000..cb87c29
 +{
 +    public const long MaximumArchiveBytes = 64L * 1024 * 1024;
 +    public const long MaximumArchiveDecodedBytes = 256L * 1024 * 1024;
-+    private sealed record Archive(int Version, string CorrelationId, Frame[] Frames);
++    private sealed record Archive(int Version, string CorrelationId, Frame[]? Frames = null,
++        UsageHistory.Owner[]? UsageOwners = null, ProcessUsage[]? ProcessOwners = null, ArchiveFrame[]? EncodedFrames = null);
++    private sealed record ArchiveFrame(Frame Frame, int[]? Owners, int[]? NetworkOwners, ArchiveUsage? Usage);
++    private sealed record ArchiveUsage(SampleKey Key, double IntervalSeconds, bool Valid, double MachineBusyTicks,
++        double AttributedTicks, bool CpuComplete, ArchiveObservation[] Observations);
++    private readonly record struct ArchiveObservation([property: System.Text.Json.Serialization.JsonRequired] int Owner, double CpuTicks, double IoBytes, double? GpuSeconds);
++
++    // Share immutable metadata on disk as well as in memory. A default window must fit the decoded budget.
++    private static Archive Encode(Frame[] frames, string correlationId)
++    {
++        var usageOwners = new Dictionary<UsageHistory.Owner, int>();
++        var processOwners = new Dictionary<ProcessUsage, int>();
++        var usageValues = new List<UsageHistory.Owner>(); var processValues = new List<ProcessUsage>();
++        static int Index<T>(Dictionary<T, int> table, List<T> values, T value) where T : notnull
++        {
++            if (table.TryGetValue(value, out var index)) return index;
++            index = values.Count; table.Add(value, index); values.Add(value); return index;
++        }
++        int[]? Owners(IReadOnlyList<ProcessUsage>? owners) => owners?.Select(owner => Index(processOwners, processValues, owner)).ToArray();
++        var encoded = frames.Select(frame =>
++        {
++            var usage = frame.Usage is not { } source ? null : new ArchiveUsage(source.Key, source.IntervalSeconds,
++                source.Valid, source.MachineBusyTicks, source.AttributedTicks, source.CpuComplete,
++                source.Observations.Select(row => new ArchiveObservation(Index(usageOwners, usageValues, row.Owner), row.CpuTicks, row.IoBytes, row.GpuSeconds)).ToArray());
++            return new ArchiveFrame(frame with { Owners = null, Usage = null,
++                Network = frame.Network is { } network ? network with { Owners = [] } : null },
++                Owners(frame.Owners), Owners(frame.Network?.Owners), usage);
++        }).ToArray();
++        return new Archive(2, correlationId, UsageOwners: usageValues.ToArray(),
++            ProcessOwners: processValues.ToArray(), EncodedFrames: encoded);
++    }
++
++    private static Frame[] Decode(Archive archive)
++    {
++        if (archive.Version == 1) return archive.Frames ?? throw new InvalidDataException("Missing investigation frames.");
++        if (archive.Frames is not null || archive.UsageOwners is not { Length: <= 2_000_000 } usageOwners ||
++            archive.ProcessOwners is not { Length: <= 2_000_000 } processOwners ||
++            archive.EncodedFrames is not { Length: <= 3600 } encoded ||
++            usageOwners.Any(owner => owner is null || !ValidIdentity(owner.Identity) || owner.Key is null || owner.Name is null ||
++                owner.ImagePath is null || owner.AppName is null || owner.Publisher is null) ||
++            processOwners.Any(owner => !ValidProcess(owner) || !ValidIdentity(owner.Identity)))
++            throw new InvalidDataException("Invalid investigation metadata table.");
++        var frames = new Frame[encoded.Length];
++        long entries = 0;
++        ProcessUsage[]? Owners(int[]? indexes)
++        {
++            if (indexes is null) return null;
++            if (indexes.Length > 100_000 || indexes.Any(index => (uint)index >= (uint)processOwners.Length))
++                throw new InvalidDataException("Invalid investigation owner index.");
++            return indexes.Select(index => processOwners[index]).ToArray();
++        }
++        for (var at = 0; at < encoded.Length; at++)
++        {
++            var item = encoded[at];
++            if (item?.Frame is not { } frame || frame.Owners is not null || frame.Usage is not null ||
++                frame.Network is { Owners.Count: not 0 } || frame.Network is not null && item.NetworkOwners is null ||
++                frame.Network is null && item.NetworkOwners is not null ||
++                item.Usage is { Observations: null } || item.Usage?.Observations.Length > 500_000)
++                throw new InvalidDataException("Invalid encoded investigation frame.");
++            entries += (item.Owners?.Length ?? 0) + (item.NetworkOwners?.Length ?? 0) + (item.Usage?.Observations.Length ?? 0);
++            if (entries > 2_000_000) throw new InvalidDataException("Investigation observation budget exceeded.");
++            UsageHistory.Frame? usage = null;
++            if (item.Usage is { } source)
++            {
++                if (source.Observations.Any(row => (uint)row.Owner >= (uint)usageOwners.Length))
++                    throw new InvalidDataException("Invalid investigation Usage owner index.");
++                usage = new(source.Key, source.IntervalSeconds, source.Valid, source.MachineBusyTicks, source.AttributedTicks,
++                    source.Observations.Select(row => new UsageHistory.Observation(usageOwners[row.Owner], row.CpuTicks, row.IoBytes, row.GpuSeconds)).ToArray())
++                    { CpuComplete = source.CpuComplete };
++            }
++            frames[at] = frame with { Usage = usage, Owners = Owners(item.Owners),
++                Network = frame.Network is { } network ? network with { Owners = Owners(item.NetworkOwners)! } : null };
++        }
++        return frames;
++    }
 +
 +    /// <summary>Atomically save bounded portable observations, correlated with their resource archive.</summary>
 +    public void SaveArchive(string path, string correlationId)
 +    {
 +        var frames = _frames.Values.Select(frame => frame.Network?.AllProcesses == true
 +            ? frame with { Network = null, Owners = [] } : frame).ToArray();
-+        var archive = new Archive(1, correlationId, frames);
-+        ValidateArchive(archive);
++        ValidateArchive(frames, correlationId);
++        var archive = Encode(frames, correlationId);
 +        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 +        try
 +        {
@@ -381,12 +455,13 @@ index 0000000..cb87c29
 +        using var compressed = new GZipStream(file, CompressionMode.Decompress);
 +        using var budget = new ArchiveBudget(compressed);
 +        var archive = JsonSerializer.Deserialize<Archive>(budget, Json) ?? throw new InvalidDataException("Empty investigation archive.");
-+        if (archive.Version != 1 || !ValidCorrelation(archive.CorrelationId)) throw new InvalidDataException("Unsupported investigation archive.");
++        if (archive.Version is not (1 or 2) || !ValidCorrelation(archive.CorrelationId)) throw new InvalidDataException("Unsupported investigation archive.");
 +        if (archive.CorrelationId != correlationId) return null;
-+        ValidateArchive(archive);
-+        // Shared owner metadata is repeated in JSON but should not remain duplicated in retained memory.
++        var frames = Decode(archive);
++        ValidateArchive(frames, archive.CorrelationId);
++        // Legacy format 1 repeats Usage owners; restore the same sharing as the current table format.
 +        var owners = new Dictionary<UsageHistory.Owner, UsageHistory.Owner>();
-+        foreach (var frame in archive.Frames)
++        foreach (var frame in frames)
 +            if (frame.Usage is { } usage)
 +                for (var index = 0; index < usage.Observations.Length; index++)
 +                {
@@ -394,7 +469,7 @@ index 0000000..cb87c29
 +                    if (!owners.TryGetValue(observation.Owner, out var canonical)) owners.Add(observation.Owner, canonical = observation.Owner);
 +                    usage.Observations[index] = observation with { Owner = canonical };
 +                }
-+        return new InvestigationHistory(archive.Frames);
++        return new InvestigationHistory(frames);
 +    }
 +
 +    private static bool ValidCorrelation(string? value) => value is { Length: > 0 and <= 256 } && !value.Any(char.IsControl);
@@ -402,14 +477,14 @@ index 0000000..cb87c29
 +    private static bool Rate(double? value) => value is null || Nonnegative(value.Value);
 +    private static bool ValidIdentity(ProcessLifetimeIdentity value) => value.ProcessId >= 0 && value.StartToken >= 0 && Enum.IsDefined(value.Domain);
 +
-+    private static void ValidateArchive(Archive archive)
++    private static void ValidateArchive(Frame[] frames, string correlationId)
 +    {
-+        if (archive.Version != 1 || !ValidCorrelation(archive.CorrelationId) || archive.Frames is not { Length: <= 3600 } ||
-+            archive.Frames.Any(frame => frame is null || frame.Key.MonotonicTimestamp < 0 || !Valid(frame) || !ValidArchiveNumbers(frame)) ||
-+            archive.Frames.Select(frame => frame.Key).Distinct().Count() != archive.Frames.Length)
++        if (!ValidCorrelation(correlationId) || frames.Length > 3600 ||
++            frames.Any(frame => frame is null || frame.Key.MonotonicTimestamp < 0 || !Valid(frame) || !ValidArchiveNumbers(frame)) ||
++            frames.Select(frame => frame.Key).Distinct().Count() != frames.Length)
 +            throw new InvalidDataException("Invalid investigation archive.");
 +        long entries = 0;
-+        foreach (var frame in archive.Frames)
++        foreach (var frame in frames)
 +        {
 +            entries += (frame.Owners?.Count ?? 0) + (frame.Connections?.Connections.Count ?? 0) +
 +                       (frame.Network?.Processes.Count ?? 0) + (frame.Network?.Owners.Count ?? 0) +
@@ -420,7 +495,7 @@ index 0000000..cb87c29
 +
 +    private static bool ValidArchiveNumbers(Frame frame)
 +    {
-+        if (frame.Usage is { } usage && (!Nonnegative(usage.IntervalSeconds) || usage.IntervalSeconds > 60 ||
++        if (frame.Usage is { } usage && (!usage.Key.Equals(frame.Key) || !Nonnegative(usage.IntervalSeconds) || usage.IntervalSeconds > 60 ||
 +            !Nonnegative(usage.MachineBusyTicks) || !Nonnegative(usage.AttributedTicks) ||
 +            usage.Observations.Any(item => !ValidIdentity(item.Owner.Identity) || !Nonnegative(item.CpuTicks) ||
 +                !Nonnegative(item.IoBytes) || !Rate(item.GpuSeconds)))) return false;
@@ -1163,10 +1238,10 @@ index 0000000..79cbe7e
 +}
 diff --git a/tests/MonCore.Tests/PortableInvestigationArchiveTests.cs b/tests/MonCore.Tests/PortableInvestigationArchiveTests.cs
 new file mode 100644
-index 0000000..32f05f4
+index 0000000..0cb130a
 --- /dev/null
 +++ b/tests/MonCore.Tests/PortableInvestigationArchiveTests.cs
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,174 @@
 +using System.Diagnostics;
 +using MonCore.Monitoring;
 +using NUnit.Framework;
@@ -1175,6 +1250,7 @@ index 0000000..32f05f4
 +
 +public sealed class PortableInvestigationArchiveTests
 +{
++    private sealed record LegacyArchive(int Version, string CorrelationId, InvestigationHistory.Frame[] Frames);
 +    [Test]
 +    public void CorrelatedArchiveRestoresUsageAtRebasedKeysWithoutRebasingNativeTrafficClocks()
 +    {
@@ -1238,6 +1314,103 @@ index 0000000..32f05f4
 +        {
 +            Assert.Throws<InvalidDataException>(() => session.CaptureInvestigation().SaveArchive(file, "resource-sha"));
 +            Assert.That(File.ReadAllText(file), Is.EqualTo("preserve"));
++        }
++        finally { File.Delete(file); }
++    }
++
++    [Test]
++    public void DenseDefaultWindowFitsTheDecodedBudgetWithoutRepeatingOwnerMetadata()
++    {
++        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
++        var processes = Enumerable.Range(1, 400).Select(pid => new ProcessUsage(pid, 100 + pid, "worker" + pid, 0)
++        { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/Applications/" + new string('a', 512) + "/worker" + pid }).ToArray();
++        var observations = processes.Select(p => new UsageHistory.Observation(new UsageHistory.Owner(p.Identity,
++            p.ImagePath, p.Name, p.ImagePath, "app", "publisher", true), 1, 2, null)).ToArray();
++        var owners = processes.Take(60).ToArray();
++        var network = new ProcessNetworkFrame(123, Stopwatch.Frequency, ProcessNetworkQuality.Incomplete,
++            owners.Select(p => new ProcessNetworkReading(p.ProcessId, p.CreationTicks, 1, 2, 1, 2)
++            { LifetimeDomain = p.LifetimeDomain, ImagePath = p.ImagePath }).ToArray())
++            { ObservationSessionId = Guid.NewGuid(), Owners = owners };
++        var frames = Enumerable.Range(0, 1800).Select(i =>
++        {
++            var key = new SampleKey((i + 1L) * Stopwatch.Frequency, DateTimeOffset.UnixEpoch.AddSeconds(i + 1));
++            // The Usage reference budget retains only the last 500,000 observations.
++            return new InvestigationHistory.Frame(key, null, false, null, owners, network,
++                i < 550 ? null : new UsageHistory.Frame(key, 1, true, 1000, 400, observations));
++        }).ToArray();
++        try
++        {
++            new InvestigationHistory(frames).SaveArchive(file, "resource-sha");
++            long decodedBytes = 0;
++            using (var stream = new System.IO.Compression.GZipStream(File.OpenRead(file), System.IO.Compression.CompressionMode.Decompress))
++            {
++                var buffer = new byte[65536]; int read;
++                while ((read = stream.Read(buffer)) > 0) decodedBytes += read;
++            }
++            Assert.That(decodedBytes, Is.LessThan(200L * 1024 * 1024));
++            var loaded = InvestigationHistory.LoadArchive(file, "resource-sha")!;
++            var first = loaded.Find(new MonitorSample(frames[550].Key.Timestamp, 0, [], 0, MonotonicTimestamp: frames[550].Key.MonotonicTimestamp))!;
++            var last = loaded.Find(new MonitorSample(frames[^1].Key.Timestamp, 0, [], 0, MonotonicTimestamp: frames[^1].Key.MonotonicTimestamp))!;
++            Assert.That(last.Usage!.Observations, Has.Length.EqualTo(400));
++            Assert.That(last.Usage.Observations[0].Owner.ImagePath, Is.EqualTo(processes[0].ImagePath));
++            Assert.That(last.Network!.TimestampQpc, Is.EqualTo(123));
++            Assert.That(last.Usage.Observations[0].Owner, Is.SameAs(first.Usage!.Observations[0].Owner));
++        }
++        finally { File.Delete(file); }
++    }
++
++    [Test]
++    public void LegacyArchiveStillLoadsAndCompactReferencesRejectOutOfRangeIndices()
++    {
++        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
++        var key = new SampleKey(Stopwatch.Frequency, DateTimeOffset.UnixEpoch.AddSeconds(1));
++        var process = new ProcessUsage(42, 100, "app", 0) { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/App" };
++        var owner = new UsageHistory.Owner(process.Identity, "/App", "app", "/App", "", "", true);
++        var frame = new InvestigationHistory.Frame(key, null, false, null, [process], null,
++            new UsageHistory.Frame(key, 1, true, 10, 1, [new(owner, 1, 2, null)]));
++        var sample = new MonitorSample(key.Timestamp, 0, [], 0, MonotonicTimestamp: key.MonotonicTimestamp);
++        try
++        {
++            using (var compressed = new System.IO.Compression.GZipStream(File.Create(file), System.IO.Compression.CompressionLevel.Fastest))
++                System.Text.Json.JsonSerializer.Serialize(compressed, new LegacyArchive(1, "sha", [frame]), InvestigationHistory.Json);
++            Assert.That(InvestigationHistory.LoadArchive(file, "sha")!.Find(sample)!.Usage!.Observations.Single().Owner.ImagePath, Is.EqualTo("/App"));
++            new InvestigationHistory([frame]).SaveArchive(file, "sha");
++            System.Text.Json.Nodes.JsonNode json;
++            using (var compressed = new System.IO.Compression.GZipStream(File.OpenRead(file), System.IO.Compression.CompressionMode.Decompress))
++                json = System.Text.Json.Nodes.JsonNode.Parse(compressed)!;
++            Assert.That(json["Version"]!.GetValue<int>(), Is.EqualTo(2));
++            json["EncodedFrames"]![0]!["Usage"]!["Observations"]![0]!["Owner"] = -1;
++            using (var compressed = new System.IO.Compression.GZipStream(File.Create(file), System.IO.Compression.CompressionLevel.Fastest))
++                System.Text.Json.JsonSerializer.Serialize(compressed, json, InvestigationHistory.Json);
++            Assert.Throws<InvalidDataException>(() => InvestigationHistory.LoadArchive(file, "sha"));
++            Assert.That(InvestigationHistory.LoadArchive(file, "other-sha"), Is.Null);
++            json["EncodedFrames"]![0]!["Usage"]!["Observations"]![0]!.AsObject().Remove("Owner");
++            using (var compressed = new System.IO.Compression.GZipStream(File.Create(file), System.IO.Compression.CompressionLevel.Fastest))
++                System.Text.Json.JsonSerializer.Serialize(compressed, json, InvestigationHistory.Json);
++            Assert.Throws<System.Text.Json.JsonException>(() => InvestigationHistory.LoadArchive(file, "sha"));
++        }
++        finally { File.Delete(file); }
++    }
++
++    [Test]
++    public void MetadataTablesPreserveDistinctExactPathsForOneLifetime()
++    {
++        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
++        var frames = new[] { "/App", "/app" }.Select((path, index) =>
++        {
++            var key = new SampleKey((index + 1L) * Stopwatch.Frequency, DateTimeOffset.UnixEpoch.AddSeconds(index + 1));
++            var process = new ProcessUsage(42, 100, "app", 0) { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = path };
++            var owner = new UsageHistory.Owner(process.Identity, path, "app", path, "", "", true);
++            return new InvestigationHistory.Frame(key, null, false, null, [process], null,
++                new UsageHistory.Frame(key, 1, true, 10, 1, [new(owner, 1, 2, null)]));
++        }).ToArray();
++        try
++        {
++            new InvestigationHistory(frames).SaveArchive(file, "sha");
++            var loaded = InvestigationHistory.LoadArchive(file, "sha")!;
++            var restored = frames.Select(f => loaded.Find(new MonitorSample(f.Key.Timestamp, 0, [], 0, MonotonicTimestamp: f.Key.MonotonicTimestamp))!).ToArray();
++            Assert.That(restored.Select(f => f.Owners!.Single().ImagePath), Is.EqualTo(new[] { "/App", "/app" }));
++            Assert.That(restored.Select(f => f.Usage!.Observations.Single().Owner.ImagePath), Is.EqualTo(new[] { "/App", "/app" }));
 +        }
 +        finally { File.Delete(file); }
 +    }

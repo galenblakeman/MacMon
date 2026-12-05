@@ -4,7 +4,7 @@
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore uses the `MonCore.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 5.8.3-macos.6**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.8**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
 [portable network identity patch](../dependencies/moncore/README.md).
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
@@ -3431,3 +3431,41 @@ repeating their metadata projected beyond the existing 256 MiB decoded bound.
 This is a discovered archive-codec issue, not completed sustained acceptance.
 The partial profile is `default-retention/native-retention-4bff6936`; its nonzero
 exit reflects termination of the verified owned diagnostic child for this fix.
+
+
+### Compact investigation metadata (0.36.0/build 69)
+
+The dense 1,800-frame / 500,000-Usage-observation regression reproduced the
+original 256 MiB decoded-archive failure. MonCore 5.8.3-macos.8 writes format 2
+with shared Usage/process-owner tables and validated indices. It retains format-1
+loading and the existing compressed, decoded and reference budgets. A missing
+owner index is rejected, rather than borrowing entry zero. Metadata sharing keeps
+full lifetime domains and exact paths; native network clocks remain unchanged.
+The first compact candidate used a separate .7 identity; .8 includes the completed
+required-index validation. Existing package identities were not overwritten.
+
+Clean pinned bootstrap passed 1,613 portable tests; the application passed 732
+Mac tests (one gallery skip), 15 release-tool tests, 951-key localization audit,
+dual-architecture ABI/collector checks and native arm64 smokes. All three locks
+match the canonical .8 package hash. The x64 candidate passed native smokes under
+Rosetta, including IPv4/IPv6 loopback and exact 139,264-byte traffic each way.
+
+Re-encoding the actual stopped native checkpoint reduced decoded bytes from
+95,345,522 to 37,518,256 and compressed bytes from 12,172,784 to 3,729,939. Save took
+300.94 ms and allocated 22,429,952 bytes; the result reopens with its original
+correlation. This legacy-file conversion is separate from native live encoding:
+at the restarted run’s 485-frame checkpoint, format 2 decoded to 17.12 MiB and
+compressed to 2.61 MiB, with 436 Usage metadata entries and 52 process metadata
+entries, rather than repeating them in every observation.
+
+Compact native recovery evidence:
+`artifacts/parity-5.8.3/compact-recovery/native-recovery-26d4c66e/validation.json`.
+Tested executable SHA-256:
+`48a3fdd61066646081ffb158cc20f4a990ee5fc4e2a4a60debf75754bbd80712`.
+Forced restart restored a checkpoint with 61 investigation frames and two minute
+buckets, started with 63 resource samples and ended with 92, and extended daily
+Usage from 60 to 90 observed seconds. The automatic incident retained 33 native
+traffic observations and 31 seconds after trigger. Restart peak resident memory
+was 568.91 MiB; no whole-run steady-state comparison is inferred from that peak.
+The restarted default-retention run remains in progress and will be recorded
+only after it completes.
