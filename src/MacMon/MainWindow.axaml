@@ -29,7 +29,12 @@
           <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{local:Loc &quot;Chart&quot;}" Classes="toolbarLabel" VerticalAlignment="Center" />
-              <ComboBox x:Name="ChartModeBox" Width="150" Height="28" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{local:Loc &quot;Chart layout or focus metric&quot;}" />
+              <ComboBox x:Name="ChartModeBox" Width="150" Height="28" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{local:Loc &quot;Chart layout or focus metric&quot;}">
+                <ComboBox.Styles><Style Selector="ComboBoxItem.logicalEnd">
+                  <Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" />
+                  <Setter Property="BorderThickness" Value="0,0,0,1" />
+                </Style></ComboBox.Styles>
+              </ComboBox>
               <Button x:Name="ToggleChartControls" Width="38" Height="36" Padding="0" AutomationProperties.Name="{local:Loc &quot;Show or hide chart resources&quot;}" Classes="titleAction">
                 <Viewbox Width="22" Height="22"><Path Width="16" Height="16" Data="{x:Static local:ButtonIcon.CogGeometry}" Stroke="{DynamicResource MacTextBrush}" StrokeThickness="1.2" StrokeJoin="Round" /></Viewbox>
                 <Button.Flyout><Flyout Placement="Bottom"><WrapPanel x:Name="ChartLegend" MaxWidth="380" /></Flyout></Button.Flyout>

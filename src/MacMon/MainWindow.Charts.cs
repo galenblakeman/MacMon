@@ -23,8 +23,9 @@ public sealed partial class MainWindow
     { public override string ToString() => UiText.Get(Label); }
     private static readonly ChartChoice[] ChartChoices = [new("Overlay", ResourceChartMode.Overlay),
         new("Small multiples", ResourceChartMode.SmallMultiples), new("Heatmap", ResourceChartMode.Heatmap),
+        new("Logical processors", ResourceChartMode.LogicalProcessors),
         new("Focus · CPU", ResourceChartMode.Focus), new("Focus · Memory", ResourceChartMode.Focus, 1),
-        new("Focus · Disk", ResourceChartMode.Focus, 3), new("Focus · Network", ResourceChartMode.Focus, 2), new("Focus · GPU", ResourceChartMode.Focus, 4), new("Focus · Disk 2", ResourceChartMode.Focus, 5), new("Logical processors", ResourceChartMode.LogicalProcessors)];
+        new("Focus · Disk", ResourceChartMode.Focus, 3), new("Focus · Network", ResourceChartMode.Focus, 2), new("Focus · GPU", ResourceChartMode.Focus, 4), new("Focus · Disk 2", ResourceChartMode.Focus, 5)];
     private ChartChoice[] AvailableChartChoices => ChartChoices.Where(c => c.Focus != 5 || SecondDiskCard.IsVisible).ToArray();
     private void UpdateDiskLayout()
     {
@@ -46,6 +47,8 @@ public sealed partial class MainWindow
     {
         ToggleChartControls.Flyout!.Opened += (_, _) => HideResourceDetails();
         ChartModeBox.ItemTemplate = new FuncDataTemplate<ChartChoice>((choice, _) => choice is null ? null : UiText.Label(choice.Label));
+        ChartModeBox.ContainerPrepared += (_, args) => args.Container.Classes.Set("logicalEnd",
+            ChartModeBox.Items[args.Index] is ChartChoice { Mode: ResourceChartMode.LogicalProcessors });
         _captureCard.CopyRequested += async text =>
         {
             if (Clipboard is { } clipboard) { await clipboard.SetTextAsync(text); _operationStatus = UiText.Get("Capture copied."); Update(); }

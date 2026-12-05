@@ -49,7 +49,7 @@ public sealed class DocumentationExamples
             Get<TabControl>("DataTabs").SelectedIndex = name == "jobs" ? 1 : name == "usage" ? 3 : 0;
             Get<LaunchdView>("JobsView").SetActive(false);
             Get<RadioButton>("Range2").IsChecked = true;
-            Get<ComboBox>("ChartModeBox").SelectedIndex = name == "small_multiples" ? 1 : name == "heatmap" ? 2 : name == "focus_network" ? 6 : 0;
+            Get<ComboBox>("ChartModeBox").SelectedIndex = name == "small_multiples" ? 1 : name == "heatmap" ? 2 : name == "focus_network" ? 7 : 0;
             var chart = Get<CpuChart>("Chart"); chart.VisibleMetrics = 31; chart.RangeSeconds = 120; chart.Update(history);
             var peaks = new ResourceGaugeHistory(); foreach (var sample in history) peaks.Observe(sample);
             string[] details = ["3.2 GHz", "9.4 / 16.0 GiB", "Wi-Fi · ↓ download / ↑ upload", "Internal SSD · read + write", "Example GPU"];

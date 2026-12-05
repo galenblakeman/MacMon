@@ -46,14 +46,15 @@ public sealed class ShellLayoutTests
         foreach (var name in new[] { "CpuGauge", "MemoryGauge", "NetworkGauge", "StorageGauge", "GpuGauge", "SecondDiskGauge" })
             main.FindControl<ResourceGauge>(name)!.SeriesToggle.IsChecked = false;
         Assert.That(chart.VisibleMetrics, Is.Zero);
-        mode.SelectedIndex = 6; // Combined Focus · Network choice.
+        Assert.That(mode.Items[3]!.ToString(), Is.EqualTo(UiText.Get("Logical processors")));
+        mode.SelectedIndex = 7; // Focus · Network follows Logical processors.
         Assert.That(chart.VisibleMetrics, Is.EqualTo(4));
         Assert.That(chart.FocusMetric, Is.EqualTo(2));
         Assert.That(chart.Mode, Is.EqualTo(ResourceChartMode.Focus));
         main.FindControl<ResourceGauge>("StorageGauge")!.SeriesToggle.IsChecked = true;
         main.FindControl<ResourceGauge>("NetworkGauge")!.SeriesToggle.IsChecked = false;
         Assert.That(chart.FocusMetric, Is.EqualTo(3));
-        Assert.That(mode.SelectedIndex, Is.EqualTo(5));
+        Assert.That(mode.SelectedIndex, Is.EqualTo(6));
         Assert.That(chart.VisibleMetrics, Is.EqualTo(8));
     }
 
@@ -86,6 +87,18 @@ public sealed class ShellLayoutTests
         var shell = main.Content; main.Content = null;
         var window = new Window { Width = 800, Height = 900, Content = shell };
         window.Show(); Dispatcher.UIThread.RunJobs();
+        if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } chartOutput)
+        {
+            var choice = main.FindControl<ComboBox>("ChartModeBox")!;
+            choice.IsDropDownOpen = true; Dispatcher.UIThread.RunJobs();
+            if (choice.ContainerFromIndex(3) is { } logical && TopLevel.GetTopLevel(logical) is { } popup)
+            {
+                Directory.CreateDirectory(chartOutput);
+                using var frame = popup.CaptureRenderedFrame();
+                frame!.Save(Path.Combine(chartOutput, "chart-mode-dropdown.png"), PngBitmapEncoderOptions.Default);
+            }
+            choice.IsDropDownOpen = false; Dispatcher.UIThread.RunJobs();
+        }
         foreach (var name in new[] { "AutomaticCaptures", "ToggleChartControls" })
         {
             var button = main.FindControl<Button>(name)!;

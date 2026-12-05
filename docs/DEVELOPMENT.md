@@ -1,5 +1,11 @@
 # MacMon development
 
+Build 75 (0.40.1), December 5, places Logical processors after Heatmap and before
+the Focus options in the chart selector, with a divider immediately below it.
+The divider is container styling rather than a selectable row; persisted mode
+and focus IDs are unchanged. Twenty-eight chart/shell regressions pass, and the
+open dropdown render confirms the ordering and divider.
+
 ## Preferences navigation and separate information dialogs
 
 Build 74 (0.40.0), December 5, removes the application More menu from the chart
