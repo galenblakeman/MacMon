@@ -17,7 +17,7 @@ public static class ProcessDetails
             UiText.Format("Started: {0}", p.StartedAtUtc?.ToLocalTime().ToString("O", CultureInfo.InvariantCulture) ?? UiText.Get("Unavailable")),
             UiText.Interpolate($"Lifetime: {p.LifetimeDomain} · {p.CreationTicks}"),
             UiText.Format("CPU: {0}% of machine capacity (five-second average)", Number(p.ObservedCpuPercent)),
-            UiText.Format("{0}: {1} bytes", UiText.Get(grouped ? "Resident sum" : "Resident"), p.WorkingSetBytes?.ToString(CultureInfo.CurrentCulture) ?? "—"),
+            UiText.Format("{0}: {1}", UiText.Get(grouped ? "Resident sum" : "Resident"), TableUnits.Memory(p.WorkingSetBytes)),
             UiText.Format("Disk I/O: {0} (five-second average; excludes network)", TableUnits.IoRate(p.IoBytesPerSecond)),
             UiText.Format("Threads: {0}", p.ThreadCount?.ToString(CultureInfo.CurrentCulture) ?? "—") };
         if (grouped) { lines.Add(UiText.Format("Observed members: {0}", string.Join(", ", p.MemberIds))); lines.Add(UiText.Get("Resident sums may count shared pages repeatedly.")); }

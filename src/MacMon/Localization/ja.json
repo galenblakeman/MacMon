@@ -1016,5 +1016,11 @@
   "Palette removed. Save Preferences to keep this change.": "パレットを削除しました。変更を保持するには環境環境設定を保存してください。",
   "Palettes imported. Save Preferences to keep this change.": "パレットを読み込みました。変更を保持するには環境環境設定を保存してください。",
   "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Preferences is saved.": "名前を付け、プレビューで6つの元の色を編集できます。パレットファイルの読み込みや書き出しで共有できます。MacMonは外観に合わせてコントラストを調整し、環境環境設定保存時に変更を適用します。",
-  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  インシデントを開く\n⌘E  エクスポート\n⌘⇧M  コンパクト表示\n⌘P  環境環境環境設定\nF7  履歴\n⌘⇧I  ハードウェア\nF1  ガイド\nEsc  全体表示\nF8  一時停止 / ライブに戻る"
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  インシデントを開く\n⌘E  エクスポート\n⌘⇧M  コンパクト表示\n⌘P  環境環境環境設定\nF7  履歴\n⌘⇧I  ハードウェア\nF1  ガイド\nEsc  全体表示\nF8  一時停止 / ライブに戻る",
+  "Start": "開始",
+  "Stop": "停止",
+  "Restart": "再起動",
+  "Traffic monitoring is off": "通信量の監視はオフです",
+  "See receive and send rates for each app.": "アプリごとの受信速度と送信速度を表示します。",
+  "Enable monitoring": "監視を有効にする"
 }

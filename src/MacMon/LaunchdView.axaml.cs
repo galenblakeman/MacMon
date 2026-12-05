@@ -46,7 +46,7 @@ public sealed partial class LaunchdView : UserControl
         if (_historical == historical && _inspection?.MonotonicTimestamp == sample?.MonotonicTimestamp && _inspection?.Timestamp == sample?.Timestamp) return;
         _historical = historical; _inspection = sample;
         _inspectionTrail = historical ? _history.Where(s => s.MonotonicTimestamp <= (sample?.MonotonicTimestamp ?? 0)).ToArray() : [];
-        RefreshJobs.IsEnabled = !historical && !_monitor.IsRefreshing; Rebuild();
+        Rebuild();
     }
     private readonly Queue<MonitorSample> _history = new();
     private readonly ObservableCollection<LaunchdRow> _rows = [];
@@ -86,7 +86,6 @@ public sealed partial class LaunchdView : UserControl
         };
         _heartbeat.Start();
         ShowJobActions.IsCheckedChanged += (_, _) => ButtonIcon.SetKind(ShowJobActions, ShowJobActions.IsChecked == true ? "ChevronDown" : "ChevronUp");
-        RefreshJobs.Click += async (_, _) => await Refresh();
         TableInteractions.AddSearchClear(JobSearch);
         JobSearch.TextChanged += (_, _) => Rebuild();
         JobFilter.SelectionChanged += (_, _) => Rebuild();
@@ -103,8 +102,6 @@ public sealed partial class LaunchdView : UserControl
             _selected = (JobList.SelectedItem as LaunchdRow)?.Job.Id;
             SelectedJob = ResolveSelectedJob();
             JobDetails.IsEnabled = CopyJob.IsEnabled = SelectedJob is not null;
-            ShowWorkers.IsEnabled = SelectedJob is { Process: not null };
-        JobShowProcess.IsEnabled = SelectedJob is { Process: not null } && DisplayFresh && ProcessRequested is not null;
             UpdateControlButtons();
             JobSelectionName.Text = SelectedJob?.Name ?? UiText.Get("Select a job");
             ToolTip.SetTip(JobSelectionName,SelectedJob?.Label);
@@ -113,8 +110,6 @@ public sealed partial class LaunchdView : UserControl
         StartJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Start);
         StopJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Stop);
         RestartJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Restart);
-        JobShowProcess.Click += (_, _) => { if (ResolveSelectedJob() is { } row) ShowProcess(row.Job); };
-        ShowWorkers.Click += async (_, _) => await ShowWorkerTree();
         JobDetails.Click += async (_, _) =>
         {
             if (Details() is { } text && TopLevel.GetTopLevel(this) is Window window)
@@ -170,17 +165,12 @@ public sealed partial class LaunchdView : UserControl
 
     private async Task Read()
     {
-        RefreshJobs.IsEnabled = false;
         if (!_historical) JobStatus.Text = UiText.Get("Reading loaded jobs in the current bootstrap context…");
-        try
-        {
-            await _monitor.Refresh();
-            if (_stopped) return;
-            if (Fresh && !Inventory.IsStale && Inventory.LastSuccess is { } snapshot && _live is not null)
-                _jobHistory.Record(snapshot, _live.MonotonicTimestamp + Stopwatch.GetTimestamp() - _liveAt);
-            if (VisibleForPolling || !_ruleMonitoring) Rebuild();
-        }
-        finally { if (!_stopped) RefreshJobs.IsEnabled = !_historical; }
+        await _monitor.Refresh();
+        if (_stopped) return;
+        if (Fresh && !Inventory.IsStale && Inventory.LastSuccess is { } snapshot && _live is not null)
+            _jobHistory.Record(snapshot, _live.MonotonicTimestamp + Stopwatch.GetTimestamp() - _liveAt);
+        if (VisibleForPolling || !_ruleMonitoring) Rebuild();
     }
 
     private bool Fresh => _liveAt > 0 && Stopwatch.GetElapsedTime(_liveAt).TotalSeconds <= 5;
@@ -207,8 +197,6 @@ public sealed partial class LaunchdView : UserControl
         if (scroller is not null && offset is { } position) scroller.Offset = position;
         SelectedJob = ResolveSelectedJob();
         JobDetails.IsEnabled = CopyJob.IsEnabled = SelectedJob is not null;
-        ShowWorkers.IsEnabled = SelectedJob is { Process: not null };
-        JobShowProcess.IsEnabled = SelectedJob is { Process: not null } && DisplayFresh && ProcessRequested is not null;
         UpdateControlButtons();
         JobSelectionName.Text = SelectedJob?.Name ?? UiText.Get("Select a job");
         ToolTip.SetTip(JobSelectionName,SelectedJob?.Label);
@@ -232,7 +220,6 @@ public sealed partial class LaunchdView : UserControl
             if (snapshot is null) JobEmpty.Text = JobStatus.Text;
             SummaryChanged?.Invoke(snapshot is null ? UiText.Get("Captured jobs unavailable") : UiText.Interpolate($"{rows.Count} shown · {snapshot.Jobs.Count} captured jobs"));
         }
-        RefreshJobs.IsEnabled = !_historical && !_monitor.IsRefreshing;
         ToolTip.SetTip(JobScope,SummaryDetails);
 
     }
@@ -242,13 +229,14 @@ public sealed partial class LaunchdView : UserControl
           LaunchdPresentation.Details(row.Job, snapshot.ObservedAt, DisplaySample, DisplayFresh, !_historical && Inventory.IsStale) +
           "\n" + row.Description + "\n" + LaunchdWorkers.Build(row.Job, snapshot, DisplaySample, DisplayFresh).Text() : null;
 
-    private async Task ShowWorkerTree()
+    private async Task ShowWorkerTree(LaunchdJob job)
     {
-        if (ResolveSelectedJob() is not { } row || DisplaySnapshot is not { } snapshot ||
+        if (DisplaySnapshot is not { } snapshot ||
+            !snapshot.Jobs.Any(current => current.Id == job.Id && current.ObservedIdentity == job.ObservedIdentity) ||
             TopLevel.GetTopLevel(this) is not Window window) return;
-        var tree = LaunchdWorkers.Build(row.Job, snapshot, DisplaySample, DisplayFresh);
+        var tree = LaunchdWorkers.Build(job, snapshot, DisplaySample, DisplayFresh);
         if (tree.Root is null) return;
-        await new JobWorkersWindow(row.Label, DisplaySample?.Timestamp ?? snapshot.ObservedAt, tree, _historical).ShowDialog(window);
+        await new JobWorkersWindow(job.Id.Label, DisplaySample?.Timestamp ?? snapshot.ObservedAt, tree, _historical).ShowDialog(window);
     }
 
     public async Task Stop()

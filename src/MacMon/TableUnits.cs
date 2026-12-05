@@ -12,11 +12,22 @@ public static class TableUnits
     private static string Format(double? bytes, bool perSecond, int scale, string[] units)
     {
         if (bytes is not { } value || !double.IsFinite(value) || value < 0) return "—";
+        var (divisor, unit) = SelectUnit(value, scale, units);
+        return $"{value / divisor:F1} {unit}{(perSecond ? "/s" : "")}";
+    }
+
+    /// <summary>A common memory scale for a chart and its labels, selected from the visible peak.</summary>
+    internal static (double Divisor, string Unit) MemoryScale(double maximum) =>
+        SelectUnit(double.IsFinite(maximum) && maximum >= 0 ? maximum : 0, 1024, MemoryUnits);
+
+    private static (double Divisor, string Unit) SelectUnit(double value, int scale, string[] units)
+    {
+        var divisor = 1d;
         var unit = 0;
-        while (unit < units.Length - 1 && value >= scale) { value /= scale; unit++; }
+        while (unit < units.Length - 1 && value >= scale) { value /= scale; divisor *= scale; unit++; }
         // Promote rounded values at the next unit boundary.
         if (unit < units.Length - 1 && Math.Round(value, 1) >= scale)
-        { value /= scale; unit++; }
-        return $"{value:F1} {units[unit]}{(perSecond ? "/s" : "")}";
+        { divisor *= scale; unit++; }
+        return (divisor, units[unit]);
     }
 }

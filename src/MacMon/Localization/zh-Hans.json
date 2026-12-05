@@ -1016,5 +1016,11 @@
   "Palette removed. Save Preferences to keep this change.": "已删除调色板。保存偏好偏好设置以保留此更改。",
   "Palettes imported. Save Preferences to keep this change.": "已导入调色板。保存偏好偏好设置以保留此更改。",
   "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Preferences is saved.": "为调色板命名并通过预览编辑六个原始资源颜色。可导入或导出文件来共享。MacMon 会根据外观调整对比度；保存偏好偏好设置时应用库更改。",
-  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  打开事件\n⌘E  导出\n⌘⇧M  紧凑视图\n⌘P  偏好偏好偏好设置\nF7  历史记录\n⌘⇧I  硬件\nF1  指南\nEsc  完整视图\nF8  暂停 / 返回实时模式"
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  打开事件\n⌘E  导出\n⌘⇧M  紧凑视图\n⌘P  偏好偏好偏好设置\nF7  历史记录\n⌘⇧I  硬件\nF1  指南\nEsc  完整视图\nF8  暂停 / 返回实时模式",
+  "Start": "启动",
+  "Stop": "停止",
+  "Restart": "重启",
+  "Traffic monitoring is off": "流量监控已关闭",
+  "See receive and send rates for each app.": "查看每个应用的接收和发送速率。",
+  "Enable monitoring": "启用监控"
 }

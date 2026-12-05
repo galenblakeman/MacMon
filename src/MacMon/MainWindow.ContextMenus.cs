@@ -70,7 +70,13 @@ public sealed partial class MainWindow
             return Task.CompletedTask;
         }, button.IsEnabled);
         UpdateUsageSelection();
-        var menu = new ContextMenu { ItemsSource = new[] { Item("Show in Processes", "Process", UsageShowProcesses),
+        var menu = new ContextMenu { ItemsSource = new[] {
+            TableInteractions.Item("Show in Processes", "Process", () =>
+            {
+                var current = (UsageList.ItemsSource as IEnumerable<UsageRow> ?? []).FirstOrDefault(candidate => candidate.App.Key == row.App.Key);
+                if (current is not null) { UsageList.SelectedItem = current; NavigateToProcesses(current); }
+                return Task.CompletedTask;
+            }, UsageNavigation.Resolve(row.App, _session.History.Samples, _session.LatestFull) is not null),
             Item("Copy details", "Copy", CopyUsageApp), Item("Reveal in Finder", "Folder", RevealUsageApp),
             Item("Properties", "Info", UsageProperties) } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;

@@ -35,6 +35,12 @@ public sealed partial class TrendsWindow : Window
         var units = metric == ResourceTrendMetric.MemoryBytes ? "MiB" : metric is ResourceTrendMetric.PrimaryDiskRead or ResourceTrendMetric.PrimaryDiskWrite
             or ResourceTrendMetric.SecondaryDiskRead or ResourceTrendMetric.SecondaryDiskWrite or ResourceTrendMetric.Receive or ResourceTrendMetric.Send ? "MiB/s" : "%";
         var scale = units.StartsWith("MiB", StringComparison.Ordinal) ? 1d / 1048576 : 1;
+        if (metric == ResourceTrendMetric.MemoryBytes)
+        {
+            var memory = TableUnits.MemoryScale(values.Select(v => v.Maximum).DefaultIfEmpty().Max());
+            units = memory.Unit;
+            scale = 1 / memory.Divisor;
+        }
         TrendCoverage.Text = _notice ?? UiText.Format("{0:g} – {1:g} · {2:N0} seconds observed · {3}",
             start.ToLocalTime(), end.ToLocalTime(), values.Sum(v => v.ObservedSeconds), units);
         Plot.Set(buckets, metric, start, end, scale);

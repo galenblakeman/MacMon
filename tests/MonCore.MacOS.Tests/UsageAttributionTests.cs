@@ -24,6 +24,6 @@ public sealed class UsageAttributionTests
         Assert.That(list.ItemCount, Is.Zero);
         Assert.That(main.FindControl<TextBlock>("UnattributedCpu")!.Text, Is.EqualTo("0:00:00"));
         Assert.That(main.FindControl<TextBlock>("UnattributedShare")!.Text, Is.EqualTo("—"));
-        Assert.That(main.FindControl<Button>("UsageShowProcesses")!.IsEnabled, Is.False);
+        Assert.That(main.FindControl<Button>("UsageShowProcesses"), Is.Null);
     }
 }

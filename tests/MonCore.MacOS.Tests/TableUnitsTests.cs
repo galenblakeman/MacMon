@@ -13,6 +13,7 @@ public sealed class TableUnitsTests
     [TestCase(1024, "1.0 KiB", "1.0 KB/s")]
     [TestCase(1536, "1.5 KiB", "1.5 KB/s")]
     [TestCase(1048576, "1.0 MiB", "1.0 MB/s")]
+    [TestCase(1072693248, "1023.0 MiB", "1.1 GB/s")]
     [TestCase(1073741824, "1.0 GiB", "1.1 GB/s")]
     [TestCase(1099511627776, "1.0 TiB", "1.1 TB/s")]
     public void SelectsUnitsFromEachValuesMagnitude(double value, string memory, string rate)
@@ -28,6 +29,8 @@ public sealed class TableUnitsTests
     {
         using var culture = new CultureScope("en-US");
         Assert.That(TableUnits.Memory(1048575), Is.EqualTo("1.0 MiB"));
+        Assert.That(TableUnits.Memory(1073741823), Is.EqualTo("1.0 GiB"));
+        Assert.That(ResourceDetails.Bytes(1073741823), Is.EqualTo("1.0 GiB"));
         Assert.That(TableUnits.IoRate(999999), Is.EqualTo("1.0 MB/s"));
         Assert.That(TableUnits.IoTotal(1000000000), Is.EqualTo("1.0 GB"));
         Assert.That(ResourceGaugeHistory.Rate(1000000), Is.EqualTo("1.0 MB/s"));
@@ -53,7 +56,9 @@ public sealed class TableUnitsTests
         var snapshot = new LaunchdSnapshot(DateTimeOffset.UnixEpoch, context, [job]);
         var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 10, [process], 0);
         var jobRow = LaunchdPresentation.Rows(snapshot, sample, true, "", 0, 0).Single();
+        Assert.That(row.Pid, Is.EqualTo("PID 42"));
         Assert.That(row.Resident, Is.EqualTo("2.0 GiB"));
+        Assert.That(ProcessDetails.Text(new(process, PinnedProcessState.Present), sample, false, false), Does.Contain("Resident: 2.0 GiB"));
         Assert.That(jobRow.Resident, Is.EqualTo(row.Resident));
         Assert.That(row.Io, Is.EqualTo("512.0 B/s"));
         Assert.That(jobRow.Io, Is.EqualTo(row.Io));

@@ -158,11 +158,11 @@ public sealed class TrafficIntegrationTests
                 Assert.That(rows.Single().ReceiveText, Does.Not.Contain("/s"));
                 Assert.That(rows.Single().ReceiveRateText, Does.Contain("/s"));
                 Assert.That(rows.Single().ReceivedBytesText, Does.Not.Contain("/s"));
-                var requested = 0;
-                view.TrafficSettingsRequested += () => requested++;
-                view.FindControl<Button>("ConnectionTrafficSettings")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-                Assert.That(requested, Is.EqualTo(1));
-                Assert.That(view.FindControl<Button>("ConnectionShowProcesses")!.IsEnabled, Is.False);
+                var prompt = view.FindControl<Border>("TrafficPrompt")!;
+                var enable = view.FindControl<Button>("EnableTrafficMonitoring")!;
+                Assert.That(prompt.IsVisible, Is.False, "Historical captures never ask to enable live monitoring.");
+                Assert.That(view.FindControl<Button>("ConnectionTrafficSettings"), Is.Null);
+                Assert.That(view.FindControl<Button>("ConnectionShowProcesses"), Is.Null);
                 var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
                 if (output is not null)
                 {
@@ -170,6 +170,27 @@ public sealed class TrafficIntegrationTests
                     using var frame = window.CaptureRenderedFrame();
                     frame!.Save(Path.Combine(output, "traffic-" + language + ".png"), PngBitmapEncoderOptions.Default);
                 }
+                view.Restore(preferences with { PerAppTrafficEnabled = false });
+                Assert.That(prompt.IsVisible, Is.False);
+                view.Update(history[^1], history[^1].Sample, false, history);
+                Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+                Assert.That(prompt.IsVisible && enable.IsEnabled, Is.True);
+                var requested = 0;
+                view.TrafficSettingsRequested += () => requested++;
+                enable.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Assert.That(requested, Is.EqualTo(1));
+                Assert.That(enable.Bounds.Width, Is.GreaterThan(20));
+                Assert.That(enable.TranslatePoint(new(enable.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(window.Width));
+                if (output is not null)
+                {
+                    using var frame = window.CaptureRenderedFrame();
+                    frame!.Save(Path.Combine(output, "traffic-prompt-" + language + ".png"), PngBitmapEncoderOptions.Default);
+                }
+                view.TrafficMonitoringEnabled = true;
+                view.Update(history[^1] with { Network = null }, history[^1].Sample, false);
+                Assert.That(prompt.IsVisible, Is.False, "Missing readings do not mean the setting is off.");
+                enable.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Assert.That(requested, Is.EqualTo(1));
             }
             finally { window.Close(); UiText.Apply("en"); }
         }

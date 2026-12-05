@@ -24,6 +24,25 @@ public sealed partial class ConnectionsView : UserControl
     private int TrafficSeconds => TrafficDisplayIndex switch { 0 => 60, 1 => 300, 2 => 1800, _ => -1 };
     public event Action<ProcessUsage>? ProcessRequested;
     public event Action? TrafficSettingsRequested;
+    private bool _trafficMonitoringEnabled;
+    public bool TrafficMonitoringEnabled
+    {
+        get => _trafficMonitoringEnabled;
+        set { _trafficMonitoringEnabled = value; UpdateTrafficPrompt(); }
+    }
+    private void UpdateTrafficPrompt()
+    {
+        if (TrafficPrompt is null) return;
+        var show = !TrafficMonitoringEnabled && !_historical;
+        if (!show && TrafficPrompt.IsKeyboardFocusWithin) ConnectionSearch.Focus();
+        TrafficPrompt.IsVisible = show;
+        EnableTrafficMonitoring.IsEnabled = show;
+    }
+    private void ShowStatus(string text)
+    {
+        ConnectionStatus.Text = text;
+        ConnectionStatus.IsVisible = !string.IsNullOrWhiteSpace(text);
+    }
     public event Action<string>? SummaryChanged;
     public ToggleButton ActionToggle => ShowConnectionActions;
     public int RowLimit { get => TablePresentation.Limits[Math.Clamp(ConnectionLimit.SelectedIndex, 0, TablePresentation.Limits.Length - 1)]; set => ConnectionLimit.SelectedIndex = Array.IndexOf(TablePresentation.Limits, TablePresentation.NormalizeLimit(value)); }
@@ -46,7 +65,11 @@ public sealed partial class ConnectionsView : UserControl
         ConnectionSort.ItemsSource = new[] { "TCP count", "UDP count", "Name", "Receive/s", "Send/s", "Received", "Sent" };
         ConnectionSort.ItemTemplate = new FuncDataTemplate<string>((text, _) => text is null ? null : UiText.Label(text));
         ConnectionSort.SelectedIndex = 3;
-        ConnectionTrafficSettings.Click += (_, _) => TrafficSettingsRequested?.Invoke();
+        EnableTrafficMonitoring.Click += (_, _) =>
+        {
+            if (!_historical && !TrafficMonitoringEnabled) TrafficSettingsRequested?.Invoke();
+        };
+        UpdateTrafficPrompt();
         ConnectionTrafficDisplay.ItemsSource = new[] { "Last 1 min", "Last 5 min", "Last 30 min", "Since start" };
         ConnectionTrafficDisplay.ItemTemplate = new FuncDataTemplate<string>((text, _) => text is null ? null : UiText.Label(text));
         ConnectionTrafficDisplay.SelectedIndex = 1;
@@ -63,7 +86,6 @@ public sealed partial class ConnectionsView : UserControl
         };
         ConnectionProperties.Click += async (_, _) => { if (Selection is { } row && _capture is { } capture) await Properties(row, capture, _historical); };
         CopyConnection.Click += async (_, _) => { if (Selection is { } row && _capture is { } capture) await Copy(row, capture, _historical); };
-        ConnectionShowProcesses.Click += (_, _) => { if (Selection is { } row) Navigate(row); };
     }
     public void Restore(MacPreferences preferences)
     {
@@ -71,6 +93,7 @@ public sealed partial class ConnectionsView : UserControl
         _restoring = true;
         try
         {
+            TrafficMonitoringEnabled = preferences.PerAppTrafficEnabled;
             _pins = MacPreferences.NormalizeConnectionPins(preferences.ConnectionPins);
             RowLimit = preferences.ConnectionLimit; SortIndex = preferences.ConnectionSort; TrafficDisplayIndex = preferences.ConnectionTrafficDisplay;
             AppsOnly = preferences.ConnectionAppsOnly; PinnedOnly = preferences.ConnectionPinnedOnly; _ascending = preferences.ConnectionAscending;
@@ -95,7 +118,7 @@ public sealed partial class ConnectionsView : UserControl
         if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
         try { await clipboard.SetTextAsync(text); }
         catch (Exception error) when (error is IOException or InvalidOperationException)
-        { ConnectionStatus.Text = UiText.Format("Copy failed: {0}", error.Message); }
+        { ShowStatus(UiText.Format("Copy failed: {0}", error.Message)); }
     }
 
     private void Rebuild()
@@ -116,17 +139,12 @@ public sealed partial class ConnectionsView : UserControl
         var prefix = frame?.PartiallyAvailable == true ? "≈ " : "";
         SummaryChanged?.Invoke(available ? UiText.Format("{0}TCP {1} · UDP {2}", prefix,
             frame!.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Tcp), frame.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Udp)) : "TCP — · UDP —");
-        var trafficStatus = _capture?.Network is not { } network ? UiText.Get("Per-app traffic is off or was not observed for this capture.") :
-            network.Quality.HasFlag(ProcessNetworkQuality.Unavailable) ? UiText.Get("Traffic collection is unavailable; retained totals are partial. Retrying…") :
-            network.Quality.HasFlag(ProcessNetworkQuality.WarmingUp) ? UiText.Get("Traffic rates are warming up. Observed totals may be incomplete.") :
-            UiText.Get("Observed TCP/UDP/QUIC traffic, including loopback; coverage is incomplete.");
-        ConnectionStatus.Text = trafficStatus + " " +
-            (!available ? UiText.Get(_historical ? "No connection observation is retained for this moment." : "Connection enumeration unavailable; retrying…")
+        UpdateTrafficPrompt();
+        ShowStatus(!available ? UiText.Get(_historical ? "No connection observation is retained for this moment." : "Connection enumeration unavailable; retrying…")
             : !_historical && !Fresh ? UiText.Get("Connection readings are stale; waiting for a fresh sample.")
             : frame!.PartiallyAvailable ? UiText.Get("Partial coverage: some process descriptors or sockets could not be read.") : "");
         ToolTip.SetTip(ConnectionStatus, SummaryDetails);
-        if (TrafficSeconds > 0 && _all.Select(row => row.TrafficRetainedSeconds).FirstOrDefault(span => span is not null) is { } retained)
-            ConnectionStatus.Text += " " + UiText.Format("Retained span: {0:F0}s / {1}s requested.", retained, TrafficSeconds);
+        ToolTip.SetTip(ConnectionList, SummaryDetails);
         ConnectionEmpty.IsVisible = rows.Length == 0;
         ConnectionEmpty.Text = UiText.Get(!available ? "Connection observations unavailable" : _all.Length == 0 ? "No observed TCP/UDP endpoints" : "No matching connections");
         foreach (var (header, label, index) in new[] { (ConnectionNameHeader, "App / process", 2), (ConnectionTcpHeader, "TCP", 0), (ConnectionUdpHeader, "UDP", 1),
@@ -148,7 +166,6 @@ public sealed partial class ConnectionsView : UserControl
         ConnectionSelectionPath.Text = row?.Description ?? "";
         ToolTip.SetTip(ConnectionSelectionPath, row?.Description);
         ConnectionProperties.IsEnabled = CopyConnection.IsEnabled = row is not null;
-        ConnectionShowProcesses.IsEnabled = Fresh && row is not null && ConnectionsPresentation.NavigationTarget(row, _live) is not null;
     }
     private void OnHeaderClick(object? sender, RoutedEventArgs args)
     {
@@ -175,12 +192,12 @@ public sealed partial class ConnectionsView : UserControl
     {
         if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
         try { await clipboard.SetTextAsync(ConnectionsPresentation.Details(row, capture, historical)); }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException) { ConnectionStatus.Text = UiText.Format("Copy failed: {0}", ex.Message); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException) { ShowStatus(UiText.Format("Copy failed: {0}", ex.Message)); }
     }
     private void Navigate(ConnectionRow row)
     {
         if (Fresh && ConnectionsPresentation.NavigationTarget(row, _live) is { } process) ProcessRequested?.Invoke(process);
-        else ConnectionStatus.Text = UiText.Get("This process is no longer current. Wait for a fresh connection observation.");
+        else ShowStatus(UiText.Get("This process is no longer current. Wait for a fresh connection observation."));
     }
     private void OnContextRequested(object? sender, ContextRequestedEventArgs args)
     {

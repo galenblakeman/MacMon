@@ -98,7 +98,7 @@ public sealed record ProcessRow(ProcessUsage Process, bool Pinned = false,
     public string PinActionName => UiText.Interpolate($"{UiText.Get(Pinned ? "Unpin" : "Pin")} {Process.Name}");
     public string Pin => Pinned ? "★" : "";
     public string Name => State == PinnedProcessState.Present ? Process.Name : $"{Process.Name} · {ProcessDetails.State(State)}";
-    public string Pid => Grouped ? UiText.Interpolate($"{Process.MemberCount} procs") : Process.ProcessId.ToString();
+    public string Pid => Grouped ? UiText.Interpolate($"{Process.MemberCount} procs") : UiText.Format("PID {0}", Process.ProcessId);
     public string Cpu => State == PinnedProcessState.Present && Process.ObservedCpuPercent is { } value ? $"{value:F1}%" : "—";
     public string Resident => State == PinnedProcessState.Present && Process.WorkingSetBytes is { } bytes ? TableUnits.Memory(bytes) : "—";
     public string Io => State == PinnedProcessState.Present && Process.IoBytesPerSecond is { } bytes ? TableUnits.IoRate(bytes) : "—";

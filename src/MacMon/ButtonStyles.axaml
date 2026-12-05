@@ -19,6 +19,17 @@
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Cursor" Value="Hand" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
+  <!-- Fluent's state styles target this named presenter even with our outer-border template. -->
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                   Button:pressed /template/ ContentPresenter#PART_ContentPresenter,
+                   Button:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.titleAction:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.titleAction:pressed /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.titleAction:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.titleAction:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
   <Style Selector="Button:pointerover /template/ Border#ButtonBody, ToggleButton.titleAction:pointerover /template/ Border#ButtonBody">
     <Setter Property="BorderBrush" Value="{DynamicResource MacAccentBrush}" />
   </Style>
@@ -38,8 +49,8 @@
     <Setter Property="Background" Value="{DynamicResource MacButtonSelectedBrush}" /><Setter Property="Foreground" Value="{DynamicResource MacButtonSelectedTextBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource MacAccentBrush}" />
   </Style>
-  <Style Selector="ToggleButton.titleAction:pointerover /template/ Border#ButtonBody"><Setter Property="Opacity" Value="0.85" /></Style>
-  <Style Selector="ToggleButton.titleAction:pressed /template/ Border#ButtonBody"><Setter Property="Opacity" Value="0.7" /></Style>
+  <Style Selector="ToggleButton.titleAction:enabled:pointerover /template/ Border#ButtonBody"><Setter Property="Opacity" Value="0.85" /></Style>
+  <Style Selector="ToggleButton.titleAction:enabled:pressed /template/ Border#ButtonBody"><Setter Property="Opacity" Value="0.7" /></Style>
   <Style Selector="Border.actionBar Button">
     <Setter Property="Height" Value="28" /><Setter Property="MinHeight" Value="28" /><Setter Property="MinWidth" Value="80" />
     <Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="12,2" /><Setter Property="Margin" Value="0,0,8,0" />
@@ -57,6 +68,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Background" Value="{DynamicResource MacCardBrush}" /><Setter Property="Foreground" Value="{DynamicResource MacTextBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" />
   </Style>
+  <Style Selector="Border.actionBar.collapsed ToggleButton.actionCollapse"><Setter Property="Width" Value="22" /><Setter Property="Height" Value="22" /></Style>
   <Style Selector="Button.sectionCollapse"><Setter Property="Margin" Value="3,0" /></Style>
   <Style Selector="ToggleButton.actionCollapse:pointerover /template/ Border#ButtonBody"><Setter Property="BorderBrush" Value="{DynamicResource MacAccentBrush}" /></Style>
   <Style Selector="ToggleButton.actionCollapse:focus-visible /template/ Border#ButtonBody"><Setter Property="BorderBrush" Value="{DynamicResource MacAccentBrush}" /><Setter Property="BorderThickness" Value="2" /></Style>

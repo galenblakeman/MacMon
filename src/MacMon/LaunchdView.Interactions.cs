@@ -119,7 +119,8 @@ public sealed partial class LaunchdView
             TableInteractions.Item("Add auto capture rule", "CaptureFrame", () => { CaptureRuleRequested?.Invoke(job.Id.Label); return Task.CompletedTask; },
                 captureTarget.Valid && CaptureRuleRequested is not null),
             new Separator(), TableInteractions.Item(_pins.Contains(SavedLaunchdPin.From(job.Id)) ? "Unpin" : "Pin", "Pin", () => { TogglePin(job.Id); return Task.CompletedTask; }),
-            Item("Workers", "Process", ShowWorkers), new Separator(),
+            TableInteractions.Item("Workers", "Process", () => ShowWorkerTree(job),
+                DisplaySample is { } workerSample && LaunchdPresentation.Match(job, workerSample, DisplayFresh) is not null), new Separator(),
             Control("Start job", LaunchdAction.Start), Control("Stop job", LaunchdAction.Stop), Control("Restart job", LaunchdAction.Restart),
             new Separator(), TableInteractions.Item("Refresh", "Live", Refresh, !_historical)
         } };

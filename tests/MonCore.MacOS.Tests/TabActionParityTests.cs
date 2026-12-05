@@ -131,7 +131,7 @@ public sealed class TabActionParityTests
             var row = (UsageRow)usage.SelectedItem!;
             usage.ItemsSource = new[] { row with { App = row.App with { ImagePath = "/gone", Running = 0, LastActive = null } } };
             usage.SelectedIndex = 0;
-            Assert.That(main.FindControl<Button>("UsageShowProcesses")!.IsEnabled, Is.False);
+            Assert.That(NavigationInteractionTests.UsageProcessMenu(main, (UsageRow)usage.SelectedItem!).IsEnabled, Is.False);
         }
         finally { host.Close(); }
     }

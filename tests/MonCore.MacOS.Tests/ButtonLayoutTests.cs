@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -53,14 +54,19 @@ public sealed class ButtonLayoutTests
     [AvaloniaTest]
     public void ButtonFeedbackKeepsGeometryStableAndSelectedChipsReadableAcrossThemes()
     {
-        var button = new Button { Content = "Properties", Width = 160, Height = 40 };
-        var window = new Window { Width = 240, Height = 100, Content = button };
+        Button[] buttons = [new Button { Content = "Properties", Width = 160, Height = 40 },
+            new ToggleButton { Content = "Always on top", Width = 160, Height = 40, Classes = { "titleAction" }, IsChecked = true }];
+        var window = new Window { Width = 240, Height = 100 };
+        var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
         try
         {
             window.Show();
+            foreach (var button in buttons)
             foreach (var theme in Appearance.Themes.Where(t => t != "System"))
             {
                 ((App)Application.Current!).ApplyAppearance(theme, "Classic");
+                window.Content = button;
+                if (button is ToggleButton toggle) toggle.IsChecked = true;
                 button.IsEnabled = true; Dispatcher.UIThread.RunJobs();
                 var body = button.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ButtonBody");
                 var bounds = button.Bounds;
@@ -72,8 +78,19 @@ public sealed class ButtonLayoutTests
                 Assert.That(button.Bounds, Is.EqualTo(bounds), "Focus must not move neighboring controls");
                 var content = button.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Single(c => c.Name == "PART_ContentPresenter");
                 Assert.That(content.BorderThickness, Is.EqualTo(default(Thickness)), "Only the outer button border draws focus");
+                Assert.That(((ISolidColorBrush)content.Background!).Color.A, Is.Zero, "Hover feedback belongs to the outer button, not an inset content box.");
+                if (output is not null)
+                {
+                    Directory.CreateDirectory(output);
+                    using var frame = window.CaptureRenderedFrame();
+                    frame!.Save(Path.Combine(output, $"button-hover-{button.GetType().Name}-{theme}.png"), PngBitmapEncoderOptions.Default);
+                }
+                window.MouseDown(point, MouseButton.Left); Dispatcher.UIThread.RunJobs();
+                Assert.That(((ISolidColorBrush)content.Background!).Color.A, Is.Zero, "Pressed feedback must not paint an inset content box.");
+                window.MouseUp(point, MouseButton.Left); Dispatcher.UIThread.RunJobs();
                 button.IsEnabled = false; Dispatcher.UIThread.RunJobs();
                 Assert.That(body.Opacity, Is.EqualTo(0.45));
+                Assert.That(((ISolidColorBrush)content.Background!).Color.A, Is.Zero, "Disabled buttons must not paint an inset content box.");
                 var text = ((ISolidColorBrush)Application.Current.Resources["MacChipSelectedTextBrush"]!).Color;
                 var fill = ((ISolidColorBrush)Application.Current.Resources["MacSegmentSelectedBrush"]!).Color;
                 Assert.That(Appearance.Contrast(text, fill), Is.GreaterThanOrEqualTo(4.5), theme);

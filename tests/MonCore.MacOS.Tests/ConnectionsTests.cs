@@ -7,6 +7,8 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using MacMon;
@@ -103,22 +105,44 @@ public sealed class ConnectionsTests
     public void SelectionSurvivesFilteringButNavigationRequiresFreshLiveData()
     {
         var view = new ConnectionsView(); view.Restore(new MacPreferences { ConnectionLimit = 0 });
-        var capture = Fixture(); view.Update(capture, capture.Sample, false);
-        var list = view.FindControl<ListBox>("ConnectionList")!;
-        list.SelectedItem = ((IEnumerable<ConnectionRow>)list.ItemsSource!).First();
-        Assert.That(view.FindControl<Button>("ConnectionShowProcesses")!.IsEnabled, Is.True);
-        view.FindControl<TextBox>("ConnectionSearch")!.Text = "unmatched";
-        Dispatcher.UIThread.RunJobs();
-        Assert.That(view.FindControl<Button>("ConnectionProperties")!.IsEnabled, Is.True);
-        Assert.That(view.FindControl<Button>("CopyConnection")!.IsEnabled, Is.True);
-        Assert.That(list.SelectedItem, Is.Null);
-        view.Update(capture, capture.Sample, true);
-        Assert.That(view.FindControl<Button>("ConnectionShowProcesses")!.IsEnabled, Is.False);
-        view.Update(capture with { Connections = capture.Connections! with { ObservedMonotonicTimestamp = Stopwatch.GetTimestamp() - 10 * Stopwatch.Frequency } }, capture.Sample, false);
-        Assert.That(view.FindControl<Button>("ConnectionShowProcesses")!.IsEnabled, Is.False);
-        Assert.That(view.FindControl<TextBlock>("ConnectionStatus")!.Text, Does.Contain("stale"));
-        view.Update(null, capture.Sample, true);
-        Assert.That(view.FindControl<Button>("ConnectionProperties")!.IsEnabled, Is.False);
+        var window = new Window { Content = view, Width = 900, Height = 600 };
+        MenuItem ProcessMenu()
+        {
+            Dispatcher.UIThread.RunJobs();
+            var border = view.FindControl<ListBox>("ConnectionList")!.GetVisualDescendants().OfType<Border>()
+                .First(b => b.Classes.Contains("dataRow"));
+            border.RaiseEvent(new ContextRequestedEventArgs());
+            var menu = border.ContextMenu!;
+            var item = menu.Items.OfType<MenuItem>().Single(i => Equals(i.Header, UiText.Get("Show in Processes")));
+            menu.Close(); return item;
+        }
+        try
+        {
+            window.Show();
+            var capture = Fixture(); view.Update(capture, capture.Sample, false);
+            var list = view.FindControl<ListBox>("ConnectionList")!;
+            list.SelectedItem = ((IEnumerable<ConnectionRow>)list.ItemsSource!).First();
+            Assert.That(view.FindControl<Button>("ConnectionShowProcesses"), Is.Null);
+            var liveMenu = ProcessMenu();
+            Assert.That(liveMenu.IsEnabled, Is.True);
+            ProcessUsage? requested = null; view.ProcessRequested += process => requested = process;
+            liveMenu.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Assert.That(requested, Is.Not.Null);
+            view.FindControl<TextBox>("ConnectionSearch")!.Text = "unmatched";
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(view.FindControl<Button>("ConnectionProperties")!.IsEnabled, Is.True);
+            Assert.That(view.FindControl<Button>("CopyConnection")!.IsEnabled, Is.True);
+            Assert.That(list.SelectedItem, Is.Null);
+            view.FindControl<TextBox>("ConnectionSearch")!.Text = "";
+            view.Update(capture, capture.Sample, true);
+            Assert.That(ProcessMenu().IsEnabled, Is.False);
+            view.Update(capture with { Connections = capture.Connections! with { ObservedMonotonicTimestamp = Stopwatch.GetTimestamp() - 10 * Stopwatch.Frequency } }, capture.Sample, false);
+            Assert.That(ProcessMenu().IsEnabled, Is.False);
+            Assert.That(view.FindControl<TextBlock>("ConnectionStatus")!.Text, Does.Contain("stale"));
+            view.Update(null, capture.Sample, true);
+            Assert.That(view.FindControl<Button>("ConnectionProperties")!.IsEnabled, Is.False);
+        }
+        finally { window.Close(); }
     }
     [AvaloniaTest]
     public void ConnectionExportAndActionBarJoinTheExistingShell()

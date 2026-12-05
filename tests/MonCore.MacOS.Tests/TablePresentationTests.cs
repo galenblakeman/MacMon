@@ -131,6 +131,8 @@ public sealed class TablePresentationTests
         main.FindControl<ComboBox>("ProcessLimitBox")!.SelectedIndex = Array.IndexOf(TablePresentation.Limits, 0);
         foreach (var header in new[] { "ProcessIoHeader", "UsageIoHeader" })
             Assert.That(main.FindControl<Button>(header)!.Content?.ToString(), Does.Not.Contain("MiB"));
+        main.FindControl<RadioButton>("GroupProcesses")!.IsChecked = true;
+        Assert.That(main.FindControl<Button>("ResidentHeader")!.Content?.ToString(), Does.Not.Contain("Σ"));
         foreach (var prefix in new[] { "Process", "Usage" })
         {
             var name = main.FindControl<Button>(prefix + "NameHeader")!;

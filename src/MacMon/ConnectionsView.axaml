@@ -10,7 +10,19 @@
         <StackPanel Orientation="Horizontal"><CheckBox x:Name="ConnectionAppsOnly" Content="{local:Loc &quot;App only&quot;}" FontSize="12" Margin="0,0,8,4" ToolTip.Tip="{local:Loc &quot;Executables inside .app bundles, including helpers and background apps&quot;}" /><CheckBox x:Name="ConnectionPinnedOnly" Content="{local:Loc &quot;Pinned only&quot;}" FontSize="12" Margin="0,0,8,4" /><ComboBox x:Name="ConnectionTrafficDisplay" MinWidth="102" Margin="0,0,0,4" AutomationProperties.Name="{local:Loc &quot;Traffic period&quot;}" ToolTip.Tip="{local:Loc &quot;Byte windows exclude earlier bytes first discovered late; session totals keep them.&quot;}" /></StackPanel>
       </local:TableToolbarLayout>
     </Border>
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBlock x:Name="ConnectionStatus" Classes="label" FontSize="11" TextWrapping="Wrap" Margin="6,2" AutomationProperties.LiveSetting="Polite" /><Button Grid.Column="1" x:Name="ConnectionTrafficSettings" Content="{local:Loc &quot;Traffic preferences&quot;}" local:ButtonIcon.Kind="Settings" ToolTip.Tip="{local:Loc &quot;Configure per-app traffic monitoring&quot;}" /></Grid>
+    <StackPanel Grid.Row="1" Spacing="4">
+      <Border x:Name="TrafficPrompt" IsVisible="False" Background="{DynamicResource MacHeaderSurfaceBrush}" CornerRadius="4" AutomationProperties.LiveSetting="Polite">
+        <Grid ColumnDefinitions="3,*,Auto" ColumnSpacing="12">
+          <Border Background="{DynamicResource NetworkStroke}" CornerRadius="4,0,0,4" />
+          <StackPanel Grid.Column="1" Spacing="2" Margin="0,6" VerticalAlignment="Center">
+            <TextBlock Text="{local:Loc &quot;Traffic monitoring is off&quot;}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{local:Loc &quot;See receive and send rates for each app.&quot;}" Classes="label" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="2" x:Name="EnableTrafficMonitoring" Content="{local:Loc &quot;Enable monitoring&quot;}" local:ButtonIcon.Kind="Start" Margin="0,6,8,6" VerticalAlignment="Center" AutomationProperties.Name="{local:Loc &quot;Enable monitoring&quot;}" ToolTip.Tip="{local:Loc &quot;Configure per-app traffic monitoring&quot;}" />
+        </Grid>
+      </Border>
+      <TextBlock x:Name="ConnectionStatus" IsVisible="False" Classes="label" FontSize="11" TextWrapping="Wrap" Margin="6,2" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
     <Grid Grid.Row="2" ColumnDefinitions="28,*,100,80,80,85,85,45,45" Margin="6,0,18,0">
       <Path x:Name="ConnectionPinHeader" Data="{x:Static local:ButtonIcon.PinGeometry}" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Stroke="{DynamicResource MacMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" AutomationProperties.Name="{local:Loc &quot;Pin&quot;}" ToolTip.Tip="{local:Loc &quot;Pin&quot;}" />
       <Button Grid.Column="1" x:Name="ConnectionNameHeader" Content="{local:Loc &quot;App / process&quot;}" Tag="2" Classes="tableHeader" Click="OnHeaderClick" />
@@ -34,9 +46,9 @@
     </Grid>
     <Border Grid.Row="4" Classes="actionBar" Classes.collapsed="{Binding !IsChecked, ElementName=ShowConnectionActions}"><Grid ColumnDefinitions="4,*,Auto">
       <Border Background="{DynamicResource NetworkStroke}" CornerRadius="3,0,0,3" />
-      <local:ActionBarLayout Grid.Column="1" Margin="14,6,6,6">
-        <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0"><TextBlock x:Name="ConnectionSelectionName" Text="{local:Loc &quot;Select an app&quot;}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock x:Name="ConnectionSelectionPath" IsVisible="{Binding IsChecked, ElementName=ShowConnectionActions}" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" /></StackPanel>
-        <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding IsChecked, ElementName=ShowConnectionActions}"><Button x:Name="ConnectionProperties" local:ButtonIcon.Kind="Info" Content="{local:Loc &quot;Properties&quot;}" IsEnabled="False" /><Button x:Name="CopyConnection" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy details&quot;}" IsEnabled="False" /><Button x:Name="ConnectionShowProcesses" local:ButtonIcon.Kind="Process" Content="{local:Loc &quot;Show in Processes&quot;}" IsEnabled="False" /></WrapPanel>
+      <local:ActionBarLayout Grid.Column="1">
+        <StackPanel x:Name="ConnectionIdentity" Spacing="2" MinWidth="0" ClipToBounds="True" VerticalAlignment="Center" Margin="0,0,12,0"><TextBlock x:Name="ConnectionSelectionName" Text="{local:Loc &quot;Select an app&quot;}" Classes="actionTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock x:Name="ConnectionSelectionPath" TextWrapping="NoWrap" IsVisible="{Binding IsChecked, ElementName=ShowConnectionActions}" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" /></StackPanel>
+        <WrapPanel x:Name="ConnectionActionsPanel" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding IsChecked, ElementName=ShowConnectionActions}"><Button x:Name="ConnectionProperties" local:ButtonIcon.Kind="Info" Content="{local:Loc &quot;Properties&quot;}" IsEnabled="False" /><Button x:Name="CopyConnection" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy details&quot;}" IsEnabled="False" /></WrapPanel>
       </local:ActionBarLayout>
       <ToggleButton Grid.Column="2" x:Name="ShowConnectionActions" local:ButtonIcon.Kind="ChevronDown" IsChecked="True" Classes="actionCollapse" AutomationProperties.Name="{local:Loc &quot;Show or hide actions&quot;}" ToolTip.Tip="{local:Loc &quot;Show or hide actions&quot;}" />
     </Grid></Border>

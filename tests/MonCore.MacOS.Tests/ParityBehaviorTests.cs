@@ -94,7 +94,6 @@ public sealed class ParityBehaviorTests
             Assert.That(list.SelectedItem, Is.Null);
             Assert.That(view.FindControl<Button>("JobDetails")!.IsEnabled, Is.True);
             Assert.That(view.FindControl<Button>("CopyJob")!.IsEnabled, Is.True);
-            Assert.That(view.FindControl<Button>("ShowWorkers")!.IsEnabled, Is.True);
             Assert.That(view.FindControl<TextBlock>("JobSelectionName")!.Text, Is.EqualTo(job.Id.Label));
             view.FindControl<TextBox>("JobSearch")!.Text = ""; Dispatcher.UIThread.RunJobs();
             view.FilterIndex = 2;
@@ -109,9 +108,7 @@ public sealed class ParityBehaviorTests
             var replacement = process with { CreationTicks = process.CreationTicks + 1 };
             monitor.Inventory.Apply(snapshot with { Jobs = [job with { ObservedIdentity = replacement.Identity }] });
             Rebuild();
-            Assert.That(view.FindControl<Button>("ShowWorkers")!.IsEnabled, Is.False, "Never use the old host's readings");
             view.ObserveLiveSample(sample with { Processes = [replacement] }); Rebuild();
-            Assert.That(view.FindControl<Button>("ShowWorkers")!.IsEnabled, Is.True);
             monitor.Inventory.Apply(snapshot with { Jobs = [] }); Rebuild();
             Assert.That(view.FindControl<Button>("JobDetails")!.IsEnabled, Is.False);
         }

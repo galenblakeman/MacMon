@@ -1016,5 +1016,11 @@
   "Palette removed. Save Preferences to keep this change.": "Paleta removida. Salve Ajustes para manter a alteração.",
   "Palettes imported. Save Preferences to keep this change.": "Paletas importadas. Salve Ajustes para manter a alteração.",
   "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Preferences is saved.": "Dê nome à paleta e edite seis cores originais com prévia. Importe ou exporte arquivos para compartilhar. MacMon ajusta o contraste conforme a aparência; as mudanças são aplicadas ao salvar Ajustes.",
-  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  Abrir incidente\n⌘E  Exportar\n⌘⇧M  Visualização compacta\n⌘P  Preferências\nF7  Histórico\n⌘⇧I  Hardware\nF1  Guia\nEsc  Vista completa\nF8  Pausar / Voltar para Ao vivo"
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  Abrir incidente\n⌘E  Exportar\n⌘⇧M  Visualização compacta\n⌘P  Preferências\nF7  Histórico\n⌘⇧I  Hardware\nF1  Guia\nEsc  Vista completa\nF8  Pausar / Voltar para Ao vivo",
+  "Start": "Iniciar",
+  "Stop": "Parar",
+  "Restart": "Reiniciar",
+  "Traffic monitoring is off": "O monitoramento de tráfego está desativado",
+  "See receive and send rates for each app.": "Veja as taxas de recebimento e envio de cada aplicativo.",
+  "Enable monitoring": "Ativar monitoramento"
 }

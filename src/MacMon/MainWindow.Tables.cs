@@ -102,7 +102,7 @@ public sealed partial class MainWindow
     private void UpdateProcessHeaders()
     {
         (Button Button, string Label)[] headers = [(ProcessNameHeader, "Process"), (ProcessPidHeader, Grouped ? "Members" : "PID"),
-            (ProcessCpuHeader, "CPU"), (ResidentHeader, Grouped ? "Memory Σ" : "Memory"),
+            (ProcessCpuHeader, "CPU"), (ResidentHeader, "Memory"),
             (ProcessThreadsHeader, "Threads"), (ProcessIoHeader, "I/O")];
         foreach (var (button, label) in headers) Header(button, label, _processRanking.Sort, _processAscending, "processes");
     }

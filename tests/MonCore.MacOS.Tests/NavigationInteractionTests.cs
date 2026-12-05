@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.Threading;
 using MacMon;
 using MonCore.MacOS;
@@ -23,6 +25,19 @@ public sealed class NavigationInteractionTests
         var session = Field<MonitorSession>(main, "_session"); session.Record(sample, sample);
         typeof(MonitorSession).GetField("<HasLiveSample>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(session, true);
         Update(main); return session;
+    }
+    internal static MenuItem UsageProcessMenu(MainWindow main, UsageRow row)
+    {
+        main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 3;
+        var list = main.FindControl<ListBox>("UsageList")!;
+        list.ItemsSource = new[] { row }; list.SelectedItem = row;
+        Dispatcher.UIThread.RunJobs();
+        var border = list.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("dataRow"));
+        border.RaiseEvent(new ContextRequestedEventArgs());
+        var menu = border.ContextMenu!;
+        var item = menu.Items.OfType<MenuItem>().Single(i => Equals(i.Header, UiText.Get("Show in Processes")));
+        menu.Close();
+        return item;
     }
     private static Window Host(MainWindow main)
     {
@@ -164,8 +179,9 @@ public sealed class NavigationInteractionTests
             {
                 session.Usage.Reset(sample.Timestamp);
                 var row = new UsageRow(App(p, sample, running), 100);
-                var list = main.FindControl<ListBox>("UsageList")!; list.ItemsSource = new[] { row }; list.SelectedItem = row;
-                main.FindControl<Button>("UsageShowProcesses")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var show = UsageProcessMenu(main, row);
+                Assert.That(show.IsEnabled, Is.True);
+                show.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.That(main.FindControl<RadioButton>("GroupProcesses")!.IsChecked, Is.True);
                 Assert.That(Field<ProcessSelection>(main, "_selection").Contains(p, true), Is.True);
                 Assert.That(Field<HistoryInspection>(main, "_inspection").IsHistorical, Is.EqualTo(running == 0));
@@ -174,9 +190,7 @@ public sealed class NavigationInteractionTests
             session.History.Resize(1);
             session.Record(sample with { Timestamp = sample.Timestamp.AddHours(1), MonotonicTimestamp = sample.MonotonicTimestamp + System.Diagnostics.Stopwatch.Frequency * 3600L });
             var expired = new UsageRow(App(p, sample, 0), 100);
-            var usage = main.FindControl<ListBox>("UsageList")!; usage.ItemsSource = new[] { expired }; usage.SelectedItem = expired;
-            main.FindControl<Button>("UsageShowProcesses")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.That(Field<string>(main, "_operationStatus"), Does.Contain("no longer retained"));
+            Assert.That(UsageProcessMenu(main, expired).IsEnabled, Is.False);
             Assert.That(Field<HistoryInspection>(main, "_inspection").IsHistorical, Is.True);
         }
         finally { window.Close(); }

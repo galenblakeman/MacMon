@@ -110,6 +110,28 @@ public sealed class UsagePeriodUiTests
     }
 
     [AvaloniaTest]
+    public void MemoryTrendsUseGiBForLargeReadingsAcrossBothRanges()
+    {
+        var end = DateTimeOffset.UtcNow;
+        const double gib = 1073741824;
+        var state = new ResourceTrendArchiveState(3, end,
+            [new(end.AddMinutes(-2), new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+            { [ResourceTrendMetric.MemoryBytes] = new(2 * gib * 60, 60, gib, 3 * gib, "memory", ResourceTrendBreak.None) }),
+             new(end.AddDays(-2), new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+            { [ResourceTrendMetric.MemoryBytes] = new(4 * gib * 60, 60, gib, 5 * gib, "memory", ResourceTrendBreak.None) })]);
+        var window = new TrendsWindow(state);
+        try
+        {
+            window.FindControl<ComboBox>("TrendMetric")!.SelectedIndex = 1;
+            Assert.That(window.FindControl<TextBlock>("TrendCoverage")!.Text, Does.EndWith("GiB"));
+            Assert.That(window.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("3.00 GiB").And.Not.Contain("5.00 GiB"));
+            window.FindControl<ComboBox>("TrendRange")!.SelectedIndex = 1;
+            Assert.That(window.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("5.00 GiB"));
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaTest]
     public void TrendsRenderBothRangesInEveryLanguageAndPreserveMissingMetricCoverage()
     {
         var end = DateTimeOffset.UtcNow;

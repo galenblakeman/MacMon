@@ -86,7 +86,6 @@ public sealed partial class MainWindow
             if (!_refreshingUsage) _usageSelection = (UsageList.SelectedItem as UsageRow)?.App.Key;
             UpdateUsageSelection();
         };
-        UsageShowProcesses.Click += (_, _) => { if (UsageList.SelectedItem is UsageRow row) NavigateToProcesses(row); };
         UsageProperties.Click += async (_, _) =>
         {
             if (UsageList.SelectedItem is UsageRow row) await new ProcessDialog("App usage", UsageDetails(row)).ShowDialog<bool>(this);
@@ -110,8 +109,6 @@ public sealed partial class MainWindow
     {
         var row = UsageList.SelectedItem as UsageRow;
         UsageProperties.IsEnabled = CopyUsageApp.IsEnabled = row is not null;
-        UsageShowProcesses.IsEnabled = row is not null && UsageNavigation.Resolve(row.App, _session.History.Samples, _session.LatestFull) is not null;
-        ToolTip.SetTip(UsageShowProcesses, UsageShowProcesses.IsEnabled ? UiText.Get("Show in Processes") : UiText.Get("This app's process sample is no longer retained. Choose another app or return to Live."));
         RevealUsageApp.IsEnabled = row is not null && File.Exists(row.Path);
         UsageSelectionName.Text = row?.Name ?? UiText.Get("Select an app");
         ToolTip.SetTip(UsageSelectionName,row?.Name);

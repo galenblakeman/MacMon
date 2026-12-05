@@ -134,7 +134,7 @@ public sealed class LaunchdControlUiTests
                 Dispatcher.UIThread.RunJobs();
                 Assert.That(view.FindControl<Button>("StartJob")!.IsEnabled, Is.True);
                 Assert.That(view.FindControl<Button>("StopJob")!.IsEnabled, Is.False);
-                foreach (var name in new[] { "StartJob", "StopJob", "RestartJob", "RefreshJobs" })
+                foreach (var name in new[] { "StartJob", "StopJob", "RestartJob" })
                 {
                     var button = view.FindControl<Button>(name)!;
                     var bottomRight = button.TranslatePoint(new(button.Bounds.Width, button.Bounds.Height), window)!.Value;

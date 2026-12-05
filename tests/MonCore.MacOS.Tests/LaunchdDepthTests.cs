@@ -169,14 +169,14 @@ public sealed class LaunchdDepthTests
     }
 
     [AvaloniaTest]
-    public void MissingCapturedInventoryShowsNoLiveRowsAndDisablesRefresh()
+    public void MissingCapturedInventoryShowsNoLiveRows()
     {
         var view = new LaunchdView(); var list = view.FindControl<ListBox>("JobList")!;
         var context = Context(); list.ItemsSource = LaunchdPresentation.Rows(Snapshot(context, new LaunchdJob(new(context, "live"), 42, 0)), null, false, "", 0, 0);
         view.SetInspection(Sample(), true);
-        Assert.That(list.ItemCount, Is.Zero); Assert.That(view.FindControl<Button>("RefreshJobs")!.IsEnabled, Is.False);
+        Assert.That(list.ItemCount, Is.Zero);
         Assert.That(view.FindControl<TextBlock>("JobEmpty")!.Text, Does.Contain("No retained job inventory"));
-        view.SetInspection(null, false); Assert.That(view.FindControl<Button>("RefreshJobs")!.IsEnabled, Is.True);
+        view.SetInspection(null, false);
     }
     [AvaloniaTest]
     public async Task CapturedJobMetricsAndTrailsStayFrozenAsLiveInventoryAndSamplesChange()
@@ -195,7 +195,6 @@ public sealed class LaunchdDepthTests
             var frozen = ((IEnumerable<LaunchdRow>)list.ItemsSource!).Single();
             var trail = frozen.Trail.Values.ToArray();
             Assert.That(frozen.Cpu, Is.EqualTo("3.0%"));
-            Assert.That(view.FindControl<Button>("RefreshJobs")!.IsEnabled, Is.False);
             var replacement = process with { CreationTicks = 999, CpuPercent = 99 };
             current = Snapshot(context, job with { ObservedIdentity = replacement.Identity });
             view.ObserveLiveSample(Sample(replacement) with { MonotonicTimestamp = Stopwatch.GetTimestamp() });
