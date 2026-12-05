@@ -1,5 +1,12 @@
 # MacMon development
 
+Build 90 (0.40.16) colors active filled row pins with the theme accent, matching
+WinMon. Unset outline pins use the muted text color. The shared pin template
+covers Processes, Jobs and Connections and updates on pin and theme changes.
+All 11 focused checks pass, including selected/unselected rows and repeated
+theme changes. The arm64 package passed its smokes; native review confirmed
+the accent-filled job pin alongside muted outlines.
+
 Build 89 (0.40.15) shares Top and search across all four activity tabs. Edits,
 clear-search actions and navigation queries synchronize every view. Legacy
 profiles restore the Processes Top count, matching WinMon; subsequent saves

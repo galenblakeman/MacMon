@@ -31,7 +31,7 @@ public sealed class ButtonLabelTemplate : IDataTemplate
             var button = this.FindAncestorOfType<Button>();
             if (button is null || ButtonIcon.GetKind(button) is not { } kind) return;
             var pin = button.Classes.Contains("rowPin");
-            if (pin) { kind = _pinned ? "PinFilled" : "Pin"; _caption.IsVisible = false; }
+            if (pin) { kind = _pinned ? "PinFilled" : "Pin"; button.Classes.Set("pinned", _pinned); _caption.IsVisible = false; }
             if (Children.Count == 1) Children.Insert(0, ButtonIcon.Create(kind, _caption, pin ? 1.3 : 1.5));
             ColumnSpacing = pin ? 0 : 6;
         }

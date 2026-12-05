@@ -52,7 +52,8 @@
     <Style Selector="Border.actionDivider"><Setter Property="Width" Value="1" /><Setter Property="Height" Value="24" /><Setter Property="Margin" Value="4,0,12,0" /><Setter Property="Background" Value="{DynamicResource MacGridBrush}" /></Style>
     <Style Selector="Button.dangerAction"><Setter Property="BorderBrush" Value="#964E4E" /></Style>
     <Style Selector="Border.dataRow"><Setter Property="BorderBrush" Value="{DynamicResource MacGridBrush}" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="Padding" Value="6,3" /><Setter Property="MinHeight" Value="36" /></Style>
-    <Style Selector="Button.rowPin"><Setter Property="local:ButtonIcon.Kind" Value="Pin" /><Setter Property="MinWidth" Value="0" /><Setter Property="MaxWidth" Value="28" /><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="2" /><Setter Property="MinHeight" Value="24" /><Setter Property="FontSize" Value="16" /></Style>
+    <Style Selector="Button.rowPin"><Setter Property="Foreground" Value="{DynamicResource MacMutedBrush}" /><Setter Property="local:ButtonIcon.Kind" Value="Pin" /><Setter Property="MinWidth" Value="0" /><Setter Property="MaxWidth" Value="28" /><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="2" /><Setter Property="MinHeight" Value="24" /><Setter Property="FontSize" Value="16" /></Style>
+    <Style Selector="Button.rowPin.pinned"><Setter Property="Foreground" Value="{DynamicResource MacAccentBrush}" /></Style>
     <Style Selector="Button, ToggleButton, RadioButton.chip">
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="ContentTemplate"><local:ButtonLabelTemplate /></Setter>

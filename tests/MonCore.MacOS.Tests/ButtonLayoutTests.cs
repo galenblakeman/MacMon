@@ -122,22 +122,38 @@ public sealed class ButtonLayoutTests
     }
 
     [AvaloniaTest]
-    public void RowPinsUseWinMonOutlineAndFilledShapesWhenContentChanges()
+    public void RowPinsUseThemeAccentAndMutedOutlineAcrossThemeAndSelectionChanges()
     {
+        var app = (App)Application.Current!;
         var pin = new Button { Content = "★", Classes = { "rowPin" } };
-        var window = new Window { Content = pin, Width = 200, Height = 100 };
+        var item = new ListBoxItem { Content = pin };
+        var window = new Window { Content = new ListBox { ItemsSource = new[] { item } }, Width = 200, Height = 100 };
         try
         {
-            window.Show(); Dispatcher.UIThread.RunJobs();
-            var filled = pin.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single();
-            Assert.That(filled.Data, Is.SameAs(ButtonIcon.GeometryFor("PinFilled")));
-            Assert.That(filled.Fill, Is.Not.Null);
-            pin.Content = "☆"; Dispatcher.UIThread.RunJobs();
-            var outline = pin.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single();
-            Assert.That(outline.Data, Is.SameAs(ButtonIcon.GeometryFor("Pin")));
-            Assert.That(outline.Fill, Is.Null);
+            window.Show();
+            foreach (var theme in new[] { "Dark", "Light", "SmokedSapphire", "EvergreenInstrument" })
+            {
+                app.ApplyAppearance(theme, "Classic");
+                foreach (var selected in new[] { false, true })
+                {
+                    item.IsSelected = selected;
+                    pin.Content = "★"; Dispatcher.UIThread.RunJobs();
+                    var filled = pin.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single();
+                    Assert.That(filled.Data, Is.SameAs(ButtonIcon.GeometryFor("PinFilled")));
+                    var accent = ((ISolidColorBrush)app.Resources["MacAccentBrush"]!).Color;
+                    Assert.That(((ISolidColorBrush)filled.Stroke!).Color, Is.EqualTo(accent), theme);
+                    Assert.That(((ISolidColorBrush)filled.Fill!).Color, Is.EqualTo(accent), theme);
+                    pin.Content = "☆"; Dispatcher.UIThread.RunJobs();
+                    var outline = pin.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single();
+                    Assert.That(outline.Data, Is.SameAs(ButtonIcon.GeometryFor("Pin")));
+                    Assert.That(outline.Fill, Is.Null);
+                    Assert.That(((ISolidColorBrush)outline.Stroke!).Color,
+                        Is.EqualTo(((ISolidColorBrush)app.Resources["MacMutedBrush"]!).Color), theme);
+                    pin.Content = "★"; Dispatcher.UIThread.RunJobs();
+                }
+            }
         }
-        finally { window.Close(); }
+        finally { window.Close(); app.ApplyAppearance("Dark", "Classic"); }
     }
 
     [AvaloniaTest]
