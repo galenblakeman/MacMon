@@ -74,8 +74,8 @@ public sealed class CaptureToolbarTests
                 Assert.That(choice.TranslatePoint(new(0, choice.Bounds.Height / 2), window)!.Value.Y,
                     Is.EqualTo(config.TranslatePoint(new(0, config.Bounds.Height / 2), window)!.Value.Y).Within(1),
                     "Chart layout and configuration controls share a vertical center");
-                Assert.That(config.Bounds.Width, Is.GreaterThanOrEqualTo(36));
-                Assert.That(config.Bounds.Height, Is.GreaterThanOrEqualTo(36));
+                Assert.That(config.Bounds.Width, Is.GreaterThanOrEqualTo(32));
+                Assert.That(config.Bounds.Height, Is.GreaterThanOrEqualTo(32));
                 if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } output &&
                     width == 800 && count == 200 && language is "en" or "de" or "ja")
                 {

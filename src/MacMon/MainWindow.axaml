@@ -35,8 +35,8 @@
                   <Setter Property="BorderThickness" Value="0,0,0,1" />
                 </Style></ComboBox.Styles>
               </ComboBox>
-              <Button x:Name="ToggleChartControls" Width="38" Height="36" Padding="0" AutomationProperties.Name="{local:Loc &quot;Show or hide chart resources&quot;}" Classes="titleAction">
-                <Viewbox Width="22" Height="22"><Path Width="16" Height="16" Data="{x:Static local:ButtonIcon.CogGeometry}" Stroke="{DynamicResource MacTextBrush}" StrokeThickness="1.2" StrokeJoin="Round" /></Viewbox>
+              <Button x:Name="ToggleChartControls" Width="32" Height="32" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="{local:Loc &quot;Show or hide chart resources&quot;}" Classes="titleAction">
+                <Viewbox Width="20" Height="20"><Path Width="16" Height="16" Data="{x:Static local:ButtonIcon.CogGeometry}" Stroke="{DynamicResource MacTextBrush}" StrokeThickness="1.2" StrokeJoin="Round" /></Viewbox>
                 <Button.Flyout><Flyout Placement="Bottom"><WrapPanel x:Name="ChartLegend" MaxWidth="380" /></Flyout></Button.Flyout>
               </Button>
             </StackPanel>

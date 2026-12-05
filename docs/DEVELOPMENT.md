@@ -1,5 +1,8 @@
 # MacMon development
 
+Build 77 (0.40.3) reduces the chart configuration button to 32×32 pixels and its
+gear to 20 pixels, keeping it vertically centered beside the chart selector.
+
 Build 76 (0.40.2), December 5, binds the chart/activity collapse arrows directly
 to their current icon data. They now point down when collapsed and up when
 expanded, including repeated toggles; the reopen controls remain visible.
