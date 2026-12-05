@@ -1,5 +1,8 @@
 # MacMon development
 
+Build 78 (0.40.4) uses WinMon 5.8.3's exact History vector geometry for the
+chart-header History button, replacing the capture-frame icon.
+
 Build 77 (0.40.3) reduces the chart configuration button to 32×32 pixels and its
 gear to 20 pixels, keeping it vertically centered beside the chart selector.
 

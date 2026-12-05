@@ -29,6 +29,7 @@ public sealed class ButtonIcon : AvaloniaObject
         ["ChevronDown"] = "M 3,6 L 8,11 L 13,6",
         ["Expand"] = "M 2,6 L 2,2 L 6,2 M 10,2 L 14,2 L 14,6 M 14,10 L 14,14 L 10,14 M 6,14 L 2,14 L 2,10",
         ["CaptureFrame"] = "M 5,2 L 2,2 L 2,5 M 11,2 L 14,2 L 14,5 M 14,11 L 14,14 L 11,14 M 5,14 L 2,14 L 2,11",
+        ["History"] = "M 2,6 A 6,6 0 1 1 2.5,11 M 2,2 L 2,6 L 6,6 M 8,4 L 8,8 L 11,10",
         ["Pin"] = "M 5,2 L 11,2 M 6,2 L 6,6 L 3,9 L 3,10 L 13,10 L 13,9 L 10,6 L 10,2 M 8,10 L 8,15",
         ["AlwaysOnTop"] = "M 1,1 L 11,1 L 11,11 L 1,11 Z M 1,4 L 11,4 M 5,11 L 5,15 L 15,15 L 15,5 L 11,5",
         ["PinFilled"] = "M 5,2 L 11,2 L 11,3 L 10,3 L 10,6 L 13,9 L 13,10 L 9,10 L 8,15 L 7,10 L 3,10 L 3,9 L 6,6 L 6,3 L 5,3 Z",

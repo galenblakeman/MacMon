@@ -88,7 +88,7 @@ public sealed class ButtonLayoutTests
         try
         {
             window.Show(); Dispatcher.UIThread.RunJobs();
-            foreach (var (name, kind) in new[] { ("ChartViewButton", "Pause"),
+            foreach (var (name, kind) in new[] { ("OpenHistory", "History"), ("ChartViewButton", "Pause"),
                 ("MoreProcessActions", "More"), ("EndProcess", "Cancel") })
             {
                 var button = main.FindControl<Button>(name)!;

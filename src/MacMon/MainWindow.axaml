@@ -40,7 +40,7 @@
                 <Button.Flyout><Flyout Placement="Bottom"><WrapPanel x:Name="ChartLegend" MaxWidth="380" /></Flyout></Button.Flyout>
               </Button>
             </StackPanel>
-            <Button Grid.Column="1" x:Name="OpenHistory" Content="{local:TitleButtonContent Capture, History}" AutomationProperties.Name="{local:Loc &quot;History&quot;}" Classes="titleAction" VerticalAlignment="Center" />
+            <Button Grid.Column="1" x:Name="OpenHistory" Content="{local:TitleButtonContent History, History}" AutomationProperties.Name="{local:Loc &quot;History&quot;}" Classes="titleAction" VerticalAlignment="Center" />
             <Grid Grid.Column="2" VerticalAlignment="Center">
               <Button HorizontalAlignment="Left" x:Name="AutomaticCaptures" local:ButtonIcon.Kind="AutomaticCapture" Content="{local:Loc &quot;Auto Capture&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Automatic captures and saved reports&quot;}">
                 <Button.Flyout><Flyout Placement="Bottom">
