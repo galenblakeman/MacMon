@@ -21,8 +21,8 @@
       <ToggleButton Grid.Column="2" x:Name="CompactOnTop" Content="{local:TitleButtonContent AlwaysOnTop, Always on top}" AutomationProperties.Name="{local:Loc &quot;Always on top&quot;}" Classes="titleAction" />
       <Button Grid.Column="3" x:Name="CompactMore" local:ButtonIcon.Kind="More" Content="" Classes="titleAction" AutomationProperties.Name="{local:Loc &quot;More…&quot;}">
         <Button.Flyout><Flyout Placement="Top"><StackPanel x:Name="CompactAppActions" Spacing="6">
-          <Button x:Name="CompactInfo" Content="{local:TitleButtonContent Info, Info}" AutomationProperties.Name="{local:Loc &quot;Info&quot;}" Classes="titleAction" />
-          <Button x:Name="CompactSettings" Content="{local:TitleButtonContent Settings, Settings}" AutomationProperties.Name="{local:Loc &quot;Settings&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Settings (⌘,)&quot;}" />
+          <Button x:Name="CompactInfo" Content="{local:TitleButtonContent Info, Hardware}" AutomationProperties.Name="{local:Loc &quot;Hardware&quot;}" Classes="titleAction" />
+          <Button x:Name="CompactSettings" Content="{local:TitleButtonContent Settings, Preferences}" AutomationProperties.Name="{local:Loc &quot;Preferences&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Preferences…&quot;}" />
           <Button x:Name="CompactExport" Content="{local:TitleButtonContent Download, Export}" AutomationProperties.Name="{local:Loc &quot;Export&quot;}" Classes="titleAction" />
         </StackPanel></Flyout></Button.Flyout>
       </Button>

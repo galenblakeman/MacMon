@@ -17,7 +17,7 @@ public sealed class DesktopMenu
     private static readonly (DesktopMenuAction Action, string Label)[] Choices = [
         (DesktopMenuAction.Show, "Show MacMon"), (DesktopMenuAction.Hide, "Hide MacMon"),
         (DesktopMenuAction.Full, "Full view"), (DesktopMenuAction.Compact, "Compact view"),
-        (DesktopMenuAction.Settings, "Settings"), (DesktopMenuAction.Info, "Info"), (DesktopMenuAction.Quit, "Quit MacMon")];
+        (DesktopMenuAction.Settings, "Preferences…"), (DesktopMenuAction.Info, "Hardware"), (DesktopMenuAction.Quit, "Quit MacMon")];
     public DesktopMenu(Action<DesktopMenuAction> execute)
     {
         Menu.Items.Add(_status); Menu.Items.Add(new NativeMenuItemSeparator());

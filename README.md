@@ -31,7 +31,7 @@ Live resource readouts sit above a shared timeline, so CPU spikes, disk activity
 - **Inspect a reading.** Hover or keyboard-focus a resource readout for live details and measurement definitions. Escape dismisses the tooltip.
 - **Choose how history looks.** Use Overlay, Small multiples, Heatmap or a per-resource Focus view. Choose 2, 10, 30 or 60-minute chart ranges within retained history. Retention is independent: new installations retain 30 minutes by default, subject to memory bounds. Each chart remembers its resources, range and resource-control visibility.
 - **Inspect each logical processor.** Choose Logical processors for a CPU history grid, with each processor on a fixed 0–100% scale. Click any cell or use the existing keyboard controls to inspect a shared moment. Missing readings leave gaps.
-- **Make room.** Use the chart cog to show or hide its resource legend. Collapse the chart or activity panel with its header chevron; recording continues and the previous split is restored when both expand. Reset chart preferences in Settings → Monitoring; reset applies on Save.
+- **Make room.** Use the chart cog to show or hide its resource legend. Collapse the chart or activity panel with its header chevron; recording continues and the previous split is restored when both expand. Reset chart preferences in Preferences → Monitoring; reset applies on Save.
 - **Keep it close.** Enable **Always on top**, or choose **Compact view** (⌘⇧M) for a short live resource strip. **Full view** or Escape restores the dashboard and its selections.
 
 | Small multiples | Focus: Network |
@@ -40,7 +40,7 @@ Live resource readouts sit above a shared timeline, so CPU spikes, disk activity
 
 ![MacMon Compact view with live resource gauges and two-minute peak marks](docs/example/example_compact.png)
 
-Compact and full-window dimensions are remembered separately. Settings, Export and Always on top work in both views. Choose Last view, Full view or Compact view as the startup view under Settings → General.
+Compact and full-window dimensions are remembered separately. Preferences, Export and Always on top work in both views. Choose Last view, Full view or Compact view as the startup view under Preferences → General.
 
 ## Find the process behind a spike
 
@@ -130,7 +130,7 @@ socket shared between processes can appear under each owner. UDP has no reported
 peer or TCP state in this view. Brief connections can open and close between
 samples. Localhost endpoints are included; no reverse DNS lookups are performed.
 
-Enable **Settings → Monitoring → Observe per-app network traffic** to collect
+Enable **Preferences → Monitoring → Observe per-app network traffic** to collect
 native transport counters with your current permissions. Connections can show
 receive/send rates alongside session bytes or bytes observed over the last 1, 5, 10 or 30
 minutes. The **Traffic settings** button opens the monitoring settings. The small charts show the last 30 seconds of observed rates. Capture
@@ -164,19 +164,19 @@ Search, rank, limit rows or enable App Only. **Copy Usage** copies displayed row
 
 ## Look back and catch the next spike
 
-Hover the chart to preview readings. Use the single **Pause / Return to Live** button in the chart footer (F8) to hold a reading while recording and the top readouts stay live. The footer shows the selected time and history-range controls. Click a moment to open its capture card; focus the chart and use Left/Right to step through samples, Home/End for visible boundaries, and Escape to return to Live. The chart header keeps layout/configuration on the left and History/Auto Capture on the right. Resource configuration opens in a popup without changing plot height. Live charts use relative time labels; captured readings use clock times. Application actions are available from the native menus and the chart header’s More menu. Compact view keeps Full view and Always on top beside its status line, with secondary actions under More.
+Hover the chart to preview readings. Use the single **Pause / Return to Live** button in the chart footer (F8) to hold a reading while recording and the top readouts stay live. The footer shows the selected time and history-range controls. Click a moment to open its capture card; focus the chart and use Left/Right to step through samples, Home/End for visible boundaries, and Escape to return to Live. The chart header keeps layout/configuration on the left and History/Auto Capture on the right. Resource configuration opens in a popup without changing plot height. Live charts use relative time labels; captured readings use clock times. Application actions are available from the native menus. Compact view keeps Full view and Always on top beside its status line, with secondary actions under More.
 
 **Copy capture** copies the current resource summary and process rows, including averaging notes. Historical samples can omit idle processes; memory-pressure and compressed-memory details remain live.
 
-Optionally enable **Settings → Monitoring → Enable latency probes** and enter one to three host names or IP addresses. MacMon sends one ICMP echo every five seconds, rotating targets through the system route independently of the selected interface. No probes are sent by default. Timeouts can reflect filtering and do not establish an outage. History → Connections shows the selected interface rates and the most recent probe within five seconds; minute network trends retain reply/timeout/unavailable counts and reply latency.
+Optionally enable **Preferences → Monitoring → Enable latency probes** and enter one to three host names or IP addresses. MacMon sends one ICMP echo every five seconds, rotating targets through the system route independently of the selected interface. No probes are sent by default. Timeouts can reflect filtering and do not establish an outage. History → Connections shows the selected interface rates and the most recent probe within five seconds; minute network trends retain reply/timeout/unavailable counts and reply latency.
 
-Open **History → Resource trends** for a frozen 24-hour or seven-day view of minute averages and observed peaks. Missing, partial and changed-source minutes are not connected. Settings → Monitoring → **Keep 7-day resource trends** controls this independent archive; turning it off deletes saved trends. No process identities are stored in the resource trend archive.
+Open **History → Resource trends** for a frozen 24-hour or seven-day view of minute averages and observed peaks. Missing, partial and changed-source minutes are not connected. Preferences → Monitoring → **Keep 7-day resource trends** controls this independent archive; turning it off deletes saved trends. No process identities are stored in the resource trend archive.
 
-Enable **Keep history across restarts** under Settings → Monitoring to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Session Usage starts fresh; daily Usage persists independently. Recent same-boot investigation intervals and native traffic are correlated with the resource checkpoint; unknown or different boots cannot supply process/traffic context. Saved incident bundles and text reports remain available.
+Enable **Keep history across restarts** under Preferences → Monitoring to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Session Usage starts fresh; daily Usage persists independently. Recent same-boot investigation intervals and native traffic are correlated with the resource checkpoint; unknown or different boots cannot supply process/traffic context. Saved incident bundles and text reports remain available.
 
 ### Automatic captures
 
-Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Target an exact executable path or loaded Job label for CPU, resident-memory or network rules. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture settings…** or Settings → Automatic captures.
+Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Target an exact executable path or loaded Job label for CPU, resident-memory or network rules. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture settings…** or Preferences → Automatic captures.
 
 A fired rule marks the peak, saves a local text report and gathers an incident bundle with up to 30 seconds before the peak and 30 seconds after the trigger. Shutdown finishes pending incidents with the observations collected so far. At most eight incidents can gather context at once; queue limits and save failures are reported. Choose a capture to inspect its retained peak, or reopen its incident after history expires. Find bundles under **History → Saved incidents**. Reports default to `~/Library/Application Support/MacMon/Captures`, with automatic bundles in its `Incidents` subfolder. Each folder keeps its newest 200 owned reports and automatic bundles; manual incident-library saves are preserved. Changing folders leaves existing files in place. Notifications are optional.
 
@@ -188,19 +188,19 @@ CSV columns and stored identifiers stay invariant when the UI language changes. 
 
 ## Menu bar and window recovery
 
-The native top menu provides **File → Open incident… (⌘O)** and **Export (⌘E)**; **View → Full view, Compact view, Always on top, History (F7)**; **Tools → Hardware (⌘⇧I)**; and **Help → Guide (F1), Keyboard shortcuts, About MacMon**. Settings (⌘,) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. CLI, MCP and user-facing performance tools are planned after the initial release.
+The native top menu provides **File → Open incident… (⌘O), Export (⌘E), Preferences… (⌘,)**; **View → Full view, Compact view, Always on top, History (F7)**; **Tools → Hardware (⌘⇧I)**; and **Help → Guide (F1), Keyboard shortcuts, About MacMon**. Preferences (⌘,) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. CLI, MCP and user-facing performance tools are planned after the initial release.
 
-In **Settings → General**, enable the menu-bar icon to show/hide MacMon, switch Full/Compact views, open Info/Settings or quit. Its menu and tooltip show the latest live CPU and memory readings. Optional minimize-to-menu and close-to-menu choices keep monitoring in the background only when a native menu is available. Quit saves and exits normally; the Dock and global shortcut can reveal the window.
+In **Preferences → General**, enable the menu-bar icon to show/hide MacMon, switch Full/Compact views, open Hardware/Preferences or quit. Its menu and tooltip show the latest live CPU and memory readings. Optional minimize-to-menu and close-to-menu choices keep monitoring in the background only when a native menu is available. Quit saves and exits normally; the Dock and global shortcut can reveal the window.
 
 Full and Compact views remember separate physical positions. On startup and display/scaling changes, MacMon moves off-screen windows into a current work area and keeps title-bar controls reachable. A display smaller than the minimum window can still leave some content outside its work area.
 
 ## Make it yours
 
-Open **Settings…** or press **⌘,** for General, Appearance, Monitoring and Automatic captures. One Save applies all sections and writes preferences; Cancel discards edits. Settings reopens to the last section used during the session.
+Open **Preferences…** or press **⌘,** for General, Appearance, Monitoring and Automatic captures. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session.
 
 Choose System, Light or Dark and the WinMon finishes, with independently selectable palettes and color swatches. Theme changes choose the paired palette while Classic or the previous paired palette is selected; a custom palette stays selected. Colorblind and High-Contrast palettes give resource traces distinct line patterns.
 
-Use **New palette…** to name a palette and edit the six resource colors as #RRGGBB, with a live preview. **Edit palette…** also renames it. MacMon keeps original colors and adjusts rendering for readable chart/text contrast. Library edits and deletion take effect when Settings is saved; Cancel keeps the previous library. **Import palettes…** and **Export palettes…** exchange the WinMon version-1 chart-palette JSON format. Imports receive new IDs and unique names; the library holds up to 256 palettes and files are limited to 1 MiB.
+Use **New palette…** to name a palette and edit the six resource colors as #RRGGBB, with a live preview. **Edit palette…** also renames it. MacMon keeps original colors and adjusts rendering for readable chart/text contrast. Library edits and deletion take effect when Preferences is saved; Cancel keeps the previous library. **Import palettes…** and **Export palettes…** exchange the WinMon version-1 chart-palette JSON format. Imports receive new IDs and unique names; the library holds up to 256 palettes and files are limited to 1 MiB.
 
 Choose **Bowl**, **Needle**, **Segmented arc**, **Left bar**, **Bottom bar**, **Segmented bar** or **None** for resource gauges. Appearance previews the draft before saving.
 
@@ -223,9 +223,9 @@ Network traffic uses decimal byte rates (KB/s, MB/s, GB/s); adapter link speeds 
 
 Monitoring selects history retention, a primary whole disk, an optional second disk and a network interface. Automatic network selection prefers an active Ethernet/Wi-Fi interface. Disconnected manual choices stay selected with unavailable readings. Disk images may appear; APFS volumes and partitions are excluded from disk choices. Aggregate readings include any selected second disk.
 
-**Info → Hardware** shows model/macOS build, processor and core counts, installed memory, reported memory-device details, graphics adapters, whole disks, mounted volumes and network adapters. Expand sections, refresh asynchronously or copy the timestamped report. Missing specifications stay unavailable; APFS volumes may share container capacity.
+**Tools → Hardware** shows model/macOS build, processor and core counts, installed memory, reported memory-device details, graphics adapters, whole disks, mounted volumes and network adapters. Expand sections, refresh asynchronously or copy the timestamped report. Missing specifications stay unavailable; APFS volumes may share container capacity.
 
-**Info → Guide** explains the main workflows and offers **Show me** links to their views or settings. **About** explains metric scope, runtime details and local diagnostics. Logs stay on this Mac, rotate within 10 MiB and omit messages, process names, paths and endpoints. No logs are uploaded.
+**Help → Guide** explains the main workflows and offers **Show me** links to their views or settings. **Help → About MacMon** opens a separate dialog explaining metric scope, runtime details and local diagnostics. Logs stay on this Mac, rotate within 10 MiB and omit messages, process names, paths and endpoints. No logs are uploaded.
 
 Process properties and copied details can include the current app bundle version/build and macOS application registration policy. This metadata is read on demand in the background and labeled separately from the selected observation, including in Capture mode. Registration requires matching native lifetime/path checks. Regular, accessory and background roles describe activation policy, not currently visible windows; processes absent from the registry are labeled not tracked. App Only continues to match bundle executables, including helpers.
 
@@ -246,7 +246,7 @@ These synthetic measurements exclude UI rendering and do not establish sustained
 
 ## Updates
 
-Release builds include Sparkle for verified automatic update checks and installation prompts. **Settings → General → Updates** offers a manual check and an automatic-check preference. Development packages keep updates disabled; older copies need one manual installation of an update-enabled release.
+Release builds include Sparkle for verified automatic update checks and installation prompts. **Preferences → General → Updates** offers a manual check and an automatic-check preference. Development packages keep updates disabled; older copies need one manual installation of an update-enabled release.
 
 In-app updates preserve bounded history and session Usage even when normal restart history is disabled. The handoff is consumed once on the same boot within ten minutes. See [publishing and automatic updates](docs/RELEASING.md) for signing, notarization and recovery details.
 
@@ -279,7 +279,7 @@ See the [developer guide](docs/DEVELOPMENT.md) for contracts, verification and r
 
 ## A few useful details
 
-- Disk percentages estimate **I/O activity**, not storage space used. Accumulated read/write operation times can overlap across operations and drivers; this differs from Windows active time. Missing timing counters stay unavailable. Charts retain throughput units, and the data volume's free space is separate in Info.
+- Disk percentages estimate **I/O activity**, not storage space used. Accumulated read/write operation times can overlap across operations and drivers; this differs from Windows active time. Missing timing counters stay unavailable. Charts retain throughput units, and the data volume's free space is separate in Hardware.
 - Process memory is **resident memory**; grouped sums can count shared pages repeatedly. Process disk I/O excludes network traffic.
 - GPU is device-wide IOAccelerator utilization for one stable adapter where exposed. Shared memory is labeled separately; per-process GPU and dedicated VRAM capacity are unavailable.
 - CPU frequency is a requested-state estimate on supported Apple Silicon IOReport layouts. IOReport and IOAccelerator are optional, undocumented interfaces; unsupported readings stay unavailable.

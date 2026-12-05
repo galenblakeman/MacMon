@@ -86,18 +86,17 @@ public sealed class SupportingExperienceTests
     }
 
     [AvaloniaTest]
-    public void InfoTabsAndGuideNavigationRenderAtMinimumWidthInBothLanguages()
+    public void SeparateGuideAndAboutDialogsRenderAndGuideNavigationRemainsFunctional()
     {
         foreach (var language in LocalizationTests.SupportedLanguages)
         {
             UiText.Apply(language);
-            var window = new HardwareInfoWindow(() => [new("Fixture", [new("Value", "Observed hardware")])]) { Width = 480, Height = 540 };
+            var window = new GuideWindow { Width = 480, Height = 540 };
             try
             {
-                window.Show(); var tabs = window.FindControl<TabControl>("InfoTabs")!;
-                Assert.That(tabs.ItemCount, Is.EqualTo(3));
-                tabs.SelectedIndex = 1; Dispatcher.UIThread.RunJobs();
-                Assert.That(window.FindControl<Button>("RefreshInfo")!.IsVisible, Is.False);
+                window.Show(); Dispatcher.UIThread.RunJobs();
+                Assert.That(window.GetVisualDescendants().OfType<TabControl>(), Is.Empty);
+                Assert.That(window.FindControl<Button>("RefreshInfo"), Is.Null);
                 var button = window.GetVisualDescendants().OfType<Button>().First(control => control.DataContext is GuideTopic);
                 Assert.That(((GuideTopic)button.DataContext!).Destination, Is.EqualTo(GuideDestination.Processes));
                 var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
@@ -106,9 +105,21 @@ public sealed class SupportingExperienceTests
                     Directory.CreateDirectory(output); using var frame = window.CaptureRenderedFrame();
                     frame!.Save(Path.Combine(output, "guide-" + language + ".png"), PngBitmapEncoderOptions.Default);
                 }
-                tabs.SelectedIndex = 2; Dispatcher.UIThread.RunJobs();
-                Assert.That(window.FindControl<TextBlock>("AboutRuntime")!.Text, Does.Contain(".NET"));
-                tabs.SelectedIndex = 1; Dispatcher.UIThread.RunJobs();
+                var about = new AboutWindow { Width = 480, Height = 540 };
+                try
+                {
+                    about.Show(); Dispatcher.UIThread.RunJobs();
+                    Assert.That(about.Title, Is.EqualTo(UiText.Get("About MacMon")));
+                    Assert.That(about.FindControl<TextBlock>("AboutRuntime")!.Text, Does.Contain(".NET"));
+                    Assert.That(about.FindControl<ItemsControl>("InfoSections"), Is.Null);
+                    Assert.That(about.FindControl<ItemsControl>("GuideTopics"), Is.Null);
+                    if (output is not null)
+                    {
+                        using var frame = about.CaptureRenderedFrame();
+                        frame!.Save(Path.Combine(output, "about-" + language + ".png"), PngBitmapEncoderOptions.Default);
+                    }
+                }
+                finally { about.Close(); }
                 button = window.GetVisualDescendants().OfType<Button>().First(control => control.DataContext is GuideTopic);
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.That(window.Destination, Is.EqualTo(GuideDestination.Processes)); Assert.That(window.IsVisible, Is.False);

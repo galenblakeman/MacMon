@@ -955,12 +955,14 @@
   "Tools": "Narzędzia",
   "Help": "Pomoc",
   "Keyboard shortcuts": "Skróty klawiaturowe",
-  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  Otwórz incydent\n⌘E  Eksportuj\n⌘⇧M  Widok kompaktowy\n⌘,  Ustawienia\nF7  Historia\n⌘⇧I  Sprzęt\nF1  Przewodnik\nEsc  Pełny widok\nF8  Wstrzymaj / Wróć do widoku na żywo",
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  Otwórz incydent\n⌘E  Eksportuj\n⌘⇧M  Widok kompaktowy\n⌘,  Preferencje\nF7  Historia\n⌘⇧I  Sprzęt\nF1  Przewodnik\nEsc  Pełny widok\nF8  Wstrzymaj / Wróć do widoku na żywo",
   "Pause": "Wstrzymaj",
   "Collection continues": "Zbieranie danych trwa",
   "Auto Capture": "Automatyczne przechwytywanie",
   "Sort by": "Sortuj według",
   "{0}s": "{0}s",
   "{0}m": "{0}m",
-  "{0} min ago": "{0} min temu"
+  "{0} min ago": "{0} min temu",
+  "Preferences": "Preferencje",
+  "Preferences…": "Preferencje…"
 }

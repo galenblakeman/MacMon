@@ -5,6 +5,9 @@ namespace MacMon;
 
 public sealed partial class MainWindow
 {
+    private void SetAlwaysOnTop(bool value)
+    { Topmost = value; CompactPanel.AlwaysOnTop = value; }
+
     private void InitializeTopMenu()
     {
         var menu = new TopMenu(ExecuteTopMenu);
@@ -28,16 +31,17 @@ public sealed partial class MainWindow
                 });
                 if (files.FirstOrDefault()?.TryGetLocalPath() is { } path) await ShowHistory(path);
                 break;
+            case TopMenuAction.Preferences: await ShowSettings(); break;
             case TopMenuAction.Export: await ShowExportDialog(); break;
             case TopMenuAction.Full: SetCompactView(false); break;
             case TopMenuAction.Compact: SetCompactView(true); break;
-            case TopMenuAction.AlwaysOnTop: AlwaysOnTop.IsChecked = !Topmost; break;
+            case TopMenuAction.AlwaysOnTop: SetAlwaysOnTop(!Topmost); break;
             case TopMenuAction.History: await ShowHistory(); break;
             case TopMenuAction.Hardware: await ShowHardwareInfo(); break;
-            case TopMenuAction.Guide: await ShowHardwareInfo(1); break;
-            case TopMenuAction.About: await ShowHardwareInfo(2); break;
+            case TopMenuAction.Guide: await ShowGuide(); break;
+            case TopMenuAction.About: await ShowAbout(); break;
             case TopMenuAction.Shortcuts:
-                await new ProcessDialog("Keyboard shortcuts", UiText.Get("⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live")).ShowDialog<bool>(this);
+                await new ProcessDialog("Keyboard shortcuts", UiText.Get("⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live")).ShowDialog<bool>(this);
                 break;
         }
     }

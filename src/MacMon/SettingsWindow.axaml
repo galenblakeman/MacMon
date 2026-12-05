@@ -1,9 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:MacMon" x:Class="MacMon.SettingsWindow" Title="{local:Loc &quot;MacMon Settings&quot;}"
+        xmlns:local="using:MacMon" x:Class="MacMon.SettingsWindow" Title="{local:Loc &quot;Preferences&quot;}"
         Width="860" Height="660" MinWidth="800" MinHeight="560" WindowStartupLocation="CenterOwner">
   <Window.Styles><Style Selector="TextBlock.label"><Setter Property="TextWrapping" Value="Wrap" /></Style><Style Selector="ComboBox"><Setter Property="Width" Value="{Binding Bounds.Width, ElementName=SettingsPanel, Converter={x:Static local:SettingsWindow.HalfPanelWidth}}" /><Setter Property="MaxWidth" Value="{Binding Bounds.Width, ElementName=SettingsPanel, Converter={x:Static local:SettingsWindow.HalfPanelWidth}}" /><Setter Property="HorizontalAlignment" Value="Left" /></Style></Window.Styles>
   <Grid Margin="24" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="16">
-    <TextBlock Text="{local:Loc &quot;Settings&quot;}" FontSize="26" FontWeight="SemiBold" />
+    <TextBlock Text="{local:Loc &quot;Preferences&quot;}" FontSize="26" FontWeight="SemiBold" />
     <Grid Grid.Row="1" ColumnDefinitions="175,*" ColumnSpacing="24">
       <ListBox x:Name="Sections" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Settings section&quot;}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style></ListBox.Styles>

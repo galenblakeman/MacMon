@@ -94,7 +94,9 @@ public sealed partial class MainWindow
             case DesktopMenuAction.Full: SetCompactView(false); break;
             case DesktopMenuAction.Compact: SetCompactView(true); break;
             case DesktopMenuAction.Settings: await ShowSettings(); break;
-            case DesktopMenuAction.Info: await ShowHardwareInfo(about ? 2 : 0); break;
+            case DesktopMenuAction.Info:
+                if (about) await ShowAbout(); else await ShowHardwareInfo();
+                break;
         }
     }
     private void StopDesktop()

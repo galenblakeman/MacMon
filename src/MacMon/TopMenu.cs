@@ -3,7 +3,7 @@ using Avalonia.Input;
 
 namespace MacMon;
 
-public enum TopMenuAction { OpenIncident, Export, Full, Compact, AlwaysOnTop, History, Hardware, Guide, Shortcuts, About }
+public enum TopMenuAction { OpenIncident, Export, Full, Compact, AlwaysOnTop, History, Hardware, Guide, Shortcuts, About, Preferences }
 
 public sealed class TopMenu
 {
@@ -16,6 +16,8 @@ public sealed class TopMenu
         var file = Section("File");
         Add(file, TopMenuAction.OpenIncident, "Open incident…", "Meta+O");
         Add(file, TopMenuAction.Export, "Export", "Meta+E");
+        file.Items.Add(new NativeMenuItemSeparator());
+        Add(file, TopMenuAction.Preferences, "Preferences…", "Meta+OemComma");
         var view = Section("View");
         Add(view, TopMenuAction.Full, "Full view", toggle: MenuItemToggleType.Radio);
         Add(view, TopMenuAction.Compact, "Compact view", toggle: MenuItemToggleType.Radio);

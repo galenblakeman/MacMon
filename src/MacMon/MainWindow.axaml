@@ -26,7 +26,7 @@
           <Border Padding="5,0"><local:ResourceGauge x:Name="GpuGauge" Title="GPU" Fill="{DynamicResource GpuStroke}" TextAccent="{DynamicResource GpuText}" /></Border>
         </UniformGrid>
         <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5">
-          <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{local:Loc &quot;Chart&quot;}" Classes="toolbarLabel" VerticalAlignment="Center" />
               <ComboBox x:Name="ChartModeBox" Width="150" Height="28" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{local:Loc &quot;Chart layout or focus metric&quot;}" />
@@ -48,16 +48,7 @@
                 </Flyout></Button.Flyout>
               </Button>
             </Grid>
-            <Button Grid.Column="3" x:Name="AppActionsButton" local:ButtonIcon.Kind="More" Content="" Width="30" AutomationProperties.Name="{local:Loc &quot;More…&quot;}" Classes="titleAction">
-              <Button.Flyout><Flyout Placement="Bottom">        <StackPanel x:Name="AppActions" Orientation="Vertical" HorizontalAlignment="Stretch" Spacing="6" Margin="0,4,0,2">
-          <Button x:Name="OpenInfo" Content="{local:TitleButtonContent Info, Info}" AutomationProperties.Name="{local:Loc &quot;Info&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;About MacMon and hardware information&quot;}" />
-          <Button x:Name="OpenSettings" Content="{local:TitleButtonContent Settings, Settings}" AutomationProperties.Name="{local:Loc &quot;Settings&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Settings (⌘,)&quot;}" />
-          <Button x:Name="OpenExport" Content="{local:TitleButtonContent Download, Export}" AutomationProperties.Name="{local:Loc &quot;Export&quot;}" Classes="titleAction" />
-          <Button x:Name="EnterCompactView" Content="{local:TitleButtonContent Compact, Compact view}" AutomationProperties.Name="{local:Loc &quot;Compact view&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Compact view (⌘⇧M)&quot;}" />
-          <ToggleButton x:Name="AlwaysOnTop" Content="{local:TitleButtonContent AlwaysOnTop, Always on top}" AutomationProperties.Name="{local:Loc &quot;Always on top&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Keep MacMon above other windows&quot;}" />
-        </StackPanel></Flyout></Button.Flyout>
-            </Button>
-              <Button Grid.Column="4" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction" />
+              <Button Grid.Column="3" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction" />
           </Grid>
         </Border>
         <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="*,Auto">

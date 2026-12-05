@@ -123,6 +123,11 @@ public sealed class DesktopIntegrationTests
                 Assert.That(menu.Items[TopMenuAction.Full].IsChecked, Is.False);
                 Assert.That(menu.Items[TopMenuAction.AlwaysOnTop].IsChecked, Is.True);
                 Assert.That(menu.Items[TopMenuAction.OpenIncident].Header, Is.EqualTo(UiText.Get("Open incident…")));
+                var preferences = menu.Items[TopMenuAction.Preferences];
+                Assert.That(preferences.Header, Is.EqualTo(UiText.Get("Preferences…")));
+                Assert.That(((NativeMenuItem)menu.Menu.Items[0]).Menu!.Items.Contains(preferences), Is.True,
+                    "Preferences belongs in File");
+                Assert.That(preferences.Gesture, Is.EqualTo(Avalonia.Input.KeyGesture.Parse("Meta+OemComma")));
             }
             foreach (var action in Enum.GetValues<TopMenuAction>())
                 ((INativeMenuItemExporterEventsImplBridge)menu.Items[action]).RaiseClicked();

@@ -61,6 +61,7 @@ public sealed class ShellLayoutTests
     public void TimeChipsAndReorderedTabSummariesMatchTheirViews()
     {
         var main = new MainWindow();
+        Assert.That(main.FindControl<Button>("AppActionsButton"), Is.Null, "The chart header has no application More menu");
         var chart = main.FindControl<CpuChart>("Chart")!;
         main.FindControl<RadioButton>("Range30")!.IsChecked = true;
         Assert.That(chart.RangeSeconds, Is.EqualTo(1800));
@@ -85,7 +86,7 @@ public sealed class ShellLayoutTests
         var shell = main.Content; main.Content = null;
         var window = new Window { Width = 800, Height = 900, Content = shell };
         window.Show(); Dispatcher.UIThread.RunJobs();
-        foreach (var name in new[] { "AutomaticCaptures", "ToggleChartControls", "AppActionsButton" })
+        foreach (var name in new[] { "AutomaticCaptures", "ToggleChartControls" })
         {
             var button = main.FindControl<Button>(name)!;
             var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;

@@ -21,12 +21,23 @@ public sealed partial class MainWindow
         UsageStatus.IsVisible = DataTabs.SelectedIndex == 3;
         ConnectionSummary.IsVisible = DataTabs.SelectedIndex == 2;
     }
-    private async Task ShowHardwareInfo(int section = 0)
+    private async Task ShowHardwareInfo()
     {
-        AppActionsButton.Flyout?.Hide();
         var reader = new MonCore.MacOS.MacHardwareInventoryReader();
         var dialog = new HardwareInfoWindow(async cancellationToken =>
-            HardwarePresentation.Create(await reader.Read(cancellationToken)), section);
+            HardwarePresentation.Create(await reader.Read(cancellationToken)));
+        if (CompactMode) dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        await dialog.ShowDialog(this);
+    }
+    private async Task ShowAbout()
+    {
+        var dialog = new AboutWindow();
+        if (CompactMode) dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        await dialog.ShowDialog(this);
+    }
+    private async Task ShowGuide()
+    {
+        var dialog = new GuideWindow();
         if (CompactMode) dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         await dialog.ShowDialog(this);
         if (dialog.Destination is { } destination) await NavigateGuide(destination);
@@ -54,7 +65,6 @@ public sealed partial class MainWindow
     }
     private async Task ShowExportDialog()
     {
-        AppActionsButton.Flyout?.Hide();
         var dialog = new ExportDialog(ExportDialog.InitialKind(CompactMode, DataTabs.SelectedIndex));
         if (CompactMode) dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         if (await dialog.ShowDialog<ExportSelection?>(this) is { } selection)

@@ -1,5 +1,28 @@
 # MacMon development
 
+## Preferences navigation and separate information dialogs
+
+Build 74 (0.40.0), December 5, removes the application More menu from the chart
+header. File → Preferences… and the standard MacMon application-menu entry both
+open the Preferences window with ⌘,. Compact/status-item entries use Preferences
+and Hardware labels. Application actions remain in their native File/View/Tools/
+Help menus; always-on-top state is shared directly with Compact and persistence.
+
+`HardwareInfoWindow` now contains only inventory, asynchronous Refresh and Copy.
+`GuideWindow` owns the feature topics and Show me navigation; `AboutWindow` owns
+version/runtime, capability explanations, licensing and local diagnostics.
+Opening Guide or About no longer starts a hardware read. Each window closes
+independently and retains its own scrolling content; Guide navigation still
+returns to the requested main view or Preferences section.
+
+Validation: zero-warning Release build, 735 Mac tests (one gallery skip),
+15 release-tool tests, 966 localization keys and arm64 package smokes pass.
+The 302 focused checks cover dialog rendering, inventory refresh/cancellation,
+Guide destinations, File Preferences placement/gesture and window-mode state.
+English minimum-width Hardware/Guide/About renders were inspected. Native review
+confirmed File → Preferences…, the ⌘, Preferences shortcut, the standalone
+Hardware/Guide window routes and removal of the chart-header application menu.
+
 ## Chart configuration focus fix
 
 Build 73 (0.39.1), December 5, 2026: opening the resource configuration popup

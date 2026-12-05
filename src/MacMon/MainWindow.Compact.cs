@@ -9,7 +9,7 @@ public sealed partial class MainWindow
     private void SetCompactView(bool compact)
     {
         if (_closing || CompactMode == compact) return;
-        AppActionsButton.Flyout?.Hide(); ToggleChartControls.Flyout?.Hide();
+        ToggleChartControls.Flyout?.Hide();
         _captureCard.Hide();
         Chart.ClearHover();
         HideResourceDetails();
@@ -19,7 +19,7 @@ public sealed partial class MainWindow
         ApplyViewLayout();
         Update();
         if (compact) CompactPanel.FocusFullView();
-        else AppActionsButton.Focus();
+        else ChartModeBox.Focus();
     }
 
     private int _viewLayoutRevision;

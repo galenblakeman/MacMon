@@ -84,7 +84,7 @@ public sealed class CompactViewTests
             main.Width = 1000; main.Height = 900; Dispatcher.UIThread.RunJobs();
             for (var cycle = 0; cycle < 3; cycle++)
             {
-                main.FindControl<Button>("EnterCompactView")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                main.ExecuteDesktopMenu(DesktopMenuAction.Compact, false);
                 Dispatcher.UIThread.RunJobs();
                 Assert.That(main.ClientSize.Height, Is.EqualTo(WindowViewState.CompactHeight));
                 main.FindControl<CompactView>("CompactPanel")!.FindControl<Button>("ExpandView")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

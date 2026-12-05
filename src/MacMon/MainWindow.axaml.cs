@@ -58,8 +58,6 @@ public sealed partial class MainWindow : Window
         UpdateTitleBarInsets();
         _historyOrigins = new HistoryProvenance(_bootId);
         VersionLabel.Text = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
-        OpenInfo.Click += async (_, _) => await ShowHardwareInfo();
-        OpenExport.Click += async (_, _) => await ShowExportDialog();
         OpenHistory.Click += async (_, _) => await ShowHistory();
         PinSelection.Click += (_, _) => MoreProcessActions.Flyout?.Hide();
         RevealExecutable.Click += (_, _) => MoreProcessActions.Flyout?.Hide();
@@ -101,17 +99,15 @@ public sealed partial class MainWindow : Window
         ConnectionsPanel.ProcessRequested += NavigateConnectionProcess;
         ConnectionsPanel.TrafficSettingsRequested += async () => await ShowSettings(2);
         JobsView.SummaryChanged += summary => { JobSummary.Text = summary; ToolTip.SetTip(JobSummary,JobsView.SummaryDetails); };
-        EnterCompactView.Click += (_, _) => SetCompactView(true);
         CompactPanel.InfoRequested += async () => await ShowHardwareInfo();
         CompactPanel.ExportRequested += async () => await ShowExportDialog();
         CompactPanel.FullViewRequested += () => SetCompactView(false);
         CompactPanel.SettingsRequested += async () => await ShowSettings();
-        CompactPanel.TopmostChanged += value => AlwaysOnTop.IsChecked = value;
+        CompactPanel.TopmostChanged += SetAlwaysOnTop;
         SizeChanged += (_, args) =>
         {
             if (!_switchingView && IsVisible) _viewState.ObserveSize(args.NewSize, WindowState == WindowState.Normal);
         };
-        OpenSettings.Click += async (_, _) => { AppActionsButton.Flyout?.Hide(); await ShowSettings(); };
         ConfigureCaptures.Click += async (_, _) => { AutomaticCaptures.Flyout?.Hide(); await ShowSettings(3); };
         KeyDown += async (_, args) =>
         {
@@ -167,7 +163,6 @@ public sealed partial class MainWindow : Window
 
         Chart.SampleSelected += InspectSample;
         ChartViewButton.Click += (_, _) => ToggleChartView();
-        AlwaysOnTop.IsCheckedChanged += (_, _) => { Topmost = AlwaysOnTop.IsChecked == true; CompactPanel.AlwaysOnTop = Topmost; };
         ShowProperties.Click += async (_, _) => await ShowProcessDetails();
         CopyProcessDetails.Click += async (_, _) => await CopyProcess();
         RevealExecutable.Click += (_, _) => RevealSelectedExecutable();
@@ -586,7 +581,7 @@ public sealed partial class MainWindow : Window
         _preferences = snapshot;
         await _archives.SetTrendsEnabled(snapshot.KeepResourceTrends);
         ConfigureMenuBar();
-        AlwaysOnTop.IsChecked = snapshot.AlwaysOnTop;
+        SetAlwaysOnTop(snapshot.AlwaysOnTop);
         var previouslyKeptHistory = _keepHistory;
         _keepHistory = snapshot.KeepHistory;
         await _checkpointWriter.SetEnabled(_keepHistory, deleteDisabledHistory: previouslyKeptHistory && !_keepHistory && _historyWritable);
@@ -659,7 +654,7 @@ public sealed partial class MainWindow : Window
         UpdateDiskLayout();
         RestoreCharts();
         DataTabs.SelectedIndex = _preferences.DataTab;
-        AlwaysOnTop.IsChecked = _preferences.AlwaysOnTop;
+        SetAlwaysOnTop(_preferences.AlwaysOnTop);
         _keepHistory = _preferences.KeepHistory;
         _ = _checkpointWriter.SetEnabled(_keepHistory);
         _session.History.Resize(_preferences.RetentionSeconds);

@@ -955,12 +955,14 @@
   "Tools": "工具",
   "Help": "帮助",
   "Keyboard shortcuts": "键盘快捷键",
-  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  打开事件\n⌘E  导出\n⌘⇧M  紧凑视图\n⌘,  设置\nF7  历史记录\n⌘⇧I  硬件\nF1  指南\nEsc  完整视图\nF8  暂停 / 返回实时模式",
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live": "⌘O  打开事件\n⌘E  导出\n⌘⇧M  紧凑视图\n⌘,  偏好设置\nF7  历史记录\n⌘⇧I  硬件\nF1  指南\nEsc  完整视图\nF8  暂停 / 返回实时模式",
   "Pause": "暂停",
   "Collection continues": "继续收集",
   "Auto Capture": "自动捕获",
   "Sort by": "排序依据",
   "{0}s": "{0}秒",
   "{0}m": "{0}分",
-  "{0} min ago": "{0}分钟前"
+  "{0} min ago": "{0}分钟前",
+  "Preferences": "偏好设置",
+  "Preferences…": "偏好设置…"
 }

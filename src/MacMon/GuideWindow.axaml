@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon"
+        x:Class="MacMon.GuideWindow" Title="{local:Loc &quot;Guide&quot;}" Width="640" Height="620" MinWidth="480" MinHeight="350" WindowStartupLocation="CenterOwner">
+  <Grid Margin="24" RowDefinitions="Auto,*,Auto" RowSpacing="18">
+    <TextBlock Text="{local:Loc &quot;Guide&quot;}" FontSize="22" FontWeight="SemiBold" />
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"><ItemsControl x:Name="GuideTopics">
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="local:GuideTopic"><Border Padding="12" Margin="0,0,0,10" Background="{DynamicResource MacCardBrush}" CornerRadius="6">
+          <StackPanel Spacing="8"><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+            <Button Content="{local:Loc &quot;Show me&quot;}" AutomationProperties.Name="{Binding ActionName}" Click="OnShowGuide" HorizontalAlignment="Left" />
+          </StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl></ScrollViewer>
+    <Button Grid.Row="2" x:Name="CancelAction" Content="{local:Loc &quot;Close&quot;}" local:ButtonIcon.Kind="Cancel" HorizontalAlignment="Right" IsCancel="True" />
+  </Grid>
+</Window>
