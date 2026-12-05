@@ -3916,7 +3916,7 @@ GPU power does not depend on the hardware-temperature helper preference.
 `MacFrameSource.GpuPower` is live metadata with a matching sample timestamp and
 adapter identity; Reset clears it. This keeps watts out of unrelated portable
 GPU power-percent fields. `SensorPresentation.GpuPowerText` rejects mismatched
-metadata, and the GPU pullout now shows Power / GPU / Shared. Resource details
+metadata, and the GPU pullout now shows Power / Shared / GPU. Resource details
 also expose Power. Power is not retained in resource history or CSV; latency uses
 the existing portable fields. Native smoke prints both new readings.
 
@@ -3933,3 +3933,6 @@ about 0.03–0.32 ms during those samples, with selected-disk latency also prese
 The bundle was launched from `artifacts/gpu-power-disk-latency/package/osx-arm64/`;
 logs and previews are in `artifacts/gpu-power-disk-latency/`. GPU power coverage
 on other hardware/macOS versions has not been established by this run.
+
+The GPU gauge subtitle shows temperature only (or — when unavailable or sensors
+are disabled) in Full and Compact. Its device name is the last pullout row.

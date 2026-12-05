@@ -40,7 +40,8 @@ public sealed class GaugeDetailsStripTests
         Assert.That(rows[3].Value, Is.EqualTo(UiText.Get("Normal")));
         Assert.That(rows[6].Value, Is.EqualTo(ResourceGaugeHistory.Rate(3072)));
         Assert.That(rows[9].Value, Is.EqualTo(ResourceGaugeHistory.Rate(4096)));
-        Assert.That(rows[17].Value, Is.EqualTo(ResourceDetails.Bytes(1UL << 30)));
+        Assert.That(rows[16].Value, Is.EqualTo(ResourceDetails.Bytes(1UL << 30)));
+        Assert.That(rows[17].Value, Is.EqualTo(Sample().Resources.GpuName));
         Assert.That(rows[15].Value, Is.EqualTo("—"));
         Assert.That(GaugeDetailReadings.Create(null, memory, true, true, false).All(row => row.Value == "—"), Is.True);
     }
@@ -54,7 +55,7 @@ public sealed class GaugeDetailsStripTests
         Assert.That(rows.Skip(12).Take(3).Select(r => r.Label), Is.EqualTo(new[] { "Session", "Link", "Interface" }));
         Assert.That(rows[12].Value, Is.EqualTo(ResourceDetails.Bytes(20UL << 20)));
         Assert.That(rows[13].Value, Is.EqualTo("1.0 Gbps"));
-        Assert.That(rows.Skip(15).Select(r => r.Label), Is.EqualTo(new[] { "Power", "GPU", "Shared" }));
+        Assert.That(rows.Skip(15).Select(r => r.Label), Is.EqualTo(new[] { "Power", "Shared", "GPU" }));
     }
 
     [Test]
@@ -154,21 +155,21 @@ public sealed class GaugeDetailsStripTests
         Assert.That(SensorPresentation.CpuSubtitle(sample with { IsGap = true }, true, false), Is.EqualTo("— · —"));
     }
 
-    [AvaloniaTest]
-    public void CpuSubtitleFitsEveryStyleInBothViewsAtMinimumWidth()
+    [AvaloniaTest, TestCase("CPU"), TestCase("GPU")]
+    public void ResourceSubtitleFitsEveryStyleInBothViewsAtMinimumWidth(string resource)
     {
         var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
         foreach (var compact in new[] { false, true })
         foreach (var style in ResourceGauge.GaugeStyles)
         {
-            var gauge = new ResourceGauge { Title = "CPU", IsCompact = compact, GaugeStyle = style };
+            var gauge = new ResourceGauge { Title = resource, IsCompact = compact, GaugeStyle = style };
             var window = new Window { Width = compact ? 105 : 119, Height = 98, Content = gauge };
             try
             {
                 window.Show();
                 foreach (var fahrenheit in new[] { false, true })
                 {
-                    var text = SensorPresentation.CpuSubtitle(Sample(), true, fahrenheit);
+                    var text = resource == "CPU" ? SensorPresentation.CpuSubtitle(Sample(), true, fahrenheit) : SensorPresentation.Temperature(58, fahrenheit);
                     gauge.Update(new(24, 67, 100, "24.0%", "0–100%"), text);
                     Dispatcher.UIThread.RunJobs();
                     var subtitle = gauge.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "GaugeDetail");
@@ -178,7 +179,7 @@ public sealed class GaugeDetailsStripTests
                     Assert.That(top, Is.GreaterThanOrEqualTo(0));
                     Assert.That(top + subtitle.Bounds.Height, Is.LessThanOrEqualTo(98));
                     using var frame = window.CaptureRenderedFrame(); Assert.That(frame, Is.Not.Null);
-                    if (output is not null) frame!.Save(Path.Combine(output, $"cpu-subtitle-{compact}-{style}-{fahrenheit}.png"), PngBitmapEncoderOptions.Default);
+                    if (output is not null) frame!.Save(Path.Combine(output, $"{resource}-subtitle-{compact}-{style}-{fahrenheit}.png"), PngBitmapEncoderOptions.Default);
                 }
             }
             finally { window.Close(); }

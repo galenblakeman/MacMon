@@ -219,7 +219,7 @@ public sealed class ResourceGauge : UserControl
             _value.HorizontalAlignment = HorizontalAlignment.Center; _value.VerticalAlignment = VerticalAlignment.Bottom;
             if (style == "Needle")
             {
-                Control readout = Title == "CPU" ? new StackPanel { Spacing = 1, Children = { _value, _detail } } : _value;
+                Control readout = Title is "CPU" or "GPU" ? new StackPanel { Spacing = 1, Children = { _value, _detail } } : _value;
                 root.Children.Add(readout); Grid.SetRow(readout, 2);
             }
             else { bowl.Children.Add(_value); root.Children.Add(_detail); Grid.SetRow(_detail, 2); }

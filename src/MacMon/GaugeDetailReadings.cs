@@ -30,8 +30,8 @@ public static class GaugeDetailReadings
             new("Link", r?.LinkBitsPerSecond is > 0 and { } speed ? ResourceGaugeHistory.LinkSpeed(speed) : "—"),
             new("Interface", Text(r?.NetworkName)),
             new("Power", SensorPresentation.GpuPowerText(sample, gpuPower)) { Help = UiText.Get("GPU power estimated from energy over the measured interval") },
-            new("GPU", Text(r?.GpuName)),
-            new("Shared", ResourceDetails.Bytes(r?.GpuSharedMemoryUsedBytes))]);
+            new("Shared", ResourceDetails.Bytes(r?.GpuSharedMemoryUsedBytes)),
+            new("GPU", Text(r?.GpuName))]);
         return rows;
 
         void AddDisk(bool secondary)
