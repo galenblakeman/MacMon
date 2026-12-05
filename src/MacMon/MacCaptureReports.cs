@@ -75,6 +75,9 @@ public static class MacCaptureReports
         if (!legacyDisk && r.SecondaryDiskName.Length > 0)
             text.AppendLine(UiText.Interpolate($"Second disk {Clean(r.SecondaryDiskName)}: read {Number(r.SecondaryDiskReadBytesPerSecond)} B/s · write {Number(r.SecondaryDiskWriteBytesPerSecond)} B/s"));
         if (legacyDisk) text.AppendLine(UiText.Interpolate($"Data volume {Clean(r.DiskName)}: {r.DiskFreeBytes?.ToString(CultureInfo.InvariantCulture) ?? "—"} bytes available"));
+        foreach (var metric in new[] { 0, 4, 3, 5 })
+            text.AppendLine(UiText.Get(ResourceCharts.Names[metric]) + " · " + UiText.Get("Temperature") + ": " + SensorPresentation.Temperature(SensorPresentation.Value(sample, metric)));
+        if (r.CpuTemperature is { } cpu) text.AppendLine(UiText.Get(cpu.SensorName) + " · " + cpu.Source);
         text.AppendLine(UiText.Get("— means unavailable. Process disk I/O excludes network traffic. Resident sums can count shared pages repeatedly."));
         text.AppendLine(UiText.Get("Per-process GPU attribution is unavailable; process rows do not identify GPU usage."));
         text.AppendLine(UiText.Get("Per-process network attribution is unavailable; the rows below do not identify network usage."));

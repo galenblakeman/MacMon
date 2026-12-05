@@ -3,7 +3,7 @@ using MonCore.Monitoring;
 
 namespace MacMon;
 
-public enum ResourceChartMode { Overlay, SmallMultiples, Heatmap, Focus, LogicalProcessors }
+public enum ResourceChartMode { Overlay, SmallMultiples, Heatmap, Focus, LogicalProcessors, Temperatures }
 public sealed record ChartPanel(Rect Bounds, int[] Metrics, bool SideLabel = false, double LabelWidth = 0, int? ProcessorIndex = null);
 
 /// <summary>Shared chart semantics: rates never become utilization percentages.</summary>

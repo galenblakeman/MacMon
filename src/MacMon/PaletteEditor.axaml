@@ -1,11 +1,16 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon" x:Class="MacMon.PaletteEditor"
- Title="{local:Loc &quot;Edit custom palette&quot;}" Width="600" Height="720" MinWidth="500" MinHeight="620" WindowStartupLocation="CenterOwner">
- <Grid Margin="24" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="12">
+ Title="{local:Loc &quot;Edit custom palette&quot;}" Width="600" Height="800" MinWidth="500" MinHeight="620" WindowStartupLocation="CenterOwner">
+ <Grid Margin="24" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="12">
   <TextBox x:Name="PaletteName" MaxLength="64" AutomationProperties.Name="{local:Loc &quot;Palette name&quot;}" />
   <TextBlock Grid.Row="1" Text="{local:Loc &quot;Enter original colors as #RRGGBB. MacMon adjusts chart and text contrast for the active appearance.&quot;}" TextWrapping="Wrap" Classes="label" />
-  <ScrollViewer Grid.Row="2" MaxHeight="280" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ColorFields" Spacing="8" /></ScrollViewer>
-  <ThemeVariantScope Grid.Row="3" x:Name="EditorScope"><Border Background="{DynamicResource MacPlotBrush}" Padding="8"><local:CpuChart x:Name="EditorChart" MinHeight="120" VisibleMetrics="63" /></Border></ThemeVariantScope>
-  <TextBlock Grid.Row="4" x:Name="EditorStatus" Classes="label" TextWrapping="Wrap" />
-  <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"><Button x:Name="CancelPalette" Content="{local:Loc &quot;Cancel&quot;}" /><Button x:Name="UsePalette" Content="{local:Loc &quot;Use palette&quot;}" /></StackPanel>
+  <WrapPanel Grid.Row="2" ItemSpacing="8" LineSpacing="6">
+    <ComboBox x:Name="CopySource" MinWidth="180" AutomationProperties.Name="{local:Loc &quot;Copy from palette…&quot;}" />
+    <Button x:Name="CopyPalette" Content="{local:Loc &quot;Copy colors&quot;}" />
+    <Button x:Name="UndoCopy" Content="{local:Loc &quot;Undo palette copy&quot;}" IsVisible="False" />
+  </WrapPanel>
+  <ScrollViewer Grid.Row="3" MaxHeight="400" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ColorFields" Spacing="8" /></ScrollViewer>
+  <ThemeVariantScope Grid.Row="4" x:Name="EditorScope"><Border Background="{DynamicResource MacPlotBrush}" Padding="8"><local:CpuChart x:Name="EditorChart" Height="160" VisibleMetrics="63" /></Border></ThemeVariantScope>
+  <TextBlock Grid.Row="5" x:Name="EditorStatus" Classes="label" TextWrapping="Wrap" />
+  <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"><Button x:Name="CancelPalette" Content="{local:Loc &quot;Cancel&quot;}" /><Button x:Name="UsePalette" Content="{local:Loc &quot;Use palette&quot;}" /></StackPanel>
  </Grid>
 </Window>

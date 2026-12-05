@@ -6,9 +6,9 @@ namespace MacMon;
 
 internal static class CollectorBenchmark
 {
-    public static int Run(bool perAppTraffic = false)
+    public static int Run(bool perAppTraffic = false, bool sensors = false)
     {
-        using var source = new MacFrameSource { PerAppTrafficEnabled = perAppTraffic };
+        using var source = new MacFrameSource { PerAppTrafficEnabled = perAppTraffic, HardwareSensorsEnabled = sensors };
         var options = new SamplingOptions();
         for (var i = 0; i < 10; i++) source.Capture(options);
         using var process = Process.GetCurrentProcess();

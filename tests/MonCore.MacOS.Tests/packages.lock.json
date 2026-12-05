@@ -278,8 +278,8 @@
       },
       "MonCore": {
         "type": "Transitive",
-        "resolved": "5.8.3-macos.8",
-        "contentHash": "AcaIzaJDaW+zy73Mil06oDPTbR/+7+NfKmjqNAuB2tU1NmAmngKWaA3/wxlfmnO1/iVwJ+JUPiYVKEnWAxhx9w=="
+        "resolved": "5.8.3-macos.10",
+        "contentHash": "SvNOlE44VPA/Db5q34Kz9bcQsuXZ3pZc6LiGKc77M6lzSPe85dnMwe+xaSc5pYaxTHthcXq4zB+0hMqNve3o4g=="
       },
       "SkiaSharp": {
         "type": "Transitive",
@@ -320,7 +320,7 @@
         "dependencies": {
           "Avalonia.Desktop": "[12.1.4, )",
           "Avalonia.Themes.Fluent": "[12.1.4, )",
-          "MonCore": "[5.8.3-macos.8, 5.8.3-macos.8]",
+          "MonCore": "[5.8.3-macos.10, 5.8.3-macos.10]",
           "MonCore.MacOS": "[1.0.0, )",
           "SkiaSharp": "[4.150.1, 4.150.1]",
           "SkiaSharp.NativeAssets.Linux": "[4.150.1, 4.150.1]"
@@ -329,7 +329,7 @@
       "moncore.macos": {
         "type": "Project",
         "dependencies": {
-          "MonCore": "[5.8.3-macos.8, 5.8.3-macos.8]"
+          "MonCore": "[5.8.3-macos.10, 5.8.3-macos.10]"
         }
       }
     },

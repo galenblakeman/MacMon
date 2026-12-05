@@ -260,7 +260,7 @@ custom ID and colors persisted on shutdown. Relaunch/contrast remains open.
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore uses the `MonCore.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 5.8.3-macos.8**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.10**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
 [portable network identity patch](../dependencies/moncore/README.md).
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
@@ -3589,9 +3589,9 @@ and physical network failures were not exercised.
 Custom palette models/file rules adapt WinMon 5.8.3
 `Preferences/CustomChartPalette.cs`, `NamedChartPalette.cs`, `ChartPaletteFile.cs`
 (MIT, pinned revision `ba9e9a3e6558bada2e53f581d100d552a52113b3`).
-The Mac editor exposes six supported resource colors. The seventh Temperature
-channel is retained in import/export for interoperability; it does not establish
-a native thermal reading. Original RGB channels are stored separately from
+The Mac editor exposes six resource colors. The seventh Temperature
+channel is retained in import/export and supplies the solid Focus temperature
+trace; it has no separate editor field. Original RGB channels are stored separately from
 theme-adjusted chart/text colors. The existing contrast rules and system-theme
 refresh apply equally to named custom palettes.
 
@@ -3772,6 +3772,31 @@ release gates remain in RELEASING.md; no physical Intel/macOS 15, sleep/reboot/
 display, locked-desktop picker/status-item, Developer ID/notarization or signed
 Sparkle upgrade success is claimed. CLI, MCP and user-facing performance tools
 remain follow-on work after initial release.
+
+
+## Hardware sensors (December 5, 2026)
+
+See [hardware sensor implementation and acceptance](HARDWARE-SENSORS.md). Native
+acquisition is isolated in a bundled, read-only user-permission helper. The main
+sampler consumes validated fresh snapshots without waiting on sensor I/O. CPU/GPU
+temperature identities include acquisition generation; helper restarts and sleep
+break continuity. Temperatures use a dedicated chart mode or a separate Focus axis,
+never utilization percentages. Unit selection changes display only.
+
+Mac restart history format 6 appends a bounded optional thermal payload and continues
+to read formats 1–5. Fans are session-only in restart history. Incident recording
+uses the existing portable schema and retains sensor observations. Existing minute
+thermal trends retain maximum/minimum/coverage, with source changes unavailable.
+Resource CSV keeps existing columns and appends absolute Celsius and CPU/GPU source
+metadata. Empty temperature fields remain empty, and quoted multiline fields
+remain intact. MonCore 5.8.3-macos.10 adds optional GPU acquisition metadata while
+preserving legacy adapter-only identities.
+
+Verification adds `--sensors-smoke`, dual-architecture helper syntax checking and a
+packaged-helper smoke. `--collector-benchmark --hardware-sensors` permits a paired
+collector comparison. Deterministic tests cover wire validation, zero RPM,
+freshness, helper cancellation/timeouts/retry, staged Preferences, chart fallback,
+rendering in both units and temperature history/incident/trend/CSV round trips.
 
 
 ### Gauge detail pullout

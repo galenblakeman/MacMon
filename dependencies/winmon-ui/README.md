@@ -149,6 +149,24 @@ Resource identifiers and source hashes for all ten languages are recorded in
 History labels are translated directly for MacMon. The existing MIT license
 covers the reused labels.
 
+Preferences additionally adapts the navigation order, seven-color swatch order and
+palette temperature colors, custom palette library actions, six-gauge preview,
+and three capture tabs from WinMon 5.8.3 commit
+`ba9e9a3e6558bada2e53f581d100d552a52113b3` (`Preferences/SettingsWindow.cs`,
+`ChartPalettes.cs`, `CustomPaletteLibrary.xaml`, `CustomPaletteEditor.xaml`,
+`AppearancePreview.xaml`, and `AutoCaptureSection.xaml`). Shared translated
+labels and source resource hashes are recorded in
+[preferences-localization-provenance.json](preferences-localization-provenance.json).
+The existing MIT license applies. Mac-specific menu-bar, job, sensor, and RGB
+picker behavior remains an Avalonia adaptation.
+
+The Apps and jobs rule list and inline Add/Edit/Remove/Discard editor additionally
+adapt `Preferences/AutoCaptureSection.Targets.cs` and `AutoCaptureSection.xaml`
+from the same WinMon 5.8.3 revision. MacMon preserves up to eight targets per
+metric and uses case-sensitive exact executable paths and launchd labels.
+Process/job context shortcuts open an uncommitted draft rather than replacing
+an existing target or enabling automatic captures.
+
 Theme color parity uses WinMon 5.8.3 commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3`: `Controls/ApplicationTheme.cs`,
 `Preferences/ThemeFinishes.cs`, and `Preferences/ChartPalettes.cs`.

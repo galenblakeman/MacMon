@@ -25,6 +25,8 @@ public sealed class LaunchdControlUiTests
         var calls = 0;
         var view = new LaunchdView(_ => Task.FromResult(snapshot), (_, _, _) =>
         { calls++; return Task.FromResult(new LaunchdControlResult(LaunchdControlStatus.Requested)); });
+        string? captureLabel = null;
+        view.CaptureRuleRequested += label => captureLabel = label;
         var window = new Window { Content = view, Width = 900, Height = 500 };
         try
         {
@@ -35,6 +37,10 @@ public sealed class LaunchdControlUiTests
             border.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs()); Dispatcher.UIThread.RunJobs();
             var stop = border.ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Header?.ToString() == UiText.Get("Stop job"));
             Assert.That(stop.IsEnabled, Is.True);
+            var addCapture = border.ContextMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, UiText.Get("Add auto capture rule")));
+            Assert.That(addCapture.IsEnabled, Is.True);
+            addCapture.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Assert.That(captureLabel, Is.EqualTo(job.Id.Label));
             snapshot = snapshot with { Jobs = [job with { ObservedIdentity = new(42, 200, ProcessLifetimeDomain.UnixMicroseconds) }] };
             await view.Refresh();
             Assert.That(((IEnumerable<LaunchdRow>)list.ItemsSource!).Single(), Is.SameAs(row));

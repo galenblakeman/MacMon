@@ -23,7 +23,7 @@ public sealed partial class MainWindow
                     _historyOrigins.SameInvestigationContext(selected, sample)).ToArray(), _session.Connections.Captures, selected)
                 : new IncidentWorkspace(await Task.Run(() => IncidentRecording.Load(path)));
             if (_closing) return;
-            _historyWindow = new HistoryWindow(workspace, IncidentFolders(), _archives.TrendSnapshot(), _archives.TrendNotice);
+            _historyWindow = new HistoryWindow(workspace, IncidentFolders(), _archives.TrendSnapshot(), _archives.TrendNotice, _preferences.Fahrenheit);
             _loadingHistory = false;
             await _historyWindow.ShowDialog(this);
         }

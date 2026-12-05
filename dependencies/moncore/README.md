@@ -1,6 +1,6 @@
 # MonCore development package
 
-MacMon consumes **MonCore 5.8.3-macos.8**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.10**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` (WinMon 5.8.3), plus
 `portable-network-identity.patch`. The package now uses the upstream `MonCore.Monitoring` namespace.
 Shared source and its portable tests remain in
@@ -102,3 +102,13 @@ It reads format 1, retains the 64 MiB compressed/256 MiB decoded/2,000,000-refer
 bounds, rejects invalid indices and preserves exact-path/lifetime/clock semantics.
 A dense 1,800-frame/500,000-Usage-observation regression reproduces the old decoded
 limit and passes with the compact codec. The full portable suite passes 1,613 tests.
+
+## Sensor acquisition identity (December 5, 2026)
+
+Version 5.8.3-macos.10 preserves the existing portable patches and adds optional
+GPU sensor generation, sensor ID and source metadata. Legacy Windows driver
+readings retain their adapter-only identity. When supplied, the acquisition identity
+participates in thermal continuity and trend buckets, preventing a restarted Mac
+helper from being joined to the previous sensor generation. Thermal history and
+incident JSON retain and validate the optional metadata. The additional portable
+regression passes with the existing suite: 1,614 tests.

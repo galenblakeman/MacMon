@@ -29,6 +29,7 @@ internal static class Program
             Console.WriteLine($"Bundled runtime: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
             return Environment.Version.Major == 10 && Environment.Version >= new Version(10, 0, 14) ? 0 : 1;
         }
+        if (args.Contains("--sensors-smoke")) return SensorSmoke.Run().GetAwaiter().GetResult();
         if (args.Contains("--probes-smoke")) return ProbeSmoke().GetAwaiter().GetResult();
         if (args.Contains("--connections-smoke")) return ConnectionsSmoke.Run();
         if (args.Contains("--traffic-smoke")) return TrafficSmoke.Run();
@@ -40,7 +41,7 @@ internal static class Program
         if (args.Length == 3 && args[0] == "--measure-process" && int.TryParse(args[1], out var pid) &&
             int.TryParse(args[2], out var seconds) && pid > 1 && seconds is >= 1 and <= 300)
             return HistoryBenchmark.MeasureProcess(pid, seconds);
-        if (args.Contains("--collector-benchmark")) return CollectorBenchmark.Run(args.Contains("--per-app-traffic"));
+        if (args.Contains("--collector-benchmark")) return CollectorBenchmark.Run(args.Contains("--per-app-traffic"), args.Contains("--hardware-sensors"));
         if (args.Contains("--presentation-benchmark")) return PresentationBenchmark.Run();
         if (args.Contains("--smoke")) return Smoke();
         using var diagnostics = LocalDiagnostics.Start(Path.Combine(MacPaths.AppSupport, "Diagnostics"));

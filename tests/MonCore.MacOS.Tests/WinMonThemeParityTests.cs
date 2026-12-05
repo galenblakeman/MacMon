@@ -120,7 +120,7 @@ public sealed class WinMonThemeParityTests
                 window.FindControl<ComboBox>("ThemeChoice")!.SelectedItem = theme;
                 Dispatcher.UIThread.RunJobs();
                 var resources = window.FindControl<ThemeVariantScope>("PreviewScope")!.Resources;
-                foreach (var metric in new[] { "Cpu", "Memory", "Storage", "Network", "Gpu" })
+                foreach (var metric in new[] { "Cpu", "Memory", "Storage", "SecondDisk", "Network", "Gpu" })
                 {
                     var gauge = window.FindControl<ResourceGauge>("Preview" + metric)!;
                     Assert.That(gauge.Fill, Is.EqualTo(resources[metric + "Text"]), theme + "/" + metric);

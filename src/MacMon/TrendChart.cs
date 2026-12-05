@@ -12,8 +12,9 @@ public sealed class TrendChart : Control
     private ResourceTrendMetric _metric;
     private DateTimeOffset _start, _end;
     private double _scale = 1;
-    internal void Set(ResourceTrendBucket[] buckets, ResourceTrendMetric metric, DateTimeOffset start, DateTimeOffset end, double scale)
-    { _buckets = buckets; _metric = metric; _start = start; _end = end; _scale = scale; InvalidateVisual(); }
+    private bool _fahrenheit;
+    internal void Set(ResourceTrendBucket[] buckets, ResourceTrendMetric metric, DateTimeOffset start, DateTimeOffset end, double scale, bool fahrenheit = false)
+    { _buckets = buckets; _metric = metric; _start = start; _end = end; _scale = scale; _fahrenheit = fahrenheit; InvalidateVisual(); }
     private IBrush Brush(string key, IBrush fallback) => this.TryFindResource(key, out var resource) && resource is IBrush brush ? brush : fallback;
     public override void Render(DrawingContext context)
     {
@@ -39,7 +40,7 @@ public sealed class TrendChart : Control
             else context.DrawEllipse(pen.Brush, null, point, 2, 2);
             previous = point; last = value; stamp = bucket.StartUtc;
         }
-        var text = new FormattedText($"0 – {max:F1}", System.Globalization.CultureInfo.CurrentCulture,
+        var text = new FormattedText(_fahrenheit ? $"32 – {max * 9 / 5 + 32:F1} °F" : $"0 – {max:F1}", System.Globalization.CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight, new Typeface("default"), 11, Brush("MacMutedBrush", Brushes.Gray));
         context.DrawText(text, new(4, Math.Max(0, Bounds.Height - 16)));
     }

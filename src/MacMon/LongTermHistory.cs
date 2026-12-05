@@ -124,6 +124,26 @@ internal sealed class LongTermHistory
         await _write;
     }
 
+    internal async Task ClearResourceTrends()
+    {
+        if (_closed || !Ready || _trendLease is null || Trends is null)
+            throw new InvalidOperationException("Resource trends are unavailable.");
+        // Serialize deletion after the previous checkpoint; retain the archive lease.
+        var previous = _write;
+        Trends = new ResourceTrendArchive();
+        _dirty = true;
+        var clearing = Task.Run(async () =>
+        {
+            await previous;
+            try { if (File.Exists(_trendPath)) File.Delete(_trendPath); _trendSaveFailed = false; }
+            catch (Exception error) when (ArchiveError(error))
+            { _trendSaveFailed = true; _failed?.Invoke(error); throw; }
+        });
+        // Keep later checkpoints usable even if this explicit operation fails.
+        _write = clearing.ContinueWith(_ => { }, TaskScheduler.Default);
+        await clearing;
+    }
+
     internal ResourceTrendArchiveState? TrendSnapshot() => TrendsEnabled ? Trends?.Snapshot(_clock.GetUtcNow()) : null;
 
     internal async Task Complete()

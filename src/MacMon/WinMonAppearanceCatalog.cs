@@ -45,6 +45,9 @@ internal static class WinMonAppearanceCatalog
         ("Wildberry" or "Gunmetal", true) => "#17668D", ("Copper", false) => "#FF9478",
         (_, true) => "#7439B3", _ => "#A18CFF"
     };
+    internal static CustomChartPalette Copy(string? name, bool light) =>
+        CustomChartPalette.From(Colors(name, light).Append(Temperature(name, light)).ToArray());
+
     internal static string[] Colors(string? name, bool light)
     {
         return (Appearance.NormalizePalette(name), light) switch

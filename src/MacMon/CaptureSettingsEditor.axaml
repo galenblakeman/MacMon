@@ -1,28 +1,34 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:local="using:MacMon" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="MacMon.CaptureSettingsEditor">
-  <UserControl.Styles><Style Selector="NumericUpDown"><Setter Property="ShowButtonSpinner" Value="False" /></Style></UserControl.Styles>
-  <StackPanel Spacing="14">
-    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{local:Loc &quot;Automatic capture&quot;}" FontSize="21" FontWeight="SemiBold" /><CheckBox Grid.Column="1" x:Name="EnabledCapture" Content="{local:Loc &quot;Off&quot;}" AutomationProperties.Name="{local:Loc &quot;Enable automatic captures&quot;}" /></Grid>
-    <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Capture a peak when a rule stays above its threshold. Readings continue while you inspect a capture.&quot;}" />
+  <UserControl.Styles>
+    <Style Selector="NumericUpDown"><Setter Property="ShowButtonSpinner" Value="False" /></Style>
+    <Style Selector="TabItem"><Setter Property="Padding" Value="8,7" /><Setter Property="FontSize" Value="13" /></Style>
+  </UserControl.Styles>
+  <StackPanel>
+    <TextBlock Text="{local:Loc &quot;Automatic captures&quot;}" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,12" />
+    <TextBlock Classes="label" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12" Text="{local:Loc &quot;Capture a peak when a rule stays above its threshold. Readings continue while you inspect a capture.&quot;}" />
+    <CheckBox x:Name="EnabledCapture" Content="{local:Loc &quot;Save a capture when a resource stays high&quot;}" Foreground="{DynamicResource MacTextBrush}" Margin="0,2,0,2" HorizontalAlignment="Left" AutomationProperties.Name="{local:Loc &quot;Enable automatic captures&quot;}" />
+    <TabControl x:Name="CaptureTabs" Margin="0,6,0,0" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Automatic captures&quot;}">
+      <TabItem Header="{local:Loc &quot;Built-in triggers&quot;}"><StackPanel Spacing="12" Margin="0,12,0,0">
     <Border Classes="card" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="1" Padding="10">
       <Grid ColumnDefinitions="*,85,Auto,65,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="8">
         <TextBlock Text="{local:Loc &quot;Rule&quot;}" Classes="label" /><TextBlock Grid.Column="1" Text="{local:Loc &quot;Above&quot;}" Classes="label" /><TextBlock Grid.Column="3" Text="{local:Loc &quot;For&quot;}" Classes="label" />
-        <CheckBox Grid.Row="1" x:Name="CpuEnabled" Content="{local:Loc &quot;CPU&quot;}" />
+        <CheckBox Grid.Row="1" x:Name="CpuEnabled" Foreground="{DynamicResource CpuText}" Content="{local:Loc &quot;CPU&quot;}" />
         <NumericUpDown Grid.Row="1" Grid.Column="1" x:Name="CpuThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="1" Grid.Column="2" Text="{local:Loc &quot;%&quot;}" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="1" Grid.Column="3" x:Name="CpuSeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="1" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
-        <CheckBox Grid.Row="2" x:Name="MemoryEnabled" Content="{local:Loc &quot;Memory&quot;}" ToolTip.Tip="{local:Loc &quot;macOS memory usage estimate&quot;}" />
+        <CheckBox Grid.Row="2" x:Name="MemoryEnabled" Foreground="{DynamicResource MemoryText}" Content="{local:Loc &quot;Memory&quot;}" ToolTip.Tip="{local:Loc &quot;macOS memory usage estimate&quot;}" />
         <NumericUpDown Grid.Row="2" Grid.Column="1" x:Name="MemoryThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="2" Grid.Column="2" Text="{local:Loc &quot;%&quot;}" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="2" Grid.Column="3" x:Name="MemorySeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="2" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
-        <CheckBox Grid.Row="3" x:Name="DiskEnabled" Content="{local:Loc &quot;Disk&quot;}" ToolTip.Tip="{local:Loc &quot;Estimated I/O activity; requires readable operation timing counters&quot;}" />
+        <CheckBox Grid.Row="3" x:Name="DiskEnabled" Foreground="{DynamicResource StorageText}" Content="{local:Loc &quot;Disk&quot;}" ToolTip.Tip="{local:Loc &quot;Estimated I/O activity; requires readable operation timing counters&quot;}" />
         <NumericUpDown Grid.Row="3" Grid.Column="1" x:Name="DiskThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="3" Grid.Column="2" Text="%" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="3" Grid.Column="3" x:Name="DiskSeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="3" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
-        <CheckBox Grid.Row="4" x:Name="Disk2Enabled" Content="{local:Loc &quot;Disk 2&quot;}" ToolTip.Tip="{local:Loc &quot;Estimated I/O activity; select a second disk under Monitoring&quot;}" />
+        <CheckBox Grid.Row="4" x:Name="Disk2Enabled" Foreground="{DynamicResource SecondDiskText}" Content="{local:Loc &quot;Disk 2&quot;}" ToolTip.Tip="{local:Loc &quot;Estimated I/O activity; select a second disk under Monitoring&quot;}" />
         <NumericUpDown Grid.Row="4" Grid.Column="1" x:Name="Disk2Threshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="4" Grid.Column="2" Text="%" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="4" Grid.Column="3" x:Name="Disk2Seconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="4" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
-        <CheckBox Grid.Row="5" x:Name="NetworkEnabled" Content="{local:Loc &quot;Network&quot;}" ToolTip.Tip="{local:Loc &quot;Busier direction: download or upload&quot;}" />
+        <CheckBox Grid.Row="5" x:Name="NetworkEnabled" Foreground="{DynamicResource NetworkText}" Content="{local:Loc &quot;Network&quot;}" ToolTip.Tip="{local:Loc &quot;Busier direction: download or upload&quot;}" />
         <NumericUpDown Grid.Row="5" Grid.Column="1" x:Name="NetworkThreshold" Minimum="0.0125" Maximum="12500" Increment="0.125" FormatString="0.####" /><TextBlock Grid.Row="5" Grid.Column="2" Text="{local:Loc &quot;MB/s&quot;}" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="5" Grid.Column="3" x:Name="NetworkSeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="5" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
-        <CheckBox Grid.Row="6" x:Name="GpuEnabled" Content="{local:Loc &quot;GPU&quot;}" />
+        <CheckBox Grid.Row="6" x:Name="GpuEnabled" Foreground="{DynamicResource GpuText}" Content="{local:Loc &quot;GPU&quot;}" />
         <NumericUpDown Grid.Row="6" Grid.Column="1" x:Name="GpuThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="6" Grid.Column="2" Text="{local:Loc &quot;%&quot;}" VerticalAlignment="Center" />
         <NumericUpDown Grid.Row="6" Grid.Column="3" x:Name="GpuSeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="6" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
         <CheckBox Grid.Row="7" x:Name="ProcessEnabled" Content="{local:Loc &quot;Any process&quot;}" />
@@ -31,14 +37,12 @@
       </Grid>
     </Border>
     <TextBlock Text="{local:Loc &quot;Disk rules use estimated I/O activity, not Windows active time. Disk 2 requires a selected second disk. Missing counters and source changes restart the duration.&quot;}" Classes="label" TextWrapping="Wrap" />
-    <TextBlock Text="{local:Loc &quot;Targeted rules&quot;}" FontWeight="SemiBold" />
-    <TextBlock Text="{local:Loc &quot;Application targets are exact executable paths; Job targets are loaded labels. Memory uses resident MiB. Job readings cover only a verified, unshared host. Network rules require per-app traffic monitoring.&quot;}" Classes="label" TextWrapping="Wrap" />
-    <local:ScopedCaptureRow x:Name="AppCpuRule" Metric="ApplicationCpu" />
-    <local:ScopedCaptureRow x:Name="AppMemoryRule" Metric="ApplicationMemory" />
-    <local:ScopedCaptureRow x:Name="AppNetworkRule" Metric="ApplicationNetwork" />
-    <local:ScopedCaptureRow x:Name="JobCpuRule" Metric="ServiceCpu" />
-    <local:ScopedCaptureRow x:Name="JobMemoryRule" Metric="ServiceMemory" />
-    <local:ScopedCaptureRow x:Name="JobNetworkRule" Metric="ServiceNetwork" />
+
+      </StackPanel></TabItem>
+      <TabItem Header="{local:Loc &quot;Apps and jobs&quot;}"><StackPanel Spacing="12" Margin="0,12,0,0">
+        <local:TargetCaptureEditor x:Name="TargetEditor" />
+      </StackPanel></TabItem>
+      <TabItem Header="{local:Loc &quot;Report options&quot;}"><StackPanel Spacing="12" Margin="0,12,0,0">
     <WrapPanel Orientation="Horizontal"><TextBlock Text="{local:Loc &quot;Wait&quot;}" VerticalAlignment="Center" /><NumericUpDown x:Name="Cooldown" Minimum="1" Maximum="3600" Width="90" Margin="8,0" /><TextBlock Text="{local:Loc &quot;seconds before capturing the same rule again&quot;}" VerticalAlignment="Center" TextWrapping="Wrap" /></WrapPanel>
     <Grid ColumnDefinitions="120,*" ColumnSpacing="12"><TextBlock Text="{local:Loc &quot;Save location&quot;}" Classes="label" VerticalAlignment="Center" />
     <TextBox Grid.Column="1" x:Name="CaptureFolder" IsReadOnly="True" AutomationProperties.Name="{local:Loc &quot;Capture save location&quot;}" /></Grid>
@@ -47,5 +51,7 @@
     <CheckBox x:Name="NotifyCapture" Content="{local:Loc &quot;Notify when a report is saved&quot;}" />
     <TextBlock Text="{local:Loc &quot;macOS asks permission when you enable notifications and save.&quot;}" Classes="label" TextWrapping="Wrap" />
     <TextBlock x:Name="FolderStatus" Classes="label" TextWrapping="Wrap" />
+      </StackPanel></TabItem>
+    </TabControl>
   </StackPanel>
 </UserControl>

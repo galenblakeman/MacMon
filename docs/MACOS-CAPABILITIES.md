@@ -72,10 +72,11 @@ enumeration remains the implemented open-file reading.
 | --- | --- |
 | Historical/daily/seven-day Usage | Observed CPU/disk intervals; exact paths; persisted calendar zone; no invented downtime or live running counts in archived periods. Boot epochs isolate lifetime caches. |
 | Minute resource trends | Seven days of supported native CPU, resident/system memory, disk activity estimates/throughput, interface throughput and device GPU readings. Independent source/gap coverage is retained. |
-| System commit utilization, Windows paging-read rate, thermal histories and per-disk latency | Unavailable in this release. Native pressure/page-ins are not relabeled as Windows commit/paging metrics; throughput/activity estimates do not establish disk latency. These unsupported metrics are excluded from the trend selector. |
+| System commit utilization, Windows paging-read rate and per-disk latency | Unavailable in this release. Native pressure/page-ins are not relabeled as Windows commit/paging metrics; throughput/activity estimates do not establish disk latency. These unsupported metrics are excluded from the trend selector. |
+| Temperature and fan monitoring | Opt-in bundled user-permission AppleSMC helper. Characterized CPU package/diode or core-sensor average; integrated Apple GPU sensor average; named fan RPM, including valid zero. Missing sensors, denied access and stale readings remain unavailable. Temperatures have dedicated/Focus charts, restart history, incidents, CSV and minute maximum trends. Disk temperatures are unavailable until a verified device-specific provider exists. |
 | Latency observations | Explicitly opt-in ICMP through the system route, independent of selected interface. Reply, timeout and unavailable outcomes stay distinct; no probe failure alone establishes a network outage. IPv4/IPv6 loopback validated. |
 | Targeted automatic incidents | Exact executable paths or fresh launchd labels; native resident-memory and full-lifetime traffic accounting. Missing/unreadable/shared Job hosts are unavailable. No per-process GPU rule is invented. |
-| Custom palettes | Six native resource channels are editable. The interoperable file’s seventh temperature color is preserved as metadata and does not add a thermal collector. |
+| Custom palettes | Six native resource channels are editable. The interoperable file’s seventh temperature color supplies the solid Focus temperature trace. |
 
 Dual-architecture SDK/collector syntax checks and the native exact-lifetime,
 footprint/open-file/nice smokes pass for the current arm64 package and under

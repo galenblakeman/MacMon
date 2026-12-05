@@ -11,7 +11,7 @@ public sealed record ResourceDetailSnapshot(string Title, string Status, string 
 public static class ResourceDetails
 {
     public static ResourceDetailSnapshot Create(ResourceMetric metric, MonitorSample? sample, MacMemorySnapshot? memory,
-        GaugeReading reading, int logicalCores, MacVolumeSnapshot? volume = null)
+        GaugeReading reading, int logicalCores, MacVolumeSnapshot? volume = null, MacSensorSnapshot? sensors = null, bool fahrenheit = false, IReadOnlyList<MonitorSample>? history = null)
     {
         if (sample is null) { volume = null; memory = null; reading = GaugeReading.Empty; }
         var r = sample?.Resources;
@@ -78,6 +78,8 @@ public static class ResourceDetails
                 break;
             default: throw new ArgumentOutOfRangeException(nameof(metric));
         }
+        if (sensors is not null && sample is not null)
+            SensorPresentation.AddDetails(rows, metric, sample, sensors, fahrenheit, history ?? []);
         rows.Add(new(UiText.Format("Peak · last {0} minutes", reading.WindowSeconds / 60), reading.PeakText));
         rows.Add(new(UiText.Get(metric is ResourceMetric.Storage or ResourceMetric.SecondDisk ? "Peak estimated I/O activity" : "Peak utilization"), reading.Maximum == 100 ? Percent(reading.Peak) : ResourceGaugeHistory.NetworkRate(reading.Peak)));
         if (reading.PeakTimestamp is { } peakTime)

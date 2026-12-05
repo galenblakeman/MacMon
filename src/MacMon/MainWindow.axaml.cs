@@ -249,6 +249,10 @@ public sealed partial class MainWindow : Window
             UiText.Interpolate($"{UiText.Get(r.DiskName)} · read + write\n{Rate(ResourceCharts.DiskRate(r, false))}"),
             r.GpuName.Length > 0 ? r.GpuName : UiText.Get("Device utilization unavailable"),
             UiText.Interpolate($"{UiText.Get(r.SecondaryDiskName)} · read + write\n{Rate(ResourceCharts.DiskRate(r, true))}")];
+        if (_preferences.HardwareSensorsEnabled)
+            foreach (var metric in new[] { 0, 3, 4, 5 })
+                if (SensorPresentation.Value(sample, metric) is { } temperature)
+                    descriptions[metric] += " · " + SensorPresentation.Temperature(temperature, _preferences.Fahrenheit);
         var gauges = VisibleGauges;
         for (var index = 0; index < gauges.Length; index++) gauges[index].Update(_gaugeHistory.Readings[index], descriptions[index]);
     }
@@ -374,6 +378,7 @@ public sealed partial class MainWindow : Window
         try
         {
             await Task.Run(() => { if (kind == CsvExportKind.Services) LaunchdCsv.Write(path, jobs);
+                else if (kind == CsvExportKind.ResourceHistory) MacResourceCsv.Write(path, samples);
                 else CsvExport.Write(path, kind, samples, apps, since, machine, notAttributed, connections: connections, usagePeriod: period); });
             _operationStatus = kind == CsvExportKind.Services ? UiText.Interpolate($"Exported {jobs.Length} job observations to {path}") : kind == CsvExportKind.UsageTotals ? UiText.Interpolate($"Exported usage to {path}") : UiText.Interpolate($"Exported {samples.Length} retained samples to {path}");
         }
@@ -566,7 +571,7 @@ public sealed partial class MainWindow : Window
         if (_source.NetworkInterfaceId is { Length: > 0 } id && networks.All(choice => choice.Id != id))
             networks.Add(new(id, UiText.Interpolate($"{id} · disconnected")));
         var window = new SettingsWindow(PreferencesSnapshot(), networks, section ?? _settingsSection,
-            _preferencesWritable, SaveSettings, _source.DiskChoices);
+            _preferencesWritable, SaveSettings, _source.DiskChoices, sensors: () => _source.Sensors, retrySensors: _source.RetrySensors, clearResourceTrends: _archives.ClearResourceTrends);
         if (captureTarget is { Valid: true }) window.PrepareCaptureRule(captureTarget);
         if (CompactMode) window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         try { await window.ShowDialog(this); }
@@ -592,12 +597,13 @@ public sealed partial class MainWindow : Window
         await _checkpointWriter.SetEnabled(_keepHistory, deleteDisabledHistory: previouslyKeptHistory && !_keepHistory && _historyWritable);
         _session.History.Resize(snapshot.RetentionSeconds);
         _gaugeHistory.WindowSeconds = snapshot.GaugePeakWindowSeconds;
-        RestoreCharts();
         _source.NetworkInterfaceId = snapshot.NetworkId;
         _source.PerAppTrafficEnabled = snapshot.PerAppTrafficEnabled;
+        _source.HardwareSensorsEnabled = snapshot.HardwareSensorsEnabled;
         _source.NetworkProbeTargets = snapshot.NetworkProbesEnabled ? snapshot.NetworkProbeTargets : [];
         _source.PrimaryDiskId = snapshot.PrimaryDiskId; _source.SecondaryDiskId = snapshot.SecondaryDiskId;
         UpdateDiskLayout();
+        RestoreCharts();
         if (_captureOptions.Enabled != snapshot.Captures.Enabled ||
             _captureOptions.CooldownSeconds != snapshot.Captures.CooldownSeconds ||
             !_captureOptions.Rules.SequenceEqual(snapshot.Captures.Rules))
@@ -666,6 +672,7 @@ public sealed partial class MainWindow : Window
         _gaugeHistory.WindowSeconds = _preferences.GaugePeakWindowSeconds;
         _source.NetworkInterfaceId = _preferences.NetworkId;
         _source.PerAppTrafficEnabled = _preferences.PerAppTrafficEnabled;
+        _source.HardwareSensorsEnabled = _preferences.HardwareSensorsEnabled;
         _source.NetworkProbeTargets = _preferences.NetworkProbesEnabled ? _preferences.NetworkProbeTargets : [];
         _captureOptions = _preferences.Captures;
         ConfigureJobCaptureMonitoring();

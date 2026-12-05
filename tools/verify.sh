@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/artifacts/clang-module-cache}"
 export SWIFT_MODULECACHE_PATH="${SWIFT_MODULECACHE_PATH:-$PWD/artifacts/swift-module-cache}"
 mkdir -p "$CLANG_MODULE_CACHE_PATH" "$SWIFT_MODULECACHE_PATH"
-if [[ ! -f artifacts/local-feed/MonCore.5.8.3-macos.8.nupkg ]]; then
+if [[ ! -f artifacts/local-feed/MonCore.5.8.3-macos.10.nupkg ]]; then
     echo "Run bash tools/bootstrap-moncore.sh first." >&2
     exit 1
 fi
@@ -13,6 +13,7 @@ dotnet restore MacMon.slnx --locked-mode
 dotnet build MacMon.slnx -c Release --no-restore -m:1 -p:UseSharedCompilation=false
 xcrun clang -fsyntax-only -arch arm64 -arch x86_64 tools/check-endpoint-layout.c
 xcrun clang -Wall -Wextra -Werror -fsyntax-only -arch arm64 -arch x86_64 src/MonCore.MacOS.Native/TrafficControl.c
+xcrun clang -Wall -Wextra -Werror -fsyntax-only -arch arm64 -arch x86_64 src/MonCore.MacOS.Native/SensorHelper.c
 dotnet run --project tools/LocalizationAudit -c Release --no-build --no-restore
 dotnet test tests/MonCore.MacOS.Tests/MonCore.MacOS.Tests.csproj -c Release --no-build --no-restore -m:1 -p:UseSharedCompilation=false
 bash -n tools/package-app.sh tools/package-release.sh tools/bootstrap-sparkle.sh tools/ci-signing.sh tools/build-native.sh tools/build-collectors.sh
@@ -25,5 +26,6 @@ if [[ "${1:-}" == "--smoke" ]]; then
     dotnet run --project src/MacMon -c Release --no-build --no-restore -- --launchd-smoke
     dotnet run --project src/MacMon -c Release --no-build --no-restore -- --application-smoke
     dotnet run --project src/MacMon -c Release --no-build --no-restore -- --process-details-smoke
+    dotnet run --project src/MacMon -c Release --no-build --no-restore -- --sensors-smoke
     dotnet run --project src/MacMon -c Release --no-build --no-restore -- --hardware-smoke
 fi

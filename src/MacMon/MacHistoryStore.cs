@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using MonCore.Monitoring;
 
 namespace MacMon;
@@ -55,7 +56,7 @@ public static class MacHistoryStore
                 using (var bounded = new BudgetStream(zip, MaxExpandedBytes))
                 using (var writer = new BinaryWriter(bounded, Encoding.UTF8, leaveOpen: true))
                 {
-                    writer.Write(Magic); writer.Write(5); writer.Write(frequency);
+                    writer.Write(Magic); writer.Write(6); writer.Write(frequency);
                     writer.Write(strings.Count);
                     var stringBytes = 0;
                     foreach (var text in strings.Keys)
@@ -131,7 +132,7 @@ public static class MacHistoryStore
             using var reader = new BinaryReader(bounded, Encoding.UTF8);
             if (reader.ReadInt32() != Magic) throw new InvalidDataException("Not a MacMon history file.");
             var version = reader.ReadInt32();
-            if (version is not (1 or 2 or 3 or 4 or 5)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
+            if (version is not (1 or 2 or 3 or 4 or 5 or 6)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
             var savedFrequency = reader.ReadInt64();
             if (savedFrequency <= 0) throw new InvalidDataException("Invalid saved clock frequency.");
             var strings = new string[Count(reader, 65_536)];
@@ -257,6 +258,14 @@ public static class MacHistoryStore
             ValidateProbe(probe); w.Write(text[probe.Target]); w.Write((byte)probe.Outcome);
             w.Write(probe.RoundTripMilliseconds is not null); if (probe.RoundTripMilliseconds is { } latency) w.Write(latency);
         }
+        if (r.CpuTemperature is null && r.GpuThermals.Count == 0 && r.ThermalZones.Count == 0 && r.DiskTemperatureCelsius is null &&
+            r.SecondaryDiskTemperatureCelsius is null && r.CpuPerformanceLimitPercent is null && r.CpuPerformanceLimitFlags is null && r.GpuGraphicsClockMhz is null)
+        { w.Write(0); return; }
+        var thermal = ThermalHistory.From(r);
+        if (!thermal.Valid()) throw new InvalidDataException("Invalid historical sensors.");
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(thermal);
+        if (bytes.Length > 65536) throw new InvalidDataException("Historical sensors exceed size limit.");
+        w.Write(bytes.Length); w.Write(bytes);
     }
     private static ResourceSample ReadResources(BinaryReader r, Func<string> text, int version)
     {
@@ -283,6 +292,18 @@ public static class MacHistoryStore
         {
             var probe = new NetworkProbeReading(text(), (NetworkProbeOutcome)r.ReadByte(), r.ReadBoolean() ? r.ReadInt64() : null);
             ValidateProbe(probe); result = result with { NetworkProbe = probe };
+        }
+        if (version >= 6)
+        {
+            var length = Count(r, 65536);
+            if (length == 0) return result;
+            var bytes = r.ReadBytes(length);
+            if (bytes.Length != length) throw new InvalidDataException("Incomplete historical sensors.");
+            ThermalHistory? thermal;
+            try { thermal = JsonSerializer.Deserialize<ThermalHistory>(bytes); }
+            catch (JsonException ex) { throw new InvalidDataException("Invalid historical sensors.", ex); }
+            if (thermal is null || !thermal.Valid()) throw new InvalidDataException("Invalid historical sensors.");
+            result = thermal.Apply(result);
         }
         return result;
     }

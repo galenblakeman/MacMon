@@ -11,18 +11,19 @@ public sealed partial class HistoryWindow : Window
     private IncidentWorkspace _workspace;
     private readonly string[] _libraryFolders;
     private bool _refreshing, _busy;
+    private readonly bool _fahrenheit;
     private static readonly CaptureMetric[] Metrics = [CaptureMetric.Cpu, CaptureMetric.Memory,
-        CaptureMetric.PrimaryDisk, CaptureMetric.SecondaryDisk, CaptureMetric.Network, CaptureMetric.Gpu];
-    private static readonly string[] Labels = ["CPU", "Memory", "Disk", "Disk 2", "Network", "GPU"];
-    private static readonly int[] ChartMetrics = [0, 1, 3, 5, 2, 4];
+        CaptureMetric.PrimaryDisk, CaptureMetric.SecondaryDisk, CaptureMetric.Network, CaptureMetric.Gpu, CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature, CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature];
+    private static readonly string[] Labels = ["CPU", "Memory", "Disk", "Disk 2", "Network", "GPU", "CPU temperature", "GPU temperature", "Disk temperature", "Disk 2 temperature"];
+    private static readonly int[] ChartMetrics = [0, 1, 3, 5, 2, 4, 0, 4, 3, 5];
     private static FilePickerFileType FileType => new(UiText.Get("MacMon incident")) { Patterns = ["*.mmincident"] };
 
     public HistoryWindow() : this(IncidentWorkspace.Capture([], [], null)) { }
 
-    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null, ResourceTrendArchiveState? trends = null, string? trendNotice = null)
+    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null, ResourceTrendArchiveState? trends = null, string? trendNotice = null, bool fahrenheit = false)
     {
         InitializeComponent();
-        _workspace = workspace;
+        _workspace = workspace; _fahrenheit = fahrenheit;
         _libraryFolders = (libraryFolders ?? [IncidentLibrary.Folder]).Prepend(IncidentLibrary.Folder).Distinct(StringComparer.Ordinal).ToArray();
         MetricChoice.ItemsSource = Labels.Select(UiText.Get).ToArray();
         MetricChoice.SelectedIndex = Math.Max(0, Array.IndexOf(Metrics, workspace.Metric));
@@ -41,7 +42,7 @@ public sealed partial class HistoryWindow : Window
                 _workspace.Select(Array.FindIndex(_workspace.Samples.ToArray(), SampleKey.Of(peak).Matches));
             Refresh();
         };
-        OpenTrends.Click += async (_, _) => await new TrendsWindow(trends, trendNotice).ShowDialog(this);
+        OpenTrends.Click += async (_, _) => await new TrendsWindow(trends, trendNotice, _fahrenheit).ShowDialog(this);
         SaveIncident.Click += async (_, _) => await Save();
         ExportIncident.Click += async (_, _) => await Export();
         Timeline.LiveRequested += () => { _workspace.Select(_workspace.Samples.Count - 1); Refresh(); };
@@ -58,6 +59,8 @@ public sealed partial class HistoryWindow : Window
         {
             MetricChoice.SelectedIndex = Math.Max(0, Array.IndexOf(Metrics, _workspace.Metric));
             var metric = ChartMetrics[MetricChoice.SelectedIndex];
+            Timeline.Mode = ThermalMetrics.IsTemperature(_workspace.Metric) ? ResourceChartMode.Temperatures : ResourceChartMode.Focus;
+            Timeline.SensorsEnabled = true; Timeline.Fahrenheit = _fahrenheit;
             Timeline.FocusMetric = metric; Timeline.VisibleMetrics = 1 << metric;
             Timeline.RangeSeconds = Math.Max(120, (int)Math.Ceiling(_workspace.Samples.Count == 0 ? 0 :
                 (_workspace.Samples[^1].Timestamp - _workspace.Samples[0].Timestamp).TotalSeconds));
@@ -75,6 +78,12 @@ public sealed partial class HistoryWindow : Window
                 var unit = rule.IsNetwork ? "MB/s" : rule.IsMemory ? "MiB" : rule.IsProcessCpu ? "% of one core" : "%";
                 Coverage.Text += "\n" + UiText.Format("Rule: {0} · Peak: {1} · Target: {2}", MacCaptureReports.MetricLabel(trigger.Metric),
                     $"{value:F1} {UiText.Get(unit)}", trigger.Target.Length > 0 ? trigger.Target : UiText.Get("System"));
+            }
+            if (_workspace.Selected is { } sensorSample)
+            {
+                Coverage.Text += "\n" + string.Join(" · ", new[] { 0, 4, 3, 5 }.Select(m => UiText.Get(ResourceCharts.Names[m]) + " " + SensorPresentation.Temperature(SensorPresentation.Value(sensorSample, m), _fahrenheit)));
+                if (sensorSample.Resources.CpuTemperature is { } cpu)
+                    Coverage.Text += "\n" + UiText.Get(cpu.SensorName) + " · " + cpu.Source;
             }
             ToolTip.SetTip(Coverage, Coverage.Text);
             SelectedTime.Text = _workspace.Selected?.Timestamp.ToLocalTime().ToString("F", CultureInfo.CurrentCulture) ?? UiText.Get("No retained observations");
@@ -99,7 +108,7 @@ public sealed partial class HistoryWindow : Window
     private string Reading(IncidentTimeline.Reading reading, bool process = false)
     {
         if (reading.Average is not { } value) return "—";
-        var text = _workspace.Metric == CaptureMetric.Memory && process ? TableUnits.Memory(value)
+        var text = ThermalMetrics.IsTemperature(_workspace.Metric) ? SensorPresentation.Temperature(value, _fahrenheit) : _workspace.Metric == CaptureMetric.Memory && process ? TableUnits.Memory(value)
             : _workspace.Metric == CaptureMetric.Network || process && _workspace.Metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk
                 ? TableUnits.IoRate(value * (_workspace.Metric == CaptureMetric.Network && !process ? 125000 : 1))
                 : $"{value:F1}%";

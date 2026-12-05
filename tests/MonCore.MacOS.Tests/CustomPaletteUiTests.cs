@@ -79,12 +79,11 @@ public sealed class CustomPaletteUiTests
         {
             window.ApplyImportedPalettes([CustomPaletteTests.Palette("Imported")]);
             Assert.That(prefs.CustomPalettes, Has.Length.EqualTo(1));
-            window.FindControl<Button>("DeletePalette")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.That(window.FindControl<ComboBox>("PaletteChoice")!.SelectedItem, Is.EqualTo("Classic"));
-            Assert.That(window.FindControl<Button>("DeletePalette")!.IsEnabled, Is.False);
+            Assert.That(window.FindControl<ComboBox>("PaletteChoice")!.SelectedItem, Is.EqualTo(entry.Selection), "Import preserves the selected palette");
+            Assert.That(window.FindControl<StackPanel>("PaletteRows")!.Children, Has.Count.EqualTo(2));
             Assert.That(prefs.Palette, Is.EqualTo(entry.Selection));
             window.FindControl<Button>("SaveSettings")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.That(saved!.CustomPalettes!.Single().Id, Is.EqualTo(entry.Id));
+            Assert.That(saved!.CustomPalettes!.Select(p => p.Name), Is.EquivalentTo(new[] { entry.Name, "Imported" }));
         }
         finally { window.Close(); }
     }
@@ -111,7 +110,8 @@ public sealed class CustomPaletteUiTests
                 var settings = new SettingsWindow(new() { Theme = theme, Palette = entry.Selection, CustomPalettes = [entry] }, [], 1, true, _ => Task.FromResult<string?>(null)); settings.Show();
                 try
                 {
-                    Assert.That(settings.FindControl<Button>("EditPaletteButton")!.IsEnabled, Is.True);
+                    settings.FindControl<TabControl>("AppearanceTabs")!.SelectedIndex = 2;
+                    Assert.That(settings.FindControl<StackPanel>("PaletteRows")!.Children, Has.Count.EqualTo(1));
                     Assert.That(settings.FindControl<ComboBox>("PaletteChoice")!.SelectedItem, Is.EqualTo(entry.Selection));
                     Render(settings, $"palette-settings-{language}-{theme}");
                 }

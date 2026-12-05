@@ -123,12 +123,12 @@ public sealed class SettingsWindowTests
                 Assert.That(Get<Button>(window, "SaveSettings").Content, Is.EqualTo(UiText.Get("Save")));
                 if (section == SettingsSection.AutomaticCaptures)
                 {
-                    foreach (var input in Get<CaptureSettingsEditor>(window, "CaptureEditor").GetVisualDescendants().OfType<NumericUpDown>())
+                    foreach (var input in Get<CaptureSettingsEditor>(window, "CaptureEditor").GetVisualDescendants().OfType<NumericUpDown>().Where(input => input.IsEffectivelyVisible))
                     {
                         var text = input.GetVisualDescendants().OfType<TextBox>().First();
                         Assert.That(text.Bounds.Width, Is.GreaterThanOrEqualTo(40), input.Name);
-                        var scopedMetric = input.GetVisualAncestors().OfType<ScopedCaptureRow>().FirstOrDefault()?.Metric;
-                        var networkThreshold = input.Name == "NetworkThreshold" || input.Name == "Threshold" &&
+                        var scopedMetric = input.GetVisualAncestors().OfType<TargetCaptureEditor>().FirstOrDefault()?.CurrentMetric;
+                        var networkThreshold = input.Name == "NetworkThreshold" || input.Name == "TargetThreshold" &&
                             scopedMetric is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork;
                         Assert.That(text.Text, Does.Match(networkThreshold ? @"^\d+(?:[.,]\d{1,4})?$" : @"^\d+[.,]\d$"), input.Name);
                     }
@@ -255,9 +255,10 @@ public sealed class SettingsWindowTests
     {
         SettingsValues? captured = null;
         var fail = true;
-        var window = Window(values => { captured = values; return Task.FromResult<string?>(fail ? "Disk full" : null); });
+        var window = new SettingsWindow(new MacPreferences { AlwaysOnTop = true }, [new("", "Automatic"), new("en1", "Wi-Fi")],
+            SettingsSection.Appearance, true, values => { captured = values; return Task.FromResult<string?>(fail ? "Disk full" : null); });
         window.Show();
-        Get<CheckBox>(window, "TopmostSetting").IsChecked = true;
+        Assert.That(window.FindControl<CheckBox>("TopmostSetting"), Is.Null);
         Get<CheckBox>(window, "KeepHistorySetting").IsChecked = true;
         Get<ComboBox>(window, "ThemeChoice").SelectedItem = "Light";
         Get<ComboBox>(window, "PaletteChoice").SelectedItem = "Colorblind";

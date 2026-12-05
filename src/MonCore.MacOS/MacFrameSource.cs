@@ -7,6 +7,10 @@ namespace MonCore.MacOS;
 public sealed class MacFrameSource : IFrameSource
 {
     private readonly IMacSystemReader _reader;
+    private readonly IMacSensorReader _sensors;
+    public bool HardwareSensorsEnabled { get => _sensors.Enabled; set => _sensors.Enabled = value; }
+    public MacSensorSnapshot Sensors => _sensors.Snapshot;
+    public void RetrySensors() => _sensors.Retry();
     private readonly IMacProcessReader? _processReader;
     private readonly IMacConnectionsReader? _connections;
     private readonly Func<IMacTrafficReader> _createTraffic;
@@ -52,9 +56,10 @@ public sealed class MacFrameSource : IFrameSource
     public MacFrameSource() : this(new DarwinSystemReader(), new MacProcessReader(), new MacConnectionsReader()) { }
 
     internal MacFrameSource(IMacSystemReader reader, IMacProcessReader? processReader = null, IMacConnectionsReader? connections = null,
-        Func<IMacTrafficReader>? createTraffic = null)
+        Func<IMacTrafficReader>? createTraffic = null, IMacSensorReader? sensors = null)
     {
         _reader = reader;
+        _sensors = sensors ?? new MacSensorReader();
         _processReader = processReader;
         _connections = connections;
         _createTraffic = createTraffic ?? (() => new MacTrafficReader());
@@ -194,6 +199,7 @@ public sealed class MacFrameSource : IFrameSource
                 SecondaryDiskWriteBytesPerSecond = MacDiskSelection.Rate(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid, false)
             }
         };
+        if (HardwareSensorsEnabled) sample = sample with { Resources = Sensors.Apply(sample.Resources) };
         _priorPrimaryDisk = primaryDisk; _priorSecondaryDisk = secondaryDisk;
         // Baseline and wake gaps are expected. A failed native CPU read is reported separately.
         return new CapturedFrame(sample, Error: current.Cpu is null ? SamplingError.CpuUnavailable :
@@ -290,6 +296,7 @@ public sealed class MacFrameSource : IFrameSource
         if (_disposed) return;
         _disposed = true;
         _probes.Dispose();
+        _sensors.Dispose();
         _reader.Dispose();
         _processReader?.Dispose();
         _traffic?.Dispose(); _traffic = null;

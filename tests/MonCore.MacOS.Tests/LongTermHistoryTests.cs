@@ -13,6 +13,36 @@ public sealed class LongTermHistoryTests
     { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000, Resources = new() { TotalMemoryBytes = 4096, UsedMemoryBytes = 1024 } };
 
     [Test]
+    public async Task ClearingTrendsKeepsUsageAndRecordingEnabledAndPersistsOnlyNewSamples()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "macmon-clear-trends-" + Guid.NewGuid());
+        var store = new LongTermHistory(folder, "boot-a");
+        try
+        {
+            await store.Load(); var first = Sample(); store.Record(first);
+            Assert.That(store.TrendSnapshot()!.Buckets, Is.Not.Empty);
+            var day = store.Usage!.CalendarDate(first.Timestamp);
+            var usage = store.Usage.Query(day, day).ObservedSeconds;
+            await store.ClearResourceTrends();
+            Assert.That(store.TrendsEnabled, Is.True);
+            Assert.That(store.TrendSnapshot()!.Buckets, Is.Empty);
+            Assert.That(store.Usage.Query(day, day).ObservedSeconds, Is.EqualTo(usage));
+            var next = first with { Timestamp = first.Timestamp.AddSeconds(1), MonotonicTimestamp = first.MonotonicTimestamp + Stopwatch.Frequency };
+            store.Record(next);
+            Assert.That(store.TrendSnapshot()!.Buckets, Is.Not.Empty);
+            await store.Complete();
+            var restored = new LongTermHistory(folder, "boot-a");
+            try
+            {
+                await restored.Load();
+                Assert.That(restored.TrendSnapshot()!.Buckets, Is.Not.Empty);
+            }
+            finally { await restored.Complete(); }
+        }
+        finally { await store.Complete(); if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
+
+    [Test]
     public async Task DailyUsageAndMinuteTrendsPersistWithoutReplayingRestoredSamples()
     {
         var folder = Path.Combine(Path.GetTempPath(), "macmon-long-term-" + Guid.NewGuid());

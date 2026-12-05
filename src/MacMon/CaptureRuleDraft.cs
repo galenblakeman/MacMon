@@ -10,7 +10,11 @@ public sealed record CaptureRuleTarget(bool Job, string Target)
     {
         if (!Valid) throw new ArgumentException("Invalid capture target.", nameof(Target));
         options = options.Normalized();
-        return options with { Rules = options.Rules.Select(rule => rule.Metric == Metric
-            ? rule with { Target = Target, Enabled = true } : rule).ToArray() };
+        var rules = options.Rules.Where(rule => rule.Metric != Metric || rule.Enabled || rule.Target.Length > 0).ToList();
+        if (rules.Any(rule => rule.Metric == Metric && rule.Target == Target)) return options;
+        if (rules.Count(rule => rule.Metric == Metric) >= MacCaptureOptions.MaximumTargetsPerMetric)
+            throw new InvalidOperationException("Target rule limit reached.");
+        rules.Add(CaptureRuleSetting.Defaults.First(rule => rule.Metric == Metric) with { Target = Target, Enabled = true });
+        return (options with { Rules = rules }).Normalized();
     }
 }

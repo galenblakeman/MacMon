@@ -32,6 +32,15 @@ public sealed class ChartReadabilityTests
                     Assert.That(chart.Panels.Length, Is.EqualTo(chart.ProcessorCount));
                     continue;
                 }
+                if (mode == ResourceChartMode.Temperatures)
+                {
+                    Assert.That(chart.Panels.SelectMany(p => p.Metrics), Is.EquivalentTo(new[] { 0, 3, 4, 5 }));
+                    var temperatureLabels = Enumerable.Range(0, 5).Select(i => SensorPresentation.TemperatureAxis(chart.Maximum(0) * (1 - i / 4d), false));
+                    var temperatureWidth = Math.Ceiling(temperatureLabels.Max(label => new FormattedText(label, CultureInfo.CurrentCulture,
+                        FlowDirection.LeftToRight, new Typeface("Inter, Arial"), 12, Brushes.White).Width) + 10);
+                    Assert.That(chart.Panels.All(p => p.LabelWidth == temperatureWidth), Is.True);
+                    continue;
+                }
                 var metrics = ResourceCharts.Metrics(chart.VisibleMetrics);
                 var labels = mode == ResourceChartMode.Overlay
                     ? ResourceCharts.AxisLabels(metrics[0], chart.Maximum(metrics[0])).AsEnumerable()

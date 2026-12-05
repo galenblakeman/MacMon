@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon" x:Class="MacMon.TargetCaptureEditor">
+  <StackPanel Spacing="10">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+      <TextBlock Classes="label" TextWrapping="Wrap" VerticalAlignment="Center" Text="{local:Loc &quot;Capture activity for an exact executable path or loaded job label.&quot;}" />
+      <Button Grid.Column="1" x:Name="AddRuleButton" Content="{local:Loc &quot;Add rule&quot;}" />
+    </Grid>
+    <TextBlock x:Name="NoTargetRules" Classes="label" Text="{local:Loc &quot;No app or job rules yet.&quot;}" TextWrapping="Wrap" />
+    <ItemsControl x:Name="TargetRulesList">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="local:TargetCaptureRow">
+          <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" IsCheckedChanged="TargetEnabledChanged" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Summary}" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Summary}" Classes="label" FontSize="12" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Grid.Column="2" Content="{local:Loc &quot;Edit rule&quot;}" Click="EditRuleClicked" VerticalAlignment="Center" AutomationProperties.HelpText="{Binding Name}" />
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Border x:Name="RuleEditor" IsVisible="False" Background="{DynamicResource MacHeaderSurfaceBrush}" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+      <StackPanel Spacing="10">
+        <TextBlock x:Name="EditorHeading" FontSize="15" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="2*,3*" ColumnSpacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{local:Loc &quot;Target type&quot;}" Classes="label" />
+            <ComboBox x:Name="TargetType" Width="NaN" MaxWidth="Infinity" HorizontalAlignment="Stretch" AutomationProperties.Name="{local:Loc &quot;Target type&quot;}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock x:Name="TargetNameLabel" Classes="label" />
+            <TextBox x:Name="TargetName" MaxLength="512" AutomationProperties.Name="{Binding Text, ElementName=TargetNameLabel}" />
+          </StackPanel>
+        </Grid>
+        <WrapPanel ItemSpacing="10" LineSpacing="8">
+          <StackPanel Spacing="4" Width="124">
+            <TextBlock Text="{local:Loc &quot;Metric&quot;}" Classes="label" />
+            <ComboBox x:Name="TargetMetric" Width="NaN" MaxWidth="Infinity" HorizontalAlignment="Stretch" AutomationProperties.Name="{local:Loc &quot;Metric&quot;}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="{local:Loc &quot;Above&quot;}" Classes="label" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <NumericUpDown x:Name="TargetThreshold" Width="95" ShowButtonSpinner="False" AutomationProperties.Name="{local:Loc &quot;Target threshold&quot;}" />
+              <TextBlock x:Name="ThresholdUnit" Classes="label" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="{local:Loc &quot;For&quot;}" Classes="label" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <NumericUpDown x:Name="TargetDuration" Width="75" Minimum="1" Maximum="300" ShowButtonSpinner="False" AutomationProperties.Name="{local:Loc &quot;Target duration seconds&quot;}" />
+              <TextBlock Text="{local:Loc &quot;s&quot;}" Classes="label" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+        </WrapPanel>
+        <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Application targets are exact executable paths; Job targets are loaded labels. Memory uses resident MiB. Job readings cover only a verified, unshared host. Network rules require per-app traffic monitoring.&quot;}" />
+        <TextBlock x:Name="EditorError" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+        <WrapPanel HorizontalAlignment="Right" ItemSpacing="6" LineSpacing="6">
+          <Button x:Name="RemoveRuleButton" Content="{local:Loc &quot;Remove&quot;}" />
+          <Button x:Name="DiscardRuleButton" Content="{local:Loc &quot;Discard&quot;}" />
+          <Button x:Name="ApplyRuleButton" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

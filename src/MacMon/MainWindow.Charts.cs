@@ -24,9 +24,10 @@ public sealed partial class MainWindow
     private static readonly ChartChoice[] ChartChoices = [new("Overlay", ResourceChartMode.Overlay),
         new("Small multiples", ResourceChartMode.SmallMultiples), new("Heatmap", ResourceChartMode.Heatmap),
         new("Logical processors", ResourceChartMode.LogicalProcessors),
+        new("Temperatures", ResourceChartMode.Temperatures),
         new("Focus · CPU", ResourceChartMode.Focus), new("Focus · Memory", ResourceChartMode.Focus, 1),
         new("Focus · Disk", ResourceChartMode.Focus, 3), new("Focus · Network", ResourceChartMode.Focus, 2), new("Focus · GPU", ResourceChartMode.Focus, 4), new("Focus · Disk 2", ResourceChartMode.Focus, 5)];
-    private ChartChoice[] AvailableChartChoices => ChartChoices.Where(c => c.Focus != 5 || SecondDiskCard.IsVisible).ToArray();
+    private ChartChoice[] AvailableChartChoices => ChartChoices.Where(c => (c.Focus != 5 || SecondDiskCard.IsVisible) && (c.Mode != ResourceChartMode.Temperatures || _preferences.HardwareSensorsEnabled)).ToArray();
     private void UpdateDiskLayout()
     {
         var enabled = _source.SecondaryDiskId is not null;
@@ -137,7 +138,13 @@ public sealed partial class MainWindow
         }
         ToolTip.SetTip(ChartModeBox, choice.ToString());
         Chart.Mode = choice.Mode;
+        Chart.SensorsEnabled = _preferences.HardwareSensorsEnabled;
+        Chart.Fahrenheit = _preferences.Fahrenheit;
+        foreach (var legend in ChartLegend.Children.OfType<Control>())
+            if (legend.Tag is int metric) legend.IsVisible = (metric != 5 || SecondDiskCard.IsVisible) &&
+                (choice.Mode != ResourceChartMode.Temperatures || metric is 0 or 3 or 4 or 5);
         Chart.VisibleMetrics = MetricSwitches.Select((toggle, i) => toggle.IsChecked == true ? 1 << i : 0).Sum() & (SecondDiskCard.IsVisible ? 63 : 31);
+        if (choice.Mode == ResourceChartMode.Temperatures) Chart.VisibleMetrics &= 57;
         Chart.FocusMetric = ResourceCharts.Focus(Chart.VisibleMetrics, choice.Focus);
         if (choice.Mode == ResourceChartMode.Focus && Chart.VisibleMetrics != 0)
         {

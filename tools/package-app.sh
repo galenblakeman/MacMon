@@ -65,6 +65,7 @@ if [[ "$runtime" == "osx-arm64" && "$host_arch" == "arm64" ]] || \
     "$bundle/Contents/MacOS/MacMon" --connections-smoke
     "$bundle/Contents/MacOS/MacMon" --traffic-smoke
     "$bundle/Contents/MacOS/MacMon" --launchd-smoke
+    "$bundle/Contents/MacOS/MacMon" --sensors-smoke
     "$bundle/Contents/MacOS/MacMon" --application-smoke
     "$bundle/Contents/MacOS/MacMon" --process-details-smoke
 else

@@ -829,6 +829,48 @@ index a274ba3..a8c313b 100644
  
  /// <summary>Observed traffic for one process lifetime and endpoint pair. Addresses include the port.</summary>
  public sealed record ProcessNetworkFlowReading(
+diff --git a/src/MonCore/Monitoring/ResourceSample.cs b/src/MonCore/Monitoring/ResourceSample.cs
+index c0b70ba..0da1b5d 100644
+--- a/src/MonCore/Monitoring/ResourceSample.cs
++++ b/src/MonCore/Monitoring/ResourceSample.cs
+@@ -118,7 +118,13 @@ public sealed record GpuThermalReading(
+     double? FanRpm,
+     double? PowerPercent,
+     double? WarningCelsius,
+-    double? MaxCelsius);
++    double? MaxCelsius)
++{
++    /// <summary>Optional acquisition identity; absent for legacy driver readings.</summary>
++    public Guid? SensorGeneration { get; init; }
++    public string? SensorId { get; init; }
++    public string? Source { get; init; }
++}
+ 
+ /// <summary>Validate cumulative counters before turning them into rates.</summary>
+ public static class ResourceRates
+diff --git a/src/MonCore/Monitoring/ThermalHistory.cs b/src/MonCore/Monitoring/ThermalHistory.cs
+index c629e7b..93e8e17 100644
+--- a/src/MonCore/Monitoring/ThermalHistory.cs
++++ b/src/MonCore/Monitoring/ThermalHistory.cs
+@@ -96,6 +96,8 @@ public sealed record ThermalHistory(
+         return gpus is { Length: <= 64 } &&
+                (gpus.Length == 0 || (gpus.All(g =>
+                                          g is not null && Name(g.AdapterId) && GpuName(g.Name) &&
++                                         (g.SensorGeneration is null || g.SensorGeneration != Guid.Empty) &&
++                                         (g.SensorId is null || Name(g.SensorId)) && (g.Source is null || Name(g.Source)) &&
+                                          ValidGpuReadings(g)) &&
+                                      gpus.Select(g => g.AdapterId).Distinct(StringComparer.Ordinal).Count() ==
+                                      gpus.Length));
+@@ -185,7 +187,8 @@ public static class ThermalMetrics
+             CaptureMetric.CpuTemperature => r.CpuTemperature is { } cpu
+                 ? $"{cpu.Generation}/{cpu.HardwareId}/{cpu.SensorId}"
+                 : "",
+-            CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => r.GpuId,
++            CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => Gpu(r) is { SensorGeneration: { } generation, SensorId: { } sensor }
++                ? $"{r.GpuId}/{generation}/{sensor}" : r.GpuId,
+             CaptureMetric.PrimaryDiskTemperature => r.DiskName,
+             CaptureMetric.SecondaryDiskTemperature => r.SecondaryDiskName,
+             _ => ""
 diff --git a/src/MonCore/Monitoring/UsageArchive.cs b/src/MonCore/Monitoring/UsageArchive.cs
 index bdb748a..a6916b2 100644
 --- a/src/MonCore/Monitoring/UsageArchive.cs
@@ -998,6 +1040,31 @@ index 29302f1..cbe3060 100644
      }
  
      [Test]
+diff --git a/tests/MonCore.Tests/MacGpuSensorIdentityTests.cs b/tests/MonCore.Tests/MacGpuSensorIdentityTests.cs
+new file mode 100644
+index 0000000..08594af
+--- /dev/null
++++ b/tests/MonCore.Tests/MacGpuSensorIdentityTests.cs
+@@ -0,0 +1,19 @@
++using MonCore.Monitoring;
++using NUnit.Framework;
++namespace MonCore.Tests;
++public sealed class MacGpuSensorIdentityTests
++{
++    [Test]
++    public void SensorGenerationBreaksIdentityAndMetadataSurvivesHistoricalProjection()
++    {
++        var gpu = new GpuThermalReading("adapter", "GPU sensors average", 52, null, null, null, null)
++        { SensorGeneration = Guid.NewGuid(), SensorId = "Tg0f+Tg0j", Source = "AppleSMC" };
++        var a = new ResourceSample { GpuId = "adapter", GpuThermals = [gpu] };
++        var b = a with { GpuThermals = [gpu with { SensorGeneration = Guid.NewGuid() }] };
++        Assert.That(ThermalMetrics.Identity(CaptureMetric.GpuTemperature, a), Is.Not.EqualTo(ThermalMetrics.Identity(CaptureMetric.GpuTemperature, b)));
++        Assert.That(ThermalHistory.From(a).Apply(new()).GpuThermals.Single(), Is.EqualTo(gpu));
++        Assert.That(ThermalHistory.From(a).Valid(), Is.True);
++        Assert.That(ThermalHistory.From(a with { GpuThermals = [gpu with { SensorGeneration = Guid.Empty }] }).Valid(), Is.False);
++        Assert.That(ThermalMetrics.Identity(CaptureMetric.GpuTemperature, new ResourceSample { GpuId = "legacy" }), Is.EqualTo("legacy"));
++    }
++}
 diff --git a/tests/MonCore.Tests/MonitorSessionTests.cs b/tests/MonCore.Tests/MonitorSessionTests.cs
 index 65f33c4..c453b94 100644
 --- a/tests/MonCore.Tests/MonitorSessionTests.cs

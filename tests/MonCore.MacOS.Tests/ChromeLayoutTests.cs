@@ -102,7 +102,7 @@ public sealed class ChromeLayoutTests
     }
 
     [AvaloniaTest]
-    public void SettingsDropdownsStayWithinHalfThePanelWhenResizedAndLocalized()
+    public void SettingsDropdownsFitThePanelWhenResizedAndLocalized()
     {
         var window = new SettingsWindow(new MacPreferences(), [new("", "Automatic")], 0, true,
             _ => Task.FromResult<string?>(null));
@@ -122,7 +122,7 @@ public sealed class ChromeLayoutTests
                 foreach (var input in inputs)
                 {
                     Assert.That(input.Bounds.Width, Is.GreaterThan(70), input.Name);
-                    Assert.That(input.Bounds.Width, Is.LessThanOrEqualTo(panel.Bounds.Width / 2 + 1), input.Name);
+                    Assert.That(input.Bounds.Width, Is.LessThanOrEqualTo(input.Name == "PaletteChoice" ? panel.Bounds.Width - 162 + 1 : panel.Bounds.Width / 2 + 1), input.Name);
                     var right = input.TranslatePoint(new Point(input.Bounds.Width, 0), panel)!.Value.X;
                     Assert.That(right, Is.LessThanOrEqualTo(panel.Bounds.Width + 1));
                 }

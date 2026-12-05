@@ -38,6 +38,7 @@ public sealed record MacPreferences
     public bool? JobAscending { get; init; }
     public int JobFilter { get; init; }
     public ResourceChartMode ChartMode { get; init; }
+    public ResourceChartMode LastStandardChartMode { get; init; }
     public int VisibleMetrics { get; init; } = 31;
     public int FocusMetric { get; init; }
     public int HistoryRange { get; init; } = 2;
@@ -64,14 +65,18 @@ public sealed record MacPreferences
         var mask = chart.VisibleMetrics;
         if (mode == ResourceChartMode.LogicalProcessors) mask |= 1;
         if (mode == ResourceChartMode.Focus && focus is not null) mask |= 1 << focus.Value;
-        return remembered with { ChartMode = mode, VisibleMetrics = mask, HistoryRange = chart.HistoryRange,
+        var lastStandard = ChartMode == ResourceChartMode.Temperatures ? LastStandardChartMode : ChartMode;
+        return remembered with { LastStandardChartMode = mode == ResourceChartMode.Temperatures ? lastStandard : mode,
+            ChartMode = mode, VisibleMetrics = mask, HistoryRange = chart.HistoryRange,
             FocusMetric = focus ?? chart.FocusMetric, ChartControlsCollapsed = chart.ControlsCollapsed };
     }
-    public MacPreferences ResetCharts() => (this with { ChartMode = ResourceChartMode.Overlay,
+    public MacPreferences ResetCharts() => (this with { ChartMode = ResourceChartMode.Overlay, LastStandardChartMode = ResourceChartMode.Overlay,
         VisibleMetrics = 63, HistoryRange = 2, FocusMetric = 0, ChartControlsCollapsed = true,
         ChartConfigurations = [] }).RememberChart();
     public string? NetworkId { get; init; }
     public bool PerAppTrafficEnabled { get; init; }
+    public bool HardwareSensorsEnabled { get; init; }
+    public bool Fahrenheit { get; init; }
     public bool NetworkProbesEnabled { get; init; }
     public string[] NetworkProbeTargets { get; init; } = [];
     public string? PrimaryDiskId { get; init; }
@@ -115,6 +120,7 @@ public sealed record MacPreferences
         GaugePeakWindowSeconds = GaugePeakWindowSeconds is 60 or 120 or 300 or 600 ? GaugePeakWindowSeconds : 120,
         ChartConfigurations = (ChartConfigurations ?? []).Where(item => item is not null && Enum.IsDefined(item.Mode))
             .GroupBy(item => item.Mode).Select(group => group.First().Normalized()).ToArray(),
+        LastStandardChartMode = Enum.IsDefined(LastStandardChartMode) && LastStandardChartMode != ResourceChartMode.Temperatures ? LastStandardChartMode : ResourceChartMode.Overlay,
         ChartMode = Enum.IsDefined(ChartMode) ? ChartMode : ResourceChartMode.Overlay,
         VisibleMetrics = VisibleMetrics & 63, FocusMetric = ResourceCharts.Focus(VisibleMetrics & 63, FocusMetric),
         ProcessSort = Math.Clamp(ProcessSort, 0, 5), UsageSort = Math.Clamp(UsageSort, 0, 5),

@@ -18,10 +18,11 @@ public sealed partial class SettingsWindow : Window
     private bool _resetCharts;
     private readonly ILoginItemService _loginItems;
     private readonly bool _initialAutomaticUpdateChecks;
+    private readonly bool _initialAlwaysOnTop;
     public int Section => Sections.SelectedIndex;
     public SettingsWindow() : this(new MacPreferences(), [], 0, false, _ => Task.FromResult<string?>(null)) { }
     public SettingsWindow(MacPreferences preferences, IReadOnlyList<MacNetworkChoice> networks, int section,
-        bool canSave, Func<SettingsValues, Task<string?>> save, IReadOnlyList<MacDiskChoice>? disks = null, ILoginItemService? loginItems = null)
+        bool canSave, Func<SettingsValues, Task<string?>> save, IReadOnlyList<MacDiskChoice>? disks = null, ILoginItemService? loginItems = null, Func<MacSensorSnapshot>? sensors = null, Action? retrySensors = null, Func<Task>? clearResourceTrends = null)
     {
         preferences = preferences.Normalized(preferences.BootId);
         _save = save;
@@ -57,12 +58,41 @@ public sealed partial class SettingsWindow : Window
         Activated += (_, _) => RefreshLoginStatus();
         LoginItems.Click += (_, _) => _loginItems.OpenSettings();
         MenuBarSetting.IsChecked = preferences.MenuBarEnabled; CloseToMenuBarSetting.IsChecked = preferences.CloseToMenuBar; MinimizeToMenuBarSetting.IsChecked = preferences.MinimizeToMenuBar;
-        TopmostSetting.IsChecked = preferences.AlwaysOnTop;
+        _initialAlwaysOnTop = preferences.AlwaysOnTop;
         KeepHistorySetting.IsChecked = preferences.KeepHistory;
         KeepTrendsSetting.IsChecked = preferences.KeepResourceTrends;
+        ClearResourceTrends.IsEnabled = clearResourceTrends is not null;
+        ClearResourceTrends.Click += async (_, _) =>
+        {
+            if (clearResourceTrends is null || _saving || _paletteBusy) return;
+            await PaletteOperation(async () =>
+            {
+                if (!await ConfirmChange("Clear resource trends…", "Delete all saved resource trends from this device? This cannot be undone.")) return;
+                ClearResourceTrends.IsEnabled = false;
+                try { await clearResourceTrends(); TrendsStatus.Text = UiText.Get("Resource trends cleared."); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
+                { TrendsStatus.Text = UiText.Get("Resource trends could not be cleared."); }
+                finally { ClearResourceTrends.IsEnabled = true; }
+            });
+        };
         NetworkProbesSetting.IsChecked = preferences.NetworkProbesEnabled;
         ProbeTargetsSetting.Text = string.Join(", ", preferences.NetworkProbeTargets);
         PerAppTrafficSetting.IsChecked = preferences.PerAppTrafficEnabled;
+        HardwareSensorsSetting.IsChecked = preferences.HardwareSensorsEnabled;
+        TemperatureUnitChoice.ItemsSource = new[] { UiText.Get("Celsius"), UiText.Get("Fahrenheit") };
+        TemperatureUnitChoice.SelectedIndex = preferences.Fahrenheit ? 1 : 0;
+        void RefreshSensors()
+        {
+            var snapshot = sensors?.Invoke() ?? MacSensorSnapshot.Off;
+            SensorStatus.Text = SensorPresentation.Status(snapshot);
+            RetrySensors.IsEnabled = retrySensors is not null && snapshot.Status != MacSensorStatus.Off;
+        }
+        var sensorTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        sensorTimer.Tick += (_, _) => RefreshSensors();
+        Opened += (_, _) => sensorTimer.Start();
+        Closed += (_, _) => sensorTimer.Stop();
+        RetrySensors.Click += (_, _) => { retrySensors?.Invoke(); RefreshSensors(); };
+        RefreshSensors();
         RangeChoice.SelectedIndex = Array.IndexOf(new[] { 120, 600, 1800, 3600 }, preferences.RetentionSeconds);
         PeakWindowChoice.SelectedIndex = Array.IndexOf(new[] { 60, 120, 300, 600 }, preferences.GaugePeakWindowSeconds);
         ResetCharts.Click += (_, _) => { _resetCharts = true; ResetCharts.IsEnabled = false; };
@@ -107,6 +137,7 @@ public sealed partial class SettingsWindow : Window
         };
         PaletteChoice.SelectionChanged += (_, _) => { UpdatePaletteButtons(); UpdatePreview(); };
         GaugeChoice.SelectionChanged += (_, _) => UpdatePreview();
+        TemperatureUnitChoice.SelectionChanged += (_, _) => UpdatePreview();
         ActualThemeVariantChanged += (_, _) => UpdatePreview();
         if (this.GetPlatformSettings() is { } platform)
         {
@@ -126,6 +157,8 @@ public sealed partial class SettingsWindow : Window
             24 + 14 * Math.Sin((index - 24) * 0.6), [], 0, false, moment + (index - 24L) * Stopwatch.Frequency)
         {
             Resources = new ResourceSample { TotalMemoryBytes = 100, UsedMemoryBytes = (ulong)(62 + 4 * Math.Sin((index - 24) * 0.3)),
+                CpuTemperature = new(Guid.Empty, "Preview/CPU", "CPU", "preview", "CPU", 54 + 8 * Math.Sin(index * 0.3), "Preview"),
+                GpuPercent = 32 + 10 * Math.Sin(index * 0.5), DiskWriteBytesPerSecond = 1000000, DiskReadBytesPerSecond = 18 * 1048576 + Math.Sin(index * 0.8) * 5000000,
                 ReceiveBytesPerSecond = 4.2 * 1048576 - 100000 + Math.Sin((index - 24) * 0.4) * 1000000, SendBytesPerSecond = 100000,
                 SecondaryDiskReadBytesPerSecond = 18 * 1048576 - 1000000 + (index % 7 - 3) * 3000000, SecondaryDiskWriteBytesPerSecond = 1000000 }
         }).ToArray();
@@ -133,6 +166,7 @@ public sealed partial class SettingsWindow : Window
         PreviewCpu.Update(new(24, 67, 100, "24.0%", "0–100%"), UiText.Get("Speed unavailable"));
         PreviewMemory.Update(new(62, 72, 100, "62.0%", "0–100%"), "9.9 / 16.0 GiB");
         PreviewNetwork.Update(new(4.2 * 1048576, 8 * 1048576, 16 * 1048576, ResourceGaugeHistory.NetworkRate(4.2 * 1048576), "0–" + ResourceGaugeHistory.NetworkRate(16 * 1048576)), "↑ 800.0 Kbps");
+        PreviewSecondDisk.Update(new(36, 58, 100, "36.0%", "0–100%"), "36.0 MiB/s");
         PreviewStorage.Update(new(18, 32, 100, "18.0%", "0–100%"), "18.0 MiB/s");
         PreviewChart.RangeSeconds = PreviewActivity.RangeSeconds = 24;
         PreviewChart.Update(samples); PreviewActivity.Update(samples);
@@ -142,14 +176,14 @@ public sealed partial class SettingsWindow : Window
     public void PrepareCaptureRule(CaptureRuleTarget target)
     {
         Sections.SelectedIndex = SettingsSection.AutomaticCaptures;
-        CaptureEditor.PrepareTarget(target);
-        SettingsStatus.Text = UiText.Get("Review the targeted CPU rule before saving.");
-        Opened += (_, _) => CaptureEditor.PrepareTarget(target);
+        SettingsStatus.Text = UiText.Get("Add, update, or discard the open rule before saving Preferences.");
+        if (IsVisible) CaptureEditor.PrepareTarget(target);
+        else Opened += (_, _) => CaptureEditor.PrepareTarget(target);
     }
 
     private void ShowSection()
     {
-        Control[] pages = [GeneralPage, AppearancePage, DevicesPage, HistoryPage, ProcessTrafficPage, CapturesPage, UpdatesPage];
+        Control[] pages = [GeneralPage, AppearancePage, DevicesPage, HistoryPage, SensorsPage, ProcessTrafficPage, CapturesPage, UpdatesPage];
         for (var index = 0; index < pages.Length; index++) pages[index].IsVisible = Section == index;
         PageScroll.Offset = default;
     }
@@ -166,6 +200,11 @@ public sealed partial class SettingsWindow : Window
         Appearance.SetThemeResources(PreviewScope.Resources, theme, dark);
         Appearance.SetPaletteResources(PreviewScope.Resources, palette, dark, theme, SelectedCustom?.Colors);
         PaletteChoice.ItemTemplate = new FuncDataTemplate<string>((choice, _) => choice is null ? null : PalettePreview(choice, theme, dark));
+        PreviewChart.Fahrenheit = PreviewActivity.Fahrenheit = TemperatureUnitChoice.SelectedIndex == 1;
+        PreviewChart.InvalidateVisual(); PreviewActivity.InvalidateVisual();
+        GaugePreviewGrid.IsVisible = AppearanceTabs.SelectedIndex == 1;
+        ChartPreviewGrid.IsVisible = AppearanceTabs.SelectedIndex != 1;
+        RefreshPaletteRows(theme, dark);
         PreviewScope.Resources["ResourceGaugeStyle"] = GaugeChoice.SelectedItem as string ?? "Bowl";
     }
     private Control PalettePreview(string palette, string theme, bool dark)
@@ -175,12 +214,13 @@ public sealed partial class SettingsWindow : Window
         var label = new TextBlock { Text = custom is null ? UiText.Get(Appearance.PaletteLabel(palette)) : UiText.Format("{0} (custom)", custom.Name) }; label.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis;
         ToolTip.SetTip(label, label.Text);
         label.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center; row.Children.Add(label);
-        var colors = Appearance.Colors(palette, dark, true, theme, custom?.Colors).All;
+        var original = custom?.Colors ?? WinMonAppearanceCatalog.Copy(palette, !dark);
+        var colors = original.Resources.Append(original.Temperature).Select(Avalonia.Media.Color.Parse).ToArray();
         var swatches = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 3 };
-        foreach (var i in new[] { 0, 1, 3, 2, 4, 5 })
+        foreach (var i in new[] { 0, 1, 2, 5, 3, 4, 6 })
         {
             var swatch = new Border { Width = 12, Height = 12, CornerRadius = new(2), Background = new Avalonia.Media.SolidColorBrush(colors[i]) };
-            ToolTip.SetTip(swatch, UiText.Get(ResourceCharts.Names[i])); swatches.Children.Add(swatch);
+            ToolTip.SetTip(swatch, UiText.Get(new[] { "CPU", "Memory", "Disk", "Network", "GPU", "Disk 2", "Temperature" }[i])); swatches.Children.Add(swatch);
         }
         Grid.SetColumn(swatches, 1); row.Children.Add(swatches); return row;
     }
@@ -229,7 +269,7 @@ public sealed partial class SettingsWindow : Window
         try
         {
             var values = new SettingsValues(ThemeChoice.SelectedItem as string ?? "Dark",
-                PaletteChoice.SelectedItem as string ?? "Classic", TopmostSetting.IsChecked == true,
+                PaletteChoice.SelectedItem as string ?? "Classic", _initialAlwaysOnTop,
                 KeepHistorySetting.IsChecked == true, RangeChoice.SelectedIndex,
                 (NetworkChoice.SelectedItem as MacNetworkChoice)?.Id, CaptureEditor.Value, GaugeChoice.SelectedItem as string ?? "Bowl",
                 string.IsNullOrEmpty(primaryId) ? null : primaryId, string.IsNullOrEmpty(secondaryId) ? null : secondaryId,
@@ -237,7 +277,7 @@ public sealed partial class SettingsWindow : Window
                 StartupViewChoice.SelectedIndex switch { 1 => "Full", 2 => "Compact", _ => "Last" },
                 (ShortcutChoice.SelectedItem as ShortcutChoice)?.Id ?? "Off",
                 new[] { 120, 600, 1800, 3600 }[Math.Clamp(RangeChoice.SelectedIndex, 0, 3)],
-                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true, NetworkProbesSetting.IsChecked == true, probeTargets, _customPalettes.ToArray());
+                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true, NetworkProbesSetting.IsChecked == true, probeTargets, _customPalettes.ToArray(), HardwareSensorsSetting.IsChecked == true, TemperatureUnitChoice.SelectedIndex == 1);
             var error = await _save(values);
             if (error is not null) { SettingsStatus.Text = UiText.Get(error); return; }
             if (AutomaticUpdateChecks.IsEnabled && (AutomaticUpdateChecks.IsChecked == true) != _initialAutomaticUpdateChecks)

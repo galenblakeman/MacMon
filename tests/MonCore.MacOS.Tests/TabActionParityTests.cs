@@ -77,7 +77,12 @@ public sealed class TabActionParityTests
         {
             window.PrepareCaptureRule(new(false, Process().ImagePath)); window.Show(); Dispatcher.UIThread.RunJobs();
             Assert.That(window.Section, Is.EqualTo(SettingsSection.AutomaticCaptures));
-            var draft = window.FindControl<CaptureSettingsEditor>("CaptureEditor")!.Value;
+            var editor = window.FindControl<CaptureSettingsEditor>("CaptureEditor")!;
+            var targets = editor.FindControl<TargetCaptureEditor>("TargetEditor")!;
+            Assert.That(targets.FindControl<TextBox>("TargetName")!.Text, Is.EqualTo(Process().ImagePath));
+            Assert.That(editor.ValidationError, Is.Not.Null, "Review and add the rule before saving");
+            targets.FindControl<Button>("ApplyRuleButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var draft = editor.Value;
             var rule = draft.Rules.Single(r => r.Metric == CaptureMetric.ApplicationCpu);
             Assert.That(rule.Target, Is.EqualTo(Process().ImagePath)); Assert.That(rule.Enabled, Is.True);
             Assert.That(draft.Enabled, Is.EqualTo(preferences.Captures.Enabled), "The shortcut does not start monitoring automatically");
@@ -114,7 +119,9 @@ public sealed class TabActionParityTests
             host.MouseMove(point); host.MouseDown(point, MouseButton.Right); host.MouseUp(point, MouseButton.Right);
             Dispatcher.UIThread.RunJobs();
             Assert.That(rowBorder.ContextMenu?.IsOpen, Is.True, "A real secondary click opens the process row menu");
-            rowBorder.ContextMenu!.Close();
+            var addCapture = rowBorder.ContextMenu!.Items.OfType<MenuItem>().Single(item => Equals(item.Header, UiText.Get("Add auto capture rule")));
+            Assert.That(addCapture.IsEnabled, Is.True);
+            rowBorder.ContextMenu.Close();
             Assert.That(main.FindControl<Button>("ShowProcessConnections")!.IsEnabled, Is.True);
             main.FindControl<Button>("ShowProcessConnections")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();

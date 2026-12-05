@@ -97,8 +97,11 @@ public sealed class NativeCaptureRuleTests
         editor.Load(options);
         Assert.That(editor.ValidationError, Is.Null);
         Assert.That(editor.Value.Rules, Is.EqualTo(options.Normalized().Rules));
-        editor.FindControl<ScopedCaptureRow>("AppNetworkRule")!.FindControl<TextBox>("TargetPath")!.Text = "";
-        Assert.That(editor.ValidationError, Is.Not.Null);
+        editor.PrepareTarget(new(false, "/NewApp"));
+        Assert.That(editor.ValidationError, Does.Contain("open rule"));
+        var targets = editor.FindControl<TargetCaptureEditor>("TargetEditor")!;
+        targets.FindControl<Button>("DiscardRuleButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.That(editor.ValidationError, Is.Null);
         var memory = editor.Value.Rules.Single(rule => rule.Metric == CaptureMetric.ServiceMemory);
         var sample = Sample(Process());
         var report = MacCaptureReports.Create(new(memory, sample, sample, 600, [600]), Path.GetTempPath());
@@ -116,16 +119,19 @@ public sealed class NativeCaptureRuleTests
             {
                 UiText.Apply(language); ((App)Application.Current!).ApplyAppearance(theme, "Classic");
                 var editor = new CaptureSettingsEditor();
+                editor.PrepareTarget(new(false, "/Applications/Example.app/Contents/MacOS/Example"));
                 var scroller = new ScrollViewer { Content = editor, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
                 var window = new Window { Width = 680, Height = 640, Content = scroller };
                 window.Show(); Dispatcher.UIThread.RunJobs();
                 try
                 {
-                    Assert.That(scroller.Extent.Height, Is.GreaterThan(scroller.Viewport.Height));
-                    scroller.Offset = new Vector(0, 380); Dispatcher.UIThread.RunJobs();
-                    var target = editor.FindControl<ScopedCaptureRow>("AppCpuRule")!.FindControl<TextBox>("TargetPath")!;
-                    Assert.That(target.Bounds.Width, Is.GreaterThan(300));
-                    Assert.That(editor.FindControl<ScopedCaptureRow>("JobNetworkRule")!.FindControl<NumericUpDown>("Threshold")!.Bounds.Width, Is.GreaterThan(60));
+                    var targets = editor.FindControl<TargetCaptureEditor>("TargetEditor")!;
+                    var apply = targets.FindControl<Button>("ApplyRuleButton")!;
+                    apply.BringIntoView(); Dispatcher.UIThread.RunJobs();
+                    var bottom = apply.TranslatePoint(new Point(0, apply.Bounds.Height), scroller)!.Value.Y;
+                    Assert.That(bottom, Is.LessThanOrEqualTo(scroller.Viewport.Height + 1));
+                    Assert.That(targets.FindControl<TextBox>("TargetName")!.Bounds.Width, Is.GreaterThan(250));
+                    Assert.That(targets.FindControl<NumericUpDown>("TargetThreshold")!.Bounds.Width, Is.GreaterThan(60));
                     if (output is not null)
                     {
                         using var bitmap = new RenderTargetBitmap(new PixelSize(680, 640));

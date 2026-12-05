@@ -42,7 +42,32 @@ Live resource readouts sit above a shared timeline, so CPU spikes, disk activity
 
 Drag the divider below the gauges down to reveal three live detail rows per gauge, or up to collapse them. It follows the drag and snaps open or closed on release. Focus the divider and use Up/Down, Home/End, or Enter/Space. Full and Compact share the expansion state until the window closes and start collapsed; Compact grows with the pullout. CPU shows processes, system CPU and clock estimate; memory shows pressure, compressed storage and cache; disks show read/write rates and device capacity; network shows download/upload and interface; GPU shows shared memory, temperature (when supported sensors are enabled) and device name. Missing readings show **—**.
 
-Compact and full-window dimensions are remembered separately. Preferences, Export and Always on top work in both views. Choose Last view, Full view or Compact view as the startup view under Preferences → General.
+Compact and full-window dimensions are remembered separately. Preferences and Export work in both views. Toggle Always on top from the View menu. Choose Last view, Full view or Compact view as the startup view under Preferences → General.
+
+## Temperature and fan monitoring
+
+Enable **Preferences → Hardware sensors → Enable hardware sensor monitoring**, then Save.
+Supported temperatures appear automatically on the CPU/GPU gauge subtitles in full
+and Compact views. Hover or keyboard-focus CPU details for named fan speeds in RPM,
+sensor meaning, source and the ten-minute temperature peak. Zero RPM is a valid
+reading; a confirmed fanless Mac says “No fans installed.”
+
+Choose **Temperatures** in the chart selector for a shared temperature axis, or use
+**Focus · CPU / GPU** for an automatic solid temperature trace on a separate axis.
+Choose Celsius/Fahrenheit under Preferences → Appearance → Theme and charts. Disabling
+monitoring restores the last standard chart and preserves recorded observations.
+History, Longer trends and resource CSV exports include temperatures; trends retain
+each observed minute’s maximum and coverage. CSV values are always Celsius.
+
+The bundled helper reads supported AppleSMC sensors with your account’s permissions.
+No service installation or administrator prompt is needed. Sensor coverage depends
+on the Mac and macOS version; missing, denied and expired readings stay unavailable
+and charts leave gaps. Preferences shows provider status and **Retry detection**.
+CPU core averages are labeled as averages, rather than package or hotspot readings.
+Initial mappings cover supported Intel CPU package/diode sensors and Apple M1–M4
+core/GPU sensor groups. Unknown chips can still report supported fans. Disk temperatures
+and fan control are outside the current provider. Physical Intel and fanless hardware
+acceptance remain separate from this Mac’s native validation.
 
 ## Find the process behind a spike
 
@@ -179,13 +204,13 @@ Hover the chart to preview readings. Use the single **Pause / Return to Live** b
 
 Optionally enable **Preferences → Monitored devices → Enable latency probes** and enter one to three host names or IP addresses. MacMon sends one ICMP echo every five seconds, rotating targets through the system route independently of the selected interface. No probes are sent by default. Timeouts can reflect filtering and do not establish an outage. History → Connections shows the selected interface rates and the most recent probe within five seconds; minute network trends retain reply/timeout/unavailable counts and reply latency.
 
-Open **History → Resource trends** for a frozen 24-hour or seven-day view of minute averages and observed peaks. Missing, partial and changed-source minutes are not connected. Preferences → History → **Keep 7-day resource trends** controls this independent archive; turning it off deletes saved trends. No process identities are stored in the resource trend archive.
+Open **History → Resource trends** for a frozen 24-hour or seven-day view of minute averages and observed peaks. Missing, partial and changed-source minutes are not connected. Preferences → History → **Keep 7-day resource trends** controls this independent archive; turning it off deletes saved trends. **Clear resource trends…** removes the saved trend archive after confirmation while leaving trend recording enabled and daily Usage intact. Clearing applies immediately, even if Preferences is later cancelled. No process identities are stored in the resource trend archive.
 
 Enable **Keep history across restarts** under Preferences → History to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Session Usage starts fresh; daily Usage persists independently. Recent same-boot investigation intervals and native traffic are correlated with the resource checkpoint; unknown or different boots cannot supply process/traffic context. Saved incident bundles and text reports remain available.
 
 ### Automatic captures
 
-Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Target an exact executable path or loaded Job label for CPU, resident-memory or network rules. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture preferences…** or Preferences → Automatic captures.
+Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Use **Apps and jobs → Add rule** to choose an Application or Job target, an exact executable path or loaded job label, and a CPU, resident-memory, or network condition. The rule list supports up to eight targets per metric, with separate enable, edit, remove, and discard controls. Add or update the open rule before saving Preferences. Right-click a process or job and choose **Add auto capture rule** to open a prefilled rule draft. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture preferences…** or Preferences → Automatic captures. The editor has **Built-in triggers**, **Apps and jobs**, and **Report options** tabs; report options include cooldown, save location, and notifications.
 
 A fired rule marks the peak, saves a local text report and gathers an incident bundle with up to 30 seconds before the peak and 30 seconds after the trigger. Shutdown finishes pending incidents with the observations collected so far. At most eight incidents can gather context at once; queue limits and save failures are reported. Choose a capture to inspect its retained peak, or reopen its incident after history expires. Find bundles under **History → Saved incidents**. Reports default to `~/Library/Application Support/MacMon/Captures`, with automatic bundles in its `Incidents` subfolder. Each folder keeps its newest 200 owned reports and automatic bundles; manual incident-library saves are preserved. Changing folders leaves existing files in place. Notifications are optional.
 
@@ -205,11 +230,13 @@ Full and Compact views remember separate physical positions. On startup and disp
 
 ## Make it yours
 
-Open **Preferences…** or press **⌘P** for General, Appearance, Monitored devices, History, Process traffic, Automatic captures and Updates. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session.
+Open **Preferences…** or press **⌘P** for General, Appearance, Monitored devices, History, Hardware sensors, Process traffic, Automatic captures and Updates. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session.
 
 Choose System, Light or Dark and the WinMon finishes, with independently selectable palettes and color swatches. All themes share WinMon’s surface, text, selection and accent colors, including brushed finishes and header reflections. Chart traces and gauge colors use WinMon’s lightness-based contrast adjustment; temperature overlays receive the same readability adjustment. Theme changes choose the paired palette while Classic or the previous paired palette is selected; a custom palette stays selected. Colorblind and High-Contrast palettes give resource traces distinct line patterns.
 
-Use **New palette…** to name a palette and edit the six resource colors as #RRGGBB, with a live preview. **Edit palette…** also renames it. MacMon keeps original colors and adjusts rendering for readable chart/text contrast. Library edits and deletion take effect when Preferences is saved; Cancel keeps the previous library. **Import palettes…** and **Export palettes…** exchange the WinMon version-1 chart-palette JSON format. Imports receive new IDs and unique names; the library holds up to 256 palettes and files are limited to 1 MiB.
+Appearance has **Theme and charts**, **Gauges**, and **Custom palettes** tabs. Theme and charts previews the selected colors; Gauges previews six resources in a 3 × 2 grid. Palette dropdowns list built-in palettes alphabetically by their displayed names, followed by an alphabetical custom-palette group. Palette swatches use WinMon’s order: CPU, Memory, Disk, Disk 2, Network, GPU, Temperature.
+
+Use **New palette…** to name a palette and edit all seven colors as #RRGGBB or with RGB sliders, with a live preview and adjusted chart/readout colors. Copy colors from built-in or custom palettes and undo the last copy. Each custom palette row offers **Edit…** and an actions menu to use it for charts, duplicate, export, or delete it. Editing also renames it. MacMon keeps original colors and adjusts rendering for readable chart/text contrast. Library edits and deletion take effect when Preferences is saved; Cancel keeps the previous library. **Import palettes…**, **Export all…**, and individual export exchange the WinMon version-1 chart-palette JSON format. Imports receive new IDs and unique names; the library holds up to 256 palettes and files are limited to 1 MiB.
 
 Choose **Bowl**, **Needle**, **Segmented arc**, **Left bar**, **Bottom bar**, **Segmented bar** or **None** for resource gauges. Appearance previews the draft before saving.
 
@@ -273,7 +300,7 @@ The build uses SDK 10.0.401 and the patched .NET 10.0.14 runtime. Install that
 runtime alongside the SDK when it is not already available. Self-contained
 packages pin 10.0.14 and verify the bundled runtime before native smokes.
 
-Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.8** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
+Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.10** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
 
 To create a self-contained local application:
 
