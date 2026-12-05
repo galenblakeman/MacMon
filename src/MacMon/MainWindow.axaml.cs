@@ -214,7 +214,7 @@ public sealed partial class MainWindow : Window
         JobsView.SetInspection(_inspection.IsHistorical ? captured : null, _inspection.IsHistorical);
         Chart.SelectedTimestamp = _inspection.IsHistorical ? captured?.MonotonicTimestamp ?? _inspection.SelectedKey?.MonotonicTimestamp : null;
 
-        if (!_preferences.ChartPanelCollapsed) Chart.Update(_session.History.Samples);
+        if (!_preferences.ChartPanelCollapsed) Chart.Update(_inspection.ChartHistory(_session.History.Samples));
         UpdateChartLabels();
         if (_captureCard.IsOpen) UpdateCaptureCard();
 
@@ -758,7 +758,7 @@ public sealed partial class MainWindow : Window
     private void InspectSample(MonitorSample sample)
     {
         if (!_historyOrigins.SameBoot(TrailHistory().LastOrDefault(), sample)) ClearSelection();
-        _inspection.Select(sample); Update();
+        _inspection.Select(sample, _session.History.Latest); Update();
         UpdateCaptureCard(); Chart.Focus(); _captureCard.ShowAt(Chart);
     }
 

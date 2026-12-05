@@ -317,7 +317,7 @@ public sealed class SettingsWindowTests
             Dispatcher.UIThread.RunJobs();
             Assert.That(((ISolidColorBrush)chart.CpuBrush).Color, Is.EqualTo(Appearance.Colors("Ocean", theme == "Dark").Cpu));
             Assert.That(sparkline.Stroke, Is.EqualTo(chart.CpuBrush));
-            Assert.That(((ISolidColorBrush)window.Background!).Color, Is.EqualTo(Color.Parse(theme == "Dark" ? "#0E1721" : "#EDF2F7")));
+            Assert.That(((ISolidColorBrush)window.Background!).Color, Is.EqualTo(Color.Parse(theme == "Dark" ? "#15191E" : "#F0F5FA")));
         }
         window.Close();
     }
@@ -335,7 +335,7 @@ public sealed class SettingsWindowTests
             var window = new Window { Content = list };
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            Assert.That(((ISolidColorBrush)text.Foreground!).Color, Is.EqualTo(Color.Parse(theme == "Dark" ? "#F2F5F8" : "#17222E")));
+            Assert.That(((ISolidColorBrush)text.Foreground!).Color, Is.EqualTo(Color.Parse(theme == "Dark" ? "#EDF2F6" : "#20334A")));
             list.SelectedIndex = -1;
             Dispatcher.UIThread.RunJobs();
             Assert.That(text.Foreground, Is.EqualTo(item.Foreground), "Unselected CPU numbers inherit ordinary row text");

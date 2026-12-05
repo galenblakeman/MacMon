@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Keep compiler caches writable in workspace-restricted verification runs.
+export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/artifacts/clang-module-cache}"
+export SWIFT_MODULECACHE_PATH="${SWIFT_MODULECACHE_PATH:-$PWD/artifacts/swift-module-cache}"
+mkdir -p "$CLANG_MODULE_CACHE_PATH" "$SWIFT_MODULECACHE_PATH"
 if [[ ! -f artifacts/local-feed/MonCore.5.8.3-macos.8.nupkg ]]; then
     echo "Run bash tools/bootstrap-moncore.sh first." >&2
     exit 1

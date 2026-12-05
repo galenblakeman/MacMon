@@ -48,7 +48,7 @@ public sealed class ActionBarLayoutTests
                 Dispatcher.UIThread.RunJobs();
                 var background = main.FindControl<Border>("TitleBackground")!;
                 Assert.That(background.Bounds, Is.EqualTo(new Rect(0, 0, 800, 36)), theme);
-                Assert.That(background.Background, Is.EqualTo(Avalonia.Application.Current.Resources["MacChromeBrush"]));
+                Assert.That(background.Background, Is.EqualTo(Avalonia.Application.Current.Resources["MacChromeSurfaceBrush"]));
             }
         }
         finally { window.Close(); }

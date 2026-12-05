@@ -213,8 +213,10 @@ Build 71 (0.38.0) follows WinMon's chart layout: layout selection and a larger
 configuration button on the left of the header, History and Auto Capture on the
 right, and a footer containing one Pause/Return to Live button, selected time,
 collection status and retained-history ranges. F8 toggles pause/live. Pausing
-holds inspection without opening the capture card or stopping collection;
-explicit chart selection still opens the card. Expired observations are labelled
+holds the chart timeline and process observations without opening the capture card
+or stopping collection; top resource gauges remain live. Returning to Live catches
+up to the latest samples. Selecting an earlier chart sample keeps the chart window
+anchored and opens the capture card. Expired observations are labelled
 and can always return to Live. Collapsing the chart moves focus out of the footer.
 
 Full and Compact views keep application actions in a toolbar below the native
@@ -265,6 +267,10 @@ bash tools/verify.sh --smoke
 bash tools/package-app.sh
 open artifacts/osx-arm64/MacMon.app
 ```
+
+Verification keeps Clang and Swift module caches under `artifacts/` by default
+so the release-tool tests can compile Swift inside a workspace sandbox. Existing
+`CLANG_MODULE_CACHE_PATH` and `SWIFT_MODULECACHE_PATH` overrides are preserved.
 
 Bootstrap builds and tests a temporary checkout, preserving the source checkout's branch and work in progress. Python 3 normalizes unsigned NuGet ZIP metadata; compiler path mapping removes temporary-directory names. Two clean bootstraps with SDK 10.0.401 produced identical package bytes. A different compiler requires revalidating package hashes and locks. `NuGet.Config` maps MonCore exclusively to the local feed, and the application dependency graphs restore in locked mode.
 

@@ -194,7 +194,7 @@ public sealed class ResourceDetailsTests
             Assert.That(origin.X + close.Bounds.Width, Is.LessThanOrEqualTo(window.ClientSize.Width));
             Assert.That(view.Bounds.Height, Is.LessThanOrEqualTo(500));
             var value = view.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == model.Rows[0].Value);
-            Assert.That(((ISolidColorBrush)value.Foreground!).Color, Is.EqualTo(Color.Parse(theme == "Light" ? "#17222E" : "#F2F5F8")));
+            Assert.That(((ISolidColorBrush)value.Foreground!).Color, Is.EqualTo(Color.Parse(theme == "Light" ? "#20334A" : "#EDF2F6")));
             if (output is not null) frame!.Save(Path.Combine(output, $"details-{theme}-{metric}.png"), PngBitmapEncoderOptions.Default);
             window.Close();
         }

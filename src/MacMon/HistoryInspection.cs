@@ -6,10 +6,28 @@ namespace MacMon;
 public sealed class HistoryInspection
 {
     private MonitorSample? _selected;
+    private SampleKey? _chartEnd;
     public bool IsHistorical { get; private set; }
     public SampleKey? SelectedKey => _selected is null ? null : SampleKey.Of(_selected);
-    public void Live() { IsHistorical = false; _selected = null; }
-    public void Select(MonitorSample sample) { IsHistorical = true; _selected = sample; }
+    public void Live() { IsHistorical = false; _selected = null; _chartEnd = null; }
+    public void Select(MonitorSample sample, MonitorSample? latest = null)
+    {
+        if (_chartEnd is null || sample.MonotonicTimestamp > _chartEnd.Value.MonotonicTimestamp)
+            _chartEnd = SampleKey.Of(latest ?? sample);
+        IsHistorical = true;
+        _selected = sample;
+    }
+
+    // Keep the whole chart window in place while inspecting earlier samples within it.
+    // Read from retained history so expiration never resurrects evicted observations.
+    public IReadOnlyList<MonitorSample> ChartHistory(IReadOnlyList<MonitorSample> retained)
+    {
+        if (!IsHistorical) return retained;
+        for (var i = retained.Count - 1; i >= 0; i--)
+            if (_chartEnd is { } end && end.Matches(retained[i]))
+                return retained.Take(i + 1).ToArray();
+        return [];
+    }
 
     public IReadOnlyList<MonitorSample> DisplayHistory(IReadOnlyList<MonitorSample> retained, MonitorSample? full)
     {

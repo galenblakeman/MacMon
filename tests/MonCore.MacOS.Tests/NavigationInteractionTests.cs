@@ -104,15 +104,23 @@ public sealed class NavigationInteractionTests
             Assert.That(Field<CaptureCard>(main, "_captureCard").IsOpen, Is.False);
             Assert.That(button.Content, Is.EqualTo("Return to Live"));
             Assert.That(main.FindControl<TextBlock>("ChartPauseTime")!.IsVisible, Is.True);
-            var next = sample with { Timestamp = sample.Timestamp.AddSeconds(1), MonotonicTimestamp = sample.MonotonicTimestamp + 1 };
+            Update(main);
+            var list = main.FindControl<ListBox>("ProcessList")!;
+            var frozen = ((IEnumerable<ProcessRow>)list.ItemsSource!).Select(row => row.Process).ToArray();
+            var next = sample with { Timestamp = sample.Timestamp.AddSeconds(1), MonotonicTimestamp = sample.MonotonicTimestamp + 1,
+                Processes = sample.Processes.Select(process => process with { Name = "New reading" }).ToArray() };
             session.Record(next);
+            Update(main);
             Assert.That(session.History.Latest, Is.EqualTo(next));
+            Assert.That(((IEnumerable<ProcessRow>)list.ItemsSource!).Select(row => row.Process), Is.EqualTo(frozen));
             Assert.That(Field<HistoryInspection>(main, "_inspection").SelectedKey, Is.EqualTo(SampleKey.Of(sample)));
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             typeof(MainWindow).GetMethod("UpdateChartReadout", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, null);
             Assert.That(Field<HistoryInspection>(main, "_inspection").IsHistorical, Is.False);
             Assert.That(button.Content, Is.EqualTo("Pause"));
             Assert.That(main.FindControl<TextBlock>("ChartPauseTime")!.IsVisible, Is.False);
+            Update(main);
+            Assert.That(((IEnumerable<ProcessRow>)list.ItemsSource!).All(row => row.Process.Name == "New reading"), Is.True);
         }
         finally { window.Close(); }
     }
