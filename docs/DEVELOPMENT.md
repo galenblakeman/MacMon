@@ -26,9 +26,10 @@ Build 72 validation: 735 Mac tests (one gallery skip), 15 release-tool tests,
 964 localization keys, 16 final shell/popup checks and arm64 package smokes pass.
 Native review verifies shared per-view search/limit controls, retained queries,
 relative live labels, denser rows and the shortened Compact footer. The native
-popup windows are omitted by the desktop-control capture surface; their visual
-appearance still needs manual confirmation, although pointer opening, geometry
-and dismissal regressions pass.
+popup windows are omitted by the desktop-control capture surface. On December 4,
+the maintainer visually reviewed build 72 and confirmed the gear/More appearance,
+completing native layout acceptance alongside the passing pointer-opening,
+geometry and dismissal regressions.
 
 ## Chart controls and window toolbars
 

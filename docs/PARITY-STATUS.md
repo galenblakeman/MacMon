@@ -21,8 +21,11 @@ Arm64 package/native collector smokes pass. English, German and Japanese minimum
 width renders were reviewed. On the unlocked Mac, all four tabs expose their own
 search/limit controls; a Process query survives switching through Jobs,
 Connections and Usage. The 186-pixel Compact footer was visually checked.
-The desktop-control tool omits the native popup windows from its captures;
-manual confirmation of gear/More appearance remains pending.
+The desktop-control tool omits the native popup windows from its captures.
+On December 4, the maintainer visually reviewed build 72 and confirmed that the
+gear/More menus look good, closing the remaining layout acceptance gate.
+The layout-parity implementation and acceptance goal is complete. Separate
+hardware, signing and distribution gates in RELEASING.md remain unchanged.
 
 ## Chart and toolbar alignment — December 4, 2026
 
