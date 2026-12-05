@@ -15,14 +15,16 @@ public sealed record RecoveredPlacement(PixelPoint Position, Size ClientSize);
 public static class WindowPlacement
 {
     public static RecoveredPlacement? Recover(SavedWindowPosition? saved, Size requested,
-        IReadOnlyList<DisplayArea> displays, bool compact)
+        IReadOnlyList<DisplayArea> displays, bool compact, double detailHeight = 0)
     {
         var available = displays.Where(display => double.IsFinite(display.Scale) && display.Scale is >= .25 and <= 8 &&
             display.WorkArea.Width is > 0 and <= 100_000 && display.WorkArea.Height is > 0 and <= 100_000 &&
             display.WorkArea.X is >= -1_000_000 and <= 1_000_000 && display.WorkArea.Y is >= -1_000_000 and <= 1_000_000).Take(64).ToArray();
         if (available.Length == 0) return null;
         var width = double.IsFinite(requested.Width) ? Math.Clamp(requested.Width, compact ? 720 : 800, 2400) : 1000;
-        var height = compact ? WindowViewState.CompactHeight : double.IsFinite(requested.Height) ? Math.Clamp(requested.Height, 760, 1800) : 900;
+        var extra = double.IsFinite(detailHeight) ? Math.Clamp(detailHeight, 0, GaugeDetailsStrip.ExpandedHeight) : 0;
+        var minimumHeight = (compact ? WindowViewState.CompactHeight : 760) + extra;
+        var height = compact ? minimumHeight : double.IsFinite(requested.Height) ? Math.Clamp(requested.Height, minimumHeight, 1800) : 900;
         var target = saved is { Valid: true } ? available.FirstOrDefault(display => display.WorkArea.Contains(saved.Point)) : null;
         // Retain a partly visible window's screen, but never project a disconnected screen's scale onto the replacement.
         if (target is null && saved is { Valid: true })
@@ -31,7 +33,7 @@ public static class WindowPlacement
         target ??= available.FirstOrDefault(display => display.Primary) ?? available[0];
         var work = target.WorkArea;
         width = Math.Min(width, Math.Max(compact ? 720 : 800, work.Width / target.Scale - 40));
-        height = Math.Min(height, Math.Max(compact ? WindowViewState.CompactHeight : 760, work.Height / target.Scale - 60));
+        height = Math.Min(height, Math.Max(minimumHeight, work.Height / target.Scale - 60));
         var pixelsWide = (int)Math.Ceiling(width * target.Scale);
         var pixelsHigh = (int)Math.Ceiling((height + 30) * target.Scale);
         var x = saved is { Valid: true } ? saved.X : work.X + Math.Max(0, work.Width - pixelsWide) / 2;

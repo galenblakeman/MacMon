@@ -39,10 +39,10 @@ public sealed partial class MainWindow
             MainLayout.IsVisible = !CompactMode;
             CompactPanel.IsVisible = CompactMode;
             Width = CompactMode ? _viewState.CompactWidth : _viewState.FullSize.Width;
-            Height = CompactMode ? WindowViewState.CompactHeight : _viewState.FullSize.Height;
+            Height = CompactMode ? (WindowViewState.CompactHeight + FullGaugeDetails.DetailsHeight) : _viewState.FullSize.Height;
             MinWidth = CompactMode ? WindowViewState.CompactMinimumWidth : 800;
-            MinHeight = CompactMode ? WindowViewState.CompactHeight : 760;
-            MaxHeight = CompactMode ? WindowViewState.CompactHeight : double.PositiveInfinity;
+            MinHeight = CompactMode ? (WindowViewState.CompactHeight + FullGaugeDetails.DetailsHeight) : 760 + FullGaugeDetails.DetailsHeight;
+            MaxHeight = CompactMode ? (WindowViewState.CompactHeight + FullGaugeDetails.DetailsHeight) : double.PositiveInfinity;
             CompactPanel.AlwaysOnTop = Topmost;
             JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1);
             if (IsVisible) RestoreWindowPlacement();

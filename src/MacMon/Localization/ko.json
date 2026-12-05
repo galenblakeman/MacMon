@@ -1022,5 +1022,11 @@
   "Restart": "다시 시작",
   "Traffic monitoring is off": "트래픽 모니터링이 꺼져 있습니다",
   "See receive and send rates for each app.": "앱별 수신 및 송신 속도를 확인하세요.",
-  "Enable monitoring": "모니터링 켜기"
+  "Enable monitoring": "모니터링 켜기",
+  "Gauge details": "게이지 세부 정보",
+  "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.": "아래로 드래그하여 펼치거나 위로 드래그하여 접으세요. 위쪽 및 아래쪽 키를 사용하거나 Enter 키로 전환하세요.",
+  "Clock est.": "추정 클럭",
+  "Compressed": "압축",
+  "Shared": "공유",
+  "Temp": "온도"
 }

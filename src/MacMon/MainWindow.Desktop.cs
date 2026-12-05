@@ -40,7 +40,7 @@ public sealed partial class MainWindow
     {
         if (WindowState != WindowState.Normal) return;
         var displays = Screens.All.Select(screen => new DisplayArea(screen.WorkingArea, screen.Scaling, screen.IsPrimary)).ToArray();
-        if (WindowPlacement.Recover(position, new(Width, Height), displays, CompactMode) is not { } recovered) return;
+        if (WindowPlacement.Recover(position, new(Width, Height), displays, CompactMode, FullGaugeDetails.DetailsHeight) is not { } recovered) return;
         Width = recovered.ClientSize.Width; Height = recovered.ClientSize.Height; Position = recovered.Position;
         _viewState.ObservePosition(recovered.Position, true);
     }

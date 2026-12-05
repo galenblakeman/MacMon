@@ -1022,5 +1022,11 @@
   "Restart": "Перезапустить",
   "Traffic monitoring is off": "Мониторинг трафика отключён",
   "See receive and send rates for each app.": "Просматривайте скорость получения и отправки для каждого приложения.",
-  "Enable monitoring": "Включить мониторинг"
+  "Enable monitoring": "Включить мониторинг",
+  "Gauge details": "Подробности индикаторов",
+  "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.": "Потяните вниз, чтобы развернуть, или вверх, чтобы свернуть. Используйте стрелки вверх и вниз или Enter для переключения.",
+  "Clock est.": "Частота ≈",
+  "Compressed": "Сжатая",
+  "Shared": "Общая",
+  "Temp": "Темп."
 }

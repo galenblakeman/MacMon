@@ -70,6 +70,7 @@ public sealed partial class MainWindow : Window
         _archives = new(MacPaths.AppSupport, _bootId);
         InitializeUsagePeriods();
         InitializeResourceDetails();
+        InitializeGaugeDetails();
         _session.Recorded += Update;
         _session.Recorded += RecordDiagnosticState;
         _session.Recorded += UpdateMenuBarStatus;
@@ -186,6 +187,7 @@ public sealed partial class MainWindow : Window
     {
         if (_session is null || !IsVisible || WindowState == WindowState.Minimized) return;
         var sample = _session.Latest;
+        UpdateGaugeDetails();
         if (CompactMode)
         {
             if (sample is not null && _session.HasLiveSample) UpdateResourceGauges(sample);

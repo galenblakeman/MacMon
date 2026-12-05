@@ -1022,5 +1022,11 @@
   "Restart": "Reiniciar",
   "Traffic monitoring is off": "O monitoramento de tráfego está desativado",
   "See receive and send rates for each app.": "Veja as taxas de recebimento e envio de cada aplicativo.",
-  "Enable monitoring": "Ativar monitoramento"
+  "Enable monitoring": "Ativar monitoramento",
+  "Gauge details": "Detalhes dos medidores",
+  "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.": "Arraste para baixo para expandir ou para cima para recolher. Use as setas para cima e para baixo ou pressione Enter para alternar.",
+  "Clock est.": "Clock est.",
+  "Compressed": "Comprimida",
+  "Shared": "Compartilh.",
+  "Temp": "Temp."
 }

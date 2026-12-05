@@ -1022,5 +1022,11 @@
   "Restart": "Restart",
   "Traffic monitoring is off": "Traffic monitoring is off",
   "See receive and send rates for each app.": "See receive and send rates for each app.",
-  "Enable monitoring": "Enable monitoring"
+  "Enable monitoring": "Enable monitoring",
+  "Gauge details": "Gauge details",
+  "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.": "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.",
+  "Clock est.": "Clock est.",
+  "Compressed": "Compressed",
+  "Shared": "Shared",
+  "Temp": "Temp"
 }

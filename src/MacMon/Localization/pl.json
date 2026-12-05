@@ -1022,5 +1022,11 @@
   "Restart": "Uruchom ponownie",
   "Traffic monitoring is off": "Monitorowanie ruchu jest wyłączone",
   "See receive and send rates for each app.": "Sprawdź szybkość odbioru i wysyłania dla każdej aplikacji.",
-  "Enable monitoring": "Włącz monitorowanie"
+  "Enable monitoring": "Włącz monitorowanie",
+  "Gauge details": "Szczegóły wskaźników",
+  "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.": "Przeciągnij w dół, aby rozwinąć, lub w górę, aby zwinąć. Użyj strzałek w górę i w dół albo naciśnij Enter, aby przełączyć.",
+  "Clock est.": "Szac. takt.",
+  "Compressed": "Skompres.",
+  "Shared": "Współdziel.",
+  "Temp": "Temp."
 }

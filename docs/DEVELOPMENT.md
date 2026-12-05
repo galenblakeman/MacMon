@@ -3772,3 +3772,29 @@ release gates remain in RELEASING.md; no physical Intel/macOS 15, sleep/reboot/
 display, locked-desktop picker/status-item, Developer ID/notarization or signed
 Sparkle upgrade success is claimed. CLI, MCP and user-facing performance tools
 remain follow-on work after initial release.
+
+
+### Gauge detail pullout
+
+`GaugeDetailsStrip` supplies three clipped 24-DIP rows per resource and a 14-DIP
+divider in Full and Compact views. Pointer capture tracks movement in window
+coordinates and snaps at half the 72-DIP expanded height. Lost capture restores
+the starting resting position. Up/Home collapse, Down/End expand, and Enter/Space
+toggle. The focusable divider exposes localized help; trimmed labels and values
+retain their full text in tooltips. The optional second disk changes both strips
+to six columns.
+
+`MainWindow.GaugeDetails` shares height in memory across view changes, refreshes
+only the visible expanded strip using the current live sample, and grows Compact
+by that height. No new sampling or persisted settings are introduced. Placement
+recovery includes the expanded Compact height. `GaugeDetailReadings` uses macOS
+memory pressure/compression and device capacity rather than Windows commit/queue
+metrics, and preserves missing values and legacy aggregate disk semantics.
+
+Validation: Release solution build passed with zero warnings; the full regression
+suite passed 784 tests (one skipped), followed by 295 focused pullout, placement,
+Compact and resource-detail checks after the final sizing and invalid-clock fixes.
+Localization audit passed. Inspected Full and Compact renders in Light and Dark
+at minimum widths, including the optional second disk. Render and test evidence
+is under `artifacts/gauge-pullout/`. Native AppKit drag behavior was not manually
+exercised; pointer and keyboard interactions were verified with headless input.

@@ -16,7 +16,8 @@
         </Grid>
 
       </Grid>
-      <Grid Grid.Row="1" RowDefinitions="98,Auto,*" RowSpacing="8">
+      <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+        <Grid RowDefinitions="98,Auto">
         <UniformGrid x:Name="ResourceCards" Columns="5">
           <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="CpuGauge" Title="CPU" Fill="{DynamicResource CpuText}" TextAccent="{DynamicResource CpuText}" /></Border>
           <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="MemoryGauge" Title="Memory" Fill="{DynamicResource MemoryText}" TextAccent="{DynamicResource MemoryText}" /></Border>
@@ -25,6 +26,8 @@
           <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="NetworkGauge" Title="Network" Fill="{DynamicResource NetworkText}" TextAccent="{DynamicResource NetworkText}" /></Border>
           <Border Padding="5,0"><local:ResourceGauge x:Name="GpuGauge" Title="GPU" Fill="{DynamicResource GpuText}" TextAccent="{DynamicResource GpuText}" /></Border>
         </UniformGrid>
+        <local:GaugeDetailsStrip x:Name="FullGaugeDetails" Grid.Row="1" />
+        </Grid>
         <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5,8,5">
           <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6">

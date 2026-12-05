@@ -1022,5 +1022,11 @@
   "Restart": "再起動",
   "Traffic monitoring is off": "通信量の監視はオフです",
   "See receive and send rates for each app.": "アプリごとの受信速度と送信速度を表示します。",
-  "Enable monitoring": "監視を有効にする"
+  "Enable monitoring": "監視を有効にする",
+  "Gauge details": "ゲージの詳細",
+  "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.": "下にドラッグして展開、上にドラッグして折りたたみます。上下キー、または Enter キーで切り替えられます。",
+  "Clock est.": "推定クロック",
+  "Compressed": "圧縮",
+  "Shared": "共有",
+  "Temp": "温度"
 }

@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:MacMon" x:Class="MacMon.GaugeDetailsStrip">
+  <UserControl.Styles>
+    <Style Selector="Border.gaugeDivider:focus"><Setter Property="Background" Value="{DynamicResource MacHeaderSurfaceBrush}" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,14">
+    <Border x:Name="RowsViewport" Height="0" IsVisible="False" ClipToBounds="True">
+      <UniformGrid x:Name="Columns" Columns="5" Height="72" VerticalAlignment="Top" />
+    </Border>
+    <Border x:Name="Divider" Grid.Row="1" Classes="gaugeDivider" Background="Transparent" Focusable="True" Cursor="SizeNorthSouth"
+            AutomationProperties.Name="{local:Loc &quot;Gauge details&quot;}"
+            AutomationProperties.HelpText="{local:Loc &quot;Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.&quot;}"
+            ToolTip.Tip="{local:Loc &quot;Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.&quot;}">
+      <Grid>
+        <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource MacGridBrush}" />
+        <Border Width="32" Height="3" CornerRadius="1.5" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{DynamicResource MacMutedBrush}" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

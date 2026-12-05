@@ -40,6 +40,8 @@ Live resource readouts sit above a shared timeline, so CPU spikes, disk activity
 
 ![MacMon Compact view with live resource gauges and two-minute peak marks](docs/example/example_compact.png)
 
+Drag the divider below the gauges down to reveal three live detail rows per gauge, or up to collapse them. It follows the drag and snaps open or closed on release. Focus the divider and use Up/Down, Home/End, or Enter/Space. Full and Compact share the expansion state until the window closes and start collapsed; Compact grows with the pullout. CPU shows processes, system CPU and clock estimate; memory shows pressure, compressed storage and cache; disks show read/write rates and device capacity; network shows download/upload and interface; GPU shows shared memory, temperature (when supported sensors are enabled) and device name. Missing readings show **—**.
+
 Compact and full-window dimensions are remembered separately. Preferences, Export and Always on top work in both views. Choose Last view, Full view or Compact view as the startup view under Preferences → General.
 
 ## Find the process behind a spike

@@ -9,6 +9,7 @@ public sealed partial class CompactView : UserControl
     public event Action? FullViewRequested;
     public event Action? SettingsRequested;
     public event Action<bool>? TopmostChanged;
+    public GaugeDetailsStrip DetailsStrip => CompactGaugeDetails;
     public ResourceGauge[] Gauges { get; }
     public bool AlwaysOnTop { get => CompactOnTop.IsChecked == true; set => CompactOnTop.IsChecked = value; }
     public string Status { get => LiveStatus.Text ?? ""; set { LiveStatus.Text = value; ToolTip.SetTip(LiveStatus, value); } }

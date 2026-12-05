@@ -1022,5 +1022,11 @@
   "Restart": "Neu starten",
   "Traffic monitoring is off": "Die Datenverkehrsüberwachung ist aus",
   "See receive and send rates for each app.": "Sehen Sie die Empfangs- und Senderaten jeder App.",
-  "Enable monitoring": "Überwachung aktivieren"
+  "Enable monitoring": "Überwachung aktivieren",
+  "Gauge details": "Messwertdetails",
+  "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.": "Zum Erweitern nach unten oder zum Einklappen nach oben ziehen. Pfeil nach oben/unten verwenden oder mit Eingabe umschalten.",
+  "Clock est.": "Takt ca.",
+  "Compressed": "Komprimiert",
+  "Shared": "Geteilt",
+  "Temp": "Temp."
 }

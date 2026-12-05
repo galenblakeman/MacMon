@@ -1022,5 +1022,11 @@
   "Restart": "重启",
   "Traffic monitoring is off": "流量监控已关闭",
   "See receive and send rates for each app.": "查看每个应用的接收和发送速率。",
-  "Enable monitoring": "启用监控"
+  "Enable monitoring": "启用监控",
+  "Gauge details": "仪表详情",
+  "Drag down to expand or up to collapse. Use Up and Down, or press Enter to toggle.": "向下拖动展开，向上拖动折叠。使用上下方向键，或按 Enter 切换。",
+  "Clock est.": "估算频率",
+  "Compressed": "压缩",
+  "Shared": "共享",
+  "Temp": "温度"
 }
