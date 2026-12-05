@@ -25,6 +25,7 @@ public sealed class DesktopMenu
         {
             if (action is DesktopMenuAction.Full or DesktopMenuAction.Settings or DesktopMenuAction.Quit) Menu.Items.Add(new NativeMenuItemSeparator());
             var item = new NativeMenuItem(UiText.Get(label));
+            if (action == DesktopMenuAction.Settings) item.Gesture = Avalonia.Input.KeyGesture.Parse("Meta+P");
             if (action is DesktopMenuAction.Full or DesktopMenuAction.Compact) item.ToggleType = MenuItemToggleType.Radio;
             item.Click += (_, _) => execute(action); _items.Add(action, item); Menu.Items.Add(item);
         }

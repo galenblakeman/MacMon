@@ -33,7 +33,7 @@
   <Grid RowDefinitions="*,Auto">
     <Grid ColumnDefinitions="216,*">
       <Border Background="{DynamicResource MacHeaderBrush}" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="8,12">
-        <ListBox x:Name="Sections" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Settings section&quot;}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox x:Name="Sections" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Preferences section&quot;}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBoxItem Content="{local:TitleButtonContent Settings, 'General', Wrap=True}" AutomationProperties.Name="{local:Loc &quot;General&quot;}" />
           <ListBoxItem Content="{local:TitleButtonContent Appearance, 'Appearance', Wrap=True}" AutomationProperties.Name="{local:Loc &quot;Appearance&quot;}" />
           <ListBoxItem Content="{local:TitleButtonContent Devices, 'Monitored devices', Wrap=True}" AutomationProperties.Name="{local:Loc &quot;Monitored devices&quot;}" />
@@ -72,7 +72,7 @@
                 <Button Grid.Column="1" x:Name="DefaultShortcut" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Default&quot;}" />
               </Grid>
             </Grid>
-            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Show MacMon from another app. ⌘, opens Settings; ⌘⇧M switches compact view.&quot;}" />
+            <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Show MacMon from another app. ⌘P opens Preferences; ⌘⇧M switches compact view.&quot;}" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12">
               <TextBlock Text="{local:Loc &quot;Language&quot;}" Classes="label" VerticalAlignment="Center" />
               <ComboBox Grid.Column="1" x:Name="LanguageChoice" AutomationProperties.Name="{local:Loc &quot;Language&quot;}" />
@@ -112,7 +112,7 @@
                       </Border>
                     </ThemeVariantScope>
                   </Border>
-                  <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Each chart remembers its resources, range and controls. Reset applies when you save Settings.&quot;}" />
+                  <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Each chart remembers its resources, range and controls. Reset applies when you save Preferences.&quot;}" />
                   <Button x:Name="ResetCharts" Content="{local:Loc &quot;Reset chart preferences&quot;}" HorizontalAlignment="Left" />
                 </StackPanel>
               </TabItem>
@@ -163,7 +163,7 @@
             <TextBlock Text="{local:Loc &quot;Network&quot;}" Classes="preferenceHeading" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12">
               <TextBlock Text="{local:Loc &quot;Network interface&quot;}" Classes="label" VerticalAlignment="Center" />
-              <ComboBox Grid.Column="1" x:Name="NetworkChoice" AutomationProperties.Name="{local:Loc &quot;Settings network interface&quot;}" />
+              <ComboBox Grid.Column="1" x:Name="NetworkChoice" AutomationProperties.Name="{local:Loc &quot;Preferences network interface&quot;}" />
             </Grid>
             <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Automatic follows an active Ethernet or Wi-Fi interface. Disconnected selections stay unavailable.&quot;}" />
             <CheckBox x:Name="NetworkProbesSetting" Content="{local:Loc &quot;Enable latency probes&quot;}" />
@@ -175,7 +175,7 @@
             <TextBlock Text="{local:Loc &quot;Recent history&quot;}" Classes="preferenceHeading" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12">
               <TextBlock Text="{local:Loc &quot;Historical retention&quot;}" Classes="label" VerticalAlignment="Center" />
-              <ComboBox Grid.Column="1" x:Name="RangeChoice" AutomationProperties.Name="{local:Loc &quot;Settings history range&quot;}">
+              <ComboBox Grid.Column="1" x:Name="RangeChoice" AutomationProperties.Name="{local:Loc &quot;Preferences history range&quot;}">
                 <ComboBoxItem Content="{local:Loc &quot;2 minutes&quot;}" />
                 <ComboBoxItem Content="{local:Loc &quot;10 minutes&quot;}" />
                 <ComboBoxItem Content="{local:Loc &quot;30 minutes&quot;}" />

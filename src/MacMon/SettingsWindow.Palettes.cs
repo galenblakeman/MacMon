@@ -20,7 +20,7 @@ public sealed partial class SettingsWindow
         {
             if (SelectedCustom is not { } selected) return;
             _customPalettes.Remove(selected); RefreshPaletteLibrary("Classic");
-            PaletteStatus.Text = UiText.Get("Palette removed. Save Settings to keep this change.");
+            PaletteStatus.Text = UiText.Get("Palette removed. Save Preferences to keep this change.");
         };
         ImportPalettes.Click += async (_, _) => await PaletteOperation(async () =>
         {
@@ -42,7 +42,7 @@ public sealed partial class SettingsWindow
         if (_paletteClosed) return;
         if (_customPalettes.Count + entries.Count > NamedChartPalette.MaximumPalettes) throw new InvalidDataException(UiText.Get("Palette library is full."));
         _customPalettes.AddRange(entries); RefreshPaletteLibrary(entries.LastOrDefault()?.Selection ?? "Classic");
-        PaletteStatus.Text = UiText.Get("Palettes imported. Save Settings to keep this change.");
+        PaletteStatus.Text = UiText.Get("Palettes imported. Save Preferences to keep this change.");
     }
     private void RefreshPaletteLibrary(string selection)
     {
@@ -72,7 +72,7 @@ public sealed partial class SettingsWindow
             var names = _customPalettes.Where(p => p.Id != value.Id).Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             value = value with { Name = NamedChartPalette.UniqueName(value.Name, names) };
             if (existing is null) _customPalettes.Add(value); else _customPalettes[_customPalettes.IndexOf(existing)] = value;
-            RefreshPaletteLibrary(value.Selection); PaletteStatus.Text = UiText.Get("Palette changes apply when you save Settings.");
+            RefreshPaletteLibrary(value.Selection); PaletteStatus.Text = UiText.Get("Palette changes apply when you save Preferences.");
         });
     }
     private async Task PaletteOperation(Func<Task> operation)

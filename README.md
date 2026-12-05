@@ -139,7 +139,7 @@ samples. Localhost endpoints are included; no reverse DNS lookups are performed.
 Enable **Preferences → Process traffic → Observe per-app network traffic** to collect
 native transport counters with your current permissions. Connections can show
 receive/send rates alongside bytes observed over the last 1, 5 or 30 minutes, or since
-start. The period dropdown follows App only and Pinned only. The **Traffic settings**
+start. The period dropdown follows App only and Pinned only. The **Traffic preferences**
 button opens Process traffic preferences. The small charts show the last 30 seconds of observed rates. Capture
 mode uses that moment's traffic and excludes later observations. Byte windows
 show the retained span when history is shorter than requested. Earlier bytes first
@@ -183,7 +183,7 @@ Enable **Keep history across restarts** under Preferences → History to checkpo
 
 ### Automatic captures
 
-Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Target an exact executable path or loaded Job label for CPU, resident-memory or network rules. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture settings…** or Preferences → Automatic captures.
+Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Target an exact executable path or loaded Job label for CPU, resident-memory or network rules. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture preferences…** or Preferences → Automatic captures.
 
 A fired rule marks the peak, saves a local text report and gathers an incident bundle with up to 30 seconds before the peak and 30 seconds after the trigger. Shutdown finishes pending incidents with the observations collected so far. At most eight incidents can gather context at once; queue limits and save failures are reported. Choose a capture to inspect its retained peak, or reopen its incident after history expires. Find bundles under **History → Saved incidents**. Reports default to `~/Library/Application Support/MacMon/Captures`, with automatic bundles in its `Incidents` subfolder. Each folder keeps its newest 200 owned reports and automatic bundles; manual incident-library saves are preserved. Changing folders leaves existing files in place. Notifications are optional.
 
@@ -195,7 +195,7 @@ CSV columns and stored identifiers stay invariant when the UI language changes. 
 
 ## Menu bar and window recovery
 
-The native top menu provides **File → Open incident… (⌘O), Export (⌘E), Preferences… (⌘,)**; **View → Full view, Compact view, Always on top, History (F7)**; **Tools → Hardware (⌘⇧I)**; and **Help → Guide (F1), Keyboard shortcuts, About MacMon**. Preferences (⌘,) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. CLI, MCP and user-facing performance tools are planned after the initial release.
+The native top menu provides **File → Open incident… (⌘O), Export (⌘E), Preferences… (⌘P)**; **View → Full view, Compact view, Always on top, History (F7)**; **Tools → Hardware (⌘⇧I)**; and **Help → Guide (F1), Keyboard shortcuts, About MacMon**. Preferences (⌘P) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. CLI, MCP and user-facing performance tools are planned after the initial release.
 
 In **Preferences → General**, enable the menu-bar icon to show/hide MacMon, switch Full/Compact views, open Hardware/Preferences or quit. Its menu and tooltip show the latest live CPU and memory readings. Optional minimize-to-menu and close-to-menu choices keep monitoring in the background only when a native menu is available. Quit saves and exits normally; the Dock and global shortcut can reveal the window.
 
@@ -203,7 +203,7 @@ Full and Compact views remember separate physical positions. On startup and disp
 
 ## Make it yours
 
-Open **Preferences…** or press **⌘,** for General, Appearance, Monitored devices, History, Process traffic, Automatic captures and Updates. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session.
+Open **Preferences…** or press **⌘P** for General, Appearance, Monitored devices, History, Process traffic, Automatic captures and Updates. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session.
 
 Choose System, Light or Dark and the WinMon finishes, with independently selectable palettes and color swatches. Theme changes choose the paired palette while Classic or the previous paired palette is selected; a custom palette stays selected. Colorblind and High-Contrast palettes give resource traces distinct line patterns.
 

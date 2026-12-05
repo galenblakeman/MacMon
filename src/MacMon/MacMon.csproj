@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <Version>4.0.0</Version>
-    <MacMonBundleBuild>91</MacMonBundleBuild>
+    <MacMonBundleBuild>92</MacMonBundleBuild>
     <RuntimeFrameworkVersion>10.0.14</RuntimeFrameworkVersion>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>

@@ -45,7 +45,7 @@
               <Button HorizontalAlignment="Left" x:Name="AutomaticCaptures" local:ButtonIcon.Kind="AutomaticCapture" Content="{local:Loc &quot;Auto Capture&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Automatic captures and saved reports&quot;}">
                 <Button.Flyout><Flyout Placement="Bottom">
                   <StackPanel Spacing="8" Width="360">
-                    <Button x:Name="ConfigureCaptures" local:ButtonIcon.Kind="Settings" Content="{local:Loc &quot;Automatic capture settings…&quot;}" HorizontalAlignment="Stretch" />
+                    <Button x:Name="ConfigureCaptures" local:ButtonIcon.Kind="Settings" Content="{local:Loc &quot;Automatic capture preferences…&quot;}" HorizontalAlignment="Stretch" />
                     <ComboBox x:Name="CapturesList" PlaceholderText="{local:Loc &quot;Saved automatic captures&quot;}" AutomationProperties.Name="{local:Loc &quot;Automatic captures&quot;}" HorizontalAlignment="Stretch" />
                     <StackPanel Orientation="Horizontal" Spacing="6"><Button x:Name="OpenCaptureReport" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Open report&quot;}" IsEnabled="False" /><Button x:Name="CopyCapture" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy capture&quot;}" /></StackPanel>
                     <TextBlock x:Name="CaptureStatus" Classes="label" FontSize="11" TextWrapping="Wrap" />

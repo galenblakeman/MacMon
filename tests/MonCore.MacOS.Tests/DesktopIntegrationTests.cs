@@ -127,7 +127,7 @@ public sealed class DesktopIntegrationTests
                 Assert.That(preferences.Header, Is.EqualTo(UiText.Get("Preferences…")));
                 Assert.That(((NativeMenuItem)menu.Menu.Items[0]).Menu!.Items.Contains(preferences), Is.True,
                     "Preferences belongs in File");
-                Assert.That(preferences.Gesture, Is.EqualTo(Avalonia.Input.KeyGesture.Parse("Meta+OemComma")));
+                Assert.That(preferences.Gesture, Is.EqualTo(Avalonia.Input.KeyGesture.Parse("Meta+P")));
             }
             foreach (var action in Enum.GetValues<TopMenuAction>())
                 ((INativeMenuItemExporterEventsImplBridge)menu.Items[action]).RaiseClicked();
@@ -164,6 +164,8 @@ public sealed class DesktopIntegrationTests
             Assert.That(menu.Items[DesktopMenuAction.Hide].IsEnabled, Is.False);
             Assert.That(menu.Items[DesktopMenuAction.Compact].IsChecked, Is.True);
             Assert.That(menu.Items[DesktopMenuAction.Show].Header, Is.EqualTo(UiText.Get("Show MacMon")));
+            Assert.That(menu.Items[DesktopMenuAction.Settings].Header, Is.EqualTo(UiText.Get("Preferences…")));
+            Assert.That(menu.Items[DesktopMenuAction.Settings].Gesture, Is.EqualTo(Avalonia.Input.KeyGesture.Parse("Meta+P")));
             menu.Refresh(true, false, true); Assert.That(menu.Items.Values.All(item => !item.IsEnabled), Is.True);
             SettingsValues? saved = null;
             var preferences = new MacPreferences { MenuBarEnabled = true, CloseToMenuBar = true, MinimizeToMenuBar = true };

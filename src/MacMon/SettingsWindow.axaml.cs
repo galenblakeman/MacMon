@@ -116,7 +116,7 @@ public sealed partial class SettingsWindow : Window
         Sections.SelectedIndex = Math.Clamp(section, 0, SettingsSection.Count - 1);
         ShowSection();
         SaveSettings.IsEnabled = canSave;
-        if (!canSave) SettingsStatus.Text = UiText.Get("Settings cannot be saved because the existing file could not be safely loaded. The original file is preserved.");
+        if (!canSave) SettingsStatus.Text = UiText.Get("Preferences cannot be saved because the existing file could not be safely loaded. The original file is preserved.");
         CancelSettings.Click += (_, _) => { if (!_saving) Close(); };
         SaveSettings.Click += async (_, _) => await Save();
         Closing += (_, args) => { if (_saving || _paletteBusy && args.CloseReason == WindowCloseReason.WindowClosing && !args.IsProgrammatic) args.Cancel = true; };
@@ -225,7 +225,7 @@ public sealed partial class SettingsWindow : Window
             NetworkProbesSetting.IsChecked == true && probeTargets.Length == 0)
         { Reject(SettingsSection.Devices, ProbeTargetsSetting, "Enter one to three distinct host names or IP addresses for latency probes."); return; }
         _saving = true; SaveSettings.IsEnabled = CancelSettings.IsEnabled = false;
-        SettingsStatus.Text = UiText.Get("Saving settings…");
+        SettingsStatus.Text = UiText.Get("Saving preferences…");
         try
         {
             var values = new SettingsValues(ThemeChoice.SelectedItem as string ?? "Dark",

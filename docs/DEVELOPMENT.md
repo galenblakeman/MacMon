@@ -1,5 +1,13 @@
 # MacMon development
 
+Build 92 (4.0.0) standardizes MacMon menu/dialog wording on Preferences and
+assigns Command-P to its File, application and menu-bar entries plus the main
+window shortcut. Help text, palette messages, capture/traffic links and
+accessibility labels follow the same naming. macOS System Settings references
+retain the operating system name. All 38 focused desktop/menu/dialog checks
+and the 1,018-key localization audit pass. The arm64 package passed its smokes;
+native Command-P opened Preferences with the updated shortcut help text.
+
 Build 91 sets the app version to 4.0.0. Assembly, displayed product version
 and bundle short version derive from the project version; the monotonic bundle
 build advances to 91.

@@ -47,7 +47,7 @@ public sealed partial class PaletteEditor : Window
     {
         for (var i = 0; i < _fields.Count; i++) _swatches[i].Background = CustomChartPalette.IsHex(_fields[i].Text) ? new SolidColorBrush(Color.Parse(_fields[i].Text!)) : Brushes.Transparent;
         var value = Value; UsePalette.IsEnabled = value is not null;
-        EditorStatus.Text = value is null ? UiText.Get("Enter a name and six valid #RRGGBB colors.") : UiText.Get("Palette changes apply when you save Settings.");
+        EditorStatus.Text = value is null ? UiText.Get("Enter a name and six valid #RRGGBB colors.") : UiText.Get("Palette changes apply when you save Preferences.");
         if (value is not null) Appearance.SetPaletteResources(EditorScope.Resources, value.Selection, _dark, _theme, value.Colors);
     }
 }

@@ -17,7 +17,7 @@ public sealed class TopMenu
         Add(file, TopMenuAction.OpenIncident, "Open incident…", "Meta+O");
         Add(file, TopMenuAction.Export, "Export", "Meta+E");
         file.Items.Add(new NativeMenuItemSeparator());
-        Add(file, TopMenuAction.Preferences, "Preferences…", "Meta+OemComma");
+        Add(file, TopMenuAction.Preferences, "Preferences…", "Meta+P");
         var view = Section("View");
         Add(view, TopMenuAction.Full, "Full view", toggle: MenuItemToggleType.Radio);
         Add(view, TopMenuAction.Compact, "Compact view", toggle: MenuItemToggleType.Radio);

@@ -27,7 +27,7 @@ public static class SettingsEffects
         {
             var rollback = new List<string>();
             if (changedShortcut && services.SetShortcut(current.ShowShortcut) is { } keyError) rollback.Add(keyError);
-            return UiText.Format("Settings could not be saved: {0}", ex.Message) + (rollback.Count > 0 ? " " + string.Join(" ", rollback) : "");
+            return UiText.Format("Preferences could not be saved: {0}", ex.Message) + (rollback.Count > 0 ? " " + string.Join(" ", rollback) : "");
         }
     }
 }

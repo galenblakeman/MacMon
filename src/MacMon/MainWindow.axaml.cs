@@ -117,7 +117,7 @@ public sealed partial class MainWindow : Window
             { args.Handled = true; SetCompactView(!CompactMode); }
             else if (args.Key == Key.Escape && CompactMode)
             { args.Handled = true; SetCompactView(false); }
-            else if (args.Key == Key.OemComma && args.KeyModifiers == KeyModifiers.Meta)
+            else if (args.Key == Key.P && args.KeyModifiers == KeyModifiers.Meta)
             { args.Handled = true; await ShowSettings(); }
         };
         CapturesList.SelectionChanged += (_, _) =>
@@ -575,7 +575,7 @@ public sealed partial class MainWindow : Window
 
     private async Task<string?> SaveSettingsCore(SettingsValues values)
     {
-        if (!_preferencesWritable) return "The existing settings file is protected from replacement.";
+        if (!_preferencesWritable) return "The existing preferences file is protected from replacement.";
         var snapshot = values.ApplyTo(PreferencesSnapshot(), _bootId);
         var nativeError = await SettingsEffects.Save(_preferences, snapshot, new NativeDesktopSettingsServices(),
             () => Task.Run(() => MacPreferenceStore.Save(_preferencesPath, snapshot)));
@@ -626,7 +626,7 @@ public sealed partial class MainWindow : Window
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);
         (Application.Current as App)?.ApplyAppearance(snapshot.Theme, snapshot.Palette, snapshot.GaugeStyle, snapshot.CustomPalettes);
         _operationStatus = UiText.Get(_preferences.MenuBarEnabled && _menuBar?.Available != true
-            ? "The menu bar is unavailable. Closing the window will quit MacMon." : "Settings saved");
+            ? "The menu bar is unavailable. Closing the window will quit MacMon." : "Preferences saved");
         Update();
         return null;
     }
@@ -821,7 +821,7 @@ public sealed partial class MainWindow : Window
                 });
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-            { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Settings or history could not be saved", UiText.Interpolate($"{ex.Message}\nThe app will close without saving these settings.")).ShowDialog<bool>(this); }
+            { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Preferences or history could not be saved", UiText.Interpolate($"{ex.Message}\nThe app will close without saving these settings.")).ShowDialog<bool>(this); }
         }
         _shutdown.Dispose();
         _shutdownComplete = true;
