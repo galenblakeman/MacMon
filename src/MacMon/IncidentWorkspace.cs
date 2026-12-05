@@ -59,14 +59,24 @@ internal sealed record SavedIncident(string Path, DateTimeOffset SavedAt)
 internal static class IncidentLibrary
 {
     internal static string Folder => Path.Combine(MacPaths.AppSupport, "Incidents");
-    internal static IReadOnlyList<SavedIncident> List(string? folder = null)
+    internal static IReadOnlyList<SavedIncident> List(string? folder = null, CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
         folder ??= Folder;
-        if (!Directory.Exists(folder)) return [];
-        return Directory.EnumerateFiles(folder, "*.mmincident", SearchOption.TopDirectoryOnly)
-            .Select(path => new SavedIncident(path, File.GetLastWriteTimeUtc(path)))
-            .OrderByDescending(item => item.SavedAt).Take(200).ToArray();
+        try
+        {
+            return Directory.EnumerateFiles(folder, "*.mmincident", new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false })
+                .Select(path =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    return new SavedIncident(path, File.GetLastWriteTimeUtc(path));
+                }).OrderByDescending(item => item.SavedAt).ThenBy(item => item.Path, StringComparer.Ordinal).Take(200).ToArray();
+        }
+        catch (DirectoryNotFoundException) { return []; }
     }
+    internal static IReadOnlyList<SavedIncident> ListFolders(IReadOnlyList<string> folders, CancellationToken token) =>
+        folders.SelectMany(folder => List(folder, token)).DistinctBy(item => item.Path, StringComparer.Ordinal)
+            .OrderByDescending(item => item.SavedAt).ThenBy(item => item.Path, StringComparer.Ordinal).Take(200).ToArray();
     internal static string Save(IncidentWorkspace workspace, string? folder = null)
     {
         folder ??= Folder;

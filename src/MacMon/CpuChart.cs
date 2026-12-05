@@ -150,6 +150,9 @@ public sealed partial class CpuChart : Control
             var plot = ResourceCharts.Plot(panel);
             var historyEvent = VisibleHistoryEvents(plot).FirstOrDefault(item => Math.Abs(HistoryEventX(item, plot) - point.X) < 7 && Math.Abs(point.Y - plot.Y - 18) < 8);
             if (historyEvent is not null) { HistoryEventSelected?.Invoke(historyEvent); e.Handled = true; return; }
+            var timeout = HistoryProbeTimeouts.Where(sample => Math.Abs(X(sample.MonotonicTimestamp, plot) - point.X) < 7 && Math.Abs(point.Y - plot.Y - 31) < 6)
+                .MinBy(sample => Math.Abs(X(sample.MonotonicTimestamp, plot) - point.X));
+            if (timeout is not null) { SampleSelected?.Invoke(timeout); InvalidateVisual(); e.Handled = true; return; }
             var marker = Captures.FirstOrDefault(c => MarkerVisible(c, panel) && Math.Abs(X(c.Peak.MonotonicTimestamp, plot) - point.X) < 7 && point.Y - plot.Y < 14);
             if (marker is not null) { CaptureSelected?.Invoke(marker); e.Handled = true; return; }
             if (HistoryInspection.Nearest(_samples, RangeSeconds, (point.X - plot.X) / plot.Width) is { } sample)
@@ -248,6 +251,7 @@ public sealed partial class CpuChart : Control
                     context.DrawGeometry(Brush(CaptureMetricIndex(capture)), new Pen(selectedMarker ? MarkerBrush : PlotBrush, selectedMarker ? 2 : 1), geometry);
                 }
                 DrawHistoryEvents(context, plot);
+                if (panel.Metrics.Contains(2)) DrawHistoryProbeTimeouts(context, plot);
                 if (SelectedTimestamp is { } selected)
                 {
                     var x = X(selected, plot);

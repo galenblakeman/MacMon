@@ -250,6 +250,13 @@ geometry, ruled headers, collapsed summaries, indented details and divided foote
 MacMon retains native macOS window controls and its hardware inventory semantics.
 Avalonia adaptation: `src/MacMon/HardwareInfoWindow.axaml`.
 
+History event/process navigation and crash-group marker emphasis adapt the behavior
+of `Controls/FlightRecorderWindow.xaml.cs` (`SelectEvent`, `UpdateEventPresentation`,
+`OnCrashSelected`, `RefreshMarkerSelection`) at sibling WinMon revision `ba9e9a3`.
+Avalonia implementations are `HistoryWindow.Events.cs` and `CpuChart.Events.cs`.
+MacMon preserves native diagnostic grouping and requires a verified retained process
+identity for process navigation. The existing MIT license applies.
+
 The dedicated `KeyboardShortcutsWindow` adapts the sibling WinMon
 `Controls/KeyboardShortcutsWindow.xaml` layout: 640 × 680 geometry, grouped
 headers, 3:2 action/key columns, bordered key badges and a fixed footer.
@@ -257,3 +264,24 @@ Matching group/action labels and the Preferences hint reuse all ten WinMon
 resource catalogs. MacMon retains its implemented Mac gestures and global
 shortcut choices; Windows-only activity/Preferences navigation is omitted.
 The existing MIT license covers these adaptations.
+
+
+History network overlays, probe timeout marks and selected-minute probe summaries
+adapt `Controls/ResourceTrendGraph.cs`, `Controls/FlightRecorderWindow.NetworkProbes.cs`
+and `RefreshMarkerSelection` in `Controls/FlightRecorderWindow.xaml.cs` from WinMon
+`ba9e9a3`. Avalonia implementations are `TrendChart.cs`, `TrendsView`, and the
+History-only probe marker path in `CpuChart`. MacMon uses retained native probe
+observations and keeps Send available separately. The existing MIT license applies.
+
+Asynchronous saved-library refresh and event coverage in previews adapt
+`Controls/FlightRecorderWindow.SavedIncidents.cs` (`RefreshSavedIncidentsAsync`,
+`SavedIncidentSummary`) at WinMon `ba9e9a3`. MacMon keeps its multi-folder library,
+serializes cancellable scans, and labels saved coverage with native diagnostic and
+unified-log sources. The existing MIT license applies.
+
+Selected trend source/clock/restart annotations, partial-minute indication and
+memory/disk supplements adapt `UpdateTrendSelectionText`, `TrendBreakText` and
+`TrendSupplement` in `Controls/FlightRecorderWindow.xaml.cs` at WinMon `ba9e9a3`.
+MacMon preserves independent missing readings, prevents conflicting disk identities
+from being combined, and uses the frozen archive end for minute completion.
+The existing MIT license applies.

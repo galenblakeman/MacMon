@@ -169,7 +169,7 @@ public sealed class HistoryNavigationTests
             if (path == a) { entered.TrySetResult(); if (!release.Wait(TimeSpan.FromSeconds(10))) throw new IOException("Test read timed out"); }
             return IncidentRecording.Load(path);
         });
-        window.Show(); Mode(window, 2);
+        window.Show(); Mode(window, 2); await window.SavedLibraryTask;
         try
         {
             var list = window.FindControl<ListBox>("SavedIncidents")!;
@@ -202,7 +202,7 @@ public sealed class HistoryNavigationTests
             if (!release.Wait(TimeSpan.FromSeconds(10))) throw new IOException("Test read timed out");
             return IncidentRecording.Load(path);
         });
-        window.Show(); Mode(window, 2);
+        window.Show(); Mode(window, 2); await window.SavedLibraryTask;
         try
         {
             var list = window.FindControl<ListBox>("SavedIncidents")!;
@@ -241,7 +241,7 @@ public sealed class HistoryNavigationTests
                         Dispatcher.UIThread.RunJobs(); using var bitmap = new RenderTargetBitmap(new PixelSize(800, 640));
                         bitmap.Render(window); bitmap.Save(Path.Combine(output, $"{name}-{language}-{theme}.png"), PngBitmapEncoderOptions.Default);
                     }
-                    Render("trend-selection"); Mode(window, 2);
+                    Render("trend-selection"); Mode(window, 2); await window.SavedLibraryTask;
                     var list = window.FindControl<ListBox>("SavedIncidents")!;
                     list.SelectedItem = list.ItemsSource!.Cast<SavedIncident>().Single(row => row.Path == file);
                     await window.SavedPreviewTask;

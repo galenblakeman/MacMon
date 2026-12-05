@@ -27,10 +27,11 @@ public sealed partial class HistoryWindow : Window
 
     public HistoryWindow() : this(IncidentWorkspace.Capture([], [], null)) { }
 
-    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null, ResourceTrendArchiveState? trends = null, string? trendNotice = null, bool fahrenheit = false, Func<HistoryRefresh>? reload = null, bool openedRecording = false, Func<string, IncidentRecording>? loadIncident = null, Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>>? eventReader = null)
+    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null, ResourceTrendArchiveState? trends = null, string? trendNotice = null, bool fahrenheit = false, Func<HistoryRefresh>? reload = null, bool openedRecording = false, Func<string, IncidentRecording>? loadIncident = null, Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>>? eventReader = null, Func<IReadOnlyList<string>, CancellationToken, IReadOnlyList<SavedIncident>>? listIncidents = null)
     {
         InitializeComponent();
         _loadIncident = loadIncident ?? IncidentRecording.Load;
+        _listIncidents = listIncidents ?? IncidentLibrary.ListFolders;
         _workspace = workspace; _fahrenheit = fahrenheit; _reload = reload; _openedRecording = openedRecording;
         Trends.Update(trends, trendNotice, fahrenheit);
         HistoryMode.SelectedIndex = 0;
@@ -40,7 +41,11 @@ public sealed partial class HistoryWindow : Window
             UpdateMode();
         };
         RefreshHistory.Click += async (_, _) => await Reload();
-        SavedIncidents.SelectionChanged += async (_, _) => await (SavedPreviewTask = PreviewSelectedIncident());
+        SavedIncidents.SelectionChanged += async (_, _) =>
+        {
+            if (!_updatingLibrary) _librarySelection = (SavedIncidents.SelectedItem as SavedIncident)?.Path;
+            await (SavedPreviewTask = PreviewSelectedIncident());
+        };
         SavedIncidents.DoubleTapped += async (_, _) => { if (SavedIncidents.SelectedItem is SavedIncident saved) await LoadSavedIncident(saved.Path); };
         SavedIncidents.KeyDown += async (_, e) =>
         {
@@ -73,8 +78,8 @@ public sealed partial class HistoryWindow : Window
         CopyIncident.Click += async (_, _) => { if (Clipboard is { } clipboard) await clipboard.SetTextAsync(Report()); };
         Trends.SelectionChanged += TrendSelectionChanged;
         Trends.DetailRequested += async () => await OpenTrendDetail();
-        Closed += (_, _) => { _closed = true; CancelPreview(); _trendRead?.Cancel(); };
-        Refresh(); RefreshLibrary(); UpdateMode(); InitializeHistoryShortcuts(); InitializeEvents(eventReader); InitializeDiskIo();
+        Closed += (_, _) => { _closed = true; CancelLibraryRefresh(); CancelPreview(); _trendRead?.Cancel(); };
+        Refresh(); UpdateMode(); InitializeHistoryShortcuts(); InitializeEvents(eventReader); InitializeDiskIo(); InitializeNetworkIo();
     }
 
     private void Refresh()
@@ -86,6 +91,9 @@ public sealed partial class HistoryWindow : Window
             var metric = ChartMetrics[MetricChoice.SelectedIndex];
             Timeline.Mode = ThermalMetrics.IsTemperature(_workspace.Metric) ? ResourceChartMode.Temperatures : ResourceChartMode.Focus;
             Timeline.SensorsEnabled = true; Timeline.Fahrenheit = _fahrenheit;
+            Timeline.ShowHistoryProbeTimeouts = _workspace.Metric == CaptureMetric.Network;
+            SelectedProbeDetails.IsVisible = Timeline.ShowHistoryProbeTimeouts;
+            SelectedProbeDetails.Text = Timeline.ShowHistoryProbeTimeouts ? NetworkInvestigation.Probe(_workspace.Samples, _workspace.Index) : "";
             Timeline.FocusMetric = metric; Timeline.VisibleMetrics = 1 << metric;
             Timeline.RangeSeconds = Math.Max(120, (int)Math.Ceiling(_workspace.Samples.Count == 0 ? 0 :
                 (_workspace.Samples[^1].Timestamp - _workspace.Samples[0].Timestamp).TotalSeconds));
@@ -135,7 +143,11 @@ public sealed partial class HistoryWindow : Window
                 new HistoryMomentRow(process.Name, process.ProcessId, process.ImagePath,
                     Percent(process.ObservedCpuPercent), TableUnits.Memory(process.WorkingSetBytes),
                     TableUnits.IoRate(process.IoBytesPerSecond), Percent(process.GpuPercent),
-                    TableUnits.IoRate(rates.GetValueOrDefault((process.Identity, process.ImagePath))))).ToArray();
+                    TableUnits.IoRate(rates.GetValueOrDefault((process.Identity, process.ImagePath)))) { Process = process }).ToArray();
+            if (_eventMappings.FirstOrDefault(row => row.Event == _selectedEvent)?.LinkedProcess is { } linked &&
+                !_momentRows.Any(row => row.Process?.Identity == linked.Identity && row.Path == linked.ImagePath))
+                _momentRows = [.. _momentRows, new HistoryMomentRow(linked.Name, linked.ProcessId, linked.ImagePath,
+                    "—", "—", "—", "—", "—") { Process = linked }];
             MomentProcesses.ItemsSource = _momentRows;
             TrafficDetails.Text = _workspace.Selected is { } sample && _workspace.Traffic.TryGetValue(SampleKey.Of(sample), out var traffic)
                 ? TrafficText(traffic) : UiText.Get("No retained traffic observation");
@@ -148,7 +160,7 @@ public sealed partial class HistoryWindow : Window
                 : UiText.Format("Started: {0}\nStopped: {1}", string.Join(", ", observation.Started.Select(p => p.Name)),
                     string.Join(", ", observation.Stopped.Select(p => p.Name)));
         }
-        finally { _refreshing = false; RefreshDiskIo(); RefreshEvents(); RefreshHistoryShortcuts(); }
+        finally { _refreshing = false; RefreshDiskIo(); RefreshNetworkIo(); RefreshEvents(); RefreshHistoryShortcuts(); }
     }
     private string Reading(IncidentTimeline.Reading reading, bool process = false)
     {
@@ -166,23 +178,23 @@ public sealed partial class HistoryWindow : Window
         ConnectionsPresentation.All(capture, []).Select(row => ConnectionsPresentation.Details(row, capture, true)));
     private string Report()
     {
-        RefreshDiskIo(force: true);
+        RefreshDiskIo(force: true); RefreshNetworkIo(force: true);
         return string.Join('\n', SelectedTime.Text, Coverage.Text, Source.Text, ComparisonSummary.Text,
         string.Join('\n', _comparisonRows.Select(row => $"{row.Name} · PID {row.Pid} · {row.Before} → {row.During} → {row.After} · {row.Change}\n{row.Path}")),
         string.Join('\n', _momentRows.Select(row => $"{row.Name} · PID {row.Pid} · {row.Cpu} · {row.Memory} · {row.Io} · {row.Gpu} · {row.Network}\n{row.Path}")),
-        TrafficDetails.Text, LifecycleDetails.Text, _diskIoReport, EventCoverage.Text,
+        TrafficDetails.Text, LifecycleDetails.Text, _diskIoReport, _networkIoReport, EventCoverage.Text,
         string.Join('\n', _events.Events.Select(item => EventLabel(item) + " · " + EventMessage(item))));
     }
 
     private void UpdateMode()
     {
         _trendRead?.Cancel(); Trends.DetailNotice(null);
-        if (HistoryMode.SelectedIndex != 2) CancelPreview();
+        if (HistoryMode.SelectedIndex != 2) { CancelLibraryRefresh(); CancelPreview(); }
         DetailedSurface.IsVisible = HistoryMode.SelectedIndex == 0;
         Trends.IsVisible = HistoryMode.SelectedIndex == 1;
         SavedSurface.IsVisible = HistoryMode.SelectedIndex == 2;
         RefreshHistory.IsEnabled = !_busy && (SavedSurface.IsVisible || _reload is not null);
-        if (SavedSurface.IsVisible) RefreshLibrary();
+        if (SavedSurface.IsVisible) SavedLibraryTask = RefreshLibrary();
         UpdateTrendAction();
     }
 
@@ -191,7 +203,7 @@ public sealed partial class HistoryWindow : Window
         if (_busy) return;
         if (HistoryMode.SelectedIndex == 2)
         {
-            await Work(() => { RefreshLibrary(); return Task.CompletedTask; });
+            await (SavedLibraryTask = RefreshLibrary());
             return;
         }
         if (_reload is null) return;
@@ -215,20 +227,6 @@ public sealed partial class HistoryWindow : Window
             return Task.CompletedTask;
         });
     }
-    private void RefreshLibrary()
-    {
-        try
-        {
-            var selected = (SavedIncidents.SelectedItem as SavedIncident)?.Path;
-            var rows = _libraryFolders.SelectMany(folder => IncidentLibrary.List(folder))
-                .DistinctBy(item => item.Path, StringComparer.Ordinal).OrderByDescending(item => item.SavedAt).Take(200).ToArray();
-            SavedIncidents.ItemsSource = rows;
-            SavedStatus.Text = rows.Length == 0 ? UiText.Get("No saved incidents")
-                : UiText.Format("{0} saved incidents · newest first", rows.Length);
-            SavedIncidents.SelectedItem = rows.FirstOrDefault(row => row.Path == selected);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { SavedStatus.Text = ex.Message; }
-    }
     internal async Task Save(string? initialFolder = null)
     {
         if (_busy || _workspace.Selected is null) return;
@@ -246,7 +244,7 @@ public sealed partial class HistoryWindow : Window
             await Task.Run(() => recording.Save(choice.Path, choice.Overwrite));
             SaveFolder = Path.GetDirectoryName(choice.Path)!;
             _libraryFolders = _libraryFolders.Append(SaveFolder).Distinct(StringComparer.Ordinal).ToArray();
-            OperationStatus.Text = UiText.Get("Incident saved"); RefreshLibrary();
+            OperationStatus.Text = UiText.Get("Incident saved"); await (SavedLibraryTask = RefreshLibrary());
         });
     }
     private async Task Export()
@@ -295,4 +293,7 @@ public sealed partial class HistoryWindow : Window
 
 internal sealed record HistoryRefresh(IncidentWorkspace Workspace, ResourceTrendArchiveState? Trends, string? Notice);
 public sealed record HistoryComparisonRow(string Name, int Pid, string Path, string Before, string During, string After, string Change);
-public sealed record HistoryMomentRow(string Name, int Pid, string Path, string Cpu, string Memory, string Io, string Gpu, string Network);
+public sealed record HistoryMomentRow(string Name, int Pid, string Path, string Cpu, string Memory, string Io, string Gpu, string Network)
+{
+    internal ProcessUsage? Process { get; init; }
+}

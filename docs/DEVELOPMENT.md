@@ -4219,3 +4219,130 @@ ships/signs the new helper and runs that smoke alongside the sensor checks. Deta
 scope and acceptance are recorded in [HARDWARE-SENSORS.md](HARDWARE-SENSORS.md).
 
 Build 93 validation: 878 Mac tests pass (one gallery skip), 1,615 portable tests pass, 15 release-tool tests pass, localization has zero errors, and all native verification smokes pass. Release build has zero warnings/errors.
+## History network I/O details
+
+`NetworkIoInspection` reads the frozen `IncidentWorkspace` only. The sixth detail
+tab follows selection and refresh with lazy workspace/index/range/language caching;
+Copy details forces a fresh presentation if needed. It consumes the native
+`MacTrafficReader` data already retained in `ProcessNetworkFrame`, without starting
+a transport, querying processes, changing traffic preferences or collecting packets.
+Identity includes lifetime domain/token, exact path, executable UUID and observation
+session. Missing legacy paths require an unambiguous owner. Duplicate identities in
+one observation are not counted twice. Separate interface counters use retained
+interface ID and name and are never treated as process attribution denominators.
+
+Selected byte columns are session totals. Range columns sum only monotonic,
+adjacent (at most 2.5 seconds) interval-counter deltas within the requested range;
+they do not use cumulative session counters, which may include bytes discovered
+late. Baselines never cross gaps, missing/unavailable frames, missing processes or
+collector sessions. Resets and missing directional counters produce no increment;
+no valid increment means unavailable, while a valid zero delta remains zero.
+Rates average valid current readings independently by direction, excluding warmup,
+unavailable and discontinuity frames. Retained-only owners keep totals without
+pretending to have a current rate. Coverage remains explicitly partial, including
+native loss/ownership/capacity reasons. UI limits rows to 128 after ranking by mean
+combined throughput; identity counts disclose truncation.
+
+`HistoryNetworkIoTests` covers range boundaries, unknown/zero values, loss, gaps,
+resets, lifetime/image/session separation, owner verification, bounded rows,
+save/trim/reopen/refresh, and all ten languages in both themes.
+
+
+## History event navigation and crash-group markers
+
+History carries the original `ProcessUsage` identity alongside each moment row.
+Selecting a mapped event with a `LinkedProcess` opens the moment tab, navigates to
+its mapped observation when available, selects by full lifetime identity and exact
+path, and scrolls after tab layout. A linked process absent from the contributor
+list is appended with unavailable measurements; measurements from another moment
+or a reused PID are never substituted. Event mapping includes retained traffic
+owners as well as sampled process rows. Native diagnostic reports without a verified
+lifetime remain unlinked, even if an application name or PID appears to match.
+
+Crash-group selection is independent of the selected event. The key retains the
+existing native kind/application/reason grouping; selecting a group navigates to
+its latest report and emphasizes every member marker. Selecting a member keeps the
+group; clearing it clears the selected event and highlights. Rebinding rows preserves
+the group, while applying a different workspace clears stale group/process/event
+selections. The chart uses the same emphasis for the selected event and group members.
+`HistoryEventNavigationTests` exercises exact identity navigation, virtualized-row
+scrolling, absent-process placeholders, PID/domain mismatch, group/member selection,
+incident replacement and Light/Dark renders.
+
+
+## History network trend overlays and probes
+
+`TrendChart` renders Receive with an independent dashed Send overlay and shared
+maximum across available directional peaks. Directional continuity checks retain
+partial-minute, source-change, restart and missing-minute boundaries. Send remains
+a standalone metric. Both selected directional points and minute ranges use the
+shared scale; send-only minutes remain visible without fabricating receive values.
+Timeout marks are independent of throughput availability, limited to one mark per
+visible pixel column, and restricted to the displayed network time range.
+
+`TrendsView` shows directional coverage and both selected-minute readings. Its
+selected-minute probe expander uses only that bucket's retained `NetworkProbes`:
+per-target reply/timeout/unavailable counts and average/peak reply latency. It clears
+when selection is absent, the metric changes or the archive is replaced; missing
+probe records have an explicit empty state. Copy includes both directional rows,
+probe archive summaries and the selected probe text. No probe sampler is invoked.
+The History-only `CpuChart` flag draws timeout marks separately from crash/capture
+markers; a mark selects the exact retained observation and shows the existing
+five-second probe lookup. Gap samples never produce timeout marks.
+
+`HistoryNetworkTrendTests` covers shared scaling including send-only data,
+directional discontinuities, pixel-bounded probe-only markers, selected-minute
+navigation/empty states, detailed marker navigation and ten-language Light/Dark
+renders. Existing History navigation, event and native probe tests remain relevant.
+
+
+## Asynchronous saved-incident library and preview coverage
+
+`HistoryWindow.Navigation.RefreshLibrary` snapshots the configured folders and
+runs `IncidentLibrary.ListFolders` on a worker. Saved mode entry, explicit Refresh
+and successful Save share this path. Detailed-mode construction does not scan the
+library. A cancellable semaphore serializes scans, including slow directory reads;
+new refreshes cancel superseded scans and mode exit/close discard their results.
+Cancellation is checked during file enumeration; a blocked filesystem operation
+may finish later but cannot publish stale rows or status. Library enumeration
+skips reparse points, handles missing folders as empty, propagates unreadable-source
+errors into a recoverable localized state, deduplicates paths, orders newest first
+with a deterministic path tie-break and retains at most 200 rows across folders.
+
+Refresh clears obsolete preview data and disables Open until a row is selected.
+The desired path survives superseded scans and is restored only if still present;
+explicit user deselection and deleted files clear it. Preview reads remain serialized
+and cancellation-protected independently of library scans. `SavedLibraryTask` allows
+callers/tests to await completion without blocking the dispatcher. Preview summaries
+include the saved event coverage for diagnostic reports and unified log, unknown,
+unreadable and timeout states, plus collection limits. A bounded scroll area exposes
+long translated summaries. Reading a preview never queries current system logs.
+
+`SavedIncidentLibraryTests` covers background execution, stale scans, mode exit,
+close, selection preservation/removal, unreadable/empty recovery, global bounds,
+cancellation and ten-language Light/Dark preview renders. Existing navigation tests
+now await asynchronous library completion explicitly.
+
+Build 94 full verification: 925 passing Mac tests (one gallery skip), 15 release-tool tests, zero-warning Release build and a clean ten-language localization audit. Native collector smokes pass. All 53 supported custom shortcut key codes match the installed macOS SDK. Alternate-layout Control-character recording is separately regression checked before packaging.
+
+
+## History trend summary context
+
+`TrendsView.MinuteReading` shares selected-minute formatting across ordinary and
+network overlay metrics, preserving source/clock/restart annotations even when
+`Average` is unavailable. It never displays ambiguous source/clock values as
+measurements. The header marks a minute in progress only when the frozen archive's
+`EndUtc` lies strictly inside that minute; it does not consult the current clock.
+This also covers probe-only minutes and clears at an exact minute boundary.
+
+Memory-byte selections supplement the main byte reading with independently retained
+memory percentage. Primary/secondary disk activity selections supplement their own
+slot's independently retained read/write rates. Missing or ambiguous readings stay
+unavailable; nonempty conflicting device identities prevent cross-source supplements.
+Network directions retain separate break reasons and one shared minute header.
+Copy uses the annotated summary and remains enabled for retained break-only values,
+without inventing an available numeric reading. `HistoryTrendSummaryTests` covers
+break states, boundaries, frozen archive semantics, related-reading units and source
+separation, network annotations, and ten-language Light/Dark summary renders.
+
+Packaged live review confirmed the new capture rows and shortcut draft controls. The computer-use key sender reports the same letter for distinct synthetic key requests, so physical-keyboard shortcut recording remains a manual review check; no shortcut draft was saved. A final visual check corrected the primary disk-temperature swatch to the existing StorageText resource.

@@ -1,12 +1,17 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using MonCore.MacOS;
 using MonCore.Monitoring;
 
 namespace MacMon;
 
 public sealed record HistoryEventRow(IncidentEventMapping Mapping, string Label);
-public sealed record HistoryCrashRow(IReadOnlyList<IncidentEvent> Events, string Label);
+internal readonly record struct HistoryCrashKey(string Kind, string App, string Reason);
+public sealed record HistoryCrashRow(IReadOnlyList<IncidentEvent> Events, string Label)
+{
+    internal HistoryCrashKey Key { get; init; }
+}
 
 public sealed partial class HistoryWindow
 {
@@ -16,6 +21,8 @@ public sealed partial class HistoryWindow
     private IncidentEventResult _events = IncidentEventResult.Unknown;
     private IReadOnlyList<IncidentEventMapping> _eventMappings = [];
     private IncidentEvent? _selectedEvent;
+    private HistoryCrashKey? _selectedCrashGroup;
+    private IncidentWorkspace? _eventsWorkspace;
     private ColumnDefinition EventDetailsColumn => EventPanels.ColumnDefinitions[0];
     private ColumnDefinition EventsDividerColumn => EventPanels.ColumnDefinitions[1];
     private ColumnDefinition EventsColumn => EventPanels.ColumnDefinitions[2];
@@ -62,9 +69,16 @@ public sealed partial class HistoryWindow
         };
         CrashList.SelectionChanged += (_, _) =>
         {
-            if (_updatingEvents || CrashList.SelectedItem is not HistoryCrashRow row) return;
+            if (_updatingEvents) return;
+            if (CrashList.SelectedItem is not HistoryCrashRow row)
+            {
+                _selectedCrashGroup = null; _selectedEvent = null; Refresh();
+                return;
+            }
+            _selectedCrashGroup = row.Key;
             var selected = row.Events.MaxBy(item => item.Timestamp)!;
             if (_eventMappings.FirstOrDefault(item => item.Event == selected) is { } mapping) SelectHistoryEvent(mapping);
+            else RefreshEvents();
         };
         Timeline.HistoryEventSelected += SelectHistoryEvent;
         Closed += (_, _) => CancelEventRead();
@@ -114,11 +128,14 @@ public sealed partial class HistoryWindow
 
     private void ApplyEvents(IncidentEventResult result)
     {
+        if (!ReferenceEquals(_eventsWorkspace, _workspace))
+        { _selectedEvent = null; _selectedCrashGroup = null; _eventsWorkspace = _workspace; }
         _events = result;
         _workspace.SetEvents(result);
-        _eventMappings = IncidentEventMapper.Map(result, _workspace.Samples);
+        _eventMappings = IncidentEventMapper.Map(result, _workspace.Samples,
+            _workspace.Recording.Observations.SelectMany(row => row.Owners.Concat(row.Network?.Owners ?? [])));
         if (!_eventMappings.Any(row => row.Event == _selectedEvent)) _selectedEvent = null;
-        RefreshEvents();
+        Refresh();
     }
     private static string EventLabel(IncidentEvent item) => item.Timestamp.ToLocalTime().ToString("T") + " · " +
         (MacDiagnosticReports.Summary(item) is { } crash ? crash.App + " · " + UiText.Get(crash.Kind switch { "Crash" => "Crash", "Hang" => "Hang", _ => "Diagnostic" }) : item.Provider == "macOS Unified log" ? UiText.Get("Unified log") : item.Provider);
@@ -128,8 +145,9 @@ public sealed partial class HistoryWindow
     private void SelectHistoryEvent(IncidentEventMapping mapping)
     {
         _selectedEvent = mapping.Event;
-        if (mapping.ObservationIndex is { } index) { _workspace.Select(index); Refresh(); }
-        else RefreshEvents();
+        if (mapping.LinkedProcess is not null) DetailViews.SelectedItem = MomentTab;
+        if (mapping.ObservationIndex is { } index) _workspace.Select(index);
+        Refresh();
     }
     private void RefreshEvents()
     {
@@ -145,13 +163,15 @@ public sealed partial class HistoryWindow
             EventsCount.Text = EventsRailCount.Text = rows.Length.ToString(System.Globalization.CultureInfo.CurrentCulture);
             var groups = _events.Events.Select(item => (Event: item, Crash: MacDiagnosticReports.Summary(item)))
                 .Where(item => item.Crash is { Kind: "Crash" or "Hang" })
-                .GroupBy(item => (item.Crash!.Kind, item.Crash.App, item.Crash.Reason))
+                .GroupBy(item => new HistoryCrashKey(item.Crash!.Kind, item.Crash.App, item.Crash.Reason))
                 .Select(group => new HistoryCrashRow(group.Select(item => item.Event).ToArray(),
                     UiText.Format("{0} · {1} · {2} reports · Last: {3:g}", group.Key.App, UiText.Get(group.Key.Kind == "Hang" ? "Hang" : "Crash"), group.Count(), group.Max(item => item.Event.Timestamp).ToLocalTime()) + "\n" +
-                    (group.Key.Kind == "Hang" ? UiText.Get("Not responding") : group.Key.Reason)))
+                    (group.Key.Kind == "Hang" ? UiText.Get("Not responding") : group.Key.Reason)) { Key = group.Key })
                 .OrderByDescending(row => row.Events.Count).ToArray();
             CrashList.ItemsSource = groups;
-            CrashList.SelectedItem = groups.FirstOrDefault(row => row.Events.Contains(_selectedEvent));
+            var selectedGroup = groups.FirstOrDefault(row => row.Key == _selectedCrashGroup);
+            if (selectedGroup is null) _selectedCrashGroup = null;
+            CrashList.SelectedItem = selectedGroup;
             CrashHeading.IsVisible = CrashList.IsVisible = groups.Length > 0;
             EventsEmpty.IsVisible = rows.Length == 0;
             EventsEmpty.Text = UiText.Get(_eventsPending ? "Reading macOS events…" : "No available events near this observation.");
@@ -162,7 +182,23 @@ public sealed partial class HistoryWindow
             var mapping = _eventMappings.FirstOrDefault(row => row.Event == _selectedEvent);
             SelectedEventDetails.Text = mapping is null ? "" : EventLabel(mapping.Event) + "\n" + EventMessage(mapping.Event) +
                 (mapping.ObservationIndex is null ? "\n" + UiText.Get("Between retained observations") : mapping.Approximate ? "\n" + UiText.Get("Approximate time match") : "");
-            Timeline.HistoryEvents = _eventMappings; Timeline.SelectedHistoryEvent = _selectedEvent; Timeline.InvalidateVisual();
+            Timeline.HistoryEvents = _eventMappings; Timeline.SelectedHistoryEvent = _selectedEvent;
+            Timeline.HighlightedHistoryEvents = selectedGroup?.Events.ToHashSet() ?? [];
+            Timeline.InvalidateVisual();
+            var linked = mapping?.LinkedProcess;
+            var processRow = linked is null ? null : _momentRows.FirstOrDefault(row =>
+                row.Process?.Identity == linked.Identity && row.Path == linked.ImagePath);
+            MomentProcesses.SelectedItem = processRow;
+            if (processRow is not null && DetailViews.SelectedItem == MomentTab)
+            {
+                // The tab may have just become visible; wait for its layout before scrolling a virtualized row.
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_closed || DetailViews.SelectedItem != MomentTab || !ReferenceEquals(MomentProcesses.SelectedItem, processRow)) return;
+                    MomentProcesses.UpdateLayout();
+                    MomentProcesses.ScrollIntoView(processRow);
+                }, DispatcherPriority.Loaded);
+            }
         }
         finally { _updatingEvents = false; }
     }

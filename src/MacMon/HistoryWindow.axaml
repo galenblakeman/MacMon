@@ -38,6 +38,7 @@
         <Slider Grid.Row="2" x:Name="ObservationSlider" Minimum="0" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="{local:Loc &quot;Selected observation&quot;}" />
         <StackPanel Grid.Row="3" Spacing="3">
           <TextBlock x:Name="SelectedTime" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock x:Name="SelectedProbeDetails" IsVisible="False" TextWrapping="Wrap" Classes="label" />
           <TextBlock x:Name="SelectedEventDetails" MaxHeight="54" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
         <Grid Grid.Row="4" x:Name="EventPanels">
@@ -58,7 +59,7 @@
     </ScrollViewer></Border>
             </Grid>
           </TabItem>
-          <TabItem Header="{local:Loc &quot;At this moment&quot;}"><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <TabItem x:Name="MomentTab" Header="{local:Loc &quot;At this moment&quot;}"><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
       <Grid RowDefinitions="Auto,*" MinWidth="780">
         <Grid ColumnDefinitions="190,60,90,110,120,90,120" Margin="6,6,18,6"><TextBlock Grid.Column="0" Text="{local:Loc &quot;Process&quot;}" Classes="label" /><TextBlock Grid.Column="1" Text="{local:Loc &quot;PID&quot;}" Classes="label" /><TextBlock Grid.Column="2" Text="{local:Loc &quot;CPU&quot;}" Classes="label" /><TextBlock Grid.Column="3" Text="{local:Loc &quot;Memory&quot;}" Classes="label" /><TextBlock Grid.Column="4" Text="{local:Loc &quot;I/O&quot;}" Classes="label" /><TextBlock Grid.Column="5" Text="{local:Loc &quot;GPU&quot;}" Classes="label" /><TextBlock Grid.Column="6" Text="{local:Loc &quot;Network&quot;}" Classes="label" /></Grid>
         <ListBox Grid.Row="1" x:Name="MomentProcesses" Classes="dataRows" Background="Transparent" BorderThickness="0" AutoScrollToSelectedItem="False" AutomationProperties.Name="{local:Loc &quot;Observed processes&quot;}">
@@ -99,6 +100,21 @@
               </StackPanel>
             </ScrollViewer>
           </TabItem>
+          <TabItem x:Name="NetworkIoTab" Header="{local:Loc &quot;Network I/O&quot;}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="8" Margin="0,6,0,0">
+                <ComboBox x:Name="NetworkIoRangeChoice" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{local:Loc &quot;Time range&quot;}" />
+                <TextBlock x:Name="NetworkIoSummary" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock x:Name="NetworkIoInterfaces" MaxHeight="48" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                <Expander Header="{local:Loc &quot;Measurement details&quot;}" HorizontalAlignment="Stretch">
+                  <TextBlock x:Name="NetworkIoCoverage" TextWrapping="Wrap" Classes="label" />
+                </Expander>
+                <TextBlock x:Name="NetworkIoBytesLabel" FontWeight="SemiBold" />
+                <TextBlock x:Name="NetworkIoEmpty" Text="{local:Loc &quot;Per-app traffic is off or was not observed for this capture.&quot;}" TextWrapping="Wrap" Classes="label" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><Grid RowDefinitions="Auto,*" MinWidth="874"><Grid ColumnDefinitions="170,60,110,110,110,110,80" Margin="6,4,18,4"><TextBlock Grid.Column="0" Text="{local:Loc &quot;Process&quot;}" TextTrimming="CharacterEllipsis" Classes="label" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" /><TextBlock Grid.Column="1" Text="{local:Loc &quot;PID&quot;}" TextTrimming="CharacterEllipsis" Classes="label" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" /><TextBlock Grid.Column="2" Text="{local:Loc &quot;Mean receive/s&quot;}" TextTrimming="CharacterEllipsis" Classes="label" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" /><TextBlock Grid.Column="3" Text="{local:Loc &quot;Mean send/s&quot;}" TextTrimming="CharacterEllipsis" Classes="label" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" /><TextBlock Grid.Column="4" Text="{local:Loc &quot;Received&quot;}" TextTrimming="CharacterEllipsis" Classes="label" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" /><TextBlock Grid.Column="5" Text="{local:Loc &quot;Sent&quot;}" TextTrimming="CharacterEllipsis" Classes="label" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" /><TextBlock Grid.Column="6" Text="{local:Loc &quot;Observed&quot;}" TextTrimming="CharacterEllipsis" Classes="label" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" /></Grid><ListBox Grid.Row="1" x:Name="NetworkIoList" AutomationProperties.Name="{local:Loc &quot;Network I/O&quot;}" Classes="dataRows" Background="Transparent" BorderThickness="0" MaxHeight="220"><ListBox.ItemTemplate><DataTemplate x:DataType="local:HistoryNetworkIoRow"><Border Classes="dataRow"><Grid ColumnDefinitions="170,60,110,110,110,110,80"><TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding Path}" /><TextBlock Grid.Column="1" Text="{Binding Pid}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding Pid}" /><TextBlock Grid.Column="2" Text="{Binding Receive}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding Receive}" /><TextBlock Grid.Column="3" Text="{Binding Send}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding Send}" /><TextBlock Grid.Column="4" Text="{Binding Received}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding Received}" /><TextBlock Grid.Column="5" Text="{Binding Sent}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding Sent}" /><TextBlock Grid.Column="6" Text="{Binding Observed}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip.Tip="{Binding Observed}" /></Grid></Border></DataTemplate></ListBox.ItemTemplate></ListBox></Grid></ScrollViewer>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
         </TabControl>
           <GridSplitter x:Name="EventsDivider" Grid.Column="1" Width="6" HorizontalAlignment="Center" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" IsVisible="False" />
           <Grid x:Name="EventsSidebar" Grid.Column="2" RowDefinitions="Auto,*" Margin="4,0,0,0">
@@ -130,8 +146,10 @@
         <TextBlock x:Name="SavedStatus" Classes="label" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         <ListBox Grid.Row="1" x:Name="SavedIncidents" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Saved incidents&quot;}" />
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <TextBlock x:Name="SavedPreview" TextWrapping="Wrap" MaxHeight="110" TextTrimming="CharacterEllipsis"
-                     ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite" />
+          <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+            <TextBlock x:Name="SavedPreview" TextWrapping="Wrap"
+                       ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite" />
+          </ScrollViewer>
           <Button Grid.Column="1" x:Name="OpenSaved" Content="{local:Loc &quot;Open&quot;}" VerticalAlignment="Bottom" IsEnabled="False" />
         </Grid>
       </Grid>

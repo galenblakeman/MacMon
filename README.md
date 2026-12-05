@@ -163,6 +163,12 @@ crash reports and legacy crash/explicit hang reports are supported; stackshots,
 simulated reports and nonfatal diagnostics are not counted as crashes. Select a
 summary, event or chart marker to inspect its details and a nearby retained moment.
 Events between observations or across ambiguous clock intervals are identified.
+A selected crash group highlights all of its chart markers; clicking a member keeps
+the group highlighted, and clearing the group clears its highlights. Events with a
+verified retained process identity open **At this moment**, select the exact lifetime
+and executable path, and scroll the row into view. If the linked process is absent
+from that observation, its retained identity appears with unavailable measurements.
+Native reports without a verified lifetime remain time-only navigation.
 No process lifetime is inferred from a PID.
 
 Event reads run in the background when live History opens or refreshes, with limits
@@ -186,6 +192,43 @@ selected disk. If an imported incident contains a **Recorded trace**, choose tha
 source for its actual read/write bytes, operation counts, boundary/loss information
 and partial/unavailable status. Disk details reopen from saved observations;
 no new tracing or administrator access is started by opening History.
+
+The **Network I/O** tab uses the same three time ranges. It shows mean receive/send
+rates per process identity and independent interface rates. At a selected
+observation, byte totals cover the collector session. For a range, bytes are sums
+of adjacent retained interval-counter differences, excluding gaps, missing
+observations, session changes and counter resets. Missing totals remain unavailable,
+including older recordings without interval counters. Process lifetimes, exact
+paths, executable UUIDs and collector sessions remain separate; up to 128 identities
+are shown. Coverage notes identify unavailable, warming, provisional and partial
+collection. Per-app traffic must have been enabled when recording; opening History
+never enables it. These are retained native transport counters, including loopback,
+not packet captures or per-endpoint byte attribution. Saved incidents retain these
+details, and **Copy details** includes the network table and measurement notes.
+
+In **Longer trends**, **Receive** overlays receive (solid) and send (dashed) on a
+shared scale, with independent minute ranges, peaks and coverage. **Send** remains
+available on its own. Top marks identify minutes with retained probe timeouts,
+including minutes without throughput readings. Select a minute to inspect its
+probe targets, reply/timeout/unavailable counts, and average/peak latency. Missing
+probe records remain explicit. **Copy details** includes both directions and the
+selected-minute probe summary. The detailed Network timeline also marks retained
+timeouts; clicking a mark selects its original observation. A timeout does not
+establish an outage, and viewing History never starts a probe.
+
+The **Saved incidents** library refreshes in the background, with loading, empty
+and unavailable states. Refresh preserves a selected file when it remains in the
+library; newer refreshes, leaving the mode and closing History cancel obsolete
+results. Previews include saved diagnostic-report and unified-log coverage,
+including timeouts, incomplete/uncollected sources and collection limits. Previewing
+an incident reads its saved data and does not query current system events.
+
+Selected trend summaries show source changes, clock changes and collection restarts,
+including when a reading is unavailable. **Minute in progress** identifies a minute
+that was still open at the frozen archive's end. Memory summaries include retained
+memory percentage; disk activity summaries include that slot's read/write rates.
+Missing or conflicting-source readings remain unavailable. Copy details includes
+these annotations and can copy retained break information without numeric readings.
 
 With History focused, **⌘S** opens Save incident, **⌘O** opens an incident, and
 **Escape** closes History. Its native File menu provides the same actions. Save and
