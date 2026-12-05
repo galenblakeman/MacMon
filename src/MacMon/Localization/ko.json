@@ -965,5 +965,16 @@
   "{0} min ago": "{0}분 전",
   "Preferences": "환경설정",
   "Preferences…": "환경설정…",
-  "Top {0}": "상위 {0}개"
+  "Top {0}": "상위 {0}개",
+  "Monitored devices": "모니터링 대상 장치",
+  "Process traffic": "프로세스별 트래픽",
+  "Recent history": "최근 기록",
+  "Longer trends": "장기 추세",
+  "Theme and charts": "테마 및 차트",
+  "Gauges": "게이지",
+  "Custom palettes": "사용자 지정 팔레트",
+  "Installed version": "설치된 버전",
+  "Automatic checks": "자동 확인",
+  "Startup and menu bar": "시작 및 메뉴 막대",
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "기록에서는 차트 범위와 별도로 보존 기간을 설정합니다. 모양에는 게이지 최고값 기간이, 모니터링 장치에는 디스크, 네트워크 인터페이스 및 지연 시간 프로브가 있습니다. 프로세스 트래픽에서는 앱별 네트워크 모니터링을 설정합니다."
 }

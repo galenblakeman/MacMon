@@ -48,6 +48,8 @@ public sealed class ButtonIcon : AvaloniaObject
         ["Process"] = "M 1,2 L 15,2 L 15,11 L 1,11 Z M 8,11 L 8,14 M 4,14 L 12,14 M 4,8 L 4,6 M 8,8 L 8,4 M 12,8 L 12,5",
         ["More"] = "M 3,7 A 1,1 0 1 1 3,9 A 1,1 0 1 1 3,7 M 8,7 A 1,1 0 1 1 8,9 A 1,1 0 1 1 8,7 M 13,7 A 1,1 0 1 1 13,9 A 1,1 0 1 1 13,7",
         ["Appearance"] = "M 2,2 L 14,2 L 14,12 L 2,12 Z M 8,12 L 8,15 M 5,15 L 11,15 M 4,8 L 7,5 L 9,8 L 12,5",
+        ["Devices"] = "M 1,2 L 15,2 L 15,11 L 1,11 Z M 6,11 L 6,14 M 10,11 L 10,14 M 4,14 L 12,14",
+        ["Network"] = "M 5,1 L 11,1 L 11,5 L 5,5 Z M 8,5 L 8,8 M 3,8 L 13,8 M 3,8 L 3,11 M 13,8 L 13,11 M 1,11 L 5,11 L 5,15 L 1,15 Z M 11,11 L 15,11 L 15,15 L 11,15 Z",
         ["Monitoring"] = "M 1,9 L 4,9 L 6,3 L 9,13 L 11,7 L 15,7",
         ["AutomaticCapture"] = "M 2,3 L 14,3 L 8,13 Z",
     }.ToDictionary(pair => pair.Key, pair => Geometry.Parse(pair.Value));

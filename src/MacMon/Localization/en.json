@@ -965,5 +965,16 @@
   "{0} min ago": "{0} min ago",
   "Preferences": "Preferences",
   "Preferences…": "Preferences…",
-  "Top {0}": "Top {0}"
+  "Top {0}": "Top {0}",
+  "Monitored devices": "Monitored devices",
+  "Process traffic": "Process traffic",
+  "Recent history": "Recent history",
+  "Longer trends": "Longer trends",
+  "Theme and charts": "Theme and charts",
+  "Gauges": "Gauges",
+  "Custom palettes": "Custom palettes",
+  "Installed version": "Installed version",
+  "Automatic checks": "Automatic checks",
+  "Startup and menu bar": "Startup and menu bar",
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring."
 }

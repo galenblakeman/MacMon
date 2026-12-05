@@ -97,7 +97,7 @@ public sealed partial class MainWindow : Window
         _session.LiveSampleRecorded += _archives.Record;
         ConnectionsPanel.SummaryChanged += summary => { ConnectionSummary.Text = summary; ToolTip.SetTip(ConnectionSummary, ConnectionsPanel.SummaryDetails); };
         ConnectionsPanel.ProcessRequested += NavigateConnectionProcess;
-        ConnectionsPanel.TrafficSettingsRequested += async () => await ShowSettings(2);
+        ConnectionsPanel.TrafficSettingsRequested += async () => await ShowSettings(SettingsSection.ProcessTraffic);
         JobsView.SummaryChanged += summary => { JobSummary.Text = summary; ToolTip.SetTip(JobSummary,JobsView.SummaryDetails); };
         CompactPanel.InfoRequested += async () => await ShowHardwareInfo();
         CompactPanel.ExportRequested += async () => await ShowExportDialog();
@@ -108,7 +108,7 @@ public sealed partial class MainWindow : Window
         {
             if (!_switchingView && IsVisible) _viewState.ObserveSize(args.NewSize, WindowState == WindowState.Normal);
         };
-        ConfigureCaptures.Click += async (_, _) => { AutomaticCaptures.Flyout?.Hide(); await ShowSettings(3); };
+        ConfigureCaptures.Click += async (_, _) => { AutomaticCaptures.Flyout?.Hide(); await ShowSettings(SettingsSection.AutomaticCaptures); };
         KeyDown += async (_, args) =>
         {
             if (args.Key == Key.F8 && args.KeyModifiers == KeyModifiers.None && !CompactMode)

@@ -104,7 +104,7 @@ public sealed class SettingsWindowTests
         try
         {
             window.Show();
-            foreach (var section in new[] { 0, 1, 2, 3 })
+            foreach (var section in Enumerable.Range(0, SettingsSection.Count))
             {
                 Get<ListBox>(window, "Sections").SelectedIndex = section;
                 Dispatcher.UIThread.RunJobs();
@@ -121,7 +121,7 @@ public sealed class SettingsWindowTests
                 using var frame = window.CaptureRenderedFrame();
                 Assert.That(frame, Is.Not.Null);
                 Assert.That(Get<Button>(window, "SaveSettings").Content, Is.EqualTo(UiText.Get("Save")));
-                if (section == 3)
+                if (section == SettingsSection.AutomaticCaptures)
                 {
                     foreach (var input in Get<CaptureSettingsEditor>(window, "CaptureEditor").GetVisualDescendants().OfType<NumericUpDown>())
                     {
@@ -357,7 +357,7 @@ public sealed class SettingsWindowTests
             var window = new SettingsWindow(preferences, [new("", "Automatic")], 1, true, _ => Task.FromResult<string?>(null))
             { Width = 800, Height = 560 };
             window.Show();
-            foreach (var section in palette == "Classic" ? new[] { 0, 1, 2, 3 } : new[] { 1 })
+            foreach (var section in palette == "Classic" ? Enumerable.Range(0, SettingsSection.Count) : new[] { SettingsSection.Appearance })
             {
                 Get<ListBox>(window, "Sections").SelectedIndex = section;
                 Dispatcher.UIThread.RunJobs();

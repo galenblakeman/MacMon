@@ -965,5 +965,16 @@
   "{0} min ago": "il y a {0} min",
   "Preferences": "Préférences",
   "Preferences…": "Préférences…",
-  "Top {0}": "Top {0}"
+  "Top {0}": "Top {0}",
+  "Monitored devices": "Appareils surveillés",
+  "Process traffic": "Trafic par processus",
+  "Recent history": "Historique récent",
+  "Longer trends": "Tendances longues",
+  "Theme and charts": "Thème et graphiques",
+  "Gauges": "Jauges",
+  "Custom palettes": "Palettes personnalisées",
+  "Installed version": "Version installée",
+  "Automatic checks": "Vérifications automatiques",
+  "Startup and menu bar": "Démarrage et barre des menus",
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "Historique règle la conservation indépendamment de la plage du graphique. Apparence contient les fenêtres de pic ; Appareils surveillés contient les disques, l’interface réseau et les sondes de latence. Trafic des processus règle la surveillance réseau par app."
 }

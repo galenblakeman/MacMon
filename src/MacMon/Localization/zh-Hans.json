@@ -965,5 +965,16 @@
   "{0} min ago": "{0}分钟前",
   "Preferences": "偏好设置",
   "Preferences…": "偏好设置…",
-  "Top {0}": "前 {0} 项"
+  "Top {0}": "前 {0} 项",
+  "Monitored devices": "受监控的设备",
+  "Process traffic": "进程流量",
+  "Recent history": "近期记录",
+  "Longer trends": "长期趋势",
+  "Theme and charts": "主题和图表",
+  "Gauges": "仪表",
+  "Custom palettes": "自定义配色",
+  "Installed version": "已安装版本",
+  "Automatic checks": "自动检查",
+  "Startup and menu bar": "启动与菜单栏",
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "历史记录可独立于图表范围设置保留时长。外观包含仪表峰值时间窗口；受监控设备包含磁盘、网络接口和延迟探测。进程流量控制各应用的网络监控。"
 }

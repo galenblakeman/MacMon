@@ -27,11 +27,11 @@ Activity tabs follow **Processes → Jobs → Connections → Usage**. Their sha
 Live resource readouts sit above a shared timeline, so CPU spikes, disk activity and network transfers can be compared at the same moment.
 
 - **Watch the resources that matter.** Monitor CPU, physical memory, device-wide GPU utilization, network throughput and up to two whole disks. Hide chart traces while recording continues.
-- **Compare with a recent peak.** Choose a 1, 2, 5 or 10-minute peak window in Monitoring settings (default 2). Arc gauges show a peak icon and used memory or disk throughput at the utilization peak, with percentage fallback. Network shows peak download; tooltips include the peak time and age.
+- **Compare with a recent peak.** Choose a 1, 2, 5 or 10-minute peak window in Appearance → Gauges (default 2). Arc gauges show a peak icon and used memory or disk throughput at the utilization peak, with percentage fallback. Network shows peak download; tooltips include the peak time and age.
 - **Inspect a reading.** Hover or keyboard-focus a resource readout for live details and measurement definitions. Escape dismisses the tooltip.
 - **Choose how history looks.** Use Overlay, Small multiples, Heatmap or a per-resource Focus view. Choose 2, 10, 30 or 60-minute chart ranges within retained history. Retention is independent: new installations retain 30 minutes by default, subject to memory bounds. Each chart remembers its resources, range and resource-control visibility.
 - **Inspect each logical processor.** Choose Logical processors for a CPU history grid, with each processor on a fixed 0–100% scale. Click any cell or use the existing keyboard controls to inspect a shared moment. Missing readings leave gaps.
-- **Make room.** Use the chart cog to show or hide its resource legend. Collapse the chart or activity panel with its header chevron; recording continues and the previous split is restored when both expand. Reset chart preferences in Preferences → Monitoring; reset applies on Save.
+- **Make room.** Use the chart cog to show or hide its resource legend. Collapse the chart or activity panel with its header chevron; recording continues and the previous split is restored when both expand. Reset chart preferences in Preferences → Appearance → Theme and charts; reset applies on Save.
 - **Keep it close.** Enable **Always on top**, or choose **Compact view** (⌘⇧M) for a short live resource strip. **Full view** or Escape restores the dashboard and its selections.
 
 | Small multiples | Focus: Network |
@@ -130,7 +130,7 @@ socket shared between processes can appear under each owner. UDP has no reported
 peer or TCP state in this view. Brief connections can open and close between
 samples. Localhost endpoints are included; no reverse DNS lookups are performed.
 
-Enable **Preferences → Monitoring → Observe per-app network traffic** to collect
+Enable **Preferences → Process traffic → Observe per-app network traffic** to collect
 native transport counters with your current permissions. Connections can show
 receive/send rates alongside session bytes or bytes observed over the last 1, 5, 10 or 30
 minutes. The **Traffic settings** button opens the monitoring settings. The small charts show the last 30 seconds of observed rates. Capture
@@ -168,11 +168,11 @@ Hover the chart to preview readings. Use the single **Pause / Return to Live** b
 
 **Copy capture** copies the current resource summary and process rows, including averaging notes. Historical samples can omit idle processes; memory-pressure and compressed-memory details remain live.
 
-Optionally enable **Preferences → Monitoring → Enable latency probes** and enter one to three host names or IP addresses. MacMon sends one ICMP echo every five seconds, rotating targets through the system route independently of the selected interface. No probes are sent by default. Timeouts can reflect filtering and do not establish an outage. History → Connections shows the selected interface rates and the most recent probe within five seconds; minute network trends retain reply/timeout/unavailable counts and reply latency.
+Optionally enable **Preferences → Monitored devices → Enable latency probes** and enter one to three host names or IP addresses. MacMon sends one ICMP echo every five seconds, rotating targets through the system route independently of the selected interface. No probes are sent by default. Timeouts can reflect filtering and do not establish an outage. History → Connections shows the selected interface rates and the most recent probe within five seconds; minute network trends retain reply/timeout/unavailable counts and reply latency.
 
-Open **History → Resource trends** for a frozen 24-hour or seven-day view of minute averages and observed peaks. Missing, partial and changed-source minutes are not connected. Preferences → Monitoring → **Keep 7-day resource trends** controls this independent archive; turning it off deletes saved trends. No process identities are stored in the resource trend archive.
+Open **History → Resource trends** for a frozen 24-hour or seven-day view of minute averages and observed peaks. Missing, partial and changed-source minutes are not connected. Preferences → History → **Keep 7-day resource trends** controls this independent archive; turning it off deletes saved trends. No process identities are stored in the resource trend archive.
 
-Enable **Keep history across restarts** under Preferences → Monitoring to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Session Usage starts fresh; daily Usage persists independently. Recent same-boot investigation intervals and native traffic are correlated with the resource checkpoint; unknown or different boots cannot supply process/traffic context. Saved incident bundles and text reports remain available.
+Enable **Keep history across restarts** under Preferences → History to checkpoint bounded resource/process history about once a minute and save it again on clean exit. Reopening restores recent observations in Capture mode. A crash can lose readings since the last completed checkpoint. Session Usage starts fresh; daily Usage persists independently. Recent same-boot investigation intervals and native traffic are correlated with the resource checkpoint; unknown or different boots cannot supply process/traffic context. Saved incident bundles and text reports remain available.
 
 ### Automatic captures
 
@@ -196,7 +196,7 @@ Full and Compact views remember separate physical positions. On startup and disp
 
 ## Make it yours
 
-Open **Preferences…** or press **⌘,** for General, Appearance, Monitoring and Automatic captures. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session.
+Open **Preferences…** or press **⌘,** for General, Appearance, Monitored devices, History, Process traffic, Automatic captures and Updates. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session.
 
 Choose System, Light or Dark and the WinMon finishes, with independently selectable palettes and color swatches. Theme changes choose the paired palette while Classic or the previous paired palette is selected; a custom palette stays selected. Colorblind and High-Contrast palettes give resource traces distinct line patterns.
 
@@ -221,7 +221,7 @@ General offers English, Español, Deutsch, Français, 日本語, 한국어, Pols
 
 Network traffic uses decimal byte rates (KB/s, MB/s, GB/s); adapter link speeds remain Mbps/Gbps. Existing automatic-capture thresholds retain their meaning when displayed in MB/s.
 
-Monitoring selects history retention, a primary whole disk, an optional second disk and a network interface. Automatic network selection prefers an active Ethernet/Wi-Fi interface. Disconnected manual choices stay selected with unavailable readings. Disk images may appear; APFS volumes and partitions are excluded from disk choices. Aggregate readings include any selected second disk.
+History selects retention; Monitored devices selects a primary whole disk, an optional second disk and a network interface. Automatic network selection prefers an active Ethernet/Wi-Fi interface. Disconnected manual choices stay selected with unavailable readings. Disk images may appear; APFS volumes and partitions are excluded from disk choices. Aggregate readings include any selected second disk.
 
 **Tools → Hardware** shows model/macOS build, processor and core counts, installed memory, reported memory-device details, graphics adapters, whole disks, mounted volumes and network adapters. Expand sections, refresh asynchronously or copy the timestamped report. Missing specifications stay unavailable; APFS volumes may share container capacity.
 

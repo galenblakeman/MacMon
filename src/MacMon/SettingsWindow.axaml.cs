@@ -27,6 +27,7 @@ public sealed partial class SettingsWindow : Window
         _save = save;
         _loginItems = loginItems ?? new NativeLoginItemService();
         InitializeComponent();
+        InstalledVersion.Text = typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3);
         AutomaticUpdateChecks.IsEnabled = CheckForUpdates.IsEnabled = MacUpdater.Available;
         AutomaticUpdateChecks.IsChecked = _initialAutomaticUpdateChecks = MacUpdater.AutomaticChecks;
         UpdateStatus.Text = UiText.Get(MacUpdater.Available
@@ -82,6 +83,17 @@ public sealed partial class SettingsWindow : Window
         PrimaryDiskChoice.SelectedItem = PrimaryDiskChoice.Items.OfType<MacDiskChoice>().First(d => d.Id == (preferences.PrimaryDiskId ?? ""));
         SecondaryDiskChoice.SelectedItem = SecondaryDiskChoice.Items.OfType<MacDiskChoice>().First(d => d.Id == (preferences.SecondaryDiskId ?? ""));
         CaptureEditor.Load(preferences.Captures);
+        AppearanceTabs.SelectionChanged += (_, args) =>
+        {
+            if (args.Source != AppearanceTabs) return;
+            if (AppearanceTabs.SelectedIndex != 2)
+            {
+                ChartPreviewHost.Child = GaugePreviewHost.Child = null;
+                (AppearanceTabs.SelectedIndex == 1 ? GaugePreviewHost : ChartPreviewHost).Child = PreviewScope;
+                UpdatePreview();
+            }
+            PageScroll.Offset = default;
+        };
         Sections.SelectionChanged += (_, _) => ShowSection();
         var previousTheme = ThemeChoice.SelectedItem as string;
         ThemeChoice.SelectionChanged += (_, _) =>
@@ -101,7 +113,7 @@ public sealed partial class SettingsWindow : Window
             platform.ColorValuesChanged += PlatformColorsChanged;
             Closed += (_, _) => platform.ColorValuesChanged -= PlatformColorsChanged;
         }
-        Sections.SelectedIndex = Math.Clamp(section, 0, 3);
+        Sections.SelectedIndex = Math.Clamp(section, 0, SettingsSection.Count - 1);
         ShowSection();
         SaveSettings.IsEnabled = canSave;
         if (!canSave) SettingsStatus.Text = UiText.Get("Settings cannot be saved because the existing file could not be safely loaded. The original file is preserved.");
@@ -129,8 +141,9 @@ public sealed partial class SettingsWindow : Window
 
     private void ShowSection()
     {
-        GeneralPage.IsVisible = Section == 0; AppearancePage.IsVisible = Section == 1;
-        MonitoringPage.IsVisible = Section == 2; CapturesPage.IsVisible = Section == 3;
+        Control[] pages = [GeneralPage, AppearancePage, DevicesPage, HistoryPage, ProcessTrafficPage, CapturesPage, UpdatesPage];
+        for (var index = 0; index < pages.Length; index++) pages[index].IsVisible = Section == index;
+        PageScroll.Offset = default;
     }
     private void PlatformColorsChanged(object? sender, PlatformColorValues values) => UpdatePreview();
     private void UpdatePreview()
@@ -181,21 +194,28 @@ public sealed partial class SettingsWindow : Window
         LoginItems.IsVisible = status is LoginItemStatus.RequiresApproval or LoginItemStatus.NotFound;
     }
 
+    private void Reject(int section, Control input, string error)
+    {
+        Sections.SelectedIndex = section;
+        SettingsStatus.Text = UiText.Get(error);
+        input.BringIntoView(); input.Focus();
+    }
+
     private async Task Save()
     {
         if (_saving || !SaveSettings.IsEnabled) return;
         var primaryId = (PrimaryDiskChoice.SelectedItem as MacDiskChoice)?.Id;
         var secondaryId = (SecondaryDiskChoice.SelectedItem as MacDiskChoice)?.Id;
         if (!string.IsNullOrEmpty(primaryId) && primaryId == secondaryId)
-        { SettingsStatus.Text = UiText.Get("Choose a different second disk, or turn it off."); return; }
+        { Reject(SettingsSection.Devices, SecondaryDiskChoice, "Choose a different second disk, or turn it off."); return; }
         if (CaptureEditor.ValidationError is { } captureError)
-        { SettingsStatus.Text = captureError; return; }
+        { Reject(SettingsSection.AutomaticCaptures, CaptureEditor, captureError); return; }
         var probeTargets = (ProbeTargetsSetting.Text ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (probeTargets.Length > MonCore.Monitoring.NetworkProbeReading.MaximumTargets ||
             probeTargets.Any(t => !MonCore.Monitoring.NetworkProbeReading.IsValidTarget(t)) ||
             probeTargets.Distinct(StringComparer.OrdinalIgnoreCase).Count() != probeTargets.Length ||
             NetworkProbesSetting.IsChecked == true && probeTargets.Length == 0)
-        { SettingsStatus.Text = UiText.Get("Enter one to three distinct host names or IP addresses for latency probes."); return; }
+        { Reject(SettingsSection.Devices, ProbeTargetsSetting, "Enter one to three distinct host names or IP addresses for latency probes."); return; }
         _saving = true; SaveSettings.IsEnabled = CancelSettings.IsEnabled = false;
         SettingsStatus.Text = UiText.Get("Saving settings…");
         try

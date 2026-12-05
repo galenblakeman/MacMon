@@ -1,5 +1,20 @@
 # MacMon development
 
+Build 81 (0.40.7) aligns Preferences with WinMon 5.8.3: General, Appearance,
+Monitored devices, History, Process traffic, Automatic captures and Updates.
+Appearance has Theme and charts, Gauges and Custom palettes tabs. Gauge peak
+window moves to Gauges; reset charts moves to Theme and charts. Disk/network
+selectors and probes move to Monitored devices; traffic and updates have their
+own pages. The full-height sidebar and fixed footer match WinMon, with native
+Mac login/menu-bar controls retained. Hardware sensors has no configurable Mac
+counterpart. CLI, MCP and performance tools remain deferred until after release.
+Entry points and validation errors select their corresponding new page.
+Verification: 738 Mac tests pass (one skipped), all 15 release-tool tests pass,
+and the 978-key localization audit has no errors. The arm64 package passed
+signing/collector smokes. Native review verified navigation, all three
+Appearance tabs with their shared preview, History and Updates; Preferences
+was left open on Theme and charts for testing.
+
 Build 80 (0.40.6) defaults the chart history range to 30 minutes, matching the
 default retention. Fresh profiles, new chart configurations and Reset charts
 use 30 minutes; explicitly saved ranges continue to restore. All 736 Mac tests

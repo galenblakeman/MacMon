@@ -965,5 +965,16 @@
   "{0} min ago": "{0}分前",
   "Preferences": "環境設定",
   "Preferences…": "環境設定…",
-  "Top {0}": "上位{0}件"
+  "Top {0}": "上位{0}件",
+  "Monitored devices": "監視対象のデバイス",
+  "Process traffic": "プロセス別通信",
+  "Recent history": "最近の履歴",
+  "Longer trends": "長期的な傾向",
+  "Theme and charts": "テーマとグラフ",
+  "Gauges": "メーター",
+  "Custom palettes": "カスタムパレット",
+  "Installed version": "インストール済みのバージョン",
+  "Automatic checks": "自動確認",
+  "Startup and menu bar": "起動とメニューバー",
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "履歴ではグラフの表示範囲とは別に保持期間を設定します。外観ではゲージのピーク期間、監視対象デバイスではディスク、ネットワークインターフェイス、遅延プローブを設定します。プロセストラフィックではアプリごとのネットワーク監視を設定します。"
 }

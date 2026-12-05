@@ -53,7 +53,7 @@ public sealed class InputLayoutTests
         {
             window.Show();
             foreach (var language in LocalizationTests.SupportedLanguages)
-            foreach (var section in new[] { 0, 1, 2, 3 })
+            foreach (var section in new[] { SettingsSection.General, SettingsSection.Appearance, SettingsSection.Devices, SettingsSection.History, SettingsSection.AutomaticCaptures })
             {
                 UiText.Apply(language);
                 window.FindControl<ListBox>("Sections")!.SelectedIndex = section;

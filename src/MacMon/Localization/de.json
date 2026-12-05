@@ -965,5 +965,16 @@
   "{0} min ago": "vor {0} Min.",
   "Preferences": "Einstellungen",
   "Preferences…": "Einstellungen…",
-  "Top {0}": "Top {0}"
+  "Top {0}": "Top {0}",
+  "Monitored devices": "Überwachte Geräte",
+  "Process traffic": "Prozessverkehr",
+  "Recent history": "Letzter Verlauf",
+  "Longer trends": "Längere Trends",
+  "Theme and charts": "Design und Diagramme",
+  "Gauges": "Anzeigen",
+  "Custom palettes": "Eigene Paletten",
+  "Installed version": "Installierte Version",
+  "Automatic checks": "Automatische Prüfung",
+  "Startup and menu bar": "Start und Menüleiste",
+  "History controls retention independently of chart range. Appearance contains gauge peak windows; Monitored devices contains disks, the network interface and latency probes. Process traffic controls per-app network monitoring.": "Verlauf steuert die Aufbewahrung unabhängig vom Diagrammzeitraum. Darstellung enthält die Spitzenwertfenster; Überwachte Geräte enthält Datenträger, Netzwerkschnittstelle und Latenztests. Prozessverkehr steuert die Netzwerküberwachung pro App."
 }

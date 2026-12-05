@@ -147,7 +147,8 @@ public sealed class ResourceGaugeTests
         app.ApplyAppearance("Dark", "Classic", "Bowl");
         var window = new SettingsWindow();
         window.Show();
-        window.FindControl<ListBox>("Sections")!.SelectedIndex = 1;
+        window.FindControl<ListBox>("Sections")!.SelectedIndex = SettingsSection.Appearance;
+        window.FindControl<TabControl>("AppearanceTabs")!.SelectedIndex = 1;
         window.FindControl<ComboBox>("GaugeChoice")!.SelectedItem = "BottomBar";
         window.FindControl<ComboBox>("ThemeChoice")!.SelectedItem = "Light";
         Dispatcher.UIThread.RunJobs();

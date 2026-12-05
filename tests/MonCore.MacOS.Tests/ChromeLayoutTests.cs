@@ -93,7 +93,7 @@ public sealed class ChromeLayoutTests
             window.Show();
             foreach (var language in LocalizationTests.SupportedLanguages)
             foreach (var width in new[] { 800, 1100 })
-            foreach (var section in new[] { 0, 1, 2 })
+            foreach (var section in new[] { SettingsSection.General, SettingsSection.Appearance, SettingsSection.Devices, SettingsSection.History })
             {
                 UiText.Apply(language); window.Width = width;
                 window.FindControl<ListBox>("Sections")!.SelectedIndex = section;
