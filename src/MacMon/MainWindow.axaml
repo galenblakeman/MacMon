@@ -176,7 +176,7 @@
                 <TextBox x:Name="UsageSearch" MinWidth="140" PlaceholderText="{local:Loc &quot;Search name or path&quot;}" AutomationProperties.Name="{local:Loc &quot;Search usage&quot;}" Margin="0,0,8,4" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                   <CheckBox x:Name="UsageAppsOnly" Content="{local:Loc &quot;App only&quot;}" FontSize="12" Margin="0,0,8,4" ToolTip.Tip="{local:Loc &quot;Executables inside .app bundles, including helpers and exited apps&quot;}" />
-                  <Button x:Name="CopyUsage" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy usage&quot;}" Margin="0,0,6,4" /><Button x:Name="ResetUsage" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Reset&quot;}" Margin="0,0,0,4" />
+                  <Button x:Name="CopyUsage" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy&quot;}" Margin="0,0,6,4" /><Button x:Name="ResetUsage" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Reset&quot;}" Margin="0,0,0,4" />
                 </StackPanel>
               </local:TableToolbarLayout></Border>
               <Grid Grid.Row="2" ColumnDefinitions="*,80,64,84,78,84" Margin="6,0,18,0">

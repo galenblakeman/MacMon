@@ -1,5 +1,8 @@
 # MacMon development
 
+Build 83 (0.40.9) shortens the Usage toolbar Copy usage label to Copy, using
+the existing localized caption and clipboard action.
+
 Build 82 (0.40.8) moves Connections traffic period after App only and Pinned
 only. Its choices match WinMon: Last 1 min, Last 5 min, Last 30 min, Since start.
 Traffic layout version 2 migrates saved minute/30-minute/session selections by

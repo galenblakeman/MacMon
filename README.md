@@ -161,7 +161,7 @@ Choose **Usage** to see observed CPU time and disk I/O by executable since MacMo
 
 Choose **Session / selected range** for live totals or the selected Capture range. Choose **Day** or **7 days** and an end date for the durable daily archive. It retains 35 local calendar days in the archive’s original time zone, with observed seconds shown explicitly. Missing monitoring time is excluded; historical rows show lifetime observations rather than current running counts.
 
-Search, rank, limit rows or enable App Only. **Copy Usage** copies displayed rows and Not attributed; Export includes all apps in the selected Usage period. **Reset** begins live session totals again from now; it is disabled for historical periods. Select an app for properties, copying and Reveal in Finder. **Show in Processes** resolves an available live or retained observation by the exact executable path and lifetime.
+Search, rank, limit rows or enable App Only. **Copy** copies displayed rows and Not attributed; Export includes all apps in the selected Usage period. **Reset** begins live session totals again from now; it is disabled for historical periods. Select an app for properties, copying and Reveal in Finder. **Show in Processes** resolves an available live or retained observation by the exact executable path and lifetime.
 
 ## Look back and catch the next spike
 
