@@ -64,6 +64,12 @@ public sealed partial class CaptureSettingsEditor : UserControl
             seconds.SetValue(AutomationProperties.NameProperty, UiText.Format("{0} duration seconds", enabled.Content));
         }
     }
+    public void PrepareTarget(CaptureRuleTarget target)
+    {
+        Load(target.Apply(Value));
+        var row = ScopedRows.Single(row => row.Metric == target.Metric);
+        row.BringIntoView(); row.FocusTarget();
+    }
     public MacCaptureOptions Value => new MacCaptureOptions(EnabledCapture.IsChecked == true,
         new[]
         {

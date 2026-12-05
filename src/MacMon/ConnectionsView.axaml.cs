@@ -83,6 +83,21 @@ public sealed partial class ConnectionsView : UserControl
         _capture = capture; _live = live; _historical = historical;
         _trafficHistory = history ?? (capture is null ? [] : [capture]); Rebuild();
     }
+    public void SelectProcess(ProcessUsage process)
+    {
+        _selected = ConnectionsPresentation.Key(process);
+        AppsOnly = false; PinnedOnly = false;
+        ConnectionSearch.Text = "path:" + process.ImagePath;
+        Rebuild(); ConnectionList.Focus();
+    }
+    private async Task CopyHistory(string text)
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
+        try { await clipboard.SetTextAsync(text); }
+        catch (Exception error) when (error is IOException or InvalidOperationException)
+        { ConnectionStatus.Text = UiText.Format("Copy failed: {0}", error.Message); }
+    }
+
     private void Rebuild()
     {
         if (_restoring || ConnectionList is null) return;
@@ -172,10 +187,13 @@ public sealed partial class ConnectionsView : UserControl
         if (sender is not Control { DataContext: ConnectionRow row } target || _capture is not { } capture) return;
         _selected = row.Key; Rebuild();
         var historical = _historical;
+        var history = _trafficHistory.ToArray();
         var menu = new ContextMenu { ItemsSource = new[]
         {
             TableInteractions.Item("Properties", "Info", () => Properties(row, capture, historical)),
             TableInteractions.Item("Copy details", "Copy", () => Copy(row, capture, historical)),
+            TableInteractions.Item("Copy traffic history", "Copy", () => CopyHistory(RowHistoryText.Traffic(row, capture, history)),
+                capture.Network is not null && history.Any(item => item.Network?.ObservationSessionId == capture.Network.ObservationSessionId)),
             TableInteractions.Item("Show in Processes", "Process", () => { Navigate(row); return Task.CompletedTask; }, Fresh && ConnectionsPresentation.NavigationTarget(row, _live) is not null)
         } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;

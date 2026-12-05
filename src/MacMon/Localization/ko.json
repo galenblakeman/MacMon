@@ -983,5 +983,18 @@
   "Last 30 min": "최근 30분",
   "Since start": "시작 이후",
   "Period": "기간",
-  "Session": "세션"
+  "Session": "세션",
+  "Copy history": "기록 복사",
+  "Copy traffic history": "트래픽 기록 복사",
+  "Traffic history": "트래픽 기록",
+  "Show in Connections": "연결에서 보기",
+  "Show in Usage": "사용량에서 보기",
+  "View process": "프로세스 보기",
+  "Add auto capture rule": "자동 캡처 규칙 추가",
+  "Observed": "관측됨",
+  "Incomplete": "불완전",
+  "Resident bytes": "상주 바이트",
+  "I/O bytes/s": "I/O 바이트/초",
+  "Job history contains verified host observations only.": "작업 기록에는 확인된 호스트 프로세스 관측만 포함됩니다.",
+  "Review the targeted CPU rule before saving.": "저장하기 전에 대상 CPU 규칙을 검토하세요."
 }

@@ -52,8 +52,8 @@ public sealed class TableInteractionTests
             border.RaiseEvent(new ContextRequestedEventArgs()); Dispatcher.UIThread.RunJobs();
             Assert.That(list.SelectedItem, Is.EqualTo(row)); Assert.That(border.ContextMenu!.IsOpen, Is.True);
             Assert.That(border.ContextMenu.Items.OfType<MenuItem>().Select(i => i.Header),
-                Is.EqualTo(new[] { UiText.Get("Pin"), UiText.Get("Properties"), UiText.Get("Copy details"), UiText.Get("Workers"), UiText.Get("Start job"), UiText.Get("Stop job"), UiText.Get("Restart job"), UiText.Get("Refresh") }));
-            Assert.That(border.ContextMenu.Items.OfType<MenuItem>().Skip(4).Take(3).All(item => !item.IsEnabled), Is.True);
+                Is.EqualTo(new[] { "View process", "Properties", "Copy details", "Copy history", "Add auto capture rule", "Pin", "Workers", "Start job", "Stop job", "Restart job", "Refresh" }.Select(UiText.Get)));
+            Assert.That(border.ContextMenu.Items.OfType<MenuItem>().Where(item => new[] { UiText.Get("Start job"), UiText.Get("Stop job"), UiText.Get("Restart job") }.Contains(item.Header)).All(item => !item.IsEnabled), Is.True);
             border.ContextMenu.Close();
         }
         finally { window.Close(); }

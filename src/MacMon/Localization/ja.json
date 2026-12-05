@@ -983,5 +983,18 @@
   "Last 30 min": "過去30分",
   "Since start": "監視開始以降",
   "Period": "期間",
-  "Session": "セッション"
+  "Session": "セッション",
+  "Copy history": "履歴をコピー",
+  "Copy traffic history": "通信履歴をコピー",
+  "Traffic history": "通信履歴",
+  "Show in Connections": "接続で表示",
+  "Show in Usage": "使用状況で表示",
+  "View process": "プロセスを表示",
+  "Add auto capture rule": "自動キャプチャルールを追加",
+  "Observed": "観測済み",
+  "Incomplete": "不完全",
+  "Resident bytes": "常駐バイト数",
+  "I/O bytes/s": "I/Oバイト/秒",
+  "Job history contains verified host observations only.": "ジョブ履歴には検証済みのホストプロセスの観測のみが含まれます。",
+  "Review the targeted CPU rule before saving.": "保存前に対象CPUルールを確認してください。"
 }

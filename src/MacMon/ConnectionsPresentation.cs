@@ -90,7 +90,7 @@ public static class ConnectionsPresentation
     {
         var query = search.Trim();
         var matching = all.Where(row => (!appsOnly || TablePresentation.ApplicationBundle(row.Path) is not null) &&
-            (!pinnedOnly || row.Pinned) && (query.Length == 0 || row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            (!pinnedOnly || row.Pinned) && (query.StartsWith("path:", StringComparison.OrdinalIgnoreCase) ? row.Path == query[5..] : query.Length == 0 || row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 row.Path.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Pids.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 row.Endpoints.Any(endpoint => endpoint.LocalEndpoint.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) ||
                     endpoint.RemoteEndpoint?.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) == true))).ToArray();

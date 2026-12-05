@@ -983,5 +983,18 @@
   "Last 30 min": "За 30 мин",
   "Since start": "С начала",
   "Period": "Период",
-  "Session": "Сеанс"
+  "Session": "Сеанс",
+  "Copy history": "Копировать историю",
+  "Copy traffic history": "Копировать историю трафика",
+  "Traffic history": "История трафика",
+  "Show in Connections": "Показать в Соединениях",
+  "Show in Usage": "Показать в Использовании",
+  "View process": "Показать процесс",
+  "Add auto capture rule": "Добавить правило автоматического захвата",
+  "Observed": "Наблюдалось",
+  "Incomplete": "Неполные данные",
+  "Resident bytes": "Резидентные байты",
+  "I/O bytes/s": "Байты ввода-вывода/с",
+  "Job history contains verified host observations only.": "История задания содержит только проверенные наблюдения процесса-хоста.",
+  "Review the targeted CPU rule before saving.": "Проверьте целевое правило ЦП перед сохранением."
 }

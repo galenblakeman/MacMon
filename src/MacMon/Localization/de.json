@@ -983,5 +983,18 @@
   "Last 30 min": "Letzte 30 Min.",
   "Since start": "Seit Start",
   "Period": "Zeitraum",
-  "Session": "Sitzung"
+  "Session": "Sitzung",
+  "Copy history": "Verlauf kopieren",
+  "Copy traffic history": "Datenverkehrsverlauf kopieren",
+  "Traffic history": "Datenverkehrsverlauf",
+  "Show in Connections": "In Verbindungen anzeigen",
+  "Show in Usage": "In Nutzung anzeigen",
+  "View process": "Prozess anzeigen",
+  "Add auto capture rule": "Regel für automatische Erfassung hinzufügen",
+  "Observed": "Beobachtet",
+  "Incomplete": "Unvollständig",
+  "Resident bytes": "Residente Bytes",
+  "I/O bytes/s": "E/A-Bytes/s",
+  "Job history contains verified host observations only.": "Der Auftragsverlauf enthält nur bestätigte Beobachtungen des Hostprozesses.",
+  "Review the targeted CPU rule before saving.": "Prüfe die gezielte CPU-Regel vor dem Speichern."
 }

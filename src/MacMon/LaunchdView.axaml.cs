@@ -51,6 +51,8 @@ public sealed partial class LaunchdView : UserControl
     private readonly Queue<MonitorSample> _history = new();
     private readonly ObservableCollection<LaunchdRow> _rows = [];
     public event Action<string>? SummaryChanged;
+    public event Action<ProcessUsage, MonitorSample, bool>? ProcessRequested;
+    public event Action<string>? CaptureRuleRequested;
     private string _scope = "Current bootstrap context";
     public LaunchdSnapshot[] ExportSnapshots(DateTimeOffset? start = null) => _jobHistory.Snapshots(start);
     public string SummaryDetails => _scope + "\n" + JobStatus.Text;
@@ -102,6 +104,7 @@ public sealed partial class LaunchdView : UserControl
             SelectedJob = ResolveSelectedJob();
             JobDetails.IsEnabled = CopyJob.IsEnabled = SelectedJob is not null;
             ShowWorkers.IsEnabled = SelectedJob is { Process: not null };
+        JobShowProcess.IsEnabled = SelectedJob is { Process: not null } && DisplayFresh && ProcessRequested is not null;
             UpdateControlButtons();
             JobSelectionName.Text = SelectedJob?.Name ?? UiText.Get("Select a job");
             ToolTip.SetTip(JobSelectionName,SelectedJob?.Label);
@@ -110,6 +113,7 @@ public sealed partial class LaunchdView : UserControl
         StartJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Start);
         StopJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Stop);
         RestartJob.Click += async (_, _) => await ManageSelected(LaunchdAction.Restart);
+        JobShowProcess.Click += (_, _) => { if (ResolveSelectedJob() is { } row) ShowProcess(row.Job); };
         ShowWorkers.Click += async (_, _) => await ShowWorkerTree();
         JobDetails.Click += async (_, _) =>
         {
@@ -204,6 +208,7 @@ public sealed partial class LaunchdView : UserControl
         SelectedJob = ResolveSelectedJob();
         JobDetails.IsEnabled = CopyJob.IsEnabled = SelectedJob is not null;
         ShowWorkers.IsEnabled = SelectedJob is { Process: not null };
+        JobShowProcess.IsEnabled = SelectedJob is { Process: not null } && DisplayFresh && ProcessRequested is not null;
         UpdateControlButtons();
         JobSelectionName.Text = SelectedJob?.Name ?? UiText.Get("Select a job");
         ToolTip.SetTip(JobSelectionName,SelectedJob?.Label);

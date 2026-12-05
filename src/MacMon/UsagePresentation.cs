@@ -60,7 +60,8 @@ public static class UsagePresentation
         bool appsOnly = false, bool ascending = false, DateTimeOffset? latest = null, bool archived = false)
     {
         var matching = source.Where(app => (!appsOnly || TablePresentation.ApplicationBundle(app.ImagePath) is not null) &&
-            (app.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || app.ImagePath.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+            (search.Trim().StartsWith("path:", StringComparison.OrdinalIgnoreCase) ? app.ImagePath == search.Trim()[5..] :
+                app.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || app.ImagePath.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
         var comparer = Comparer<AppUsage>.Create((a, b) =>
         {
             var compare = sort switch

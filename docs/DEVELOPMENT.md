@@ -1,5 +1,22 @@
 # MacMon development
 
+Build 87 (0.40.13) adds WinMon-style tab actions: process/job Copy history,
+Connections Copy traffic history, Processes → Connections/Usage links in both
+the row menu and More, and Jobs View process for an exactly verified host.
+Process/job menus prefill a targeted CPU rule in Automatic captures; all
+changes remain drafts until Save and global capture enablement is preserved.
+MacMon currently supports one target per scoped metric, so the existing targeted
+CPU rule is shown for review rather than silently adding a second rule. Job
+control icons and menu separators match their actions. Usage navigation is
+disabled when its exact live/retained target is unavailable; process pin menus
+share the action bar’s eligibility. History copy uses bounded observations,
+preserves missing readings and never substitutes future traffic or another
+observation session. Windows-specific process controls remain outside this pass.
+Verification passed: 750 Mac tests (one skipped), 15 release-tool tests, and the
+998-key localization audit. An additional real-secondary-click regression passes.
+The arm64 package passed signing and collector smokes. Native review confirmed
+the Jobs action bar and exact View process navigation; build 87 is running.
+
 Build 86 (0.40.12) gives dropdown option rows symmetric padding and a 28-pixel
 minimum height. Popup text previously measured 1.5 pixels above center; the
 shared style centers it without changing the selected-value alignment.

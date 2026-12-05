@@ -139,6 +139,14 @@ public sealed partial class SettingsWindow : Window
         UpdatePreview();
     }
 
+    public void PrepareCaptureRule(CaptureRuleTarget target)
+    {
+        Sections.SelectedIndex = SettingsSection.AutomaticCaptures;
+        CaptureEditor.PrepareTarget(target);
+        SettingsStatus.Text = UiText.Get("Review the targeted CPU rule before saving.");
+        Opened += (_, _) => CaptureEditor.PrepareTarget(target);
+    }
+
     private void ShowSection()
     {
         Control[] pages = [GeneralPage, AppearancePage, DevicesPage, HistoryPage, ProcessTrafficPage, CapturesPage, UpdatesPage];

@@ -50,6 +50,7 @@ public sealed partial class MainWindow
         UsageAppsOnly.IsCheckedChanged += (_, _) => { if (!_restoringTables) UpdateUsage(); };
         ShowProcessActions.IsCheckedChanged += (_, _) => { if (!_restoringTables) UpdateSelection(); };
         InitializeUsageActions();
+        InitializeTabActions();
         CopyUsage.Click += async (_, _) => await CopyUsageRows();
     }
     private void RestoreTables()

@@ -42,6 +42,20 @@ public sealed partial class LaunchdView
             }) } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;
     }
+    private void ShowProcess(LaunchdJob job)
+    {
+        if (DisplaySample is { } sample && DisplaySnapshot?.Jobs.FirstOrDefault(item => item.Id == job.Id && item.ObservedIdentity == job.ObservedIdentity) is { } current &&
+            LaunchdPresentation.Match(current, sample, DisplayFresh) is { } process)
+            ProcessRequested?.Invoke(process, sample, _historical);
+    }
+    private async Task CopyHistory(string text)
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
+        try { await clipboard.SetTextAsync(text); }
+        catch (Exception error) when (error is IOException or InvalidOperationException)
+        { JobStatus.Text = UiText.Format("Copy failed: {0}", error.Message); }
+    }
+
     private void OnJobPinClick(object? sender, RoutedEventArgs args)
     {
         if (sender is Control { DataContext: LaunchdRow row }) TogglePin(row.Job.Id);
@@ -89,12 +103,26 @@ public sealed partial class LaunchdView
             { JobList.SelectedItem = current; button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
             return Task.CompletedTask;
         }, button.IsEnabled);
-        MenuItem Control(string label, LaunchdAction action) => TableInteractions.Item(label, "Live",
+        MenuItem Control(string label, LaunchdAction action) => TableInteractions.Item(label,
+            action switch { LaunchdAction.Start => "Start", LaunchdAction.Stop => "Stop", _ => "Live" },
             () => Manage(job, action), CanManage(job, action));
-        var menu = new ContextMenu { ItemsSource = new[] { TableInteractions.Item(_pins.Contains(SavedLaunchdPin.From(job.Id)) ? "Unpin" : "Pin", "Pin", () => { TogglePin(job.Id); return Task.CompletedTask; }), Item("Properties", "Info", JobDetails),
-            Item("Copy details", "Copy", CopyJob), Item("Workers", "Process", ShowWorkers),
-            Control("Start job", LaunchdAction.Start), Control("Stop job", LaunchdAction.Stop),
-            Control("Restart job", LaunchdAction.Restart), TableInteractions.Item("Refresh", "Live", Refresh, !_historical) } };
+        var samples = (_historical ? _inspectionTrail : _history.ToArray()).ToArray();
+        var historyText = RowHistoryText.Job(job.Id, samples, _jobHistory.At);
+        var canCopyHistory = RowHistoryText.Window(samples).Any(sample => _jobHistory.At(sample.MonotonicTimestamp)?.Jobs.Any(item => item.Id == job.Id) == true);
+        var captureTarget = new CaptureRuleTarget(true, job.Id.Label);
+        var menu = new ContextMenu { ItemsSource = new Control[]
+        {
+            TableInteractions.Item("View process", "Process", () => { ShowProcess(job); return Task.CompletedTask; },
+                ProcessRequested is not null && DisplaySample is { } sample && LaunchdPresentation.Match(job, sample, DisplayFresh) is not null),
+            Item("Properties", "Info", JobDetails), Item("Copy details", "Copy", CopyJob),
+            TableInteractions.Item("Copy history", "Copy", () => CopyHistory(historyText), canCopyHistory),
+            TableInteractions.Item("Add auto capture rule", "CaptureFrame", () => { CaptureRuleRequested?.Invoke(job.Id.Label); return Task.CompletedTask; },
+                captureTarget.Valid && CaptureRuleRequested is not null),
+            new Separator(), TableInteractions.Item(_pins.Contains(SavedLaunchdPin.From(job.Id)) ? "Unpin" : "Pin", "Pin", () => { TogglePin(job.Id); return Task.CompletedTask; }),
+            Item("Workers", "Process", ShowWorkers), new Separator(),
+            Control("Start job", LaunchdAction.Start), Control("Stop job", LaunchdAction.Stop), Control("Restart job", LaunchdAction.Restart),
+            new Separator(), TableInteractions.Item("Refresh", "Live", Refresh, !_historical)
+        } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;
     }
 }

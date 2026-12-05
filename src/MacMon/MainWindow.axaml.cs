@@ -317,6 +317,8 @@ public sealed partial class MainWindow : Window
                 : selected.Usage.ProcessId != Environment.ProcessId);
         ToolTip.SetTip(SelectionLabel,selected?.Usage.ImagePath);
         PinSelection.IsEnabled = selected is not null && _historyOrigins.CanPin(TrailHistory().LastOrDefault(), Grouped, _inspection.IsHistorical);
+        ShowProcessConnections.IsEnabled = selected is not null && CanShowConnections(selected.Usage);
+        ShowProcessUsage.IsEnabled = selected is not null && UsageForProcess(selected.Usage) is not null;
         PinSelection.Content = selected is not null && _pins.Contains(selected.Usage, Grouped) ? UiText.Get("Unpin selected") : UiText.Get("Pin selected");
         SelectionLabel.Text = selected is null ? "" : Grouped
             ? UiText.Format("{0} processes", selected.Usage.MemberCount)
@@ -552,7 +554,7 @@ public sealed partial class MainWindow : Window
         finally { _processActionPending = false; if (!_closing) UpdateSelection(); }
     }
 
-    private async Task ShowSettings(int? section = null)
+    private async Task ShowSettings(int? section = null, CaptureRuleTarget? captureTarget = null)
     {
         if (_settingsOpen || _closing) return;
         HideResourceDetails();
@@ -563,6 +565,7 @@ public sealed partial class MainWindow : Window
             networks.Add(new(id, UiText.Interpolate($"{id} · disconnected")));
         var window = new SettingsWindow(PreferencesSnapshot(), networks, section ?? _settingsSection,
             _preferencesWritable, SaveSettings, _source.DiskChoices);
+        if (captureTarget is { Valid: true }) window.PrepareCaptureRule(captureTarget);
         if (CompactMode) window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         try { await window.ShowDialog(this); }
         finally { _settingsSection = window.Section; _settingsOpen = false; }

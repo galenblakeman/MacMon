@@ -21,16 +21,24 @@ public sealed partial class MainWindow
         if (sender is not Control { DataContext: ProcessRow row } target || !SelectContextProcess(row)) return;
         MenuItem Item(string label, string icon, Func<Task> action, bool enabled = true) => TableInteractions.Item(label, icon,
             async () => { if (SelectContextProcess(row)) await action(); }, enabled);
+        var history = ProcessRowHistory(row.Process, row.Grouped);
+        var canCopyHistory = history.Any(sample => RowHistoryText.Members(row.Process, row.Grouped, sample).Length > 0);
+        var captureTarget = new CaptureRuleTarget(false, row.Process.ImagePath);
         var menu = new ContextMenu { ItemsSource = new Control[]
         {
-            Item("Properties", "Info", ShowProcessDetails), Item("Copy details", "Copy", CopyProcess),
+            Item("Properties", "Info", ShowProcessDetails),
+            Item("Reveal in Finder", "Folder", () => { RevealSelectedExecutable(); return Task.CompletedTask; }, File.Exists(row.Process.ImagePath)),
+            Item("Copy details", "Copy", CopyProcess),
+            TableInteractions.Item("Copy history", "Copy", () => CopyRowHistory(RowHistoryText.Process(row.Process, row.Grouped, history)), canCopyHistory),
+            Item("Show in Connections", "Network", () => { NavigateProcessConnections(row.Process); return Task.CompletedTask; }, CanShowConnections(row.Process)),
+            Item("Show in Usage", "Process", () => { NavigateProcessUsage(row.Process); return Task.CompletedTask; }, UsageForProcess(row.Process) is not null),
+            new Separator(),
             Item(row.Pinned ? "Unpin selected" : "Pin selected", "Pin", () =>
             {
-                if (row.CanPin && _historyOrigins.CanPin(TrailHistory().LastOrDefault(), Grouped, _inspection.IsHistorical))
-                { _pins.Toggle(row.Process, Grouped); UpdateRetention(); UpdateProcesses(); }
+                if (PinSelection.IsEnabled) { _pins.Toggle(row.Process, Grouped); UpdateRetention(); UpdateProcesses(); }
                 return Task.CompletedTask;
-            }, row.CanPin),
-            Item("Reveal in Finder", "Folder", () => { RevealSelectedExecutable(); return Task.CompletedTask; }, File.Exists(row.Process.ImagePath)),
+            }, row.CanPin && PinSelection.IsEnabled),
+            TableInteractions.Item("Add auto capture rule", "CaptureFrame", () => ShowSettings(SettingsSection.AutomaticCaptures, captureTarget), captureTarget.Valid),
             new Separator(), Item(Grouped ? "End group…" : "End process…", "Cancel", EndSelectedProcesses, EndProcess.IsEnabled)
         } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;
@@ -61,9 +69,10 @@ public sealed partial class MainWindow
             { UsageList.SelectedItem = current; button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); }
             return Task.CompletedTask;
         }, button.IsEnabled);
-        var menu = new ContextMenu { ItemsSource = new[] { Item("Properties", "Info", UsageProperties),
-            Item("Copy details", "Copy", CopyUsageApp), Item("Show in Processes", "Process", UsageShowProcesses),
-            Item("Reveal in Finder", "Folder", RevealUsageApp) } };
+        UpdateUsageSelection();
+        var menu = new ContextMenu { ItemsSource = new[] { Item("Show in Processes", "Process", UsageShowProcesses),
+            Item("Copy details", "Copy", CopyUsageApp), Item("Reveal in Finder", "Folder", RevealUsageApp),
+            Item("Properties", "Info", UsageProperties) } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;
     }
 }

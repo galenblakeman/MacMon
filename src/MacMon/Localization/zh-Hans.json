@@ -983,5 +983,18 @@
   "Last 30 min": "最近30分",
   "Since start": "监测开始以来",
   "Period": "时段",
-  "Session": "会话"
+  "Session": "会话",
+  "Copy history": "复制历史记录",
+  "Copy traffic history": "复制流量历史记录",
+  "Traffic history": "流量历史记录",
+  "Show in Connections": "在连接中显示",
+  "Show in Usage": "在使用量中显示",
+  "View process": "查看进程",
+  "Add auto capture rule": "添加自动捕获规则",
+  "Observed": "已观测",
+  "Incomplete": "不完整",
+  "Resident bytes": "驻留字节数",
+  "I/O bytes/s": "I/O字节/秒",
+  "Job history contains verified host observations only.": "任务历史仅包含经过验证的宿主进程观测。",
+  "Review the targeted CPU rule before saving.": "保存前请检查目标 CPU 规则。"
 }

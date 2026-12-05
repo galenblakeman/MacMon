@@ -33,6 +33,7 @@ public sealed partial class ScopedCaptureRow : UserControl
         }
     }
     public ScopedCaptureRow() { InitializeComponent(); Metric = _metric; }
+    internal void FocusTarget() => TargetPath.Focus();
     internal bool TargetIsValid => EnabledRule.IsChecked != true || NativeCaptureValues.ValidTarget(Value);
     internal void Load(CaptureRuleSetting rule)
     {

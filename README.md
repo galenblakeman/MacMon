@@ -67,6 +67,12 @@ Select a process for **Properties**, **Copy details**, **More…** and a confirm
 
 Collapse the selection action bar to make room. Processes, Jobs and Usage share that choice and remember it on restart.
 
+Right-click a process or Job for **Copy history** and **Add auto capture rule**.
+The capture shortcut opens a targeted CPU rule draft in Preferences; review its
+target and thresholds before Save. Process menus and More include **Show in
+Connections** and **Show in Usage**. Jobs offers **View process** for a verified
+host. Connections adds **Copy traffic history** for the retained 30-second trail.
+
 ## Follow launchd jobs and their workers
 
 Choose **Jobs** to inspect loaded launchd jobs in MacMon's current bootstrap context. Search by label, PID or observed process; filter reported state and rank by name, state, PID, CPU, resident memory or disk I/O.
