@@ -23,6 +23,7 @@ internal sealed record NativeProcessInfo(int ProcessId, int ParentProcessId, ulo
     ulong StartMicroseconds, string Name, ulong? CpuNanoseconds, ulong? ResidentBytes, long? ThreadCount)
 {
     public uint? EffectiveUserId { get; init; }
+    public uint Status { get; init; }
     public ulong? DiskReadBytes { get; init; }
     public ulong? DiskWriteBytes { get; init; }
     public ulong? PhysicalFootprintBytes { get; init; }

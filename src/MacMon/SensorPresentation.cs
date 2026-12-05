@@ -35,12 +35,29 @@ public static class SensorPresentation
         MacSensorStatus.AccessDenied => "macOS denied access to hardware sensors",
         _ => "Hardware sensor readings are unavailable · retrying…"
     });
+    public static string DiskStatus(MacDiskSensorObservation reading, bool aggregate = false) => UiText.Get(reading.Status switch
+    {
+        MacDiskSensorStatus.Off => "Hardware sensors are off",
+        MacDiskSensorStatus.NotSelected when aggregate => "Select a physical disk for temperature",
+        MacDiskSensorStatus.Starting => "Reading disk temperature…",
+        MacDiskSensorStatus.Monitoring => "Disk temperature available",
+        MacDiskSensorStatus.Unsupported => "This disk does not expose supported NVMe temperature data",
+        MacDiskSensorStatus.AccessDenied => "macOS denied access to disk temperature",
+        _ => "Disk temperature is unavailable"
+    });
     public static void AddDetails(List<ResourceDetailRow> rows, ResourceMetric metric, MonitorSample sample,
-        MacSensorSnapshot sensors, bool fahrenheit, IReadOnlyList<MonitorSample> history)
+        MacSensorSnapshot sensors, bool fahrenheit, IReadOnlyList<MonitorSample> history, MacDiskSensorSnapshot? diskSensors = null)
     {
         if (metric is not (ResourceMetric.Cpu or ResourceMetric.Gpu or ResourceMetric.Storage or ResourceMetric.SecondDisk)) return;
         var index = (int)metric;
+        var disk = metric == ResourceMetric.Storage ? diskSensors?.Primary : metric == ResourceMetric.SecondDisk ? diskSensors?.Secondary : null;
+        var recordedDisk = metric == ResourceMetric.Storage ? sample.Resources.DiskTemperature : metric == ResourceMetric.SecondDisk ? sample.Resources.SecondaryDiskTemperature : null;
         rows.Add(new(UiText.Get("Temperature"), Temperature(Value(sample, index), fahrenheit)));
+        if (recordedDisk is not null)
+        {
+            rows.Add(new(UiText.Get("Temperature sensor"), UiText.Get("SSD composite temperature")));
+            rows.Add(new(UiText.Get("Sensor source"), recordedDisk.Source));
+        }
         if (metric == ResourceMetric.Cpu && sample.Resources.CpuTemperature is { } cpu)
         {
             rows.Add(new(UiText.Get("Temperature sensor"), UiText.Get(cpu.SensorName)));
@@ -52,8 +69,15 @@ public static class SensorPresentation
         var peak = history.Reverse().TakeWhile(s => !s.IsGap && (sample.Timestamp - s.Timestamp).TotalSeconds is >= 0 and <= 600 &&
             Identity(s, index) == identity).Select(s => Value(s, index)).Where(v => v is not null).DefaultIfEmpty().Max();
         rows.Add(new(UiText.Get("Temperature peak · last 10 minutes"), Temperature(peak, fahrenheit)));
-        rows.Add(new(UiText.Get("Hardware sensors"), Status(sensors)) { FullWidth = true });
-        if (sensors.IsFresh(System.Diagnostics.Stopwatch.GetTimestamp()))
+        rows.Add(new(UiText.Get("Hardware sensors"), disk is not null
+            ? DiskStatus(disk, metric == ResourceMetric.Storage && sample.Resources.DiskName == "All block-storage drivers") : Status(sensors)) { FullWidth = true });
+        if (disk is not null)
+        {
+            if (recordedDisk is not null && disk.Target?.DeviceId == recordedDisk.DeviceId && disk.Generation == recordedDisk.Generation &&
+                disk.IsFresh(System.Diagnostics.Stopwatch.GetTimestamp(), DateTimeOffset.UtcNow))
+                rows.Add(new(UiText.Get("Sensor observation"), disk.ObservedUtc.ToLocalTime().ToString("HH:mm:ss zzz")));
+        }
+        else if (sensors.IsFresh(System.Diagnostics.Stopwatch.GetTimestamp()))
             rows.Add(new(UiText.Get("Sensor observation"), sensors.ObservedUtc.ToLocalTime().ToString("HH:mm:ss zzz")));
         if (metric != ResourceMetric.Cpu) return;
         foreach (var fan in sample.Resources.HardwareFans)

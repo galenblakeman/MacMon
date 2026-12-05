@@ -34,8 +34,8 @@ public sealed record ConnectionRow(string Key, ProcessUsage Owner, IReadOnlyList
     private string TrafficText(double? value) => value is not { } number ? "—" : (TrafficIncomplete ? "≈ " : "") +
         (TrafficIsRate ? TableUnits.IoRate(number) : TrafficBytes(number));
     public static string TrafficBytes(double value) => TableUnits.IoTotal(value);
-    public string TcpText => !EndpointCountsAvailable ? "—" : (Incomplete ? "≈ " : "") + TcpCount;
-    public string UdpText => !EndpointCountsAvailable ? "—" : (Incomplete ? "≈ " : "") + UdpCount;
+    public string TcpText => !EndpointCountsAvailable ? "—" : (Incomplete ? "≈ " : "") + TcpCount.ToString("N0");
+    public string UdpText => !EndpointCountsAvailable ? "—" : (Incomplete ? "≈ " : "") + UdpCount.ToString("N0");
     public int TcpCount => Endpoints.Count(endpoint => endpoint.Protocol == TransportProtocol.Tcp);
     public int UdpCount => Endpoints.Count - TcpCount;
     public string PinAction => Pinned ? "★" : "☆";

@@ -1,5 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:MacMon" xmlns:chrome="using:Avalonia.Controls.Chrome" x:Class="MacMon.MainWindow" Icon="/Assets/MacMon.png" Title="{local:Loc &quot;MacMon&quot;}" Width="1000" Height="900" MinWidth="800" MinHeight="760" ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="36">
+        xmlns:local="using:MacMon" xmlns:chrome="using:Avalonia.Controls.Chrome" x:Class="MacMon.MainWindow" Icon="/Assets/MacMon.png" Title="{local:Loc &quot;MacMon&quot;}" Width="836" Height="840" MinWidth="800" MinHeight="760" ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="36">
   <Grid Background="{DynamicResource MacPanelBrush}">
     <Border x:Name="TitleBackground" Height="36" VerticalAlignment="Top" Background="{DynamicResource MacChromeSurfaceBrush}" IsHitTestVisible="False" />
     <local:CompactView x:Name="CompactPanel" IsVisible="False" />
@@ -13,6 +13,15 @@
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <TextBlock Text="{local:Loc &quot;MacMon&quot;}" FontSize="14" FontWeight="SemiBold" /><TextBlock x:Name="VersionLabel" Classes="label" FontSize="11" VerticalAlignment="Center" />
           </StackPanel>
+          <Button x:Name="AutomaticCaptures" HorizontalAlignment="Right" VerticalAlignment="Center" Content="{local:Loc &quot;Auto captures&quot;}" Classes="titleAction" BorderBrush="{DynamicResource MacGridBrush}" IsVisible="False" chrome:WindowDecorationProperties.ElementRole="User">
+            <Button.ContentTemplate><DataTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                <Path Width="9" Height="5" VerticalAlignment="Center" Data="{x:Static local:ButtonIcon.ChevronDownGeometry}" Stretch="Fill"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
+              </StackPanel>
+            </DataTemplate></Button.ContentTemplate>
+          </Button>
         </Grid>
 
       </Grid>
@@ -29,7 +38,7 @@
         <local:GaugeDetailsStrip x:Name="FullGaugeDetails" Grid.Row="1" />
         </Grid>
         <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5,8,5">
-          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{local:Loc &quot;Chart&quot;}" Classes="toolbarLabel" VerticalAlignment="Center" />
               <ComboBox x:Name="ChartModeBox" Width="150" Height="28" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{local:Loc &quot;Chart layout or focus metric&quot;}">
@@ -44,19 +53,7 @@
               </Button>
             </StackPanel>
             <Button Grid.Column="1" x:Name="OpenHistory" Content="{local:TitleButtonContent History, History}" AutomationProperties.Name="{local:Loc &quot;History&quot;}" Classes="titleAction" VerticalAlignment="Center" />
-            <Grid Grid.Column="2" VerticalAlignment="Center">
-              <Button HorizontalAlignment="Left" x:Name="AutomaticCaptures" local:ButtonIcon.Kind="AutomaticCapture" Content="{local:Loc &quot;Auto Capture&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Automatic captures and saved reports&quot;}">
-                <Button.Flyout><Flyout Placement="Bottom">
-                  <StackPanel Spacing="8" Width="360">
-                    <Button x:Name="ConfigureCaptures" local:ButtonIcon.Kind="Settings" Content="{local:Loc &quot;Automatic capture preferences…&quot;}" HorizontalAlignment="Stretch" />
-                    <ComboBox x:Name="CapturesList" PlaceholderText="{local:Loc &quot;Saved automatic captures&quot;}" AutomationProperties.Name="{local:Loc &quot;Automatic captures&quot;}" HorizontalAlignment="Stretch" />
-                    <StackPanel Orientation="Horizontal" Spacing="6"><Button x:Name="OpenCaptureReport" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Open report&quot;}" IsEnabled="False" /><Button x:Name="CopyCapture" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy capture&quot;}" /></StackPanel>
-                    <TextBlock x:Name="CaptureStatus" Classes="label" FontSize="11" TextWrapping="Wrap" />
-                  </StackPanel>
-                </Flyout></Button.Flyout>
-              </Button>
-            </Grid>
-              <Button Grid.Column="3" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction sectionCollapse" />
+              <Button Grid.Column="2" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction sectionCollapse" />
           </Grid>
         </Border>
         <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="*,Auto">
@@ -122,7 +119,7 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal"><Button x:Name="ProcessNameHeader" Content="{local:Loc &quot;Process&quot;}" Classes="tableHeader" Tag="4" Click="OnProcessHeaderClick" /><Button x:Name="ProcessPidHeader" Content="{local:Loc &quot;PID&quot;}" IsVisible="False" Classes="tableHeader" Tag="5" Click="OnProcessHeaderClick" /></StackPanel>
                 <TextBlock Grid.Column="2" Text="{local:Loc &quot;History&quot;}" Classes="columnLabel" HorizontalAlignment="Center" />
                 <Button Grid.Column="3" x:Name="ProcessCpuHeader" Content="{local:Loc &quot;CPU&quot;}" Classes="tableHeader numericHeader" Tag="0" Click="OnProcessHeaderClick" />
-                <Button Grid.Column="4" x:Name="ResidentHeader" Content="{local:Loc &quot;Memory&quot;}" Classes="tableHeader numericHeader" Tag="1" Click="OnProcessHeaderClick" />
+                <Button Grid.Column="4" x:Name="ResidentHeader" ToolTip.Tip="{local:Loc &quot;Resident memory; grouped totals can count shared pages more than once.&quot;}" Content="{local:Loc &quot;Memory&quot;}" Classes="tableHeader numericHeader" Tag="1" Click="OnProcessHeaderClick" />
                 <Button Grid.Column="5" x:Name="ProcessIoHeader" Content="{local:Loc &quot;I/O&quot;}" Classes="tableHeader numericHeader" Tag="3" Click="OnProcessHeaderClick" />
                 <Button Grid.Column="6" x:Name="ProcessThreadsHeader" Content="{local:Loc &quot;Threads&quot;}" Classes="tableHeader numericHeader" Tag="2" Click="OnProcessHeaderClick" />
                 <Path x:Name="ProcessPinHeader" Data="{x:Static local:ButtonIcon.PinGeometry}" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" Stroke="{DynamicResource MacMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" AutomationProperties.Name="{local:Loc &quot;Pin&quot;}" ToolTip.Tip="{local:Loc &quot;Pin&quot;}" />
@@ -155,7 +152,7 @@
                   </Grid>
                   <WrapPanel Grid.Column="1" x:Name="ProcessActionsPanel" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="False">
                     <Button x:Name="ShowProperties" local:ButtonIcon.Kind="Info" Content="{local:Loc &quot;Properties&quot;}" /><Button x:Name="CopyProcessDetails" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy details&quot;}" />
-                    <Button x:Name="MoreProcessActions" local:ButtonIcon.Kind="More" Content="{local:Loc &quot;More…&quot;}"><Button.Flyout><Flyout Placement="Top"><StackPanel Spacing="6"><Button x:Name="PinSelection" local:ButtonIcon.Kind="Pin" Content="{local:Loc &quot;Pin selected&quot;}" /><Button x:Name="RevealExecutable" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Reveal in Finder&quot;}" /><Separator /><Button x:Name="ShowProcessConnections" local:ButtonIcon.Kind="Network" Content="{local:Loc &quot;Show in Connections&quot;}" IsEnabled="False" /><Button x:Name="ShowProcessUsage" local:ButtonIcon.Kind="Process" Content="{local:Loc &quot;Show in Usage&quot;}" IsEnabled="False" /></StackPanel></Flyout></Button.Flyout></Button>
+                    <Button x:Name="MoreProcessActions" local:ButtonIcon.Kind="More" Content="{local:Loc &quot;More…&quot;}"><Button.Flyout><Flyout Placement="Top"><StackPanel Spacing="6"><Button x:Name="PinSelection" local:ButtonIcon.Kind="Pin" Content="{local:Loc &quot;Pin selected&quot;}" /><Button x:Name="RevealExecutable" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Reveal in Finder&quot;}" /><Separator /><Button x:Name="SuspendProcess" local:ButtonIcon.Kind="Pause" Content="{local:Loc &quot;Suspend…&quot;}" IsEnabled="False" /><Button x:Name="ResumeProcess" local:ButtonIcon.Kind="Start" Content="{local:Loc &quot;Resume&quot;}" IsEnabled="False" /><Separator /><Button x:Name="ShowProcessConnections" local:ButtonIcon.Kind="Network" Content="{local:Loc &quot;Show in Connections&quot;}" IsEnabled="False" /><Button x:Name="ShowProcessUsage" local:ButtonIcon.Kind="Process" Content="{local:Loc &quot;Show in Usage&quot;}" IsEnabled="False" /></StackPanel></Flyout></Button.Flyout></Button>
                     <Border Classes="actionDivider" /><Button x:Name="EndProcess" local:ButtonIcon.Kind="Cancel" Content="{local:Loc &quot;End process…&quot;}" Classes="dangerAction" />
                   </WrapPanel>
                 </local:ActionBarLayout>
@@ -169,7 +166,7 @@
           </TabItem>
                   <TabItem Header="{local:Loc &quot;Usage&quot;}">
             <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="4">
-              <TextBlock Grid.Row="1" x:Name="UsageCoverage" Classes="label" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Row="1" x:Name="UsageCoverage" Classes="label" VerticalAlignment="Center" Margin="6,0" TextWrapping="Wrap" />
               <Border Classes="sectionHeader"><local:TableToolbarLayout>
                 <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,8,4"><ComboBox x:Name="UsageLimitBox" MinWidth="84" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Usage row limit&quot;}" /><TextBlock Text="{local:Loc &quot;apps by&quot;}" Classes="toolbarLabel" /><ComboBox x:Name="UsageSortBox" Width="96" Classes="rankingChoice" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Sort usage&quot;}"></ComboBox></StackPanel>
                 <TextBox x:Name="UsageSearch" MinWidth="140" PlaceholderText="{local:Loc &quot;Search name or path&quot;}" AutomationProperties.Name="{local:Loc &quot;Search usage&quot;}" Margin="0,0,8,4" />

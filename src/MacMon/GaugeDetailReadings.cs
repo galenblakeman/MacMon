@@ -6,7 +6,7 @@ namespace MacMon;
 public static class GaugeDetailReadings
 {
     public static IReadOnlyList<ResourceDetailRow> Create(MonitorSample? sample, MacMemorySnapshot? memory,
-        bool secondDisk, bool sensors, bool fahrenheit, MacSensorSnapshot? sensorSnapshot = null, MacVolumeSnapshot? volume = null, MacGpuPowerSnapshot? gpuPower = null)
+        bool secondDisk, bool sensors, bool fahrenheit, MacSensorSnapshot? sensorSnapshot = null, MacVolumeSnapshot? volume = null, MacGpuPowerSnapshot? gpuPower = null, string? cpuFanId = null, string? gpuFanId = null)
     {
         var r = sample?.Resources;
         string Percent(double? n) => n is { } v && double.IsFinite(v) && v is >= 0 and <= 100 ? $"{v:F1}%" : "—";
@@ -14,7 +14,7 @@ public static class GaugeDetailReadings
         string Text(string? text) => string.IsNullOrWhiteSpace(text) ? "—" : text;
         var rows = new List<ResourceDetailRow>
         {
-            FanReading(sample, sensors, sensorSnapshot),
+            FanReading(sample, sensors, sensorSnapshot, cpuFanId),
             new("User", Percent(sample is { IsGap: false, TotalCpuPercent: >= 0 and <= 100 } &&
                 r?.CpuKernelPercent is >= 0 and <= 100 && r.CpuKernelPercent <= sample.TotalCpuPercent
                 ? sample.TotalCpuPercent - r.CpuKernelPercent : null)) { Help = UiText.Get("User CPU") },
@@ -31,7 +31,7 @@ public static class GaugeDetailReadings
             new("Interface", Text(r?.NetworkName)),
             new("Power", SensorPresentation.GpuPowerText(sample, gpuPower)) { Help = UiText.Get("GPU power estimated from energy over the measured interval") },
             new("Shared", ResourceDetails.Bytes(r?.GpuSharedMemoryUsedBytes)),
-            new("GPU", Text(r?.GpuName))]);
+            sensors ? FanReading(sample, sensors, sensorSnapshot, gpuFanId, automatic: false) : new("GPU", Text(r?.GpuName))]);
         return rows;
 
         void AddDisk(bool secondary)
@@ -56,13 +56,19 @@ public static class GaugeDetailReadings
             });
         }
     }
-    private static ResourceDetailRow FanReading(MonitorSample? sample, bool enabled, MacSensorSnapshot? snapshot)
+    private static ResourceDetailRow FanReading(MonitorSample? sample, bool enabled, MacSensorSnapshot? snapshot, string? selected = null, bool automatic = true)
     {
         var unavailable = new ResourceDetailRow("Fan", "—")
         { Help = UiText.Get(enabled ? "Fan information unavailable" : "Hardware sensors are off") };
         if (!enabled || sample is null || sample.IsGap || snapshot is not null &&
             (!snapshot.IsFresh(System.Diagnostics.Stopwatch.GetTimestamp()) || snapshot.Status is not (MacSensorStatus.Monitoring or MacSensorStatus.Partial)))
             return unavailable;
+        if (selected is not null)
+        {
+            var matches = sample.Resources.HardwareFans.Where(f => f.SensorId == selected && double.IsFinite(f.Rpm) && f.Rpm >= 0).Take(2).ToArray();
+            return matches.Length == 1 ? new("Fan", UiText.Format("{0:N0} RPM", matches[0].Rpm)) { Help = matches[0].Name + " · " + selected } : unavailable;
+        }
+        if (!automatic) return unavailable;
         var fans = sample.Resources.HardwareFans.Where(fan => double.IsFinite(fan.Rpm) && fan.Rpm >= 0).ToArray();
         if (fans.Length == 0)
             return snapshot?.FanCount == 0

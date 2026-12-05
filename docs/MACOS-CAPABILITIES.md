@@ -73,7 +73,7 @@ enumeration remains the implemented open-file reading.
 | Historical/daily/seven-day Usage | Observed CPU/disk intervals; exact paths; persisted calendar zone; no invented downtime or live running counts in archived periods. Boot epochs isolate lifetime caches. |
 | Minute resource trends | Seven days of supported native CPU, resident/system memory, disk activity estimates/throughput, interface throughput and device GPU readings. Independent source/gap coverage is retained. |
 | System commit utilization, Windows paging-read rate and per-disk latency | Unavailable in this release. Native pressure/page-ins are not relabeled as Windows commit/paging metrics; throughput/activity estimates do not establish disk latency. These unsupported metrics are excluded from the trend selector. |
-| Temperature and fan monitoring | Opt-in bundled user-permission AppleSMC helper. Characterized CPU package/diode or core-sensor average; integrated Apple GPU sensor average; named fan RPM, including valid zero. Missing sensors, denied access and stale readings remain unavailable. Temperatures have dedicated/Focus charts, restart history, incidents, CSV and minute maximum trends. Disk temperatures are unavailable until a verified device-specific provider exists. |
+| Temperature and fan monitoring | Opt-in bundled user-permission AppleSMC helper. Characterized CPU package/diode or core-sensor average; integrated Apple GPU sensor average; named fan RPM, including valid zero. Missing sensors, denied access and stale readings remain unavailable. Temperatures have dedicated/Focus charts, restart history, incidents, CSV and minute maximum trends. Selected physical NVMe disks expose composite temperature through a separate, read-only SMART helper; the internal Apple SSD is validated. Aggregate, unsupported and stale readings remain unavailable. |
 | Latency observations | Explicitly opt-in ICMP through the system route, independent of selected interface. Reply, timeout and unavailable outcomes stay distinct; no probe failure alone establishes a network outage. IPv4/IPv6 loopback validated. |
 | Targeted automatic incidents | Exact executable paths or fresh launchd labels; native resident-memory and full-lifetime traffic accounting. Missing/unreadable/shared Job hosts are unavailable. No per-process GPU rule is invented. |
 | Custom palettes | Six native resource channels are editable. The interoperable file’s seventh temperature color supplies the solid Focus temperature trace. |
@@ -90,3 +90,19 @@ shortcut were observed, while stale desktop-control targets prevented the full
 menu-item click walkthrough.
 CLI, MCP and user-facing performance tools remain follow-on work after initial
 release as recorded in PARITY-STATUS.md.
+
+
+### Device selection and process suspension
+
+GPU choices use stable IORegistry paths; manual missing adapters remain unavailable.
+Automatic mode picks the busiest readable adapter. Sensor temperature and power are
+associated only when the adapter mapping is unambiguous. CPU and per-device GPU fan
+preferences select named RPM channels without changing hardware fan settings.
+
+Eligible live individual processes can be suspended with SIGSTOP and resumed with
+SIGCONT using their original audit token. MacMon verifies owner and lifetime,
+excludes itself, ancestors and protected system paths, and resumes its owned stops
+on quit. Cleanup failure keeps the app open. A crash can leave a process stopped;
+SIGCONT can also release a stop made by another tool because POSIX stops have no
+reference count. Nice remains read-only; affinity and Windows efficiency controls
+are not synthesized.

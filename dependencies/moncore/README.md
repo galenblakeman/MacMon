@@ -1,6 +1,6 @@
 # MonCore development package
 
-MacMon consumes **MonCore 5.8.3-macos.10**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.12**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` (WinMon 5.8.3), plus
 `portable-network-identity.patch`. The package now uses the upstream `MonCore.Monitoring` namespace.
 Shared source and its portable tests remain in
@@ -112,3 +112,15 @@ participates in thermal continuity and trend buckets, preventing a restarted Mac
 helper from being joined to the previous sensor generation. Thermal history and
 incident JSON retain and validate the optional metadata. The additional portable
 regression passes with the existing suite: 1,614 tests.
+
+## Physical disk temperature identity (December 5, 2026)
+
+Version 5.8.3-macos.12 adds optional primary/secondary DiskTemperatureReading records
+with acquisition generation, physical device ID, sensor ID, source and Celsius.
+Existing scalar temperature fields remain available to older readers. Thermal
+history/incident JSON preserve and validate metadata against the scalar; thermal
+chart/trend identities include the physical sensor generation. Older scalar-only
+observations retain disk-name identity. Trend labels remain friendly device names.
+The legacy restart-fixture property enumeration excludes these optional records,
+consistent with existing sensor fields; a separate disk metadata/continuity/trend
+regression covers the new contract. The complete portable suite passes 1,615 tests.

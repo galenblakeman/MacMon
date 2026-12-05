@@ -56,11 +56,16 @@ public sealed partial class CaptureSettingsEditor : UserControl
             (CaptureMetric.SecondaryDisk, Disk2Enabled, Disk2Threshold, Disk2Seconds),
             (CaptureMetric.Network, NetworkEnabled, NetworkThreshold, NetworkSeconds),
             (CaptureMetric.Gpu, GpuEnabled, GpuThreshold, GpuSeconds),
-            (CaptureMetric.Process, ProcessEnabled, ProcessThreshold, ProcessSeconds)
+            (CaptureMetric.Process, ProcessEnabled, ProcessThreshold, ProcessSeconds),
+            (CaptureMetric.CpuTemperature, CpuTemperatureEnabled, CpuTemperatureThreshold, CpuTemperatureSeconds),
+            (CaptureMetric.GpuTemperature, GpuTemperatureEnabled, GpuTemperatureThreshold, GpuTemperatureSeconds),
+            (CaptureMetric.PrimaryDiskLatency, DiskLatencyEnabled, DiskLatencyThreshold, DiskLatencySeconds),
+            (CaptureMetric.SecondaryDiskLatency, Disk2LatencyEnabled, Disk2LatencyThreshold, Disk2LatencySeconds)
         };
         foreach (var (metric, enabled, threshold, seconds) in controls)
         {
             var rule = options.Rules.First(rule => rule.Metric == metric);
+            threshold.Maximum = (decimal)(CaptureRuleSetting.MaximumThreshold(metric) / (metric == CaptureMetric.Network ? 8 : 1));
             enabled.IsChecked = rule.Enabled;
             threshold.Value = (decimal)(metric == CaptureMetric.Network ? rule.Threshold / 8 : rule.Threshold);
             seconds.Value = rule.Seconds;
@@ -83,7 +88,11 @@ public sealed partial class CaptureSettingsEditor : UserControl
             (CaptureMetric.SecondaryDisk, Disk2Enabled, Disk2Threshold, Disk2Seconds),
             (CaptureMetric.Network, NetworkEnabled, NetworkThreshold, NetworkSeconds),
             (CaptureMetric.Gpu, GpuEnabled, GpuThreshold, GpuSeconds),
-            (CaptureMetric.Process, ProcessEnabled, ProcessThreshold, ProcessSeconds)
+            (CaptureMetric.Process, ProcessEnabled, ProcessThreshold, ProcessSeconds),
+            (CaptureMetric.CpuTemperature, CpuTemperatureEnabled, CpuTemperatureThreshold, CpuTemperatureSeconds),
+            (CaptureMetric.GpuTemperature, GpuTemperatureEnabled, GpuTemperatureThreshold, GpuTemperatureSeconds),
+            (CaptureMetric.PrimaryDiskLatency, DiskLatencyEnabled, DiskLatencyThreshold, DiskLatencySeconds),
+            (CaptureMetric.SecondaryDiskLatency, Disk2LatencyEnabled, Disk2LatencyThreshold, Disk2LatencySeconds)
         }.Select(control => new CaptureRuleSetting(control.Item1, control.Item2.IsChecked == true,
             (double)(control.Item3.Value ?? 1) * (control.Item1 == CaptureMetric.Network ? 8 : 1), (int)(control.Item4.Value ?? 1))).Concat(TargetEditor.Rules).ToArray(),
         (int)(Cooldown.Value ?? 60), CaptureFolder.Text == MacCaptureOptions.Default.ReportFolder ? null : CaptureFolder.Text, NotifyCapture.IsChecked == true).Normalized();

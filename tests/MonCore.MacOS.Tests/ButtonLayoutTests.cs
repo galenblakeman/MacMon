@@ -111,6 +111,7 @@ public sealed class ButtonLayoutTests
         var window = new Window { Width = 1000, Height = 900, Content = shell };
         try
         {
+            CaptureToolbar.Update(main.FindControl<Button>("AutomaticCaptures")!, true, 0);
             window.Show(); Dispatcher.UIThread.RunJobs();
             foreach (var (name, kind) in new[] { ("OpenHistory", "History"), ("ChartViewButton", "Pause"),
                 ("MoreProcessActions", "More"), ("EndProcess", "Cancel") })
@@ -123,7 +124,7 @@ public sealed class ButtonLayoutTests
                 Assert.That(icon.StrokeJoin, Is.EqualTo(Avalonia.Media.PenLineJoin.Round));
             }
             Assert.That(main.FindControl<Button>("AutomaticCaptures")!.GetVisualDescendants()
-                .OfType<Avalonia.Controls.Shapes.Path>().Single().Data, Is.SameAs(ButtonIcon.GeometryFor("AutomaticCapture")));
+                .OfType<Avalonia.Controls.Shapes.Path>().Single().Data, Is.SameAs(ButtonIcon.ChevronDownGeometry));
             foreach (var name in new[] { "Range2", "Range10", "Range30", "Range60", "IndividualProcesses", "GroupProcesses", "ProcessCpuHeader" })
                 Assert.That(main.FindControl<Button>(name)!.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Any(), Is.False, name);
             var collapse = main.FindControl<ToggleButton>("ShowProcessActions")!;

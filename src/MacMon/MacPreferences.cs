@@ -46,33 +46,47 @@ public sealed record MacPreferences
     public int GaugePeakWindowSeconds { get; init; } = 120;
     public bool ChartControlsCollapsed { get; init; } = true;
     public bool ChartPanelCollapsed { get; init; }
+    public bool HistoryEventsCollapsed { get; init; } = true;
+    public double HistoryEventsRatio { get; init; } = .5;
     public bool ActivityPanelCollapsed { get; init; }
     public ChartConfiguration[] ChartConfigurations { get; init; } = [];
 
     public MacPreferences RememberChart() => this with
     {
-        ChartConfigurations = Enum.GetValues<ResourceChartMode>().Select(mode => mode == ChartMode
-            ? new ChartConfiguration { Mode = mode, VisibleMetrics = VisibleMetrics, HistoryRange = HistoryRange,
-                FocusMetric = FocusMetric, ControlsCollapsed = ChartControlsCollapsed }.Normalized()
-            : (ChartConfigurations?.FirstOrDefault(item => item is not null && item.Mode == mode)
-                ?? new ChartConfiguration { Mode = mode, VisibleMetrics = VisibleMetrics, HistoryRange = HistoryRange,
-                    FocusMetric = FocusMetric }).Normalized()).ToArray()
+        ChartConfigurations = Enum.GetValues<ResourceChartMode>()
+            .SelectMany(mode => mode == ResourceChartMode.Focus ? Enumerable.Range(0, 6).Select(focus => (Mode: mode, Focus: focus)) : [(Mode: mode, Focus: 0)])
+            .Select(key => key.Mode == ChartMode && (key.Mode != ResourceChartMode.Focus || key.Focus == FocusMetric)
+                ? new ChartConfiguration { Mode = key.Mode, VisibleMetrics = VisibleMetrics, HistoryRange = HistoryRange,
+                    FocusMetric = FocusMetric, ControlsCollapsed = ChartControlsCollapsed }.Normalized()
+                : (ChartConfigurations?.FirstOrDefault(item => item is not null && item.Mode == key.Mode &&
+                        (key.Mode != ResourceChartMode.Focus || item.FocusMetric == key.Focus))
+                    ?? new ChartConfiguration { Mode = key.Mode, FocusMetric = key.Focus,
+                        VisibleMetrics = key.Mode == ResourceChartMode.Focus ? 1 << key.Focus : 63 }).Normalized()).ToArray()
     };
     public MacPreferences SelectChart(ResourceChartMode mode, int? focus = null)
     {
         var remembered = RememberChart();
-        var chart = remembered.ChartConfigurations.Single(item => item.Mode == mode);
+        var selectedFocus = Math.Clamp(focus ?? FocusMetric, 0, 5);
+        var chart = remembered.ChartConfigurations.Single(item => item.Mode == mode &&
+            (mode != ResourceChartMode.Focus || item.FocusMetric == selectedFocus));
         var mask = chart.VisibleMetrics;
         if (mode == ResourceChartMode.LogicalProcessors) mask |= 1;
-        if (mode == ResourceChartMode.Focus && focus is not null) mask |= 1 << focus.Value;
+        if (mode == ResourceChartMode.Focus) mask |= 1 << selectedFocus;
         var lastStandard = ChartMode == ResourceChartMode.Temperatures ? LastStandardChartMode : ChartMode;
         return remembered with { LastStandardChartMode = mode == ResourceChartMode.Temperatures ? lastStandard : mode,
             ChartMode = mode, VisibleMetrics = mask, HistoryRange = chart.HistoryRange,
-            FocusMetric = focus ?? chart.FocusMetric, ChartControlsCollapsed = chart.ControlsCollapsed };
+            FocusMetric = selectedFocus, ChartControlsCollapsed = chart.ControlsCollapsed };
     }
     public MacPreferences ResetCharts() => (this with { ChartMode = ResourceChartMode.Overlay, LastStandardChartMode = ResourceChartMode.Overlay,
         VisibleMetrics = 63, HistoryRange = 2, FocusMetric = 0, ChartControlsCollapsed = true,
         ChartConfigurations = [] }).RememberChart();
+    public string? GpuId { get; init; }
+    public string? CpuFanId { get; init; }
+    public Dictionary<string, string> GpuFanChannels { get; init; } = new(StringComparer.Ordinal);
+    internal static string? ChannelId(string? id) => string.IsNullOrWhiteSpace(id) || id.Length > 1024 || id.Any(char.IsControl) ? null : id;
+    internal static Dictionary<string, string> FanChannels(Dictionary<string, string>? channels) => (channels ?? [])
+        .Where(pair => ChannelId(pair.Key) is not null && ChannelId(pair.Value) is not null).Take(32)
+        .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
     public string? NetworkId { get; init; }
     public bool PerAppTrafficEnabled { get; init; }
     public bool HardwareSensorsEnabled { get; init; }
@@ -97,8 +111,8 @@ public sealed record MacPreferences
     public string Palette { get; init; } = "Classic";
     [System.Text.Json.Serialization.JsonConverter(typeof(PaletteCollectionConverter))]
     public NamedChartPalette[] CustomPalettes { get; init; } = [];
-    public double Width { get; init; } = 1000;
-    public double Height { get; init; } = 900;
+    public double Width { get; init; } = 836;
+    public double Height { get; init; } = 840;
     public double DashboardRatio { get; init; } = 1.15;
     public bool KeepHistory { get; init; }
     public bool KeepResourceTrends { get; init; } = true;
@@ -107,6 +121,7 @@ public sealed record MacPreferences
 
     public MacPreferences Normalized(string? bootId) => this with
     {
+        HistoryEventsRatio = double.IsFinite(HistoryEventsRatio) ? Math.Clamp(HistoryEventsRatio, .25, .6) : .5,
         ActionsHidden = ActionsHidden ?? ProcessActionsHidden, ProcessActionsHidden = ActionsHidden ?? ProcessActionsHidden,
         BootId = bootId, Theme = Appearance.NormalizeTheme(Theme), Palette = Appearance.NormalizePalette(Palette, NamedChartPalette.Normalize(CustomPalettes)),
         CustomPalettes = NamedChartPalette.Normalize(CustomPalettes),
@@ -119,10 +134,12 @@ public sealed record MacPreferences
         RetentionSeconds = RetentionSeconds is 120 or 600 or 1800 or 3600 ? RetentionSeconds : 1800,
         GaugePeakWindowSeconds = GaugePeakWindowSeconds is 60 or 120 or 300 or 600 ? GaugePeakWindowSeconds : 120,
         ChartConfigurations = (ChartConfigurations ?? []).Where(item => item is not null && Enum.IsDefined(item.Mode))
-            .GroupBy(item => item.Mode).Select(group => group.First().Normalized()).ToArray(),
+            .Select(item => item.Normalized()).GroupBy(item => (item.Mode, item.FocusMetric)).Select(group => group.First()).ToArray(),
         LastStandardChartMode = Enum.IsDefined(LastStandardChartMode) && LastStandardChartMode != ResourceChartMode.Temperatures ? LastStandardChartMode : ResourceChartMode.Overlay,
         ChartMode = Enum.IsDefined(ChartMode) ? ChartMode : ResourceChartMode.Overlay,
-        VisibleMetrics = VisibleMetrics & 63, FocusMetric = ResourceCharts.Focus(VisibleMetrics & 63, FocusMetric),
+        VisibleMetrics = (VisibleMetrics & 63) | (ChartMode == ResourceChartMode.Focus ? 1 << Math.Clamp(FocusMetric, 0, 5) : 0),
+        FocusMetric = ChartMode is ResourceChartMode.Focus or ResourceChartMode.Temperatures
+            ? Math.Clamp(FocusMetric, 0, 5) : ResourceCharts.Focus(VisibleMetrics & 63, FocusMetric),
         ProcessSort = Math.Clamp(ProcessSort, 0, 5), UsageSort = Math.Clamp(UsageSort, 0, 5),
         JobPins = SavedLaunchdPin.Normalize(JobPins),
         JobLimit = TablePresentation.NormalizeLimit(JobLimit), TabOrderVersion = 2,
@@ -137,10 +154,11 @@ public sealed record MacPreferences
         ConnectionTrafficLayoutVersion = 2,
         ConnectionPins = NormalizeConnectionPins(ConnectionPins), DataTab = Math.Clamp(DataTab, 0, 3), JobSort = Math.Clamp(JobSort, 0, 5), JobFilter = Math.Clamp(JobFilter, 0, 2), HistoryRange = Math.Clamp(HistoryRange, 0, 3),
         CompactWidth = double.IsFinite(CompactWidth) ? Math.Clamp(CompactWidth, WindowViewState.CompactMinimumWidth, 2400) : 1000,
-        Width = double.IsFinite(Width) ? Math.Clamp(Width, 800, 2400) : 1000,
-        Height = double.IsFinite(Height) ? Math.Clamp(Height, 760, 1800) : 1000,
+        Width = double.IsFinite(Width) ? Math.Clamp(Width, 800, 2400) : 836,
+        Height = double.IsFinite(Height) ? Math.Clamp(Height, 760, 1800) : 840,
         DashboardRatio = double.IsFinite(DashboardRatio) ? Math.Clamp(DashboardRatio, 0.25, 5) : 1.15,
         NetworkId = string.IsNullOrWhiteSpace(NetworkId) || NetworkId.Length > 256 ? null : NetworkId,
+        GpuId = ChannelId(GpuId), CpuFanId = ChannelId(CpuFanId), GpuFanChannels = FanChannels(GpuFanChannels),
         PrimaryDiskId = NormalizeDiskId(PrimaryDiskId),
         SecondaryDiskId = SecondaryDiskId == PrimaryDiskId ? null : NormalizeDiskId(SecondaryDiskId),
         Pins = ProcessPins.Normalize((Pins ?? []).Where(pin => pin is not null &&

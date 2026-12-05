@@ -12,9 +12,10 @@ namespace MacMon;
 
 public sealed partial class SettingsWindow : Window
 {
-    public static Avalonia.Data.Converters.FuncValueConverter<double, double> HalfPanelWidth { get; } = new(width => width / 2);
+    public static Avalonia.Data.Converters.FuncValueConverter<double, double> HalfPanelWidth { get; } = new(width => width < 440 ? width : width / 2);
     private readonly Func<SettingsValues, Task<string?>> _save;
     private bool _saving;
+    private IReadOnlyList<MonitorSample> _previewSamples = [];
     private bool _resetCharts;
     private readonly ILoginItemService _loginItems;
     private readonly bool _initialAutomaticUpdateChecks;
@@ -22,12 +23,14 @@ public sealed partial class SettingsWindow : Window
     public int Section => Sections.SelectedIndex;
     public SettingsWindow() : this(new MacPreferences(), [], 0, false, _ => Task.FromResult<string?>(null)) { }
     public SettingsWindow(MacPreferences preferences, IReadOnlyList<MacNetworkChoice> networks, int section,
-        bool canSave, Func<SettingsValues, Task<string?>> save, IReadOnlyList<MacDiskChoice>? disks = null, ILoginItemService? loginItems = null, Func<MacSensorSnapshot>? sensors = null, Action? retrySensors = null, Func<Task>? clearResourceTrends = null)
+        bool canSave, Func<SettingsValues, Task<string?>> save, IReadOnlyList<MacDiskChoice>? disks = null, ILoginItemService? loginItems = null, Func<MacSensorSnapshot>? sensors = null, Action? retrySensors = null, Func<Task>? clearResourceTrends = null, IReadOnlyList<MacGpuChoice>? gpus = null, string? activeGpuId = null, Func<MacDiskSensorSnapshot>? diskSensors = null)
     {
         preferences = preferences.Normalized(preferences.BootId);
         _save = save;
         _loginItems = loginItems ?? new NativeLoginItemService();
         InitializeComponent();
+        InitializeResponsiveFields();
+        InitializeDeviceSelections(preferences, gpus ?? [], activeGpuId, sensors);
         InstalledVersion.Text = typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3);
         AutomaticUpdateChecks.IsEnabled = CheckForUpdates.IsEnabled = MacUpdater.Available;
         AutomaticUpdateChecks.IsChecked = _initialAutomaticUpdateChecks = MacUpdater.AutomaticChecks;
@@ -78,6 +81,8 @@ public sealed partial class SettingsWindow : Window
         NetworkProbesSetting.IsChecked = preferences.NetworkProbesEnabled;
         ProbeTargetsSetting.Text = string.Join(", ", preferences.NetworkProbeTargets);
         PerAppTrafficSetting.IsChecked = preferences.PerAppTrafficEnabled;
+        TrafficNavigationStatus.Text = UiText.Get(preferences.PerAppTrafficEnabled ? "On" : "Off");
+        CaptureNavigationStatus.Text = UiText.Get(preferences.Captures.Enabled ? "On" : "Off");
         HardwareSensorsSetting.IsChecked = preferences.HardwareSensorsEnabled;
         TemperatureUnitChoice.ItemsSource = new[] { UiText.Get("Celsius"), UiText.Get("Fahrenheit") };
         TemperatureUnitChoice.SelectedIndex = preferences.Fahrenheit ? 1 : 0;
@@ -85,6 +90,15 @@ public sealed partial class SettingsWindow : Window
         {
             var snapshot = sensors?.Invoke() ?? MacSensorSnapshot.Off;
             SensorStatus.Text = SensorPresentation.Status(snapshot);
+            if (diskSensors?.Invoke() is { } disksState)
+            {
+                DiskSensorStatus.Text = UiText.Get("Disk temperature") + " · " + SensorPresentation.DiskStatus(disksState.Primary, preferences.PrimaryDiskId is null);
+                SecondDiskSensorStatus.Text = UiText.Get("Disk 2 temperature") + " · " + SensorPresentation.DiskStatus(disksState.Secondary);
+                SecondDiskSensorStatus.IsVisible = preferences.SecondaryDiskId is not null;
+            }
+            else DiskSensorStatus.IsVisible = SecondDiskSensorStatus.IsVisible = false;
+            SensorNavigationStatus.Text = UiText.Get(!preferences.HardwareSensorsEnabled ? "Off" :
+                snapshot.Status is MacSensorStatus.Monitoring or MacSensorStatus.Partial ? "On" : "Unavailable");
             RetrySensors.IsEnabled = retrySensors is not null && snapshot.Status != MacSensorStatus.Off;
         }
         var sensorTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -138,6 +152,7 @@ public sealed partial class SettingsWindow : Window
         PaletteChoice.SelectionChanged += (_, _) => { UpdatePaletteButtons(); UpdatePreview(); };
         GaugeChoice.SelectionChanged += (_, _) => UpdatePreview();
         TemperatureUnitChoice.SelectionChanged += (_, _) => UpdatePreview();
+        PreviewCpuFocus.IsCheckedChanged += (_, _) => UpdatePreview();
         ActualThemeVariantChanged += (_, _) => UpdatePreview();
         if (this.GetPlatformSettings() is { } platform)
         {
@@ -169,6 +184,7 @@ public sealed partial class SettingsWindow : Window
         PreviewSecondDisk.Update(new(36, 58, 100, "36.0%", "0–100%"), "36.0 MiB/s");
         PreviewStorage.Update(new(18, 32, 100, "18.0%", "0–100%"), "18.0 MiB/s");
         PreviewChart.RangeSeconds = PreviewActivity.RangeSeconds = 24;
+        _previewSamples = samples;
         PreviewChart.Update(samples); PreviewActivity.Update(samples);
         UpdatePreview();
     }
@@ -200,7 +216,13 @@ public sealed partial class SettingsWindow : Window
         Appearance.SetThemeResources(PreviewScope.Resources, theme, dark);
         Appearance.SetPaletteResources(PreviewScope.Resources, palette, dark, theme, SelectedCustom?.Colors);
         PaletteChoice.ItemTemplate = new FuncDataTemplate<string>((choice, _) => choice is null ? null : PalettePreview(choice, theme, dark));
+        PreviewChart.Mode = PreviewCpuFocus.IsChecked == true ? ResourceChartMode.Focus : ResourceChartMode.Overlay;
+        PreviewChart.FocusMetric = 0;
+        PreviewChart.VisibleMetrics = PreviewCpuFocus.IsChecked == true ? 1 : 63;
+        PreviewChart.SensorsEnabled = PreviewCpuFocus.IsChecked == true;
+        PreviewActivity.IsVisible = PreviewCpuFocus.IsChecked != true;
         PreviewChart.Fahrenheit = PreviewActivity.Fahrenheit = TemperatureUnitChoice.SelectedIndex == 1;
+        if (_previewSamples.Count > 0) PreviewChart.Update(_previewSamples);
         PreviewChart.InvalidateVisual(); PreviewActivity.InvalidateVisual();
         GaugePreviewGrid.IsVisible = AppearanceTabs.SelectedIndex == 1;
         ChartPreviewGrid.IsVisible = AppearanceTabs.SelectedIndex != 1;
@@ -277,7 +299,7 @@ public sealed partial class SettingsWindow : Window
                 StartupViewChoice.SelectedIndex switch { 1 => "Full", 2 => "Compact", _ => "Last" },
                 (ShortcutChoice.SelectedItem as ShortcutChoice)?.Id ?? "Off",
                 new[] { 120, 600, 1800, 3600 }[Math.Clamp(RangeChoice.SelectedIndex, 0, 3)],
-                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true, NetworkProbesSetting.IsChecked == true, probeTargets, _customPalettes.ToArray(), HardwareSensorsSetting.IsChecked == true, TemperatureUnitChoice.SelectedIndex == 1);
+                new[] { 60, 120, 300, 600 }[Math.Clamp(PeakWindowChoice.SelectedIndex, 0, 3)], _resetCharts, PerAppTrafficSetting.IsChecked == true, MenuBarSetting.IsChecked == true, CloseToMenuBarSetting.IsChecked == true, MinimizeToMenuBarSetting.IsChecked == true, KeepTrendsSetting.IsChecked == true, NetworkProbesSetting.IsChecked == true, probeTargets, _customPalettes.ToArray(), HardwareSensorsSetting.IsChecked == true, TemperatureUnitChoice.SelectedIndex == 1, (GpuChoice.SelectedItem as MacGpuChoice)?.Id, (CpuFanChoice.SelectedItem as FanChannelChoice)?.Id, SelectedGpuFanChannels());
             var error = await _save(values);
             if (error is not null) { SettingsStatus.Text = UiText.Get(error); return; }
             if (AutomaticUpdateChecks.IsEnabled && (AutomaticUpdateChecks.IsChecked == true) != _initialAutomaticUpdateChecks)

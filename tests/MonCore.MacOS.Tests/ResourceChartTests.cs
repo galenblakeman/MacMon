@@ -20,7 +20,7 @@ public sealed class ResourceChartTests
     [Test]
     public void AxisTicksMatchResourceUnitsAndWinMonNetworkPrecision()
     {
-        foreach (var metric in new[] { 0, 1, 4 })
+        foreach (var metric in new[] { 0, 1, 3, 4, 5 })
             Assert.That(ResourceCharts.AxisLabels(metric, 100), Is.EqualTo(new[] { "100.0%", "75.0%", "50.0%", "25.0%", "0.0%" }));
         Assert.That(ResourceCharts.AxisLabels(2, 125000), Is.EqualTo(new[] { "125.0 KB/s", "93.8 KB/s", "62.5 KB/s", "31.2 KB/s", "0.0 B/s" }));
         Assert.That(ResourceCharts.AxisLabel(2, 154250), Is.EqualTo("154.2 KB/s"));
@@ -29,11 +29,6 @@ public sealed class ResourceChartTests
         {
             var reading = sample with { Resources = sample.Resources with { ReceiveBytesPerSecond = bytes } };
             Assert.That(ResourceCharts.Maximum([reading], 120, 2) * 8, Is.EqualTo(bits));
-        }
-        foreach (var metric in new[] { 3, 5 })
-        {
-            Assert.That(ResourceCharts.AxisLabels(metric, 4 * 1048576).First(), Is.EqualTo("4.2 MB/s"));
-            Assert.That(ResourceCharts.AxisLabels(metric, 4 * 1048576).All(label => !label.Contains('%')), Is.True);
         }
     }
 
@@ -80,7 +75,7 @@ public sealed class ResourceChartTests
         Assert.That(ResourceCharts.Maximum(samples, 120, 0), Is.EqualTo(100));
         Assert.That(ResourceCharts.Maximum(samples, 120, 1), Is.EqualTo(100));
         Assert.That(ResourceCharts.Maximum(samples, 120, 2), Is.EqualTo(125000));
-        Assert.That(ResourceCharts.Maximum(samples, 120, 3), Is.EqualTo(1048576));
+        Assert.That(ResourceCharts.Maximum(samples, 120, 3), Is.EqualTo(100));
         Assert.That(ResourceCharts.Value(samples[45], 0), Is.Null);
         Assert.That(ResourceCharts.Value(samples[45], 1), Is.Not.Null);
         Assert.That(ResourceCharts.Value(samples[75], 2), Is.Null);
@@ -88,6 +83,32 @@ public sealed class ResourceChartTests
         Assert.That(ResourceCharts.Maximum([oldPeak, .. samples.Skip(1)], 10, 2), Is.LessThan(1e9));
         Assert.That(ResourceCharts.Value(samples[0] with { TotalCpuPercent = double.NaN }, 0), Is.Null);
         Assert.That(ResourceCharts.Scale(2, 65536), Does.Contain("KB/s").And.Not.Contain("%"));
+    }
+
+    [Test]
+    public void DiskChartsMatchGaugeActivityWithoutFallingBackToThroughput()
+    {
+        var sample = Samples()[0] with { Resources = new ResourceSample
+        {
+            DiskName = "disk0", DiskActivePercent = 35, SecondaryDiskActivePercent = 72,
+            DiskReadBytesPerSecond = 1e9, DiskWriteBytesPerSecond = 1e9,
+            SecondaryDiskReadBytesPerSecond = 2e9, SecondaryDiskWriteBytesPerSecond = 2e9
+        } };
+        var gauges = new ResourceGaugeHistory();
+        gauges.Observe(sample);
+        foreach (var metric in new[] { 3, 5 })
+        {
+            Assert.That(ResourceCharts.Value(sample, metric), Is.EqualTo(gauges.Readings[metric].Value));
+            Assert.That(ResourceCharts.Reading(sample, metric), Is.EqualTo(gauges.Readings[metric].Text));
+            Assert.That(ResourceCharts.Maximum([sample], 120, metric), Is.EqualTo(100));
+            Assert.That(ResourceCharts.Scale(metric, 100), Is.EqualTo("0–100%"));
+            Assert.That(ResourceCharts.Value(sample with { IsGap = true }, metric), Is.Null);
+            var missing = sample with { Resources = sample.Resources with { DiskActivePercent = null, SecondaryDiskActivePercent = null } };
+            Assert.That(ResourceCharts.Value(missing, metric), Is.Null);
+            Assert.That(ResourceCharts.Reading(missing, metric), Is.EqualTo("—"));
+        }
+        Assert.That(ResourceCharts.DiskRate(sample.Resources, false), Is.EqualTo(2e9));
+        Assert.That(FocusChartData.Disk(sample, 3, false), Is.EqualTo(1e9));
     }
 
     [Test]
@@ -223,7 +244,7 @@ public sealed class ResourceChartTests
         {
             var panels = ResourceCharts.Panels(new(800, 300), 63, ResourceChartMode.Focus, selected);
             Assert.That(panels[0].Metrics.Single(), Is.EqualTo(selected));
-            Assert.That(panels.Skip(1).Select(panel => panel.Metrics.Single()), Is.EqualTo(gaugeOrder.Where(metric => metric != selected)));
+            Assert.That(panels.Skip(1).Where(panel => panel.Detail == ChartDetail.None).Select(panel => panel.Metrics.Single()), Is.EqualTo(gaugeOrder.Where(metric => metric != selected)));
         }
         Assert.That(ResourceCharts.Metrics(31), Is.EqualTo(new[] { 0, 1, 3, 2, 4 }), "GPU remains last with Disk 2 off");
     }

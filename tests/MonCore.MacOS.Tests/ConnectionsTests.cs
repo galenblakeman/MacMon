@@ -102,7 +102,7 @@ public sealed class ConnectionsTests
         Assert.That(actual.ConnectionLimit, Is.EqualTo(20)); Assert.That(actual.ConnectionAscending, Is.True);
     }
     [AvaloniaTest]
-    public void SelectionSurvivesFilteringButNavigationRequiresFreshLiveData()
+    public void SelectionSurvivesFilteringAndNavigationUsesTheDisplayedSample()
     {
         var view = new ConnectionsView(); view.Restore(new MacPreferences { ConnectionLimit = 0 });
         var window = new Window { Content = view, Width = 900, Height = 600 };
@@ -135,7 +135,12 @@ public sealed class ConnectionsTests
             Assert.That(list.SelectedItem, Is.Null);
             view.FindControl<TextBox>("ConnectionSearch")!.Text = "";
             view.Update(capture, capture.Sample, true);
-            Assert.That(ProcessMenu().IsEnabled, Is.False);
+            Assert.That(ProcessMenu().IsEnabled, Is.True);
+            requested = null;
+            ProcessMenu().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Assert.That(requested, Is.Not.Null, "Captured navigation resolves the retained lifetime");
+            view.Update(capture, capture.Sample with { Processes = [] }, true);
+            Assert.That(ProcessMenu().IsEnabled, Is.False, "An endpoint owner alone cannot substitute a retained process");
             view.Update(capture with { Connections = capture.Connections! with { ObservedMonotonicTimestamp = Stopwatch.GetTimestamp() - 10 * Stopwatch.Frequency } }, capture.Sample, false);
             Assert.That(ProcessMenu().IsEnabled, Is.False);
             Assert.That(view.FindControl<TextBlock>("ConnectionStatus")!.Text, Does.Contain("stale"));

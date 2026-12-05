@@ -5,6 +5,9 @@ namespace MacMon;
 public enum ProcessTableOrder { Metric, Name, Pid }
 public static class TablePresentation
 {
+    public static string SortHelp(bool reversible) => UiText.Get(reversible
+        ? "Click to sort; click again to reverse. Unavailable values remain last."
+        : "Click to sort largest first. Unavailable values remain last.");
     public static readonly int[] Limits = [5, 10, 15, 20, 50, 0];
     public static int NormalizeLimit(int limit) => Limits.Contains(limit) ? limit : 0;
     // Path membership only: helpers and background executables inside bundles qualify too.

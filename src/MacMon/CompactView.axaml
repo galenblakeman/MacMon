@@ -19,7 +19,7 @@
     <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto,Auto">
       <TextBlock x:Name="LiveStatus" Text="{local:Loc &quot;Waiting for live readings…&quot;}" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
       <Button Grid.Column="1" x:Name="ExpandView" Content="{local:TitleButtonContent Expand, Full view}" AutomationProperties.Name="{local:Loc &quot;Full view&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Full view (⌘⇧M or Escape)&quot;}" />
-      <ToggleButton Grid.Column="2" x:Name="CompactOnTop" Content="{local:TitleButtonContent AlwaysOnTop, Always on top}" AutomationProperties.Name="{local:Loc &quot;Always on top&quot;}" Classes="titleAction" />
+      <ToggleButton Grid.Column="2" x:Name="CompactOnTop" Content="{local:TitleButtonContent AlwaysOnTop, Keep on top}" AutomationProperties.Name="{local:Loc &quot;Keep on top&quot;}" Classes="titleAction" />
       <Button Grid.Column="3" x:Name="CompactMore" local:ButtonIcon.Kind="More" Content="" Classes="titleAction" AutomationProperties.Name="{local:Loc &quot;More…&quot;}">
         <Button.Flyout><Flyout Placement="Top"><StackPanel x:Name="CompactAppActions" Spacing="6">
           <Button x:Name="CompactInfo" Content="{local:TitleButtonContent Info, Hardware}" AutomationProperties.Name="{local:Loc &quot;Hardware&quot;}" Classes="titleAction" />

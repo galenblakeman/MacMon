@@ -67,7 +67,7 @@ public sealed class NetworkProbeUiTests
                 }
                 finally { settings.Close(); }
                 var history = new HistoryWindow(IncidentWorkspace.Capture([sample], [], sample)) { Width = 800, Height = 640 };
-                history.Show(); history.GetVisualDescendants().OfType<TabControl>().Single().SelectedIndex = 1; Dispatcher.UIThread.RunJobs();
+                history.Show(); history.FindControl<TabControl>("DetailViews")!.SelectedIndex = 2; Dispatcher.UIThread.RunJobs();
                 try
                 {
                     Assert.That(history.FindControl<TextBox>("TrafficDetails")!.Text, Does.Contain("127.0.0.1"));

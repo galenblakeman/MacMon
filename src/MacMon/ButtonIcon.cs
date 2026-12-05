@@ -53,6 +53,7 @@ public sealed class ButtonIcon : AvaloniaObject
         ["Monitoring"] = "M 1,9 L 4,9 L 6,3 L 9,13 L 11,7 L 15,7",
         ["AutomaticCapture"] = "M 2,3 L 14,3 L 8,13 Z",
     }.ToDictionary(pair => pair.Key, pair => Geometry.Parse(pair.Value));
+    public static Geometry ChevronDownGeometry => GeometryFor("ChevronDown");
     public static Geometry CogGeometry => GeometryFor("Cog");
     public static Geometry PinGeometry => GeometryFor("Pin");
     public static Geometry GeometryFor(string kind) => Catalog.TryGetValue(kind == "Capture" ? "CaptureFrame" : kind, out var geometry)

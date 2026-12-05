@@ -33,6 +33,7 @@ public sealed partial class App : Application
         {
             var key = item.Header switch
             {
+                "Settings" or "Settings..." or "Settings…" => "Preferences…",
                 "Services" => "Services", "Hide MacMon" => "Hide MacMon", "Hide Others" => "Hide Others",
                 "Show All" => "Show All", "Quit" => "Quit MacMon", _ => null
             };

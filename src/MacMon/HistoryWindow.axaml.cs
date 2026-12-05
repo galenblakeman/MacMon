@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using MonCore.Monitoring;
@@ -9,9 +10,15 @@ namespace MacMon;
 public sealed partial class HistoryWindow : Window
 {
     private IncidentWorkspace _workspace;
-    private readonly string[] _libraryFolders;
+    private string[] _libraryFolders;
+    internal string SaveFolder { get; set; } = IncidentLibrary.Folder;
+    internal Func<IncidentSaveDialog, Task<IncidentSaveSelection?>>? ShowIncidentSave { get; set; }
     private bool _refreshing, _busy;
     private readonly bool _fahrenheit;
+    private readonly Func<HistoryRefresh>? _reload;
+    private bool _openedRecording;
+    private HistoryComparisonRow[] _comparisonRows = [];
+    private HistoryMomentRow[] _momentRows = [];
     private static readonly CaptureMetric[] Metrics = [CaptureMetric.Cpu, CaptureMetric.Memory,
         CaptureMetric.PrimaryDisk, CaptureMetric.SecondaryDisk, CaptureMetric.Network, CaptureMetric.Gpu, CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature, CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature];
     private static readonly string[] Labels = ["CPU", "Memory", "Disk", "Disk 2", "Network", "GPU", "CPU temperature", "GPU temperature", "Disk temperature", "Disk 2 temperature"];
@@ -20,10 +27,26 @@ public sealed partial class HistoryWindow : Window
 
     public HistoryWindow() : this(IncidentWorkspace.Capture([], [], null)) { }
 
-    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null, ResourceTrendArchiveState? trends = null, string? trendNotice = null, bool fahrenheit = false)
+    internal HistoryWindow(IncidentWorkspace workspace, IEnumerable<string>? libraryFolders = null, ResourceTrendArchiveState? trends = null, string? trendNotice = null, bool fahrenheit = false, Func<HistoryRefresh>? reload = null, bool openedRecording = false, Func<string, IncidentRecording>? loadIncident = null, Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>>? eventReader = null)
     {
         InitializeComponent();
-        _workspace = workspace; _fahrenheit = fahrenheit;
+        _loadIncident = loadIncident ?? IncidentRecording.Load;
+        _workspace = workspace; _fahrenheit = fahrenheit; _reload = reload; _openedRecording = openedRecording;
+        Trends.Update(trends, trendNotice, fahrenheit);
+        HistoryMode.SelectedIndex = 0;
+        HistoryMode.SelectionChanged += (_, e) =>
+        {
+            if (e.Source != HistoryMode) return;
+            UpdateMode();
+        };
+        RefreshHistory.Click += async (_, _) => await Reload();
+        SavedIncidents.SelectionChanged += async (_, _) => await (SavedPreviewTask = PreviewSelectedIncident());
+        SavedIncidents.DoubleTapped += async (_, _) => { if (SavedIncidents.SelectedItem is SavedIncident saved) await LoadSavedIncident(saved.Path); };
+        SavedIncidents.KeyDown += async (_, e) =>
+        {
+            if (e.Key != Key.Enter || SavedIncidents.SelectedItem is not SavedIncident saved) return;
+            e.Handled = true; await LoadSavedIncident(saved.Path);
+        };
         _libraryFolders = (libraryFolders ?? [IncidentLibrary.Folder]).Prepend(IncidentLibrary.Folder).Distinct(StringComparer.Ordinal).ToArray();
         MetricChoice.ItemsSource = Labels.Select(UiText.Get).ToArray();
         MetricChoice.SelectedIndex = Math.Max(0, Array.IndexOf(Metrics, workspace.Metric));
@@ -42,14 +65,16 @@ public sealed partial class HistoryWindow : Window
                 _workspace.Select(Array.FindIndex(_workspace.Samples.ToArray(), SampleKey.Of(peak).Matches));
             Refresh();
         };
-        OpenTrends.Click += async (_, _) => await new TrendsWindow(trends, trendNotice, _fahrenheit).ShowDialog(this);
         SaveIncident.Click += async (_, _) => await Save();
         ExportIncident.Click += async (_, _) => await Export();
         Timeline.LiveRequested += () => { _workspace.Select(_workspace.Samples.Count - 1); Refresh(); };
         OpenIncident.Click += async (_, _) => await Open();
         OpenSaved.Click += async (_, _) => { if (SavedIncidents.SelectedItem is SavedIncident saved) await LoadSavedIncident(saved.Path); };
         CopyIncident.Click += async (_, _) => { if (Clipboard is { } clipboard) await clipboard.SetTextAsync(Report()); };
-        Refresh(); RefreshLibrary();
+        Trends.SelectionChanged += TrendSelectionChanged;
+        Trends.DetailRequested += async () => await OpenTrendDetail();
+        Closed += (_, _) => { _closed = true; CancelPreview(); _trendRead?.Cancel(); };
+        Refresh(); RefreshLibrary(); UpdateMode(); InitializeHistoryShortcuts(); InitializeEvents(eventReader); InitializeDiskIo();
     }
 
     private void Refresh()
@@ -87,11 +112,31 @@ public sealed partial class HistoryWindow : Window
             }
             ToolTip.SetTip(Coverage, Coverage.Text);
             SelectedTime.Text = _workspace.Selected?.Timestamp.ToLocalTime().ToString("F", CultureInfo.CurrentCulture) ?? UiText.Get("No retained observations");
-            if (_workspace.Compare() is not { } comparison) return;
+            Source.Text = UiText.Get(_openedRecording ? "Saved incident · read only" : "Retained history");
+            if (_workspace.Compare() is not { } comparison)
+            {
+                ComparisonSummary.Text = TrafficDetails.Text = LifecycleDetails.Text = "";
+                ProcessComparison.ItemsSource = _comparisonRows = [];
+                MomentProcesses.ItemsSource = _momentRows = [];
+                return;
+            }
             ComparisonSummary.Text = UiText.Format("Before: {0} · During: {1} · After: {2}",
                 Reading(comparison.Before), Reading(comparison.During), Reading(comparison.After));
-            ProcessComparison.Text = string.Join('\n', comparison.Processes.Select(row =>
-                $"{row.Process.Name} · PID {row.Process.ProcessId} · {Reading(row.Before, true)} → {Reading(row.During, true)} → {Reading(row.After, true)}\n{row.Process.ImagePath}"));
+            _comparisonRows = comparison.Processes.Select(row => new HistoryComparisonRow(row.Process.Name,
+                row.Process.ProcessId, row.Process.ImagePath, Reading(row.Before, true), Reading(row.During, true),
+                Reading(row.After, true), row.Change is { } delta
+                    ? (delta > 0 ? "+" : delta < 0 ? "−" : "") + Value(Math.Abs(delta), true) : "—")).ToArray();
+            ProcessComparison.ItemsSource = _comparisonRows;
+            var selected = _workspace.Selected!;
+            var capture = _workspace.Traffic.GetValueOrDefault(SampleKey.Of(selected));
+            var rates = IncidentTimeline.ProcessReadings(selected, CaptureMetric.Network, capture)
+                .ToDictionary(row => (row.Process.Identity, row.Process.ImagePath), row => row.Value);
+            _momentRows = IncidentTimeline.Contributors(selected, _workspace.Metric, capture).Select(process =>
+                new HistoryMomentRow(process.Name, process.ProcessId, process.ImagePath,
+                    Percent(process.ObservedCpuPercent), TableUnits.Memory(process.WorkingSetBytes),
+                    TableUnits.IoRate(process.IoBytesPerSecond), Percent(process.GpuPercent),
+                    TableUnits.IoRate(rates.GetValueOrDefault((process.Identity, process.ImagePath))))).ToArray();
+            MomentProcesses.ItemsSource = _momentRows;
             TrafficDetails.Text = _workspace.Selected is { } sample && _workspace.Traffic.TryGetValue(SampleKey.Of(sample), out var traffic)
                 ? TrafficText(traffic) : UiText.Get("No retained traffic observation");
             if (_workspace.Selected is { } networkSample)
@@ -103,46 +148,119 @@ public sealed partial class HistoryWindow : Window
                 : UiText.Format("Started: {0}\nStopped: {1}", string.Join(", ", observation.Started.Select(p => p.Name)),
                     string.Join(", ", observation.Stopped.Select(p => p.Name)));
         }
-        finally { _refreshing = false; }
+        finally { _refreshing = false; RefreshDiskIo(); RefreshEvents(); RefreshHistoryShortcuts(); }
     }
     private string Reading(IncidentTimeline.Reading reading, bool process = false)
     {
         if (reading.Average is not { } value) return "—";
-        var text = ThermalMetrics.IsTemperature(_workspace.Metric) ? SensorPresentation.Temperature(value, _fahrenheit) : _workspace.Metric == CaptureMetric.Memory && process ? TableUnits.Memory(value)
-            : _workspace.Metric == CaptureMetric.Network || process && _workspace.Metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk
-                ? TableUnits.IoRate(value * (_workspace.Metric == CaptureMetric.Network && !process ? 125000 : 1))
-                : $"{value:F1}%";
-        return UiText.Format("{0} ({1} readings)", text, reading.Observations);
+        return UiText.Format("{0} ({1} readings)", Value(value, process), reading.Observations);
     }
+    private static string Percent(double? value) => value is { } number && double.IsFinite(number) ? $"{number:F1}%" : "—";
+    private string Value(double value, bool process = false) => ThermalMetrics.IsTemperature(_workspace.Metric)
+        ? SensorPresentation.Temperature(value, _fahrenheit)
+        : _workspace.Metric == CaptureMetric.Memory && process ? TableUnits.Memory(value)
+        : _workspace.Metric == CaptureMetric.Network || process && _workspace.Metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk
+            ? TableUnits.IoRate(value * (_workspace.Metric == CaptureMetric.Network && !process ? 125000 : 1))
+            : Percent(value);
     private static string TrafficText(ConnectionCapture capture) => string.Join("\n\n",
         ConnectionsPresentation.All(capture, []).Select(row => ConnectionsPresentation.Details(row, capture, true)));
-    private string Report() => $"{SelectedTime.Text}\n{Coverage.Text}\n{ComparisonSummary.Text}\n{ProcessComparison.Text}\n{TrafficDetails.Text}\n{LifecycleDetails.Text}";
+    private string Report()
+    {
+        RefreshDiskIo(force: true);
+        return string.Join('\n', SelectedTime.Text, Coverage.Text, Source.Text, ComparisonSummary.Text,
+        string.Join('\n', _comparisonRows.Select(row => $"{row.Name} · PID {row.Pid} · {row.Before} → {row.During} → {row.After} · {row.Change}\n{row.Path}")),
+        string.Join('\n', _momentRows.Select(row => $"{row.Name} · PID {row.Pid} · {row.Cpu} · {row.Memory} · {row.Io} · {row.Gpu} · {row.Network}\n{row.Path}")),
+        TrafficDetails.Text, LifecycleDetails.Text, _diskIoReport, EventCoverage.Text,
+        string.Join('\n', _events.Events.Select(item => EventLabel(item) + " · " + EventMessage(item))));
+    }
+
+    private void UpdateMode()
+    {
+        _trendRead?.Cancel(); Trends.DetailNotice(null);
+        if (HistoryMode.SelectedIndex != 2) CancelPreview();
+        DetailedSurface.IsVisible = HistoryMode.SelectedIndex == 0;
+        Trends.IsVisible = HistoryMode.SelectedIndex == 1;
+        SavedSurface.IsVisible = HistoryMode.SelectedIndex == 2;
+        RefreshHistory.IsEnabled = !_busy && (SavedSurface.IsVisible || _reload is not null);
+        if (SavedSurface.IsVisible) RefreshLibrary();
+        UpdateTrendAction();
+    }
+
+    internal async Task Reload()
+    {
+        if (_busy) return;
+        if (HistoryMode.SelectedIndex == 2)
+        {
+            await Work(() => { RefreshLibrary(); return Task.CompletedTask; });
+            return;
+        }
+        if (_reload is null) return;
+        await Work(() =>
+        {
+            var next = _reload();
+            // Preserve an inspected observation only when it is still retained. An opened
+            // incident returns to current history on an explicit Refresh.
+            var previous = _openedRecording ? null : _workspace.Selected;
+            next.Workspace.SetMetric(_workspace.Metric);
+            if (previous is not null)
+            {
+                var index = Array.FindIndex(next.Workspace.Samples.ToArray(), SampleKey.Of(previous).Matches);
+                if (index >= 0) next.Workspace.Select(index);
+            }
+            CancelEventRead(); _workspace = next.Workspace; _openedRecording = false;
+            ApplyEvents(_workspace.Recording.WindowsEvents);
+            EventsTask = ReadEvents();
+            Trends.Update(next.Trends, next.Notice, _fahrenheit);
+            OperationStatus.Text = ""; Refresh();
+            return Task.CompletedTask;
+        });
+    }
     private void RefreshLibrary()
     {
-        try { SavedIncidents.ItemsSource = _libraryFolders.SelectMany(folder => IncidentLibrary.List(folder))
-            .DistinctBy(item => item.Path, StringComparer.Ordinal).OrderByDescending(item => item.SavedAt).Take(200).ToArray(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { OperationStatus.Text = ex.Message; }
+        try
+        {
+            var selected = (SavedIncidents.SelectedItem as SavedIncident)?.Path;
+            var rows = _libraryFolders.SelectMany(folder => IncidentLibrary.List(folder))
+                .DistinctBy(item => item.Path, StringComparer.Ordinal).OrderByDescending(item => item.SavedAt).Take(200).ToArray();
+            SavedIncidents.ItemsSource = rows;
+            SavedStatus.Text = rows.Length == 0 ? UiText.Get("No saved incidents")
+                : UiText.Format("{0} saved incidents · newest first", rows.Length);
+            SavedIncidents.SelectedItem = rows.FirstOrDefault(row => row.Path == selected);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { SavedStatus.Text = ex.Message; }
     }
-    private async Task Save()
+    internal async Task Save(string? initialFolder = null)
     {
         if (_busy || _workspace.Selected is null) return;
-        var snapshot = new IncidentWorkspace(_workspace.Snapshot());
+        var workspace = _workspace;
+        var snapshot = workspace.Snapshot();
         await Work(async () =>
         {
-            await Task.Run(() => IncidentLibrary.Save(snapshot));
+            var folder = initialFolder ?? SaveFolder;
+            await Task.Run(() => Directory.CreateDirectory(folder));
+            if (_closed) return;
+            var dialog = new IncidentSaveDialog(snapshot, folder);
+            var choice = ShowIncidentSave is { } show ? await show(dialog) : await dialog.ShowDialog<IncidentSaveSelection?>(this);
+            if (choice is null || _closed) return;
+            var recording = IncidentSaveRange.Slice(SnapshotWithEvents(workspace, snapshot), choice.SecondsBeforeAndAfter);
+            await Task.Run(() => recording.Save(choice.Path, choice.Overwrite));
+            SaveFolder = Path.GetDirectoryName(choice.Path)!;
+            _libraryFolders = _libraryFolders.Append(SaveFolder).Distinct(StringComparer.Ordinal).ToArray();
             OperationStatus.Text = UiText.Get("Incident saved"); RefreshLibrary();
         });
     }
     private async Task Export()
     {
         if (_busy || _workspace.Selected is null) return;
-        var snapshot = _workspace.Snapshot();
+        var workspace = _workspace;
+        var snapshot = workspace.Snapshot();
         await Work(async () =>
         {
             var file = await StorageProvider.SaveFilePickerAsync(new() { Title = UiText.Get("Export incident…"),
                 SuggestedFileName = $"MacMon-{DateTimeOffset.Now:yyyyMMdd-HHmmss}.mmincident", FileTypeChoices = [FileType], DefaultExtension = "mmincident" });
             if (file?.TryGetLocalPath() is not { } path) return;
-            await Task.Run(() => snapshot.Save(path));
+            var recording = SnapshotWithEvents(workspace, snapshot);
+            await Task.Run(() => recording.Save(path));
             OperationStatus.Text = UiText.Get("Incident saved");
         });
     }
@@ -150,23 +268,31 @@ public sealed partial class HistoryWindow : Window
     {
         await Work(async () =>
         {
-            var files = await StorageProvider.OpenFilePickerAsync(new() { Title = UiText.Get("Open incident…"), AllowMultiple = false, FileTypeFilter = [FileType] });
-            if (files.FirstOrDefault()?.TryGetLocalPath() is { } path) await LoadWorkspace(path);
+            var path = PickIncidentToOpen is { } pick ? await pick() :
+                (await StorageProvider.OpenFilePickerAsync(new() { Title = UiText.Get("Open incident…"), AllowMultiple = false, FileTypeFilter = [FileType] }))
+                .FirstOrDefault()?.TryGetLocalPath();
+            if (!_closed && path is not null) await LoadWorkspace(path);
         });
     }
     internal async Task LoadSavedIncident(string path) => await Work(() => LoadWorkspace(path));
     private async Task LoadWorkspace(string path)
     {
-        var recording = await Task.Run(() => IncidentRecording.Load(path));
-        _workspace = new(recording); OperationStatus.Text = UiText.Get("Saved incident · read only"); Refresh();
+        var recording = await Task.Run(() => _loadIncident(path));
+        if (!_closed) ApplyRecording(recording);
     }
     private async Task Work(Func<Task> action)
     {
         if (_busy) return;
-        _busy = true; SaveIncident.IsEnabled = ExportIncident.IsEnabled = CopyIncident.IsEnabled = OpenIncident.IsEnabled = OpenSaved.IsEnabled = false;
+        _busy = true; UpdateTrendAction(); RefreshHistory.IsEnabled = false; SaveIncident.IsEnabled = ExportIncident.IsEnabled = CopyIncident.IsEnabled = OpenIncident.IsEnabled = OpenSaved.IsEnabled = false;
+        RefreshHistoryShortcuts();
         try { await action(); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException or OverflowException)
         { OperationStatus.Text = UiText.Format("Could not open or save incident: {0}", ex.Message); }
-        finally { _busy = false; SaveIncident.IsEnabled = ExportIncident.IsEnabled = CopyIncident.IsEnabled = _workspace.Selected is not null; OpenIncident.IsEnabled = OpenSaved.IsEnabled = true; }
+        finally { _busy = false; SaveIncident.IsEnabled = ExportIncident.IsEnabled = CopyIncident.IsEnabled = _workspace.Selected is not null; OpenIncident.IsEnabled = true; OpenSaved.IsEnabled = SavedIncidents.SelectedItem is SavedIncident;
+            RefreshHistory.IsEnabled = SavedSurface.IsVisible || _reload is not null; UpdateTrendAction(); RefreshHistoryShortcuts(); }
     }
 }
+
+internal sealed record HistoryRefresh(IncidentWorkspace Workspace, ResourceTrendArchiveState? Trends, string? Notice);
+public sealed record HistoryComparisonRow(string Name, int Pid, string Path, string Before, string During, string After, string Change);
+public sealed record HistoryMomentRow(string Name, int Pid, string Path, string Cpu, string Memory, string Io, string Gpu, string Network);

@@ -8,9 +8,18 @@ public sealed class MacFrameSource : IFrameSource
 {
     private readonly IMacSystemReader _reader;
     private readonly IMacSensorReader _sensors;
-    public bool HardwareSensorsEnabled { get => _sensors.Enabled; set => _sensors.Enabled = value; }
+    private readonly IMacDiskSensorReader _diskSensors;
+    public MacDiskSensorSnapshot DiskSensors => _diskSensors.Snapshot;
+    private void ConfigureDiskSensors() => _diskSensors.Configure(HardwareSensorsEnabled,
+        MacDiskSensorTarget.Resolve(Volatile.Read(ref _activity), PrimaryDiskId),
+        MacDiskSensorTarget.Resolve(Volatile.Read(ref _activity), SecondaryDiskId));
+    public bool HardwareSensorsEnabled
+    {
+        get => _sensors.Enabled;
+        set { _sensors.Enabled = value; ConfigureDiskSensors(); }
+    }
     public MacSensorSnapshot Sensors => _sensors.Snapshot;
-    public void RetrySensors() => _sensors.Retry();
+    public void RetrySensors() { _sensors.Retry(); _diskSensors.Retry(); }
     private readonly IMacProcessReader? _processReader;
     private readonly IMacConnectionsReader? _connections;
     private readonly Func<IMacTrafficReader> _createTraffic;
@@ -57,19 +66,24 @@ public sealed class MacFrameSource : IFrameSource
     public MacFrameSource() : this(new DarwinSystemReader(), new MacProcessReader(), new MacConnectionsReader()) { }
 
     internal MacFrameSource(IMacSystemReader reader, IMacProcessReader? processReader = null, IMacConnectionsReader? connections = null,
-        Func<IMacTrafficReader>? createTraffic = null, IMacSensorReader? sensors = null)
+        Func<IMacTrafficReader>? createTraffic = null, IMacSensorReader? sensors = null, IMacDiskSensorReader? diskSensors = null)
     {
         _reader = reader;
         _sensors = sensors ?? new MacSensorReader();
+        _diskSensors = diskSensors ?? new MacDiskSensorReader();
         _processReader = processReader;
         _connections = connections;
         _createTraffic = createTraffic ?? (() => new MacTrafficReader());
     }
 
+    private string? _gpuId;
+    private IReadOnlyList<MacGpuChoice> _gpuChoices = [];
+    public string? GpuId { get => Volatile.Read(ref _gpuId); set => Volatile.Write(ref _gpuId, value); }
+    public IReadOnlyList<MacGpuChoice> GpuChoices => Volatile.Read(ref _gpuChoices);
     private string? _primaryDiskId, _secondaryDiskId;
     private MacDiskCounters? _priorPrimaryDisk, _priorSecondaryDisk;
-    public string? PrimaryDiskId { get => Volatile.Read(ref _primaryDiskId); set => Volatile.Write(ref _primaryDiskId, value); }
-    public string? SecondaryDiskId { get => Volatile.Read(ref _secondaryDiskId); set => Volatile.Write(ref _secondaryDiskId, value); }
+    public string? PrimaryDiskId { get => Volatile.Read(ref _primaryDiskId); set { Volatile.Write(ref _primaryDiskId, value); ConfigureDiskSensors(); } }
+    public string? SecondaryDiskId { get => Volatile.Read(ref _secondaryDiskId); set { Volatile.Write(ref _secondaryDiskId, value); ConfigureDiskSensors(); } }
     public IReadOnlyList<MacDiskChoice> DiskChoices => Volatile.Read(ref _activity).Disks
         .GroupBy(d => d.Id).Where(g => g.Count() == 1).Select(g => new MacDiskChoice(g.Key, g.First().Name)).ToArray();
     private MacVolumeSnapshot _volume = new("/System/Volumes/Data", null, null);
@@ -94,13 +108,16 @@ public sealed class MacFrameSource : IFrameSource
     public CapturedFrame Capture(SamplingOptions options)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_reader is IMacGpuSelection selection) selection.SelectedGpuId = GpuId;
         var current = _reader.Read(options.PrimaryDrive ?? "/System/Volumes/Data", NetworkInterfaceId);
         Volatile.Write(ref _memory, current.Memory);
         Volatile.Write(ref _activity, current.Activity);
         Volatile.Write(ref _volume, new(current.VolumePath, current.VolumeFreeBytes, current.VolumeTotalBytes));
         var networkSession = _networkSession.Observe(current.Activity);
-        var primaryDisk = MacDiskSelection.Resolve(current.Activity, PrimaryDiskId, true);
-        var secondaryDisk = MacDiskSelection.Resolve(current.Activity, SecondaryDiskId, false);
+        var primarySelection = PrimaryDiskId; var secondarySelection = SecondaryDiskId;
+        var primaryDisk = MacDiskSelection.Resolve(current.Activity, primarySelection, true);
+        var secondaryDisk = MacDiskSelection.Resolve(current.Activity, secondarySelection, false);
+        Volatile.Write(ref _gpuChoices, current.GpuChoices);
         var batch = _processReader?.Read() ?? new MacProcessBatch([], 0);
         var before = _previous;
         _previous = current;
@@ -208,7 +225,13 @@ public sealed class MacFrameSource : IFrameSource
                 SecondaryDiskWriteBytesPerSecond = MacDiskSelection.Rate(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid, false)
             }
         };
-        if (HardwareSensorsEnabled) sample = sample with { Resources = Sensors.Apply(sample.Resources) };
+        if (HardwareSensorsEnabled) sample = sample with { Resources = Sensors.Apply(sample.Resources, current.Gpu.CanUseSensorTemperature) };
+        ConfigureDiskSensors();
+        if (before is not null && !intervalValid) _diskSensors.Retry();
+        if (HardwareSensorsEnabled)
+            sample = sample with { Resources = DiskSensors.Apply(sample.Resources,
+                MacDiskSensorTarget.Resolve(current.Activity, primarySelection), MacDiskSensorTarget.Resolve(current.Activity, secondarySelection),
+                Stopwatch.GetTimestamp(), DateTimeOffset.UtcNow) };
         Volatile.Write(ref _gpuPower, new(current.MonotonicTimestamp, current.Gpu.Id,
             DarwinGpuPower.Calculate(before?.GpuEnergy, current.GpuEnergy, current.Gpu.Id, intervalValid)));
         _priorPrimaryDisk = primaryDisk; _priorSecondaryDisk = secondaryDisk;
@@ -299,6 +322,7 @@ public sealed class MacFrameSource : IFrameSource
         Volatile.Write(ref _gpuPower, new(0, "", null));
         _priorPrimaryDisk = _priorSecondaryDisk = null;
         _previousProcesses.Clear();
+        _diskSensors.Retry();
         // A failed resource capture drops interval baselines, not the user's observed traffic session.
         _traffic?.MarkGap();
     }
@@ -309,6 +333,7 @@ public sealed class MacFrameSource : IFrameSource
         _disposed = true;
         _probes.Dispose();
         _sensors.Dispose();
+        _diskSensors.Dispose();
         _reader.Dispose();
         _processReader?.Dispose();
         _traffic?.Dispose(); _traffic = null;
@@ -323,6 +348,7 @@ internal sealed record SystemObservation(
 {
     public IReadOnlyList<CpuCounters>? ProcessorCounters { get; init; }
     public MacGpuEnergySnapshot? GpuEnergy { get; init; }
+    public IReadOnlyList<MacGpuChoice> GpuChoices { get; init; } = [];
     public MacGpuSnapshot Gpu { get; init; } = MacGpuSnapshot.Empty;
     public double? CpuClockMhz { get; init; }
     public MacActivitySnapshot Activity { get; init; } = MacActivitySnapshot.Empty;

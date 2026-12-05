@@ -125,6 +125,10 @@ public sealed class DesktopIntegrationTests
                 Assert.That(menu.Items[TopMenuAction.OpenIncident].Header, Is.EqualTo(UiText.Get("Open incident…")));
                 var preferences = menu.Items[TopMenuAction.Preferences];
                 Assert.That(preferences.Header, Is.EqualTo(UiText.Get("Preferences…")));
+                var close = menu.Items[TopMenuAction.Close];
+                Assert.That(close.Header, Is.EqualTo(UiText.Get("Close")));
+                Assert.That(close.Gesture, Is.EqualTo(Avalonia.Input.KeyGesture.Parse("Meta+W")));
+                Assert.That(((NativeMenuItem)menu.Menu.Items[0]).Menu!.Items.Contains(close), Is.True);
                 Assert.That(((NativeMenuItem)menu.Menu.Items[0]).Menu!.Items.Contains(preferences), Is.True,
                     "Preferences belongs in File");
                 Assert.That(preferences.Gesture, Is.EqualTo(Avalonia.Input.KeyGesture.Parse("Meta+P")));

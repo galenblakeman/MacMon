@@ -24,7 +24,7 @@ public static class MacResourceCsv
                     if (ch == '"') quoted = !quoted;
                     if (ch == '\r' && !quoted) continue;
                     if (ch != '\n' || quoted) { output.Write((char)ch); continue; }
-                    if (row == -1) output.Write(",cpu_temperature_celsius,gpu_temperature_celsius,disk_temperature_celsius,secondary_disk_temperature_celsius,cpu_temperature_sensor,cpu_temperature_source,cpu_temperature_generation,cpu_temperature_sensor_id,gpu_adapter_id,gpu_temperature_sensor,gpu_temperature_sensor_id,gpu_temperature_source,gpu_temperature_generation");
+                    if (row == -1) output.Write(",cpu_temperature_celsius,gpu_temperature_celsius,disk_temperature_celsius,secondary_disk_temperature_celsius,cpu_temperature_sensor,cpu_temperature_source,cpu_temperature_generation,cpu_temperature_sensor_id,gpu_adapter_id,gpu_temperature_sensor,gpu_temperature_sensor_id,gpu_temperature_source,gpu_temperature_generation,disk_temperature_device_id,disk_temperature_sensor_id,disk_temperature_source,disk_temperature_generation,secondary_disk_temperature_device_id,secondary_disk_temperature_sensor_id,secondary_disk_temperature_source,secondary_disk_temperature_generation");
                     else
                     {
                         if (row >= samples.Count) throw new InvalidDataException("Unexpected resource CSV row.");
@@ -33,8 +33,11 @@ public static class MacResourceCsv
                         { output.Write(','); output.Write(SensorPresentation.Value(sample, metric)?.ToString("G17", CultureInfo.InvariantCulture)); }
                         var cpu = sample.IsGap ? null : sample.Resources.CpuTemperature;
                         var gpu = sample.IsGap ? null : ThermalMetrics.Gpu(sample.Resources);
+                        var disk = sample.IsGap ? null : sample.Resources.DiskTemperature;
+                        var secondary = sample.IsGap ? null : sample.Resources.SecondaryDiskTemperature;
                         foreach (var text in new[] { cpu?.SensorName, cpu?.Source, cpu?.Generation.ToString("D"), cpu?.SensorId,
-                            gpu?.AdapterId, gpu?.Name, gpu?.SensorId, gpu?.Source, gpu?.SensorGeneration?.ToString("D") })
+                            gpu?.AdapterId, gpu?.Name, gpu?.SensorId, gpu?.Source, gpu?.SensorGeneration?.ToString("D"), disk?.DeviceId, disk?.SensorId, disk?.Source, disk?.Generation.ToString("D"),
+                            secondary?.DeviceId, secondary?.SensorId, secondary?.Source, secondary?.Generation.ToString("D") })
                         { output.Write(','); output.Write(Quote(text)); }
                     }
                     output.WriteLine(); row++;

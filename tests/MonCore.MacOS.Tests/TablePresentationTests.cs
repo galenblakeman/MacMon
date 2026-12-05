@@ -151,6 +151,39 @@ public sealed class TablePresentationTests
             Assert.That(cpu.Content?.ToString(), Does.EndWith("▾"));
             Assert.That(name.Classes.Contains("sorted"), Is.False);
             Assert.That(cpu.Classes.Contains("sorted"), Is.True);
+            cpu.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(cpu.Content?.ToString(), Does.EndWith("▾"), "Numeric columns always rank largest first");
+            Assert.That(ToolTip.GetTip(cpu)?.ToString(), Does.Not.Contain("reverse"));
+        }
+    }
+
+    [Test, SetCulture("en-US")]
+    public void LargeThreadAndMemberCountsUseThousandsSeparators()
+    {
+        var process = Sample().Processes[0] with { ThreadCount = 12345, MemberCount = 2345 };
+        var row = new ProcessRow(process, Grouped: true);
+        Assert.That(row.Threads, Is.EqualTo("12,345"));
+        Assert.That(row.Pid, Is.EqualTo(UiText.Format("{0} procs", "2,345")));
+    }
+
+    [AvaloniaTest]
+    public void NumericHeadersInEveryActivityTableStayLargestFirst()
+    {
+        var main = new MainWindow();
+        foreach (var name in new[] { "ProcessCpuHeader", "ResidentHeader", "ProcessThreadsHeader", "ProcessIoHeader", "ProcessPidHeader",
+            "UsageCpuHeader", "UsageShareHeader", "UsageIoHeader", "UsageProcessesHeader", "UsageLastHeader",
+            "JobCpuHeader", "JobMemoryHeader", "JobIoHeader", "ConnectionTcpHeader", "ConnectionUdpHeader" })
+        {
+            var header = name.StartsWith("Job", StringComparison.Ordinal)
+                ? main.FindControl<LaunchdView>("JobsView")!.FindControl<Button>(name)!
+                : name.StartsWith("Connection", StringComparison.Ordinal)
+                    ? main.FindControl<ConnectionsView>("ConnectionsPanel")!.FindControl<Button>(name)!
+                    : main.FindControl<Button>(name)!;
+            for (var click = 0; click < 3; click++)
+            {
+                header.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.That(header.Content?.ToString(), Does.EndWith("▾"), name);
+            }
         }
     }
 

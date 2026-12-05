@@ -18,6 +18,10 @@ public sealed partial class ConnectionsView : UserControl
     private string? _selected;
     private string[] _pins = [];
     private bool _ascending;
+    private int _preferredSort = 3;
+    private bool _updatingSort;
+    public int EffectiveSortIndex => TrafficSortingAvailable || _preferredSort < 3 ? _preferredSort : 0;
+    private bool TrafficSortingAvailable => _historical ? _capture?.Network is not null : TrafficMonitoringEnabled;
     private ConnectionRow[] _all = [];
     private IReadOnlyList<ConnectionCapture> _trafficHistory = [];
     public int TrafficDisplayIndex { get => Math.Clamp(ConnectionTrafficDisplay.SelectedIndex, 0, 3); set => ConnectionTrafficDisplay.SelectedIndex = Math.Clamp(value, 0, 3); }
@@ -28,7 +32,7 @@ public sealed partial class ConnectionsView : UserControl
     public bool TrafficMonitoringEnabled
     {
         get => _trafficMonitoringEnabled;
-        set { _trafficMonitoringEnabled = value; UpdateTrafficPrompt(); }
+        set { if (_trafficMonitoringEnabled == value) return; _trafficMonitoringEnabled = value; UpdateTrafficPrompt(); Rebuild(); }
     }
     private void UpdateTrafficPrompt()
     {
@@ -46,8 +50,8 @@ public sealed partial class ConnectionsView : UserControl
     public event Action<string>? SummaryChanged;
     public ToggleButton ActionToggle => ShowConnectionActions;
     public int RowLimit { get => TablePresentation.Limits[Math.Clamp(ConnectionLimit.SelectedIndex, 0, TablePresentation.Limits.Length - 1)]; set => ConnectionLimit.SelectedIndex = Array.IndexOf(TablePresentation.Limits, TablePresentation.NormalizeLimit(value)); }
-    public int SortIndex { get => Math.Clamp(ConnectionSort.SelectedIndex, 0, 6); set => ConnectionSort.SelectedIndex = Math.Clamp(value, 0, 6); }
-    public bool SortAscending { get => _ascending; set { _ascending = value; Rebuild(); } }
+    public int SortIndex { get => _preferredSort; set { _preferredSort = Math.Clamp(value, 0, 6); Rebuild(); } }
+    public bool SortAscending { get => _ascending; set { _ascending = SortIndex == 2 && value; Rebuild(); } }
     public bool AppsOnly { get => ConnectionAppsOnly.IsChecked == true; set => ConnectionAppsOnly.IsChecked = value; }
     public bool PinnedOnly { get => ConnectionPinnedOnly.IsChecked == true; set => ConnectionPinnedOnly.IsChecked = value; }
     public string[] Pins => _pins.ToArray();
@@ -74,7 +78,14 @@ public sealed partial class ConnectionsView : UserControl
         ConnectionTrafficDisplay.ItemTemplate = new FuncDataTemplate<string>((text, _) => text is null ? null : UiText.Label(text));
         ConnectionTrafficDisplay.SelectedIndex = 1;
         ConnectionTrafficDisplay.SelectionChanged += (_, _) => Rebuild();
-        ConnectionSort.SelectionChanged += (_, _) => { if (!_restoring) _ascending = SortIndex == 2; Rebuild(); };
+        ConnectionSort.ContainerPrepared += (_, args) => args.Container.IsEnabled = args.Index < 3 || TrafficSortingAvailable;
+        ConnectionSort.SelectionChanged += (_, _) =>
+        {
+            if (_updatingSort || ConnectionSort.SelectedIndex < 0) return;
+            _preferredSort = ConnectionSort.SelectedIndex;
+            if (!_restoring) _ascending = SortIndex == 2;
+            Rebuild();
+        };
         ConnectionLimit.SelectionChanged += (_, _) => Rebuild();
         ConnectionSearch.TextChanged += (_, _) => Rebuild(); TableInteractions.AddSearchClear(ConnectionSearch);
         ConnectionAppsOnly.IsCheckedChanged += (_, _) => Rebuild();
@@ -96,7 +107,7 @@ public sealed partial class ConnectionsView : UserControl
             TrafficMonitoringEnabled = preferences.PerAppTrafficEnabled;
             _pins = MacPreferences.NormalizeConnectionPins(preferences.ConnectionPins);
             RowLimit = preferences.ConnectionLimit; SortIndex = preferences.ConnectionSort; TrafficDisplayIndex = preferences.ConnectionTrafficDisplay;
-            AppsOnly = preferences.ConnectionAppsOnly; PinnedOnly = preferences.ConnectionPinnedOnly; _ascending = preferences.ConnectionAscending;
+            AppsOnly = preferences.ConnectionAppsOnly; PinnedOnly = preferences.ConnectionPinnedOnly; _ascending = SortIndex == 2 && preferences.ConnectionAscending;
         }
         finally { _restoring = false; }
         Rebuild();
@@ -124,9 +135,18 @@ public sealed partial class ConnectionsView : UserControl
     private void Rebuild()
     {
         if (_restoring || ConnectionList is null) return;
+        _updatingSort = true;
+        try
+        {
+            ConnectionSort.SelectedIndex = EffectiveSortIndex;
+            for (var i = 0; i < ConnectionSort.Items.Count; i++)
+                if (ConnectionSort.ContainerFromIndex(i) is { } item) item.IsEnabled = i < 3 || TrafficSortingAvailable;
+        }
+        finally { _updatingSort = false; }
+        ToolTip.SetTip(ConnectionSort, TrafficSortingAvailable ? null : UiText.Get("Traffic monitoring is off"));
         _all = ConnectionsPresentation.All(_capture, _pins, _trafficHistory, TrafficSeconds);
-        var rows = ConnectionsPresentation.Rows(_all, _pins, ConnectionSearch.Text ?? "", AppsOnly, PinnedOnly, SortIndex, _ascending, RowLimit);
-        rows = ConnectionTrafficPresentation.Trails(rows, _trafficHistory, _capture, SortIndex is 4 or 6);
+        var rows = ConnectionsPresentation.Rows(_all, _pins, ConnectionSearch.Text ?? "", AppsOnly, PinnedOnly, EffectiveSortIndex, _ascending, RowLimit);
+        rows = ConnectionTrafficPresentation.Trails(rows, _trafficHistory, _capture, false, combined: true);
         _rebuilding = true;
         try
         {
@@ -137,8 +157,18 @@ public sealed partial class ConnectionsView : UserControl
         var frame = _capture?.Connections;
         var available = frame?.Available == true;
         var prefix = frame?.PartiallyAvailable == true ? "≈ " : "";
-        SummaryChanged?.Invoke(available ? UiText.Format("{0}TCP {1} · UDP {2}", prefix,
-            frame!.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Tcp), frame.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Udp)) : "TCP — · UDP —");
+        var summary = available ? UiText.Format("{0}TCP {1} · UDP {2}", prefix,
+            frame!.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Tcp).ToString("N0"),
+            frame.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Udp).ToString("N0")) : "TCP — · UDP —";
+        var traffic = ConnectionTrafficPresentation.Groups(_capture, _trafficHistory, TrafficSeconds);
+        if (traffic.Count > 0)
+        {
+            var partial = traffic.Values.Any(group => group.Incomplete) ? "≈ " : "";
+            string Total(bool sent) => traffic.Values.Any(group => (sent ? group.Sent : group.Received) is null) ? "—" :
+                partial + TableUnits.IoTotal(traffic.Values.Sum(group => (double)(sent ? group.Sent!.Value : group.Received!.Value)));
+            summary += " · " + UiText.Get("History") + ": ↓ " + Total(false) + " | ↑ " + Total(true);
+        }
+        SummaryChanged?.Invoke(summary);
         UpdateTrafficPrompt();
         ShowStatus(!available ? UiText.Get(_historical ? "No connection observation is retained for this moment." : "Connection enumeration unavailable; retrying…")
             : !_historical && !Fresh ? UiText.Get("Connection readings are stale; waiting for a fresh sample.")
@@ -151,11 +181,13 @@ public sealed partial class ConnectionsView : UserControl
             (ConnectionReceiveHeader, "Receive/s", 3), (ConnectionSendHeader, "Send/s", 4),
             (ConnectionReceivedHeader, "Received", 5), (ConnectionSentHeader, "Sent", 6) })
         {
-            header.Content = UiText.Get(label) + (SortIndex == index ? _ascending ? " ▴" : " ▾" : "");
-            header.Classes.Set("sorted", SortIndex == index);
+            header.Content = UiText.Get(label) + (EffectiveSortIndex == index ? _ascending ? " ▴" : " ▾" : "");
+            header.Classes.Set("sorted", EffectiveSortIndex == index);
+            header.IsEnabled = index < 3 || TrafficSortingAvailable;
             Avalonia.Automation.AutomationProperties.SetName(header, UiText.Get("Sort connections") + ": " + header.Content);
+            ToolTip.SetTip(header, TablePresentation.SortHelp(index == 2));
         }
-        ConnectionHistoryHeader.Text = UiText.Get(SortIndex is 4 or 6 ? "Send history" : "Receive history");
+        ConnectionHistoryHeader.Text = UiText.Get("Traffic history");
         ToolTip.SetTip(ConnectionHistoryHeader, UiText.Get("Last 30 seconds of observed traffic rates. Missing intervals remain gaps."));
         UpdateSelection();
     }
@@ -163,14 +195,19 @@ public sealed partial class ConnectionsView : UserControl
     {
         var row = Selection;
         ConnectionSelectionName.Text = row?.Name ?? UiText.Get("Select an app");
-        ConnectionSelectionPath.Text = row?.Description ?? "";
+        var totals = row is null ? null : ConnectionTrafficPresentation.Groups(_capture, _trafficHistory, -1).GetValueOrDefault(row.Key);
+        var partial = totals?.Incomplete == true ? "≈ " : "";
+        ConnectionSelectionPath.Text = row is null ? "" : totals is not null
+            ? UiText.Get("Session bytes") + ": ↓ " + partial + TableUnits.IoTotal(totals.Received) + " · ↑ " + partial + TableUnits.IoTotal(totals.Sent)
+            : row.Description;
         ToolTip.SetTip(ConnectionSelectionPath, row?.Description);
         ConnectionProperties.IsEnabled = CopyConnection.IsEnabled = row is not null;
     }
     private void OnHeaderClick(object? sender, RoutedEventArgs args)
     {
         if (sender is not Button { Tag: string tag } || !int.TryParse(tag, out var sort)) return;
-        var ascending = SortIndex == sort ? !_ascending : sort == 2;
+        if (sort >= 3 && !TrafficSortingAvailable) return;
+        var ascending = sort == 2 && (SortIndex != sort || !_ascending);
         _restoring = true;
         try { SortIndex = sort; _ascending = ascending; }
         finally { _restoring = false; }
@@ -196,7 +233,7 @@ public sealed partial class ConnectionsView : UserControl
     }
     private void Navigate(ConnectionRow row)
     {
-        if (Fresh && ConnectionsPresentation.NavigationTarget(row, _live) is { } process) ProcessRequested?.Invoke(process);
+        if ((_historical || Fresh) && ConnectionsPresentation.NavigationTarget(row, _live) is { } process) ProcessRequested?.Invoke(process);
         else ShowStatus(UiText.Get("This process is no longer current. Wait for a fresh connection observation."));
     }
     private void OnContextRequested(object? sender, ContextRequestedEventArgs args)
@@ -211,7 +248,7 @@ public sealed partial class ConnectionsView : UserControl
             TableInteractions.Item("Copy details", "Copy", () => Copy(row, capture, historical)),
             TableInteractions.Item("Copy traffic history", "Copy", () => CopyHistory(RowHistoryText.Traffic(row, capture, history)),
                 capture.Network is not null && history.Any(item => item.Network?.ObservationSessionId == capture.Network.ObservationSessionId)),
-            TableInteractions.Item("Show in Processes", "Process", () => { Navigate(row); return Task.CompletedTask; }, Fresh && ConnectionsPresentation.NavigationTarget(row, _live) is not null)
+            TableInteractions.Item("Show in Processes", "Process", () => { Navigate(row); return Task.CompletedTask; }, (_historical || Fresh) && ConnectionsPresentation.NavigationTarget(row, _live) is not null)
         } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;
     }

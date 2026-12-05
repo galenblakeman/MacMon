@@ -4,9 +4,9 @@
     "net10.0": {
       "MonCore": {
         "type": "Direct",
-        "requested": "[5.8.3-macos.10, 5.8.3-macos.10]",
-        "resolved": "5.8.3-macos.10",
-        "contentHash": "SvNOlE44VPA/Db5q34Kz9bcQsuXZ3pZc6LiGKc77M6lzSPe85dnMwe+xaSc5pYaxTHthcXq4zB+0hMqNve3o4g=="
+        "requested": "[5.8.3-macos.12, 5.8.3-macos.12]",
+        "resolved": "5.8.3-macos.12",
+        "contentHash": "w8ReZSyMOFncN/CAEl7eaVECyj6nBQlOp6vrHuoTkbBfCyHdk5iz/BkESYlJiQPJcYJEUUQbvX+t8KLSiGBVrQ=="
       }
     },
     "net10.0/osx-arm64": {},

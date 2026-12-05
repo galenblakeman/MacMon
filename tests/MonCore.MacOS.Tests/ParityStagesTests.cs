@@ -39,12 +39,59 @@ public sealed class ParityStagesTests
         preferences = JsonSerializer.Deserialize<MacPreferences>(JsonSerializer.Serialize(preferences))!.Normalized(null);
         Assert.That(preferences.SelectChart(ResourceChartMode.Heatmap).VisibleMetrics, Is.EqualTo(2));
         Assert.That(preferences.SelectChart(ResourceChartMode.LogicalProcessors).VisibleMetrics & 1, Is.EqualTo(1));
-        Assert.That(preferences.ResetCharts().ChartConfigurations.All(item => item.HistoryRange == 2 && item.VisibleMetrics == 63 && item.ControlsCollapsed), Is.True);
+        Assert.That(preferences.ResetCharts().ChartConfigurations.All(item => item.HistoryRange == 2 &&
+            item.VisibleMetrics == (item.Mode == ResourceChartMode.Focus ? 1 << item.FocusMetric : 63) && item.ControlsCollapsed), Is.True);
         var invalid = (preferences with { RetentionSeconds = -1, GaugePeakWindowSeconds = 5,
             ChartConfigurations = [null!, new() { Mode = (ResourceChartMode)42 }, new() { HistoryRange = 99 }, new()] }).Normalized(null);
         Assert.That(invalid.RetentionSeconds, Is.EqualTo(1800));
         Assert.That(invalid.GaugePeakWindowSeconds, Is.EqualTo(120));
         Assert.That(invalid.ChartConfigurations.Length, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void EachFocusMetricRemembersItsOwnResourcesAndRangeAcrossRestart()
+    {
+        var preferences = new MacPreferences().SelectChart(ResourceChartMode.Focus, 0);
+        Assert.That(preferences.VisibleMetrics, Is.EqualTo(1));
+        preferences = preferences with { VisibleMetrics = 3, HistoryRange = 1 };
+        preferences = preferences.SelectChart(ResourceChartMode.Focus, 2);
+        Assert.That(preferences.VisibleMetrics, Is.EqualTo(4));
+        preferences = preferences with { VisibleMetrics = 12, HistoryRange = 0 };
+        preferences = preferences.SelectChart(ResourceChartMode.SmallMultiples);
+        preferences = JsonSerializer.Deserialize<MacPreferences>(JsonSerializer.Serialize(preferences))!.Normalized(null);
+        var cpu = preferences.SelectChart(ResourceChartMode.Focus, 0);
+        Assert.That(cpu.VisibleMetrics, Is.EqualTo(3));
+        Assert.That(cpu.HistoryRange, Is.EqualTo(1));
+        var network = cpu.SelectChart(ResourceChartMode.Focus, 2);
+        Assert.That(network.VisibleMetrics, Is.EqualTo(12));
+        Assert.That(network.HistoryRange, Is.Zero);
+        Assert.That(network.ChartConfigurations.Count(c => c.Mode == ResourceChartMode.Focus), Is.EqualTo(6));
+        Assert.That(new ChartConfiguration { Mode = ResourceChartMode.Focus, FocusMetric = 2, VisibleMetrics = 0 }.Normalized().VisibleMetrics, Is.EqualTo(4));
+    }
+
+    [AvaloniaTest]
+    public void FocusCogKeepsItsKeyMetricCheckedAndRestoresIndependentChoices()
+    {
+        var main = new MainWindow();
+        var choices = main.FindControl<ComboBox>("ChartModeBox")!;
+        var chart = main.FindControl<CpuChart>("Chart")!;
+        void Select(string label) => choices.SelectedItem = choices.Items.Cast<object>().Single(c => c.ToString() == UiText.Get(label));
+        var cpu = main.FindControl<ResourceGauge>("CpuGauge")!.SeriesToggle;
+        var memory = main.FindControl<ResourceGauge>("MemoryGauge")!.SeriesToggle;
+        var network = main.FindControl<ResourceGauge>("NetworkGauge")!.SeriesToggle;
+        Select("Focus · CPU");
+        Assert.That(chart.VisibleMetrics, Is.EqualTo(1));
+        Assert.That(cpu.IsEnabled, Is.False);
+        cpu.IsChecked = false;
+        Assert.That(cpu.IsChecked, Is.True);
+        memory.IsChecked = true;
+        Select("Focus · Network");
+        Assert.That(chart.VisibleMetrics, Is.EqualTo(4));
+        Assert.That(network.IsEnabled, Is.False);
+        Assert.That(cpu.IsEnabled, Is.True);
+        Select("Focus · CPU");
+        Assert.That(chart.VisibleMetrics, Is.EqualTo(3));
+        Assert.That(cpu.IsEnabled, Is.False);
     }
 
     [Test]

@@ -6,7 +6,11 @@ public sealed record MacDiskChoice(string Id, string Name)
 }
 
 internal sealed record MacDiskDevice(string Id, string Name, string CounterIdentity, ulong? Read, ulong? Written, ulong? Size,
-    ulong? ReadNanoseconds = null, ulong? WriteNanoseconds = null, ulong? ReadOperations = null, ulong? WriteOperations = null);
+    ulong? ReadNanoseconds = null, ulong? WriteNanoseconds = null, ulong? ReadOperations = null, ulong? WriteOperations = null)
+{
+    public ulong DriverRegistryId { get; init; }
+    public ulong MediaRegistryId { get; init; }
+}
 internal sealed record MacDiskCounters(string Id, string Name, ulong? Read, ulong? Written, ulong? Size,
     ulong? ReadNanoseconds = null, ulong? WriteNanoseconds = null, ulong? ReadOperations = null, ulong? WriteOperations = null)
 {

@@ -6,10 +6,16 @@ namespace MacMon;
 
 internal static class CollectorBenchmark
 {
-    public static int Run(bool perAppTraffic = false, bool sensors = false)
+    public static int Run(bool perAppTraffic = false, bool sensors = false, bool diskTemperature = false)
     {
-        using var source = new MacFrameSource { PerAppTrafficEnabled = perAppTraffic, HardwareSensorsEnabled = sensors };
+        using var source = new MacFrameSource { PerAppTrafficEnabled = perAppTraffic, HardwareSensorsEnabled = sensors || diskTemperature };
         var options = new SamplingOptions();
+        if (diskTemperature)
+        {
+            source.Capture(options);
+            source.PrimaryDiskId = source.DiskChoices.FirstOrDefault(d => d.Name.Contains("APPLE SSD", StringComparison.OrdinalIgnoreCase))?.Id;
+            if (source.PrimaryDiskId is null) { Console.WriteLine("No internal Apple SSD for disk-temperature benchmark."); return 1; }
+        }
         for (var i = 0; i < 10; i++) source.Capture(options);
         using var process = Process.GetCurrentProcess();
         var cpuBefore = process.TotalProcessorTime;

@@ -16,6 +16,10 @@ public static class MacPaths
 public sealed record MacCaptureRecord(Guid Id, SampleKey Peak, CaptureMetric Metric, string Label, string ReportPath,
     string State = "Saving")
 {
+    public string? RuleLabel { get; init; }
+    public double? PeakValue { get; init; }
+    public DateTimeOffset? FiredAt { get; init; }
+
     public override string ToString() => $"{Peak.Timestamp.ToLocalTime():HH:mm:ss} · {Label} · {UiText.Get(State)}";
 }
 
@@ -25,18 +29,29 @@ public static class MacCaptureReports
     public static MacCaptureRecord Create(CaptureFired capture, string directory)
     {
         var id = Guid.NewGuid();
-        var unit = capture.Rule.IsNetwork ? "MB/s" : capture.Rule.IsProcessCpu ? "% of one core" : capture.Rule.IsMemory ? "MiB" : "%";
+        var unit = Unit(capture.Rule.Metric);
         var metric = MetricLabel(capture.Rule.Metric);
+        var name = capture.Process?.Name ?? metric;
+        if (capture.Rule.IsTargeted) name = capture.Rule.Target + " · " + name;
+        var ruleLabel = UiText.Format("{0} above {1} {2} for {3} s", name,
+            (capture.Rule.Threshold / (capture.Rule.IsNetwork ? 8 : 1)).ToString("G", CultureInfo.CurrentCulture), UiText.Get(unit), capture.Rule.Seconds);
         var peak = capture.Rule.IsNetwork ? capture.PeakValue / 8 : capture.PeakValue;
         var label = UiText.Interpolate($"{metric} · peak {peak:F1} {UiText.Get(unit)}");
         return new(id, SampleKey.Of(capture.Peak), capture.Rule.Metric, label,
-            Path.Combine(directory, $"MacMon-capture-{capture.Peak.Timestamp.UtcDateTime:yyyyMMddTHHmmssfffZ}-{id:N}.txt"));
+            Path.Combine(directory, $"MacMon-capture-{capture.Peak.Timestamp.UtcDateTime:yyyyMMddTHHmmssfffZ}-{id:N}.txt"))
+            { RuleLabel = ruleLabel, PeakValue = capture.PeakValue, FiredAt = capture.Fired.Timestamp };
     }
+
+    public static string Unit(CaptureMetric metric) => metric is CaptureMetric.CpuTemperature or CaptureMetric.GpuTemperature ? "°C" :
+        CaptureRules.IsDiskLatency(metric) ? "ms" : new CaptureRuleSetting(metric, false, 1, 1) is var rule && rule.IsNetwork ? "MB/s" :
+        rule.IsProcessCpu ? "% of one core" : rule.IsMemory ? "MiB" : "%";
 
     public static string MetricLabel(CaptureMetric metric) => UiText.Get(metric switch
     { CaptureMetric.Cpu => "CPU", CaptureMetric.Memory => "Memory", CaptureMetric.Network => "Network",
       CaptureMetric.Gpu => "GPU", CaptureMetric.Process => "Any process", CaptureMetric.PrimaryDisk => "Disk · estimated I/O activity",
       CaptureMetric.SecondaryDisk => "Disk 2 · estimated I/O activity",
+      CaptureMetric.CpuTemperature => "CPU temperature", CaptureMetric.GpuTemperature => "GPU temperature",
+      CaptureMetric.PrimaryDiskLatency => "Disk latency", CaptureMetric.SecondaryDiskLatency => "Disk 2 latency",
       CaptureMetric.ApplicationCpu => "Application CPU", CaptureMetric.ApplicationMemory => "Application memory",
       CaptureMetric.ApplicationNetwork => "Application network", CaptureMetric.ServiceCpu => "Job CPU",
       CaptureMetric.ServiceMemory => "Job memory", CaptureMetric.ServiceNetwork => "Job network", _ => metric.ToString() });
@@ -51,6 +66,7 @@ public static class MacCaptureReports
             UiText.Interpolate($"Rule: {MetricLabel(capture.Rule.Metric)} above {(capture.Rule.IsNetwork ? capture.Rule.Threshold / 8 : capture.Rule.Threshold).ToString("0.####", CultureInfo.InvariantCulture)} for {capture.Rule.Seconds} consecutive readings\n") +
             (capture.Rule.Metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk
                 ? UiText.Get("Measurement: Estimated I/O activity (%); overlapping operation times, capped at 100. Not Windows active time.\nProcess I/O includes all devices and does not attribute activity to the selected disk.\n") : "") +
+            UiText.Format("Unit: {0}\n", UiText.Get(Unit(capture.Rule.Metric))) +
             (capture.Rule.IsNetwork ? UiText.Get("Network thresholds and peaks use MB/s.\n") : "") +
             UiText.Interpolate($"Peak value: {(capture.Rule.IsNetwork ? capture.PeakValue / 8 : capture.PeakValue).ToString("F1", CultureInfo.InvariantCulture)}\n") +
             (capture.Rule.IsTargeted ? UiText.Format("Target: {0}\n", Clean(capture.Rule.Target)) : "") +

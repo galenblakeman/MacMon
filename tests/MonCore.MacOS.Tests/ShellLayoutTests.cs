@@ -110,9 +110,11 @@ public sealed class ShellLayoutTests
         Assert.That(chart.Mode, Is.EqualTo(ResourceChartMode.Focus));
         main.FindControl<ResourceGauge>("StorageGauge")!.SeriesToggle.IsChecked = true;
         main.FindControl<ResourceGauge>("NetworkGauge")!.SeriesToggle.IsChecked = false;
-        Assert.That(chart.FocusMetric, Is.EqualTo(3));
-        Assert.That(mode.SelectedIndex, Is.EqualTo(6));
-        Assert.That(chart.VisibleMetrics, Is.EqualTo(8));
+        Assert.That(chart.FocusMetric, Is.EqualTo(2), "The focused resource cannot be unchecked");
+        Assert.That(mode.SelectedIndex, Is.EqualTo(7));
+        Assert.That(chart.VisibleMetrics, Is.EqualTo(12));
+        Assert.That(main.FindControl<ResourceGauge>("NetworkGauge")!.SeriesToggle.IsChecked, Is.True);
+        Assert.That(main.FindControl<ResourceGauge>("NetworkGauge")!.SeriesToggle.IsEnabled, Is.False);
     }
 
     [AvaloniaTest]
@@ -143,6 +145,7 @@ public sealed class ShellLayoutTests
         main.FindControl<CompactView>("CompactPanel")!.IsVisible = false;
         var shell = main.Content; main.Content = null;
         var window = new Window { Width = 800, Height = 900, Content = shell };
+        CaptureToolbar.Update(main.FindControl<Button>("AutomaticCaptures")!, true, 0);
         window.Show(); Dispatcher.UIThread.RunJobs();
         if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } chartOutput)
         {
@@ -162,6 +165,19 @@ public sealed class ShellLayoutTests
             var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
             window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
+            if (name == "AutomaticCaptures")
+            {
+                var menu = button.ContextMenu!;
+                Assert.That(menu.IsOpen, Is.True);
+                Assert.That(menu.Items.OfType<MenuItem>().Count(), Is.EqualTo(4));
+                if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } output)
+                {
+                    using var frame = TopLevel.GetTopLevel(menu)!.CaptureRenderedFrame();
+                    frame!.Save(Path.Combine(output, "auto-captures-empty-menu.png"), PngBitmapEncoderOptions.Default);
+                }
+                menu.Close(); Assert.That(menu.IsOpen, Is.False);
+                continue;
+            }
             Assert.That(button.Flyout!.IsOpen, Is.True, name);
             if (name == "ToggleChartControls")
                 Assert.That(ToolTip.GetIsOpen(main.FindControl<ResourceGauge>("CpuGauge")!.SeriesToggle), Is.False,

@@ -21,7 +21,7 @@ public sealed record ResourceDetailSnapshot(string Title, string Status, string 
 public static class ResourceDetails
 {
     public static ResourceDetailSnapshot Create(ResourceMetric metric, MonitorSample? sample, MacMemorySnapshot? memory,
-        GaugeReading reading, int logicalCores, MacVolumeSnapshot? volume = null, MacSensorSnapshot? sensors = null, bool fahrenheit = false, IReadOnlyList<MonitorSample>? history = null, MacGpuPowerSnapshot? gpuPower = null)
+        GaugeReading reading, int logicalCores, MacVolumeSnapshot? volume = null, MacSensorSnapshot? sensors = null, bool fahrenheit = false, IReadOnlyList<MonitorSample>? history = null, MacGpuPowerSnapshot? gpuPower = null, MacDiskSensorSnapshot? diskSensors = null)
     {
         if (sample is null) { volume = null; memory = null; reading = GaugeReading.Empty; }
         var r = sample?.Resources;
@@ -37,8 +37,8 @@ public static class ResourceDetails
                     new("User CPU", total is { } t && system is { } k && k <= t ? Percent(t - k) : "—"),
                     new("System CPU", Percent(system)),
                     new("Clock estimate", r?.CpuClockMhz is > 0 ? $"{r.CpuClockMhz / 1000:F1} GHz" : "—"),
-                    new("Logical cores", sample is not null && logicalCores > 0 ? logicalCores.ToString() : "—"),
-                    new("Enumerated processes", r?.ProcessCount?.ToString() ?? "—"),
+                    new("Logical cores", sample is not null && logicalCores > 0 ? logicalCores.ToString("N0") : "—"),
+                    new("Enumerated processes", r?.ProcessCount?.ToString("N0") ?? "—"),
                     new("Measured interval", sample?.IntervalSeconds is > 0 and <= 5 ? $"{sample.IntervalSeconds:F1} s" : "—")]);
                 break;
             case ResourceMetric.Memory:
@@ -91,7 +91,7 @@ public static class ResourceDetails
             default: throw new ArgumentOutOfRangeException(nameof(metric));
         }
         if (sensors is not null && sample is not null)
-            SensorPresentation.AddDetails(rows, metric, sample, sensors, fahrenheit, history ?? []);
+            SensorPresentation.AddDetails(rows, metric, sample, sensors, fahrenheit, history ?? [], diskSensors);
         var peakStart = rows.Count;
         rows.Add(new(UiText.Format("Peak · last {0} minutes", reading.WindowSeconds / 60), reading.PeakText));
         rows.Add(new(UiText.Get(metric is ResourceMetric.Storage or ResourceMetric.SecondDisk ? "Peak estimated I/O activity" : "Peak utilization"), reading.Maximum == 100 ? Percent(reading.Peak) : ResourceGaugeHistory.NetworkRate(reading.Peak)));

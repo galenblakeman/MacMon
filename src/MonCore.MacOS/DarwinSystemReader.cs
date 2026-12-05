@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace MonCore.MacOS;
 
-internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader
+internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader, IMacGpuSelection
 {
     private const string LibSystem = "/usr/lib/libSystem.B.dylib";
     private readonly uint _host;
@@ -12,6 +12,7 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader
     private readonly MacActivityReader _activity = new();
     private readonly DarwinCpuFrequency _frequency = new();
     private readonly DarwinGpuPower _gpuPower = new();
+    public string? SelectedGpuId { get; set; }
 
     public DarwinSystemReader()
     {
@@ -50,10 +51,11 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader
             // Capacity failure must not discard an otherwise useful CPU sample.
         }
 
-        var gpu = DarwinGpuReader.Read();
+        var gpus = DarwinGpuReader.ReadDevices();
+        var gpu = DarwinGpuReader.Select(gpus, SelectedGpuId);
         var gpuEnergy = _gpuPower.Read(gpu);
         return new SystemObservation(timestamp, instant, cpu, _logicalProcessors,
-            memory, volumePath, free, total) { ProcessorCounters = processors, Memory = ReadMemory(memory), Activity = _activity.Read(networkId), CpuClockMhz = _frequency.Read(true, _logicalProcessors), Gpu = gpu, GpuEnergy = gpuEnergy };
+            memory, volumePath, free, total) { ProcessorCounters = processors, Memory = ReadMemory(memory), Activity = _activity.Read(networkId), CpuClockMhz = _frequency.Read(true, _logicalProcessors), GpuChoices = gpus.Select(d => new MacGpuChoice(d.Id, d.Name)).ToArray(), Gpu = gpu, GpuEnergy = gpuEnergy };
     }
 
     private IReadOnlyList<CpuCounters>? ReadProcessors()

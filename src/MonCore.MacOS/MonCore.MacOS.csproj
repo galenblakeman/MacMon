@@ -3,10 +3,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MonCore" Version="[5.8.3-macos.10]" />
+    <PackageReference Include="MonCore" Version="[5.8.3-macos.12]" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
     <Content Include="$(IntermediateOutputPath)native/libMacMonCollectors.dylib" Link="libMacMonCollectors.dylib"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="$(IntermediateOutputPath)native/MacMonDiskSensorHelper" Link="MacMonDiskSensorHelper"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="$(IntermediateOutputPath)native/MacMonSensorHelper" Link="MacMonSensorHelper"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

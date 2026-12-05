@@ -75,6 +75,10 @@ internal sealed class AutomaticIncidentRecorder
 
     internal static CaptureMetric TimelineMetric(CaptureMetric metric) => metric switch
     {
+        CaptureMetric.CpuTemperature => CaptureMetric.Cpu,
+        CaptureMetric.GpuTemperature => CaptureMetric.Gpu,
+        CaptureMetric.PrimaryDiskLatency => CaptureMetric.PrimaryDisk,
+        CaptureMetric.SecondaryDiskLatency => CaptureMetric.SecondaryDisk,
         CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => CaptureMetric.Memory,
         CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => CaptureMetric.Network,
         CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu or CaptureMetric.Process => CaptureMetric.Cpu,

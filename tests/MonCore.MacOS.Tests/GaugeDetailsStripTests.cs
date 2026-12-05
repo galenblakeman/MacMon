@@ -55,7 +55,7 @@ public sealed class GaugeDetailsStripTests
         Assert.That(rows.Skip(12).Take(3).Select(r => r.Label), Is.EqualTo(new[] { "Session", "Link", "Interface" }));
         Assert.That(rows[12].Value, Is.EqualTo(ResourceDetails.Bytes(20UL << 20)));
         Assert.That(rows[13].Value, Is.EqualTo("1.0 Gbps"));
-        Assert.That(rows.Skip(15).Select(r => r.Label), Is.EqualTo(new[] { "Power", "Shared", "GPU" }));
+        Assert.That(rows.Skip(15).Select(r => r.Label), Is.EqualTo(new[] { "Power", "Shared", "Fan" }));
     }
 
     [Test]

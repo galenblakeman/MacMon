@@ -17,9 +17,9 @@ public sealed record MacSensorSnapshot(MacSensorStatus Status, Guid Generation, 
         (now - ObservedAt) / (double)Stopwatch.Frequency < 5;
     public MacSensorSnapshot At(long now) => Status is MacSensorStatus.Off or MacSensorStatus.Starting || IsFresh(now)
         ? this : this with { Status = MacSensorStatus.Unavailable, Cpu = null, Gpu = null, Fans = [], FanCount = null };
-    public ResourceSample Apply(ResourceSample resource)
+    public ResourceSample Apply(ResourceSample resource, bool gpuMatches = true)
     {
-        var gpu = Gpu is { } temperature && resource.GpuId.Length > 0
+        var gpu = gpuMatches && Gpu is { } temperature && resource.GpuId.Length > 0
             ? new[] { new GpuThermalReading(resource.GpuId, temperature.Name, temperature.Celsius, null, null, null, null) { SensorGeneration = Generation, SensorId = temperature.Id, Source = "AppleSMC" } }
             : [];
         return resource with

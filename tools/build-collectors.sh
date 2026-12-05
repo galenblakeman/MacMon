@@ -23,3 +23,11 @@ if [[ ! -f "$helper" || "$sensor_source" -nt "$helper" || "$0" -nt "$helper" || 
         "$sensor_source" -o "$helper" -framework IOKit -framework CoreFoundation
     echo "$arch" > "$helper.arch"
 fi
+
+helper="$output/MacMonDiskSensorHelper"
+sensor_source=src/MonCore.MacOS.Native/DiskSensorHelper.c
+if [[ ! -f "$helper" || "$sensor_source" -nt "$helper" || "$0" -nt "$helper" || "$(cat "$helper.arch" 2>/dev/null || true)" != "$arch" ]]; then
+    xcrun clang -Wall -Wextra -Werror -O2 -arch "$arch" -mmacosx-version-min=15.0 \
+        "$sensor_source" -o "$helper" -framework IOKit -framework CoreFoundation
+    echo "$arch" > "$helper.arch"
+fi

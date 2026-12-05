@@ -81,9 +81,9 @@ discrete GPU SMC temperatures are not assigned to an unrelated adapter.
 Supported temperature values are finite 1–150 °C; fan values are finite 0–100,000 RPM.
 These are input-validation bounds, not safe operating limits. Fan inventory is
 bounded to sixteen channels. Unsupported encodings and inaccessible sensors remain
-unavailable. Disk temperatures have storage, UI and chart projection paths but no
-native provider yet; unsupported disk readings remain empty. No temperature-based
-health warning, process attribution or automatic capture rule is inferred.
+unavailable. Selected physical NVMe disk temperatures use the independent native SMART provider
+described below; aggregate and unsupported disk readings remain empty. No temperature-based
+health warning or process attribution is inferred.
 
 ## Data and compatibility
 
@@ -146,7 +146,83 @@ passes immediately; it does not copy WinMon's longer CPU display-hold policy.
 Fans live in resource details and session samples; there is no separate fan gauge
 or RPM chart. Temperature thresholds and thermal capture rules were not added.
 
+
+## Selected physical NVMe disk temperatures
+
+Disk temperature acquisition now uses the Apple SDK interface in
+`IOKit/storage/nvme/NVMeSMARTLibExternal.h`, independently of AppleSMC. The initial
+native acceptance target is the M2 Pro Mac mini's APPLE SSD AP0512Z. Supported
+native NVMe devices are discovered by capability and selected whole-media identity;
+SATA, USB bridges without native NVMe SMART support, images and ambiguous mappings
+remain unavailable. Apple supplies the interface header but documentation and
+hardware/OS coverage remain limited. No generic SMC proximity temperature is
+substituted for a drive's composite temperature.
+
 When no disk selection has been saved, MacMon defaults to the single recognized
 Apple SSD once disk discovery completes, falling back to the aggregate when no
 unambiguous Apple SSD is found. Saved selections, including the aggregate, remain
 unchanged.
+
+Enable Hardware sensors and choose a physical primary or secondary disk under
+Monitored devices. Aggregate All block-storage drivers has no single temperature
+and never borrows the internal SSD reading. Disk gauge subtitles, solid 1 DIP
+Disk Focus overlays, the dedicated Temperatures chart, details, incidents, minute
+trends and CSV use the same validated sampled Celsius. Details identify SSD
+composite temperature, NVMe SMART source and actual acquisition time. Preference
+status distinguishes a missing selection, unsupported provider, denied access and
+unavailable/starting/available readings. Units remain a display preference.
+
+`DarwinStorageReader` adds the current storage-driver and whole-media registry IDs
+to its persistent physical-disk descriptor. `MacDiskSensorTarget.Resolve` accepts
+exactly one current disk for a nonaggregate selection. The native helper then
+revalidates the exact driver, its single whole IOMedia child and a unique ancestor
+path to the NVMe SMART-capable storage device. It accepts only two numeric registry
+IDs and performs SMARTReadData; no raw disk path, arbitrary command, self-test,
+unmount, configuration write or privileged service is involved.
+
+`MacDiskSensorReader` starts no helper when disabled or when neither selected disk
+resolves. One worker runs at most two disposable helper processes in parallel,
+every ten seconds, with five-second request deadlines and 4 KiB response limits.
+Disk I/O cannot block the sampler, SMC worker or the other disk's completed result.
+A failed pass clears that disk's value. Successful values expire after thirty
+seconds against both Stopwatch and wall time; acquisition timestamps are not
+advanced by display refresh. Selection changes/disable/retry invalidate immediately,
+and cancelled generations cannot publish late responses. Sampling gaps, resets and
+sleep start fresh acquisition. Replacements wait for previous helper teardown.
+
+MonCore 5.8.3-macos.12 adds optional primary/secondary physical disk temperature
+records with generation, device ID, sensor ID, source and Celsius. The existing
+scalars continue to drive display and exports; validation requires metadata/scalar
+agreement. Thermal history JSON and incidents preserve identity, charts break at
+identity changes, and trends invalidate mixed-source minutes while showing friendly
+disk names. Scalar-only older observations retain their legacy disk-name identity.
+The existing bounded Mac history format 6 remains compatible through optional JSON
+fields. CSV preserves its earlier columns and appends per-disk identity/source
+metadata. Live helper clocks are never restored from historical files.
+
+Native acceptance observed the internal SSD around 34–36 °C, verified both primary
+and secondary selection, and confirmed aggregate, missing-selection and disable
+invalidation through the actual sampler. The new focused suite covers identity,
+30-second freshness, independent timeout/teardown, staged reconfiguration, history,
+incident/trend/CSV round trips and chart rendering. Logs and preview images are
+under `artifacts/disk-temperature-research/`. Physical Intel and additional NVMe
+models/enclosures still require acceptance; successful Rosetta execution is an ABI
+check rather than evidence of physical Intel sensor coverage.
+
+Disk-temperature delivery verification: 1,615 portable tests and 878 MacMon tests
+passed (one gallery skip), together with all fifteen release-tool tests, locked
+restore, Release build with zero warnings/errors, ten-catalog localization audit,
+dual-architecture helper checks and the native smoke suite. The signed arm64
+development package under `artifacts/disk-temperature-package/osx-arm64/` includes
+the helper and passes selected primary/secondary SSD acquisition and the existing
+SMC sensor checks. The x86_64 helper under Rosetta also reads the SSD and rejects
+an incorrect media registry ID. Disk Focus screenshots were inspected in both
+units; temperature and read/write legends occupy separate rows.
+
+A paired collector sanity run during regression work measured 13.16 ms median
+with disk monitoring off and 12.84 ms on (360/361 observed processes). This is
+within environmental noise, not evidence of an improvement or a controlled
+whole-app comparison. Twenty-five separate SMART helper invocations measured
+6.06 ms median including process startup, about 4.49 ms CPU per invocation and
+6.90 MB peak helper RSS. Normal polling is once per ten seconds. Measurements
+and final test/build/package logs are under `artifacts/disk-temperature-research/`.

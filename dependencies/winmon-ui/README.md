@@ -180,3 +180,55 @@ The independent WinMon output fixture at
 `tests/MonCore.MacOS.Tests/Fixtures/winmon-theme-colors.json` records the source
 hashes and all 280 theme/palette combinations, including a custom palette.
 The retained MIT license covers these adaptations.
+
+MacMon's Auto captures button and dropdown also adapt WinMon commit
+`ba9e9a3e6558bada2e53f581d100d552a52113b3`, `MainWindow.xaml` and
+`MainWindow.Captures.cs`: the bordered label with a trailing chevron,
+enabled/history visibility, watching status, direct newest-first capture rows,
+colored triangles, and report-folder/settings actions. The matching labels are
+reused from that commit's `Resources/Strings*.resx` in all ten supported
+languages under the existing MIT license. Avalonia adaptations are
+`CaptureToolbar.cs` and `MainWindow.CapturesMenu.cs`; report opening retains
+MacMon's live-history and saved-incident navigation.
+
+
+The December 5 eight-area alignment additionally reuses the English/localized
+`MenuExportCsv`, `MenuKeepOnTop`, `MenuHardwareInfo`, `GuideTitle`,
+`SettingsResetShortcut`, and `ResetChartPreferences` labels from the same pinned
+WinMon 5.8.3 source (Guide replaces the product name with MacMon). Focus detail
+layout and native-compatible rendering behavior adapt `CpuGraph.FocusDetails.cs`;
+connection history combines receive/send rates as in WinMon. The existing MIT
+license applies. Windows-only commit, dedicated VRAM, handles, process GPU and
+advanced control semantics are not synthesized on macOS.
+
+The History incident save dialog additionally adapts WinMon 5.8.3's
+`Controls/FlightRecorderSaveDialog.xaml`, its code-behind, and the range logic in
+`Controls/FlightRecorderWindow.xaml.cs` at commit
+`ba9e9a3e6558bada2e53f581d100d552a52113b3`. MacMon defaults to its incident
+library and uses the recording's own monotonic frequency. Shared dialog labels
+in all ten languages and source hashes are recorded in
+[incident-save-localization.json](incident-save-localization.json); the retained
+MIT license applies. The retained-observation count is translated directly.
+
+History's collapsible/resizable Events rail, event selection, crash grouping and
+chart markers additionally adapt the interaction patterns in WinMon 5.8.3
+`Controls/FlightRecorderWindow.xaml` and its code-behind at the same pinned
+`ba9e9a3e6558bada2e53f581d100d552a52113b3` reference. MacMon supplies native
+macOS diagnostic-report and unified-log readers and direct translations for its
+source/coverage labels. Windows event codes and process lifetimes are not
+synthesized. The existing MIT license is retained.
+
+
+Build 93 further adapts the same pinned WinMon 5.8.3 preference and activity
+contracts: thermal/latency capture rows, device/fan choices, CPU Focus preview,
+connection sort availability and totals, Usage counts, and short disk legends.
+Native GPU identity, sensor association and audit-token process suspension are
+Mac implementations. Windows-only metrics remain unavailable; performance tools
+are excluded by user request.
+
+The History Disk I/O tab also adapts WinMon 5.8.3's structured trace table and
+coverage presentation from `Controls/FlightRecorderWindow.DiskTrace.cs` and
+`Controls/FlightRecorderWindow.xaml` at the pinned reference. MacMon derives its
+native view from retained sampled counters and displays original trace payloads
+when present; source/coverage labels are translated directly. The existing MIT
+license applies to the adapted layout and interactions.

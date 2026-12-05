@@ -43,8 +43,10 @@ public sealed class DiskMonitoringTests
         Assert.That(gauges.Readings[3].Text, Is.EqualTo("42.0%"));
         Assert.That(gauges.Readings[5].Text, Is.EqualTo("17.0%"));
         Assert.That(gauges.Readings[3].Maximum, Is.EqualTo(100));
-        Assert.That(ResourceCharts.Value(sample, 3), Is.EqualTo(2048));
-        Assert.That(ResourceCharts.Value(sample, 5), Is.EqualTo(4096));
+        Assert.That(ResourceCharts.Value(sample, 3), Is.EqualTo(42));
+        Assert.That(ResourceCharts.Value(sample, 5), Is.EqualTo(17));
+        Assert.That(ResourceCharts.DiskRate(sample.Resources, false), Is.EqualTo(2048));
+        Assert.That(ResourceCharts.DiskRate(sample.Resources, true), Is.EqualTo(4096));
         gauges.Observe(sample with { MonotonicTimestamp = 2 * Stopwatch.Frequency, Resources = sample.Resources with { DiskName = "replacement", DiskActivePercent = 5 } });
         Assert.That(gauges.Readings[3].Peak, Is.EqualTo(5));
     }
@@ -125,8 +127,10 @@ public sealed class DiskMonitoringTests
         var sample = source.Capture(new()).Full;
         Assert.That(sample.Resources.DiskReadBytesPerSecond, Is.EqualTo(100));
         Assert.That(sample.Resources.SecondaryDiskReadBytesPerSecond, Is.EqualTo(300));
-        Assert.That(ResourceCharts.Value(sample, 3), Is.EqualTo(200));
-        Assert.That(ResourceCharts.Value(sample, 5), Is.EqualTo(600));
+        Assert.That(ResourceCharts.DiskRate(sample.Resources, false), Is.EqualTo(200));
+        Assert.That(ResourceCharts.DiskRate(sample.Resources, true), Is.EqualTo(600));
+        Assert.That(ResourceCharts.Value(sample, 3), Is.Null, "Missing timings must not become throughput percentages");
+        Assert.That(ResourceCharts.Value(sample, 5), Is.Null);
         Assert.That(source.Volume.FreeBytes, Is.EqualTo(500));
         Assert.That(sample.Resources.DiskFreeBytes, Is.Null, "Filesystem free space must not be attributed to a physical disk");
         source.PrimaryDiskId = null;

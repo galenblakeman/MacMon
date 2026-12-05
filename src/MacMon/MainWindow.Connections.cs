@@ -12,16 +12,17 @@ public sealed partial class MainWindow
         var sample = _inspection.IsHistorical ? TrailHistory().LastOrDefault() : _session.Latest;
         var capture = sample is null ? null : _session.Connections.Find(sample);
         ConnectionsPanel.TrafficMonitoringEnabled = _preferences.PerAppTrafficEnabled;
-        ConnectionsPanel.Update(capture, _session.LatestFull, _inspection.IsHistorical, _session.Connections.Captures);
+        ConnectionsPanel.Update(capture, _inspection.IsHistorical ? sample : _session.LatestFull,
+            _inspection.IsHistorical, _session.Connections.Captures);
     }
     private void NavigateConnectionProcess(ProcessUsage observed)
     {
-        if (_inspection.IsHistorical || _session.LatestFull?.Processes.FirstOrDefault(process =>
+        var sample = _inspection.IsHistorical ? TrailHistory().LastOrDefault() : _session.LatestFull;
+        if (sample?.Processes.FirstOrDefault(process =>
             process.Identity == observed.Identity && process.ImagePath == observed.ImagePath) is not { } target) return;
-        ReturnToLive();
         PinnedOnly.IsChecked = false; ProcessAppsOnly.IsChecked = false; ProcessSearchBox.Text = "";
-        GroupProcesses.IsChecked = true;
-        _selection.Select(target, true); UpdateRetention();
-        DataTabs.SelectedIndex = 0; UpdateProcesses(); ProcessList.Focus();
+        GroupProcesses.IsChecked = target.ImagePath.Length > 0;
+        _selection.Select(target, Grouped); UpdateRetention();
+        DataTabs.SelectedIndex = 0; SetPanelCollapsed(false, false); UpdateProcesses(); RevealSelectedProcess();
     }
 }

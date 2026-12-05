@@ -103,6 +103,13 @@ internal static partial class DarwinObjects
     [LibraryImport(IOKit)] internal static partial int IOObjectRelease(uint value);
     [LibraryImport(IOKit)] private static partial IntPtr IORegistryEntryCreateCFProperty(uint entry, IntPtr key, IntPtr allocator, uint options);
     [LibraryImport(IOKit)] internal static partial int IORegistryEntryGetRegistryEntryID(uint entry, out ulong id);
+    [LibraryImport(IOKit, StringMarshalling = StringMarshalling.Utf8)] private static partial int IORegistryEntryGetPath(uint entry, string plane, IntPtr path);
+    internal static string RegistryPath(uint entry)
+    {
+        var buffer = Marshal.AllocHGlobal(512);
+        try { return IORegistryEntryGetPath(entry, "IOService", buffer) == 0 ? Marshal.PtrToStringUTF8(buffer) ?? "" : ""; }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
     [LibraryImport(IOKit, StringMarshalling = StringMarshalling.Utf8)] private static partial int IORegistryEntryGetChildIterator(uint entry, string plane, out uint iterator);
     [LibraryImport(IOKit)] private static partial int IORegistryEntryGetName(uint entry, IntPtr name);
 }

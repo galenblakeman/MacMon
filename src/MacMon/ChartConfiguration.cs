@@ -10,7 +10,8 @@ public sealed record ChartConfiguration
     public bool ControlsCollapsed { get; init; } = true;
     public ChartConfiguration Normalized() => this with
     {
-        VisibleMetrics = VisibleMetrics & 63, HistoryRange = Math.Clamp(HistoryRange, 0, 3),
-        FocusMetric = ResourceCharts.Focus(VisibleMetrics & 63, FocusMetric)
+        VisibleMetrics = (VisibleMetrics & 63) | (Mode == ResourceChartMode.Focus ? 1 << Math.Clamp(FocusMetric, 0, 5) : 0),
+        HistoryRange = Math.Clamp(HistoryRange, 0, 3),
+        FocusMetric = Mode == ResourceChartMode.Focus ? Math.Clamp(FocusMetric, 0, 5) : 0
     };
 }

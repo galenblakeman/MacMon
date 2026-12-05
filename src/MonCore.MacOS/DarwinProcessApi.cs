@@ -74,7 +74,7 @@ internal sealed unsafe partial class DarwinProcessApi : IMacProcessApi
         return new NativeProcessInfo((int)bsd.Pid, (int)bsd.ParentPid, bsd.StartSeconds, bsd.StartMicroseconds,
             name.Length == 0 ? $"PID {bsd.Pid}" : name, cpu, task?.ResidentSize,
             task is { ThreadCount: >= 0 } threads ? threads.ThreadCount : null)
-        { EffectiveUserId = bsd.Uid, Nice = bsd.Nice is >= -20 and <= 20 ? bsd.Nice : null };
+        { EffectiveUserId = bsd.Uid, Status = bsd.Status, Nice = bsd.Nice is >= -20 and <= 20 ? bsd.Nice : null };
     }
 
     private static string Text(byte* buffer, int size)

@@ -41,6 +41,7 @@ internal sealed class IncidentWorkspace
 
     internal void Select(int index) => Index = Math.Clamp(index, 0, Math.Max(0, Samples.Count - 1));
     internal void SetMetric(CaptureMetric metric) => Recording = Recording with { Metric = metric };
+    internal void SetEvents(IncidentEventResult events) => Recording = Recording with { WindowsEvents = events };
     internal IncidentRecording Snapshot() => Recording with { SelectedIndex = Index };
     internal IncidentTimeline.Comparison? Compare() => Selected is { } selected
         ? IncidentTimeline.Compare(Samples, selected, Metric, Traffic) : null;

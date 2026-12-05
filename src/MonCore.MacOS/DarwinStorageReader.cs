@@ -28,7 +28,8 @@ internal static class DarwinStorageReader
                     // A GPT UUID survives reconnection and BSD renumbering. Unidentified media
                     // deliberately use a boot-scoped identity rather than silently following diskN.
                     var id = uuid is not null ? "gpt:" + uuid.ToUpperInvariant() : $"boot:{Boot}:registry:{registryId}";
-                    return new MacDiskDevice(id, $"{bsd} · {Name(child)}", $"{id}:{registryId}", read, write, Property(child, "Size", Counter), readTime, writeTime, reads, writes);
+                    IORegistryEntryGetRegistryEntryID(child, out var mediaRegistryId);
+                    return new MacDiskDevice(id, $"{bsd} · {Name(child)}", $"{id}:{registryId}", read, write, Property(child, "Size", Counter), readTime, writeTime, reads, writes) { DriverRegistryId = registryId, MediaRegistryId = mediaRegistryId };
                 }).Where(d => d is not null).ToArray();
                 // An unreadable/unknown driver still participates in aggregate availability.
                 return media.Length == 1 ? media[0] : new MacDiskDevice($"boot:{Boot}:registry:{registryId}",

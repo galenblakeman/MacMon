@@ -19,7 +19,7 @@ public static class ProcessDetails
             UiText.Format("CPU: {0}% of machine capacity (five-second average)", Number(p.ObservedCpuPercent)),
             UiText.Format("{0}: {1}", UiText.Get(grouped ? "Resident sum" : "Resident"), TableUnits.Memory(p.WorkingSetBytes)),
             UiText.Format("Disk I/O: {0} (five-second average; excludes network)", TableUnits.IoRate(p.IoBytesPerSecond)),
-            UiText.Format("Threads: {0}", p.ThreadCount?.ToString(CultureInfo.CurrentCulture) ?? "—") };
+            UiText.Format("Threads: {0}", p.ThreadCount?.ToString("N0", CultureInfo.CurrentCulture) ?? "—") };
         if (grouped) { lines.Add(UiText.Format("Observed members: {0}", string.Join(", ", p.MemberIds))); lines.Add(UiText.Get("Resident sums may count shared pages repeatedly.")); }
         lines.Add(UiText.Format("Executable: {0}", p.ImagePath.Length == 0 ? UiText.Get("Unavailable") : p.ImagePath));
         if (applicationChecked || resources is not null)
@@ -27,7 +27,7 @@ public static class ProcessDetails
             if (resources?.Identity != p.Identity) resources = null;
             lines.Add(UiText.Get(grouped ? "Current native resources for representative PID (not group totals):" : "Current native process resources (may differ from the selected observation):"));
             lines.Add(UiText.Format("Physical footprint: {0}", ResourceDetails.Bytes(resources?.PhysicalFootprintBytes)));
-            lines.Add(UiText.Format("Open files: {0}", resources?.OpenFileCount?.ToString(CultureInfo.CurrentCulture) ?? "—"));
+            lines.Add(UiText.Format("Open files: {0}", resources?.OpenFileCount?.ToString("N0", CultureInfo.CurrentCulture) ?? "—"));
             lines.Add(UiText.Format("Unix nice value: {0}", resources?.Nice?.ToString(CultureInfo.CurrentCulture) ?? "—"));
             lines.Add(UiText.Get("Physical footprint is macOS memory accounting, not Windows private committed bytes. Open files exclude Mach ports and other kernel objects. Nice is not a Windows priority class or thread QoS."));
             if (resources is not null) lines.Add(UiText.Format("Native resources observed: {0}", resources.ObservedAt.ToLocalTime().ToString("O", CultureInfo.InvariantCulture)));

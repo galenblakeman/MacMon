@@ -260,7 +260,7 @@ custom ID and colors persisted on shutdown. Relaunch/contrast remains open.
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore uses the `MonCore.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 5.8.3-macos.10**, built from WinMon commit
+MacMon consumes **MonCore 5.8.3-macos.12**, built from WinMon commit
 `ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
 [portable network identity patch](../dependencies/moncore/README.md).
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
@@ -3394,8 +3394,129 @@ were executed in this migration.
 `IncidentWorkspace` freezes at most 3,600 retained observations and exactly aligned
 traffic frames. `HistoryWindow` exposes CPU/memory/disk/network/GPU selection,
 peak navigation, a keyboard-accessible timeline, before/during/after comparisons,
-observed traffic and conservative process lifecycle differences. A single modal
-window holds one frozen investigation; the main MonitorSession continues sampling.
+observed traffic and conservative process lifecycle differences. A single modeless
+owned window holds one frozen investigation; the main MonitorSession continues sampling.
+History has header modes for Detailed history, Longer trends and Saved incidents.
+The comparison ListBox uses explicit process/PID/before/during/after/change columns;
+the selected-moment table uses MonCore contributors and exactly matched captured
+network readings, preserving missing values. Tables scroll horizontally on narrow
+windows. `TrendsView` shares the trend presentation with the standalone wrapper.
+The main window supplies a refresh callback that captures current retained samples
+within the investigation context, traffic and the trend archive. Refresh preserves
+metric and retained sample identity, falling back to the latest observation after
+eviction; an opened recording returns to current history. Saved mode refreshes
+only the library, and opening a file selects Detailed history. Empty refreshes
+clear all prior comparison, contributor, traffic and lifecycle content.
+
+`TrendChart` exposes minute selection through pointer input, Left/Right and
+Home/End. `TrendsView` preserves selection by UTC minute across range/metric/archive
+changes and presents the selected value, peak, observed seconds and UTC offset.
+`HistoryTrendNavigation` maps all exposed metrics to the detailed resource and
+matches peaks by UTC ticks, raw value and nonempty device identity. Legacy buckets
+without a peak time can select a real reading within that minute. Gaps and ambiguous
+clock/source buckets cannot supply observations. Expired peaks search at most the
+newest 200 visible `.mmincident` bundles on a worker; bad files are skipped.
+Selection, mode changes and window closure cancel searches so stale results cannot
+replace the investigation. Saved previews use a cancellable, serialized background
+read and show selected time, metric/trigger target and coverage without loading the
+bundle into the active workspace. Expected read failures remain visible as preview
+status. Neither operation restores live process actions or invents missing data.
+
+`IncidentSaveDialog` adapts WinMon's four save ranges, filename validation,
+location picker and explicit replacement confirmation. History freezes the recording
+before opening the dialog and writes the selected range on a worker, using MonCore's
+validated atomic `Save(path, overwrite)` operation. A newly created destination
+cannot be replaced when the dialog approved a new file. The default is MacMon's
+incident library; the last chosen folder is remembered and added to discovery for
+that History window. Export retains its native picker and full-recording behavior.
+`IncidentSaveRange` walks contiguous observations around the saved selection, using
+the recording's own monotonic frequency (wall time only when monotonic timestamps
+are absent), rebases selection, preserves gaps/process/traffic/trigger metadata,
+filters event messages to retained wall-clock bounds, and keeps disk traces only
+when their complete window is retained. All-range saves preserve the original
+recording. Save/Cancel and failed writes never replace the active workspace.
+
+`HistoryWindow.Shortcuts` handles exact Meta+S, Meta+O and unmodified Escape
+on the tunneling key route, before chart and editor handlers. Save/Open invoke
+the existing asynchronous actions and share their availability/busy guards.
+A window-scoped native File menu exports the same Meta gestures so macOS does
+not route History's Open command through the main window. Menu availability is
+refreshed on operation/selection changes and native menu updates. Visible owned
+dialogs block History commands; Escape in the save child remains its Cancel action.
+Closing while an asynchronous picker is pending discards any later selection.
+Toolbar tooltips and automation accelerators expose the gestures, and keyboard
+shortcut help includes a translated History-specific line.
+
+History's Events rail defaults to collapsed, matching WinMon, and remembers its
+collapse state and width ratio in `MacPreferences`. The expanded sidebar groups
+native crash/hang reports by application and termination reason (versions do not
+split groups). Event selection, group selection and chart markers share MonCore's
+wall/monotonic time mapping; readings more than two seconds away do not acquire an
+invented selection, and ambiguous intervals remain marked approximate. Native
+report PIDs are never promoted into process lifetime identities or live actions.
+
+`MacHistoryEventReader` reads user/system `Library/Logs/DiagnosticReports` folders
+and their Retired folders, plus a `log show --style ndjson` query for error/fault
+entries over the frozen interval. Reads are unprivileged and off the UI thread.
+The query uses argument-list parameters, a three-second subprocess deadline and
+1 MiB output limit; the collector has a five-second budget and the UI a six-second
+deadline. Diagnostic scanning reads the newest 512 files across its folders, with directory
+metadata enumeration capped at 4,096 entries per folder, 4 MiB per report and
+16 MiB total. Each source retains at most 250 events; shared incidents allow 500.
+Unreadable/malformed sources, timeouts and collection limits are explicit. Valid
+partial results survive a failure of the other source. Missing folders or empty
+results only describe available records, not absence of crashes.
+
+The parser follows [Apple's JSON crash format](https://developer.apple.com/documentation/xcode/interpreting-the-json-format-of-a-crash-report):
+IPS files contain a metadata object followed by report JSON; only type 309 is
+classified as a crash, using `captureTime` rather than the tracking timestamp.
+Nonfatal/simulated records remain diagnostics. Legacy `.crash` and `.hang` headers
+are supported; `.spin` requires an explicit hang event. Generic type-288 stackshots
+are not classified as crashes or hangs. See also [Console report categories](https://support.apple.com/guide/console/view-reports-cnsl664be99a/mac)
+and the installed `log help show` / `log help predicates` documentation.
+
+Compact schema-1 `MacCrashSummary` JSON is carried in the existing event message
+under the reserved `macOS DiagnosticReports` provider. Messages stay within the
+shared 300-character bound, without raw stacks or executable paths. The transport
+retains the shared `WindowsEvents` property and its Application/System coverage
+keys for compatibility; Mac UI labels them Diagnostic reports/Unified log. Native
+records leave Windows crash signatures and Windows lifetime fields unset. Frozen
+workspaces retain these events for Save/Export; completed reads may enrich a save
+snapshot before writing, without changing its frozen process/selection data.
+Opening a saved incident never re-queries local logs. Refresh, load and close cancel
+pending reads and discard stale results. Copy details formats native summaries as
+readable text rather than exposing the transport JSON.
+
+`DiskIoInspection` and `HistoryWindow.DiskIo` add a Disk I/O detail tab with
+selected-observation, centered ±15-second and entire-recording windows. Native
+process rates already come from lifetime-verified `proc_pid_rusage` disk counter
+deltas ([Apple's rusage fields](https://developer.apple.com/documentation/kernel/rusage_info_v2));
+retained `ProcessUsage` contains only their combined rate. Device read/write rates
+remain independent observations grouped by retained device label and slot.
+The view therefore does not fabricate process read/write splits, operation counts,
+file paths or per-device attribution. [Apple documents privileged `fs_usage` tracing](https://developer.apple.com/library/archive/documentation/Performance/Conceptual/FileSystem/Articles/FileSystemCalls.html);
+this unprivileged monitor does not start that collector or silently substitute its
+sampled estimates for operation traces.
+
+Process groups use lifetime domain/token/PID plus ordinal executable path. Known
+zero remains distinct from null/invalid rates. Means are sample means, peaks are
+observed maxima, and estimated bytes integrate known rates over valid recorded
+intervals (greater than zero and at most 2.5 seconds), clipping the left boundary of a centered window. Gap
+samples and intervals following gaps or discontinuities cannot contribute estimated
+bytes. Omitted/compacted process rows and missing readings are reported. At most
+128 lifetime rows are displayed, ordered by mean I/O; device rows do not supply
+an attribution denominator. Older recordings without valid interval durations can
+still show retained rates but cannot acquire invented byte totals.
+
+Analysis is lazy until the tab is opened or Copy details is requested and cached by
+workspace, selection, range, source and language. Entire-recording results do not
+recompute on selection navigation. Save/Export preserve the underlying observations;
+opening or trimming an incident derives the view from its retained subset. Existing
+`IncidentDiskTrace` payloads show their original volume/time, attributed/observed
+operations and bytes, boundaries, losses and partial status. Unavailable traces do
+not display fabricated zeros. These payloads keep the shared source-system volume
+semantics; native sampled counters are never encoded as Windows ETW traces.
+
 Imported observation timestamps display in the current local time zone.
 
 `IncidentRecording` provides the shared versioned, bounded, gzip JSON format
@@ -3851,6 +3972,21 @@ logical-processor tooltips. Click selection, capture cards, selected-time marker
 and keyboard inspection remain available. The chart settings cog is 18 DIP
 inside its existing 32-DIP button.
 
+### Auto captures dropdown parity
+
+The chart-header button follows WinMon's Auto captures label/count, trailing
+chevron and bordered style. It appears when automatic captures are enabled or
+capture history is nonempty. Its dropdown shows watching/off status, an empty
+state or newest-first capture entries with colored markers and time/peak/age
+details, followed by Open reports folder (count) and automatic capture settings.
+Folder counting runs off the UI thread. Selecting a capture retains the existing
+live peak, saved incident, then text-report fallback. New report metadata retains
+the rule label, firing time and raw peak for localized details; older reports keep their
+original label. Copy and report actions remain available through the capture
+card. CaptureToolbarTests covers visibility, localized layout, empty/off states,
+direct selection and menu actions.
+
+
 ### Pullout row refinement
 
 CPU order is Fan / User / System; disks end in Free; GPU order is Temp / GPU /
@@ -3936,3 +4072,129 @@ on other hardware/macOS versions has not been established by this run.
 
 The GPU gauge subtitle shows temperature only (or — when unavailable or sensors
 are disabled) in Full and Compact. Its device name is the last pullout row.
+
+
+### Eight-area WinMon alignment — December 5, 2026
+
+The remaining supported UI gaps against pinned WinMon 5.8.3 are implemented:
+localized native menu command wording and Compact's Keep on top label; WinMon-sized
+Preferences with narrow-field reflow and applied monitoring/capture status;
+worker/pin/status filter order in Jobs; explicit resident-memory help in Processes
+and Jobs; and wrapping selected-period coverage in Usage.
+
+`CpuChart.Focus.cs` keeps native Focus readings separate from the shared resource
+metrics. CPU adds System/kernel shading; Network draws receive solid/send dashed
+on a common scale; Disk adds read/write throughput and latency detail lanes.
+The detail lanes precede context resources and have double their vertical weight.
+Every lane uses the same sample clock and pointer selection. Gaps and device
+changes break auxiliary traces too; selected auxiliary readings have hollow markers.
+The main disk chart uses the same fixed 0–100% estimated I/O activity as the
+gauges, including Overlay, Small multiples and Heatmap. It reads
+`DiskActivePercent` / `SecondaryDiskActivePercent` directly; unavailable timing
+data remains a gap even when throughput is present. Focus I/O detail lanes keep
+their independent throughput scale. This estimate differs from Windows active
+time because concurrent operation durations overlap. Windows commit and dedicated VRAM are not inferred from
+Mac pressure/compression/unified-memory readings. Overlay washes are limited to
+one or two visible series. Focus scale updates scan native readings without
+allocating a temporary direction array per sample.
+
+Chart resource masks and ranges are stored by mode and, for Focus, by the focused
+metric. New Focus configurations contain only their key metric; normalization
+retains that bit and the cog disables its checkbox. Switching to Temperatures
+preserves the prior Focus metric for restoration when sensors are disabled.
+CPU/System legends share the top left, temperature sits at the top right, and
+Network Focus fills only receive/download with WinMon's 0.14 opacity.
+Auto captures is in the top title header with an unnumbered label. Numeric table
+headers retain descending order on repeated clicks; text headers can reverse.
+Displayed counts use the current culture's N0 grouping, while PIDs and stored
+CSV/history data retain their original representation. File includes Close (⌘W),
+which follows the existing window-close preference and lifecycle.
+
+Connections uses combined receive/send sparklines independent of sort order,
+shows selected-period bytes in its action bar and permits historical navigation
+only to a matching retained process identity/path. Usage navigation likewise
+preserves the selected sample and refuses expired captures. Navigation expands
+the activity pane, reveals the selection and widens Top only when necessary.
+The existing correlated investigation archive already saves endpoints and native
+traffic for same-boot recovery; README's old session-only claim was corrected.
+Shared search and row limits also replace inaccurate independent-filter wording.
+
+`DashboardParityTests` covers Focus scales, gaps, legacy disk counters, auxiliary
+lane selection, both chart appearances, captured Usage navigation, combined traffic
+with missing directions, rebased endpoint/traffic recovery and narrow Preferences
+in English, German and Japanese. Updated connection and resource-layout regressions
+retain stale-live and missing-process rejection. Review renders are under
+`artifacts/parity-eight-areas/`; full verification and native-package evidence are
+in `artifacts/parity-final-verification.log` and `artifacts/parity-package.log`.
+See PARITY-STATUS.md for the eight-area matrix and retained native differences.
+
+
+Final validation: Release solution build has zero warnings/errors; all 825 Mac
+regressions pass (one skipped gallery), all 15 release-tool tests pass, and the
+1,174-key/ten-language localization audit reports zero errors. The final focused
+UI/navigation run passes 58 cases. Native resource, IPv4/IPv6 probe, endpoint,
+traffic, launchd inventory, application identity, process detail, sensor and
+hardware smokes pass. The separate arm64 development package passes its bundled
+.NET 10.0.14 and native collector smokes. It is ad-hoc signed, not a notarized
+release. Package: `artifacts/parity-eight-areas-package/osx-arm64/MacMon.app` and
+`MacMon-4.0.0-osx-arm64-dev.zip` in that directory. No Intel or macOS 15 hardware
+acceptance is implied by this Apple Silicon run.
+
+
+## Remaining eight-area parity — build 93
+
+Temperature and disk-latency capture rules use Celsius and milliseconds, including
+report units and native source-gap resets. Connections preserves preferred traffic
+sorts when monitoring is off, disables unavailable choices, and distinguishes
+unfiltered period totals from selected-session totals. Usage adds Total/Active
+counts. Short Focus charts retain disk legends without overlapping context labels.
+Fresh main windows open at 836 × 840; saved window sizes remain in effect.
+
+Preferences selects GPUs by stable IORegistry path and retains missing selections.
+Automatic selection follows the busiest readable adapter. CPU and per-GPU fan
+choices are display channels, never fan controls; missing channels remain unknown.
+Ambiguous adapter/sensor associations do not inherit another GPU’s temperature or
+power. The CPU Focus preview follows the corresponding preference.
+
+Suspend/Resume applies only to eligible live individual processes. Native signaling
+uses the original audit token, verifies the same lifetime and owner, and excludes
+MacMon, its ancestors and protected system paths. Only MacMon-owned stops can be
+resumed. Quit resumes owned processes; a failed cleanup keeps the app open. POSIX
+stops are not reference counted, and an unexpected crash can leave a process stopped.
+Performance tools are excluded at the user’s request.
+
+`RemainingParityTests` and `ProcessSuspensionTests` cover source gaps, units, sorting,
+totals, fan drafts, adapter identity, short/light/dark layouts, signal ownership,
+PID reuse and a disposable native child process. Verification evidence is in
+`artifacts/remaining-gaps-verification-final.log`; review renders are in
+`artifacts/remaining-gaps-renders/`.
+
+
+## Selected physical disk temperatures (December 5, 2026)
+
+`MacDiskSensorReader` owns an independent ten-second acquisition worker. Each
+selected physical target is queried by a disposable `MacMonDiskSensorHelper`
+process; at most two queries run concurrently, each with a five-second deadline
+and 4 KiB response bound. No native query executes on the sampler or SMC worker.
+`DarwinStorageReader` attaches driver/media registry IDs to its existing persistent
+whole-disk identity. The helper revalidates the one whole-media child and a unique
+ancestry to an NVMe SMART-capable storage device, then calls the Apple SDK's
+`IONVMeSMARTInterface.SMARTReadData`. It performs no hardware configuration writes.
+
+Selection changes invalidate immediately; exact identity matching prevents cached
+values from crossing devices, reused BSD names or primary/secondary slots. Aggregate
+and unresolved/ambiguous selections never become targets. Per-disk Stopwatch and
+wall-clock freshness expire at thirty seconds, independently of SMC's five seconds.
+Failed reads clear the affected temperature. Sampling gaps/reset and sleep invalidate
+acquisition generations. History retains the optional physical sensor metadata via
+MonCore 5.8.3-macos.12 and the existing bounded thermal JSON payload. Existing scalar
+CSV columns are followed by optional disk device/sensor/source/generation fields.
+Disk Focus uses a solid 1 DIP temperature overlay; the dedicated Temperatures chart,
+incident inspection, minute extrema and CSV all consume the same sampled scalar.
+
+`--disk-sensors-smoke` validates actual Apple SSD acquisition, selected primary and
+secondary mapping, aggregate exclusion and disconnect/disable invalidation. Packaging
+ships/signs the new helper and runs that smoke alongside the sensor checks. Detailed
+scope and acceptance are recorded in [HARDWARE-SENSORS.md](HARDWARE-SENSORS.md).
+
+Build 93 validation: 878 Mac tests pass (one gallery skip), 1,615 portable tests pass, 15 release-tool tests pass, localization has zero errors, and all native verification smokes pass. Release build has zero warnings/errors.

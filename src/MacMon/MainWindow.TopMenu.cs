@@ -32,6 +32,11 @@ public sealed partial class MainWindow
                 if (files.FirstOrDefault()?.TryGetLocalPath() is { } path) await ShowHistory(path);
                 break;
             case TopMenuAction.Preferences: await ShowSettings(); break;
+            case TopMenuAction.Close:
+                if (DesktopMenu.HideInsteadOfClose(_preferences.MenuBarEnabled, _preferences.CloseToMenuBar,
+                    _menuBar?.Available == true, false, WindowCloseReason.WindowClosing, _closing)) HideToMenuBar();
+                else Close();
+                break;
             case TopMenuAction.Export: await ShowExportDialog(); break;
             case TopMenuAction.Full: SetCompactView(false); break;
             case TopMenuAction.Compact: SetCompactView(true); break;
@@ -41,7 +46,7 @@ public sealed partial class MainWindow
             case TopMenuAction.Guide: await ShowGuide(); break;
             case TopMenuAction.About: await ShowAbout(); break;
             case TopMenuAction.Shortcuts:
-                await new ProcessDialog("Keyboard shortcuts", UiText.Get("⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live")).ShowDialog<bool>(this);
+                await new ProcessDialog("Keyboard shortcuts", UiText.Get("⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘P  Preferences\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view\nF8  Pause / Return to Live") + "\n\n" + UiText.Get("In History: ⌘S Save incident · ⌘O Open incident · Esc Close")).ShowDialog<bool>(this);
                 break;
         }
     }

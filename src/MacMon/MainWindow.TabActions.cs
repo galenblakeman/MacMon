@@ -7,6 +7,16 @@ namespace MacMon;
 
 public sealed partial class MainWindow
 {
+    private void RevealSelectedProcess()
+    {
+        if (ProcessList.SelectedItem is null)
+        {
+            ProcessLimitBox.SelectedIndex = Array.IndexOf(TablePresentation.Limits, 0);
+            UpdateProcesses();
+        }
+        if (ProcessList.SelectedItem is { } row) ProcessList.ScrollIntoView(row);
+        ProcessList.Focus();
+    }
     private MonitorSample[] ProcessRowHistory(ProcessUsage process, bool grouped)
     {
         var end = TrailHistory().LastOrDefault();

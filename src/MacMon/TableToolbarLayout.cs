@@ -33,7 +33,8 @@ public sealed class TableToolbarLayout : Grid
         {
             Children[0].Measure(new(double.PositiveInfinity, double.PositiveInfinity));
             Children[1].Measure(new(double.PositiveInfinity, double.PositiveInfinity));
-            var wide = availableSize.Width >= Children[0].DesiredSize.Width + Children[1].DesiredSize.Width + 180;
+            SummaryHost.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+            var wide = availableSize.Width >= Children[0].DesiredSize.Width + Children[1].DesiredSize.Width + Math.Max(180, SummaryHost.DesiredSize.Width);
             SetRow(Children[0], 0); SetColumn(Children[0], 0); SetColumnSpan(Children[0], 1);
             SetRow(Children[1], wide ? 0 : 1); SetColumn(Children[1], wide ? 1 : 0); SetColumnSpan(Children[1], wide ? 1 : 4);
             SetRow(SummaryHost, 0); SetColumn(SummaryHost, 3);

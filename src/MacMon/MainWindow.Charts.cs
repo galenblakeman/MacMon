@@ -68,8 +68,11 @@ public sealed partial class MainWindow
         foreach (var index in new[] { 0, 1, 3, 5, 2, 4 })
         {
             var toggle = MetricSwitches[index];
+            toggle.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
             var label = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 3, Margin = new(8, 2), Tag = index };
-            label.Children.Add(toggle); label.Children.Add(UiText.Label(ResourceCharts.Names[index]));
+            var text = UiText.Label(ResourceCharts.Names[index]);
+            text.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+            label.Children.Add(toggle); label.Children.Add(text);
             ChartLegend.Children.Add(label);
         }
         ToggleChartPanel.Click += (_, _) => SetPanelCollapsed(true, !_preferences.ChartPanelCollapsed);
@@ -90,7 +93,7 @@ public sealed partial class MainWindow
     private MacPreferences CurrentChart() => _preferences with
     {
         ChartMode = Chart.Mode, VisibleMetrics = MetricSwitches.Select((toggle, index) => toggle.IsChecked == true ? 1 << index : 0).Sum(),
-        FocusMetric = Chart.FocusMetric, HistoryRange = _historyRange
+        FocusMetric = Chart.Mode == ResourceChartMode.Focus ? Chart.FocusMetric : _preferences.FocusMetric, HistoryRange = _historyRange
     };
     private void SetHistoryRange(int index)
     {
@@ -139,6 +142,17 @@ public sealed partial class MainWindow
         Chart.Mode = choice.Mode;
         Chart.SensorsEnabled = _preferences.HardwareSensorsEnabled;
         Chart.Fahrenheit = _preferences.Fahrenheit;
+        _restoringCharts = true;
+        try
+        {
+            for (var i = 0; i < MetricSwitches.Length; i++)
+            {
+                var focused = choice.Mode == ResourceChartMode.Focus && i == choice.Focus;
+                MetricSwitches[i].IsEnabled = !focused;
+                if (focused) MetricSwitches[i].IsChecked = true;
+            }
+        }
+        finally { _restoringCharts = false; }
         foreach (var legend in ChartLegend.Children.OfType<Control>())
             if (legend.Tag is int metric) legend.IsVisible = (metric != 5 || SecondDiskCard.IsVisible) &&
                 (choice.Mode != ResourceChartMode.Temperatures || metric is 0 or 3 or 4 or 5);

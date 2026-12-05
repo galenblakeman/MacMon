@@ -128,7 +128,7 @@ public sealed class MacPreferenceTests
             ProcessSort = 999, UsageSort = -1, HistoryRange = 99, DataTab = 99, JobSort = -1, JobFilter = 99 }.Normalized("boot");
         Assert.Multiple(() =>
         {
-            Assert.That(normalized.Width, Is.EqualTo(1000));
+            Assert.That(normalized.Width, Is.EqualTo(836));
             Assert.That(normalized.Height, Is.EqualTo(760));
             Assert.That(normalized.DashboardRatio, Is.EqualTo(1.15));
             Assert.That(normalized.ProcessSort, Is.EqualTo(5));

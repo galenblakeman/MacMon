@@ -23,6 +23,7 @@ internal interface IMacSignalApi
     int SelfPid { get; }
     MacActionSnapshot? ReadTarget(int pid);
     int Signal(AuditToken token, int signal);
+    bool IsAbsent(int pid) => false;
 }
 
 /// <summary>Prepare targets before confirmation, then deliver SIGTERM to the captured audit-token generation.</summary>
@@ -82,6 +83,9 @@ internal sealed partial class DarwinSignalApi : IMacSignalApi
     }
 
     public int Signal(AuditToken token, int signal) => SignalWithAuditToken(ref token, signal);
+    public bool IsAbsent(int pid) => Kill(pid, 0) != 0 && Marshal.GetLastPInvokeError() == 3;
+    [LibraryImport(System, EntryPoint = "kill", SetLastError = true)]
+    private static partial int Kill(int pid, int signal);
 
     [LibraryImport(System, EntryPoint = "geteuid")]
     private static partial uint GetEffectiveUserId();

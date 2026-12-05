@@ -87,7 +87,7 @@ internal static class ConnectionTrafficPresentation
     }
 
     internal static ConnectionRow[] Trails(ConnectionRow[] rows, IReadOnlyList<ConnectionCapture> history,
-        ConnectionCapture? end, bool send)
+        ConnectionCapture? end, bool send, bool combined = false)
     {
         if (end?.Network is null || rows.Length == 0) return rows;
         var moments = new List<double?[]>();
@@ -120,7 +120,8 @@ internal static class ConnectionTrafficPresentation
                 if (!Current(network, reading)) continue;
                 var found = reading.ImagePath is { } path ? exact.TryGetValue((reading.Identity, path), out var index)
                     : legacy.TryGetValue(reading.Identity, out index);
-                var rate = send ? reading.SendBytesPerSecond : reading.ReceiveBytesPerSecond;
+                var rate = combined ? reading.ReceiveBytesPerSecond + reading.SendBytesPerSecond :
+                    send ? reading.SendBytesPerSecond : reading.ReceiveBytesPerSecond;
                 if (!found) continue;
                 if (rate is >= 0 && double.IsFinite(rate.Value)) values[index] = (values[index] ?? 0) + rate;
                 else unknown[index] = true;

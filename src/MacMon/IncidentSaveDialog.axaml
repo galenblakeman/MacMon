@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon"
+        x:Class="MacMon.IncidentSaveDialog" Title="{local:Loc &quot;Save incident&quot;}" Width="520" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24" Spacing="8">
+    <TextBlock Text="{local:Loc &quot;At this moment&quot;}" FontWeight="SemiBold" />
+    <TextBlock x:Name="SelectedMoment" Classes="label" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <TextBlock x:Name="RangeLabel" Text="{local:Loc &quot;Save range&quot;}" FontWeight="SemiBold" />
+    <ComboBox x:Name="RangeChoice" HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding ElementName=RangeLabel}" />
+    <TextBlock x:Name="RangeCoverage" Classes="label" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8" />
+    <TextBlock x:Name="FileNameLabel" Text="{local:Loc &quot;File name&quot;}" FontWeight="SemiBold" />
+    <TextBox x:Name="FileNameBox" AutomationProperties.LabeledBy="{Binding ElementName=FileNameLabel}" Margin="0,0,0,8" />
+    <TextBlock Text="{local:Loc &quot;Location&quot;}" FontWeight="SemiBold" />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBlock x:Name="LocationPath" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+      <Button Grid.Column="1" x:Name="ChangeLocation" Content="{local:Loc &quot;Change…&quot;}" />
+    </Grid>
+    <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,0" />
+    <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6" Margin="0,12,0,0">
+      <Button x:Name="CancelAction" Content="{local:Loc &quot;Cancel&quot;}" IsCancel="True" />
+      <Button x:Name="SaveAction" Content="{local:Loc &quot;Save&quot;}" IsDefault="True" />
+    </WrapPanel>
+  </StackPanel>
+</Window>

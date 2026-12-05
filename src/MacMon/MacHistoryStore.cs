@@ -259,7 +259,7 @@ public static class MacHistoryStore
             w.Write(probe.RoundTripMilliseconds is not null); if (probe.RoundTripMilliseconds is { } latency) w.Write(latency);
         }
         if (r.CpuTemperature is null && r.GpuThermals.Count == 0 && r.ThermalZones.Count == 0 && r.DiskTemperatureCelsius is null &&
-            r.SecondaryDiskTemperatureCelsius is null && r.CpuPerformanceLimitPercent is null && r.CpuPerformanceLimitFlags is null && r.GpuGraphicsClockMhz is null)
+            r.SecondaryDiskTemperatureCelsius is null && r.DiskTemperature is null && r.SecondaryDiskTemperature is null && r.CpuPerformanceLimitPercent is null && r.CpuPerformanceLimitFlags is null && r.GpuGraphicsClockMhz is null)
         { w.Write(0); return; }
         var thermal = ThermalHistory.From(r);
         if (!thermal.Valid()) throw new InvalidDataException("Invalid historical sensors.");

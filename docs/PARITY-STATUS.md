@@ -1,5 +1,27 @@
 # MacMon / WinMon parity acceptance
 
+## Eight-area alignment — December 5, 2026
+
+The current working tree further aligns the eight requested surfaces with local
+WinMon 5.8.3 (`ba9e9a3e6558bada2e53f581d100d552a52113b3`).
+
+| Area | Alignment and retained macOS differences |
+| --- | --- |
+| Menu | Export CSV…, Keep on top, Hardware info and MacMon Guide match reference wording; native application menus, Command shortcuts and Quit remain Mac-specific. Performance tools are excluded at the user’s request. |
+| Gauges | Shared resource order, seven styles, peak markers and three-row pullout already match. Named fan selection preserves unavailable channels; GPU thermals require an unambiguous adapter association. Native pressure/compression, disk I/O/latency, interface and unified-memory/power readings remain explicit. |
+| Preferences | Match 780 × 768 default and 640 × 320 minimum; retain 216-unit navigation with applied status labels, scrollable pages and persistent Save/Cancel. Field labels stack at narrow widths. Add stable GPU selection, named CPU/per-GPU fan choices, CPU Focus preview and temperature/latency capture thresholds. Sensor collection and updates retain Mac providers. |
+| Charts | Add CPU System shading, dual network directions and disk read/write and latency lanes. Preserve gaps, device boundaries, shared network scales, detail-lane selection and native throughput units. Overlay washes stop above two resources. Short disk plots keep the read/write legend in the main lane and suppress labels that cannot fit. Windows commit and dedicated VRAM are not inferred. |
+| Processes | Preserve shared header, supported metric columns, ranking, pinning, grouping and action bar. Add explicit resident-memory header help. Add confirmed Suspend/Resume for eligible live individual processes, with lifetime-bound native signaling and quit cleanup. Windows GPU/handle metrics, affinity and priority mutation remain unsupported. |
+| Jobs | Order Workers/Pinned only before status as in Services. Preserve loaded launchd inventory, current-user controls, worker exclusions and resident-memory semantics. |
+| Connections | Combined traffic history is independent of sorting; action bar shows selected-session byte totals; the unfiltered header shows period totals. Unavailable traffic sorts fall back to TCP while preserving the preferred sort. Historical process navigation stays at the retained moment and validates identity/path. Existing correlated restart archives already preserve endpoints and traffic on the same boot; older session-only documentation was incorrect. |
+| Usage | Keep the complete selected interval visible in the wrapping coverage notice. Historical process navigation preserves the selected sample; live/expired identities cannot replace it. Add unfiltered Total/Active counts and show the selected dates once. Native CPU/I/O totals remain; per-process GPU time is unavailable. |
+
+Search and row limits synchronize across the four activity tabs. The earlier
+December 4 text describing independent controls was inaccurate; implementation
+and shared-filter regression tests are the authority.
+
+Validation for 4.0.1/build 93: zero-warning Release build, 878 passing Mac tests (one gallery skip), 1,615 passing portable tests, 15 release-tool tests, ten-language localization audit (1,250 catalog keys, zero errors), and native collector smokes. Thermal/latency rules, fan/GPU selection, short chart layouts, traffic sort fallback/totals and native disposable-child Suspend/Resume are covered. Light/dark English/German/Japanese renders were inspected. See `artifacts/remaining-gaps-verification-final.log`. Native Intel, macOS 15, signing and distribution gates remain separate.
+
 ## Remaining layout parity — December 4, 2026
 
 MacMon 0.39.0/build 72 aligns the remaining dashboard layout with pinned WinMon
@@ -8,7 +30,7 @@ sort/filter/count strip, popup chart resources, relative live time labels,
 36-pixel minimum table rows and eight-pixel outer margins. Application actions
 move to More/native menus; Compact's Full/always-on-top footer reduces its height
 to 186 pixels while keeping controls out of the title bar. Saved tab selections
-migrate through `TabOrderVersion=2`; per-view search/limits remain independent.
+migrate through `TabOrderVersion=2`; search and limits synchronize across the four views.
 
 Native macOS menu placement, supported metrics and Jobs terminology are deliberate
 platform differences. CLI, MCP and user-facing performance tools remain deferred.

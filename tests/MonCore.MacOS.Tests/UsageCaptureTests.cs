@@ -121,6 +121,9 @@ public sealed class UsageCaptureTests
                 Assert.That(File.Exists(winmon), Is.True);
                 Assert.That(MacCaptureReports.LoadRecords(directory).Single().Id, Is.EqualTo(second.Id));
                 Assert.That(MacCaptureReports.LoadRecords(directory).Single().ReportPath, Is.EqualTo(second.ReportPath));
+                Assert.That(MacCaptureReports.LoadRecords(directory).Single().RuleLabel, Is.EqualTo(second.RuleLabel));
+                Assert.That(MacCaptureReports.LoadRecords(directory).Single().PeakValue, Is.EqualTo(fired.PeakValue));
+                Assert.That(MacCaptureReports.LoadRecords(directory).Single().FiredAt, Is.EqualTo(fired.Fired.Timestamp));
             });
         }
         finally { Directory.Delete(directory, true); }

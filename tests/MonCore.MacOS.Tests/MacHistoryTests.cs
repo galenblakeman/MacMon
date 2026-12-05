@@ -66,9 +66,11 @@ public sealed class MacHistoryTests
         var loaded = MacHistoryStore.Load(FilePath, 120, sample.Timestamp.AddSeconds(1), 5000, 1000);
         Assert.That(loaded.Error, Is.Null);
         Assert.That(loaded.Entries.Single().Sample.Resources, Is.EqualTo(sample.Resources));
-        Assert.That(ResourceCharts.Value(loaded.Entries.Single().Sample, 3), Is.EqualTo(3000));
+        Assert.That(ResourceCharts.Value(loaded.Entries.Single().Sample, 3), Is.EqualTo(12.5));
+        Assert.That(ResourceCharts.DiskRate(loaded.Entries.Single().Sample.Resources, false), Is.EqualTo(3000));
         Assert.That(ResourceCharts.Value(loaded.Entries.Single().Sample, 4), Is.EqualTo(37));
-        Assert.That(ResourceCharts.Value(loaded.Entries.Single().Sample, 5), Is.EqualTo(4096));
+        Assert.That(ResourceCharts.Value(loaded.Entries.Single().Sample, 5), Is.EqualTo(68.5));
+        Assert.That(ResourceCharts.DiskRate(loaded.Entries.Single().Sample.Resources, true), Is.EqualTo(4096));
     }
 
     [TestCase(1)]
@@ -100,7 +102,8 @@ public sealed class MacHistoryTests
         var loaded = MacHistoryStore.Load(FilePath, 120, instant.AddSeconds(1), 5000, 1000);
         Assert.That(loaded.Error, Is.Null);
         var sample = loaded.Entries.Single().Sample;
-        Assert.That(ResourceCharts.Value(sample, 3), Is.EqualTo(4096));
+        Assert.That(ResourceCharts.DiskRate(sample.Resources, false), Is.EqualTo(4096));
+        Assert.That(ResourceCharts.Value(sample, 3), Is.Null, "Legacy throughput is retained without inventing activity");
         Assert.That(ResourceCharts.Value(sample, 5), Is.Null);
         Assert.That(sample.Resources.GpuPercent, Is.Null);
         Assert.That(sample.Resources.CpuClockMhz, Is.Null);

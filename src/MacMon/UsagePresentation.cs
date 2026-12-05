@@ -14,7 +14,7 @@ public sealed record UsageRow(AppUsage App, long MachineBusyTicks)
     public string Share => MachineBusyTicks > 0 ? $"{100d * App.CpuTicks / MachineBusyTicks:F1}%" : "—";
     public string DiskIo => TableUnits.IoTotal(App.IoBytes);
     public bool Archived { get; init; }
-    public string Processes => Archived ? App.Lifetimes.ToString(CultureInfo.CurrentCulture) : $"{App.Lifetimes} ({App.Running})";
+    public string Processes => Archived ? App.Lifetimes.ToString("N0", CultureInfo.CurrentCulture) : $"{App.Lifetimes:N0} ({App.Running:N0})";
     public string LastActive
     {
         get

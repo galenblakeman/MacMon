@@ -34,7 +34,7 @@ public sealed partial class MainWindow
         _usageRanking = new(UsageSortBox, [(0, "CPU time"), (1, "I/O"), (5, "Processes"), (2, "Last active")], 0, headerChoices: [(3, "Name"), (4, "Share")]);
         _processRanking.Changed += () =>
         {
-            if (!_changingTableSort && !_restoringTables) _processAscending = _processRanking.Sort >= 4;
+            if (!_changingTableSort && !_restoringTables) _processAscending = _processRanking.Sort == 4;
             UpdateProcessHeaders();
             if (!_restoringTables) UpdateProcesses();
         };
@@ -58,7 +58,8 @@ public sealed partial class MainWindow
         _restoringTables = true;
         try
         {
-            _processAscending = _preferences.ProcessAscending; _usageAscending = _preferences.UsageAscending;
+            _processAscending = _processRanking.Sort == 4 && _preferences.ProcessAscending;
+            _usageAscending = _usageRanking.Sort == 3 && _preferences.UsageAscending;
             ProcessLimitBox.SelectedIndex = Array.IndexOf(TablePresentation.Limits, _preferences.ProcessLimit);
             UsageLimitBox.SelectedIndex = Array.IndexOf(TablePresentation.Limits, _preferences.ProcessLimit);
             ProcessAppsOnly.IsChecked = _preferences.ProcessAppsOnly; UsageAppsOnly.IsChecked = _preferences.UsageAppsOnly;
@@ -75,7 +76,7 @@ public sealed partial class MainWindow
     private void OnProcessHeaderClick(object? sender, RoutedEventArgs args)
     {
         if (sender is not Button { Tag: string tag } || !int.TryParse(tag, out var sort)) return;
-        _processAscending = _processRanking.Sort == sort ? !_processAscending : sort >= 4;
+        _processAscending = sort == 4 && (_processRanking.Sort != sort || !_processAscending);
         _changingTableSort = true;
         try { _processRanking.Sort = sort; }
         finally { _changingTableSort = false; }
@@ -84,7 +85,7 @@ public sealed partial class MainWindow
     private void OnUsageHeaderClick(object? sender, RoutedEventArgs args)
     {
         if (sender is not Button { Tag: string tag } || !int.TryParse(tag, out var sort)) return;
-        _usageAscending = _usageRanking.Sort == sort ? !_usageAscending : sort == 3;
+        _usageAscending = sort == 3 && (_usageRanking.Sort != sort || !_usageAscending);
         _changingTableSort = true;
         try { _usageRanking.Sort = sort; }
         finally { _changingTableSort = false; }
@@ -97,7 +98,11 @@ public sealed partial class MainWindow
         button.Classes.Set("sorted", selected);
         button.Content = label + (selected ? ascending ? " ▴" : " ▾" : "");
         AutomationProperties.SetName(button,UiText.Interpolate($"Sort {UiText.Get(table)} by {label}") + (selected ? ascending ? UiText.Get(", ascending") : UiText.Get(", descending") : ""));
-        ToolTip.SetTip(button,UiText.Get("Click to sort; click again to reverse. Unavailable values remain last."));
+        var reversible = table == "processes" ? button.Tag?.ToString() == "4" : button.Tag?.ToString() == "3";
+        var help = TablePresentation.SortHelp(reversible);
+        if (button.Name == "ResidentHeader") help += "\n" + UiText.Get("Resident memory; grouped totals can count shared pages more than once.");
+        ToolTip.SetTip(button, help);
+        AutomationProperties.SetHelpText(button, help);
     }
     private void UpdateProcessHeaders()
     {

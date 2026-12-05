@@ -3,7 +3,7 @@ using Avalonia.Input;
 
 namespace MacMon;
 
-public enum TopMenuAction { OpenIncident, Export, Full, Compact, AlwaysOnTop, History, Hardware, Guide, Shortcuts, About, Preferences }
+public enum TopMenuAction { OpenIncident, Export, Full, Compact, AlwaysOnTop, History, Hardware, Guide, Shortcuts, About, Preferences, Close }
 
 public sealed class TopMenu
 {
@@ -15,18 +15,20 @@ public sealed class TopMenu
     {
         var file = Section("File");
         Add(file, TopMenuAction.OpenIncident, "Open incident…", "Meta+O");
-        Add(file, TopMenuAction.Export, "Export", "Meta+E");
+        Add(file, TopMenuAction.Export, "Export CSV…", "Meta+E");
         file.Items.Add(new NativeMenuItemSeparator());
         Add(file, TopMenuAction.Preferences, "Preferences…", "Meta+P");
+        file.Items.Add(new NativeMenuItemSeparator());
+        Add(file, TopMenuAction.Close, "Close", "Meta+W");
         var view = Section("View");
         Add(view, TopMenuAction.Full, "Full view", toggle: MenuItemToggleType.Radio);
         Add(view, TopMenuAction.Compact, "Compact view", toggle: MenuItemToggleType.Radio);
-        Add(view, TopMenuAction.AlwaysOnTop, "Always on top", toggle: MenuItemToggleType.CheckBox);
+        Add(view, TopMenuAction.AlwaysOnTop, "Keep on top", toggle: MenuItemToggleType.CheckBox);
         view.Items.Add(new NativeMenuItemSeparator());
         Add(view, TopMenuAction.History, "History", "F7");
-        Add(Section("Tools"), TopMenuAction.Hardware, "Hardware", "Meta+Shift+I");
+        Add(Section("Tools"), TopMenuAction.Hardware, "Hardware info", "Meta+Shift+I");
         var help = Section("Help");
-        Add(help, TopMenuAction.Guide, "Guide", "F1");
+        Add(help, TopMenuAction.Guide, "MacMon Guide", "F1");
         Add(help, TopMenuAction.Shortcuts, "Keyboard shortcuts");
         Add(help, TopMenuAction.About, "About MacMon");
 

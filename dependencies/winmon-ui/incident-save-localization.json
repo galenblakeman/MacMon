@@ -1,0 +1,170 @@
+{
+  "commit": "ba9e9a3e6558bada2e53f581d100d552a52113b3",
+  "resources": {
+    "en": {
+      "sha256": "a759098c4a6fff3424f986d62b1b41b9e38866811070099b62144bde6baebf7c",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "es": {
+      "sha256": "4e78f9fb7b3fccdbb94243e9c54eefb1dfd78e229477a00a741c36eb5a8fc94c",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "de": {
+      "sha256": "418984131819c82d060dab166b724ef493d8f9e2180a72bc3d553c80bd4e30a2",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "fr": {
+      "sha256": "5040ae117721b10aa5f3cd29f940e9bc06d6a633f0c8cea2b3a100edbd4f3b57",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "ja": {
+      "sha256": "7218693556a98b121045c1191d88195edf96c9989d0e12dee41a896452278ff5",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "ko": {
+      "sha256": "0e863d32d8a9a8c810f09b659fa3775dc42ab486411632488f9239126e4d3a1a",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "pl": {
+      "sha256": "6a550e5403c3dcbacb463f231b5bdbae4cf05ba111a12b8d835f5ed79bc65a14",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "pt-BR": {
+      "sha256": "2be5cbe8da05ef2e25810e7f85e6cae52339488bf907766303e990ab686502bf",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "ru": {
+      "sha256": "ecc0e3d30ed04b7aa3610087bde13f8fd558fb50bd81daac2e8f68158939c290",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    },
+    "zh-Hans": {
+      "sha256": "e31cbeaad985eb073295f7d64288696a0105d75ceaede0057b50cfce2b229dfb",
+      "reused": {
+        "Save range": "FlightRecorderSaveRange",
+        "±30 seconds": "FlightRecorderSaveRangeShort",
+        "±1 minute": "FlightRecorderSaveRangeMedium",
+        "±5 minutes": "FlightRecorderSaveRangeLong",
+        "Entire recording": "FlightRecorderSaveRangeAll",
+        "File name": "ExportFileName",
+        "Location": "FlightRecorderSaveLocation",
+        "Enter a valid file name.": "FlightRecorderInvalidFileName",
+        "Choose an existing folder.": "FlightRecorderSaveFolderMissing",
+        "Replace": "FlightRecorderReplace",
+        "Replace the existing incident file “{0}”?": "FlightRecorderReplaceFile"
+      }
+    }
+  },
+  "source_files": {
+    "src/WinMon/Controls/FlightRecorderSaveDialog.xaml": "651c64dbddd3dd48a80ac79f0b8ab31cade9e7fa7bb55da81e8a7c8850f03d34",
+    "src/WinMon/Controls/FlightRecorderSaveDialog.xaml.cs": "694c7b71b1797c7abd479ce3971c08b658e334c1eb7467ae451086efcdd65faa",
+    "src/WinMon/Controls/FlightRecorderWindow.xaml.cs": "a6cd5299e11a5c98ac167fe53f627b5177e45a9125451a4dedea0b675a0153f8"
+  }
+}

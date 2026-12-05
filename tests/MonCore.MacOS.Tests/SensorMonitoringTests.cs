@@ -119,6 +119,8 @@ public sealed class SensorMonitoringTests
             var enabled = saved!.ApplyTo(preferences, null);
             Assert.That(enabled.ChartMode, Is.EqualTo(ResourceChartMode.Focus)); Assert.That(enabled.FocusMetric, Is.EqualTo(4));
             var temperatures = enabled.SelectChart(ResourceChartMode.Temperatures);
+            temperatures = (temperatures with { VisibleMetrics = 1 }).Normalized(null);
+            Assert.That(temperatures.FocusMetric, Is.EqualTo(4), "Hiding a temperature trace must not forget the previous Focus metric");
             var disabled = (SettingsValues.From(temperatures) with { HardwareSensorsEnabled = false }).ApplyTo(temperatures, null);
             Assert.That(disabled.ChartMode, Is.EqualTo(ResourceChartMode.Focus)); Assert.That(disabled.FocusMetric, Is.EqualTo(4));
             Assert.That(disabled.ChartConfigurations.Any(c => c.Mode == ResourceChartMode.Temperatures), Is.True);

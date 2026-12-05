@@ -64,6 +64,7 @@ public sealed partial class MainWindow
         foreach (var toolbar in _activityToolbars) toolbar.SummaryHost.Content = null;
         ActivityLimitHost.Content = null; ActivitySearchHost.Content = null;
         var index = Math.Clamp(DataTabs.SelectedIndex, 0, 3);
+        _activityToolbars[index].SummaryHost.MaxWidth = index == 2 ? 400 : 220;
         _activityToolbars[index].SummaryHost.Content = ActivitySummary;
         var controls = _activityControls[index];
         ActivityLimitHost.Content = controls.Limit; ActivitySearchHost.Content = controls.Search;

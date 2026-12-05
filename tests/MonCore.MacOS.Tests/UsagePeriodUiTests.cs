@@ -122,11 +122,11 @@ public sealed class UsagePeriodUiTests
         var window = new TrendsWindow(state);
         try
         {
-            window.FindControl<ComboBox>("TrendMetric")!.SelectedIndex = 1;
-            Assert.That(window.FindControl<TextBlock>("TrendCoverage")!.Text, Does.EndWith("GiB"));
-            Assert.That(window.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("3.00 GiB").And.Not.Contain("5.00 GiB"));
-            window.FindControl<ComboBox>("TrendRange")!.SelectedIndex = 1;
-            Assert.That(window.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("5.00 GiB"));
+            window.FindControl<TrendsView>("Trends")!.FindControl<ComboBox>("TrendMetric")!.SelectedIndex = 1;
+            Assert.That(window.FindControl<TrendsView>("Trends")!.FindControl<TextBlock>("TrendCoverage")!.Text, Does.EndWith("GiB"));
+            Assert.That(window.FindControl<TrendsView>("Trends")!.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("3.00 GiB").And.Not.Contain("5.00 GiB"));
+            window.FindControl<TrendsView>("Trends")!.FindControl<ComboBox>("TrendRange")!.SelectedIndex = 1;
+            Assert.That(window.FindControl<TrendsView>("Trends")!.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("5.00 GiB"));
         }
         finally { window.Close(); }
     }
@@ -150,17 +150,17 @@ public sealed class UsagePeriodUiTests
                 window.Show(); Dispatcher.UIThread.RunJobs();
                 try
                 {
-                    Assert.That(window.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("20.00"));
-                    window.FindControl<ComboBox>("TrendRange")!.SelectedIndex = 1;
-                    Assert.That(window.FindControl<Button>("CopyTrends")!.IsEnabled, Is.True);
+                    Assert.That(window.FindControl<TrendsView>("Trends")!.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("20.00"));
+                    window.FindControl<TrendsView>("Trends")!.FindControl<ComboBox>("TrendRange")!.SelectedIndex = 1;
+                    Assert.That(window.FindControl<TrendsView>("Trends")!.FindControl<Button>("CopyTrends")!.IsEnabled, Is.True);
                     if (output is not null)
                     {
                         using var bitmap = new RenderTargetBitmap(new PixelSize(800, 600)); bitmap.Render(window);
                         bitmap.Save(Path.Combine(output, $"trends-{language}-{theme}.png"), PngBitmapEncoderOptions.Default);
                     }
-                    window.FindControl<ComboBox>("TrendMetric")!.SelectedIndex = 11;
-                    Assert.That(window.FindControl<Button>("CopyTrends")!.IsEnabled, Is.False);
-                    Assert.That(window.FindControl<TextBox>("TrendDetails")!.Text!.Split('\n'), Has.Length.EqualTo(2));
+                    window.FindControl<TrendsView>("Trends")!.FindControl<ComboBox>("TrendMetric")!.SelectedIndex = 11;
+                    Assert.That(window.FindControl<TrendsView>("Trends")!.FindControl<Button>("CopyTrends")!.IsEnabled, Is.False);
+                    Assert.That(window.FindControl<TrendsView>("Trends")!.FindControl<TextBox>("TrendDetails")!.Text!.Split('\n'), Has.Length.EqualTo(2));
                 }
                 finally { window.Close(); }
             }

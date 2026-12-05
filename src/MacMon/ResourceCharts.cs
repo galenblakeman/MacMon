@@ -4,13 +4,15 @@ using MonCore.Monitoring;
 namespace MacMon;
 
 public enum ResourceChartMode { Overlay, SmallMultiples, Heatmap, Focus, LogicalProcessors, Temperatures }
-public sealed record ChartPanel(Rect Bounds, int[] Metrics, bool SideLabel = false, double LabelWidth = 0, int? ProcessorIndex = null);
+public enum ChartDetail { None, DiskIo, DiskLatency }
+public sealed record ChartPanel(Rect Bounds, int[] Metrics, bool SideLabel = false, double LabelWidth = 0, int? ProcessorIndex = null,
+    ChartDetail Detail = ChartDetail.None);
 
-/// <summary>Shared chart semantics: rates never become utilization percentages.</summary>
+/// <summary>Shared chart semantics: disk activity uses the gauge's fixed percentage scale; network uses throughput.</summary>
 public static class ResourceCharts
 {
     public static readonly string[] Names = ["CPU", "Memory", "Network", "Disk", "GPU", "Disk 2"];
-    public static bool IsPercent(int metric) => metric is 0 or 1 or 4;
+    public static bool IsPercent(int metric) => ResourceGaugeHistory.IsPercent(metric);
     public static int[] Metrics(int mask) => new[] { 0, 1, 3, 5, 2, 4 }.Where(i => (mask & (1 << i)) != 0).ToArray();
     public static int Focus(int mask, int focus) => Metrics(mask).Contains(focus) ? focus : Metrics(mask).FirstOrDefault();
     public static double? Value(MonitorSample sample, int metric)
@@ -21,7 +23,7 @@ public static class ResourceCharts
         {
             0 => sample.TotalCpuPercent, 1 => r.MemoryPercent,
             2 => r.ReceiveBytesPerSecond,
-            3 => DiskRate(r, false), 5 => DiskRate(r, true),
+            3 => r.DiskActivePercent, 5 => r.SecondaryDiskActivePercent,
             4 => r.GpuPercent, _ => null
         };
         return value is { } n && double.IsFinite(n) && n >= 0 ? Math.Min(n, IsPercent(metric) ? 100 : double.MaxValue) : null;
@@ -64,10 +66,16 @@ public static class ResourceCharts
         {
             var selected = Focus(mask, focus);
             var others = metrics.Where(i => i != selected).ToArray();
-            if (others.Length == 0) return [new(new(size), [selected], LabelWidth: gutter)];
+            var details = selected is 3 or 5 ? 2 : 0;
+            if (others.Length == 0 && details == 0) return [new(new(size), [selected], LabelWidth: gutter)];
             var top = new ChartPanel(new(0, 0, size.Width, size.Height * .55), [selected], LabelWidth: gutter);
-            var height = size.Height * .41 / others.Length;
-            return [top, .. others.Select((metric, i) => new ChartPanel(new(0, size.Height * .59 + i * height, size.Width, height), [metric], true, gutter))];
+            // Disk detail lanes have twice the weight of context resource lanes, as in WinMon.
+            var height = size.Height * .41 / (others.Length + details * 2);
+            return [top,
+                .. Enumerable.Range(0, details).Select(i => new ChartPanel(new(0, size.Height * .59 + i * height * 2,
+                    size.Width, height * 2), [selected], true, gutter, Detail: i == 0 ? ChartDetail.DiskIo : ChartDetail.DiskLatency)),
+                .. others.Select((metric, i) => new ChartPanel(new(0, size.Height * .59 + (details * 2 + i) * height,
+                    size.Width, height), [metric], true, gutter))];
         }
         var laneHeight = size.Height / metrics.Length;
         return metrics.Select((metric, i) => new ChartPanel(new(0, i * laneHeight, size.Width, laneHeight), [metric], true, gutter)).ToArray();

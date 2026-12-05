@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using MonCore.MacOS;
+using MonCore.Monitoring;
 
 namespace MacMon;
 
@@ -39,14 +40,23 @@ public sealed partial class MainWindow
                 return Task.CompletedTask;
             }, row.CanPin && PinSelection.IsEnabled),
             TableInteractions.Item("Add auto capture rule", "CaptureFrame", () => ShowSettings(SettingsSection.AutomaticCaptures, captureTarget), captureTarget.Valid),
+            new Separator(),
+            Item("Suspend…", "Pause", SuspendSelectedProcess, CanSuspendSelected),
+            Item("Resume", "Start", ResumeSelectedProcess, CanResumeSelected),
             new Separator(), Item(Grouped ? "End group…" : "End process…", "Cancel", EndSelectedProcesses, EndProcess.IsEnabled)
         } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;
     }
+    private UsageProcessTarget? ResolveUsageProcess(AppUsage app)
+    {
+        if (!_inspection.IsHistorical) return UsageNavigation.Resolve(app, _session.History.Samples, _session.LatestFull);
+        var selected = TrailHistory().LastOrDefault();
+        return selected is null ? null : UsageNavigation.Resolve(app, _session.History.Samples, null, selected);
+    }
     private void NavigateToProcesses(UsageRow row)
     {
         var app = row.App;
-        var target = UsageNavigation.Resolve(app, _session.History.Samples, _session.LatestFull);
+        var target = ResolveUsageProcess(app);
         if (target is null)
         {
             _operationStatus = UiText.Get("This app's process sample is no longer retained. Choose another app or return to Live.");
@@ -56,7 +66,7 @@ public sealed partial class MainWindow
         PinnedOnly.IsChecked = false; ProcessAppsOnly.IsChecked = false; GroupProcesses.IsChecked = true;
         ProcessSearchBox.Text = "";
         _selection.Select(target.Process, true); UpdateRetention();
-        DataTabs.SelectedIndex = 0; UpdateProcesses(); ProcessList.Focus();
+        DataTabs.SelectedIndex = 0; SetPanelCollapsed(false, false); UpdateProcesses(); RevealSelectedProcess();
     }
     private void OnUsageContextRequested(object? sender, ContextRequestedEventArgs args)
     {
@@ -76,7 +86,7 @@ public sealed partial class MainWindow
                 var current = (UsageList.ItemsSource as IEnumerable<UsageRow> ?? []).FirstOrDefault(candidate => candidate.App.Key == row.App.Key);
                 if (current is not null) { UsageList.SelectedItem = current; NavigateToProcesses(current); }
                 return Task.CompletedTask;
-            }, UsageNavigation.Resolve(row.App, _session.History.Samples, _session.LatestFull) is not null),
+            }, ResolveUsageProcess(row.App) is not null),
             Item("Copy details", "Copy", CopyUsageApp), Item("Reveal in Finder", "Folder", RevealUsageApp),
             Item("Properties", "Info", UsageProperties) } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;

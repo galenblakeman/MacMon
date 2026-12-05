@@ -830,10 +830,19 @@ index a274ba3..a8c313b 100644
  /// <summary>Observed traffic for one process lifetime and endpoint pair. Addresses include the port.</summary>
  public sealed record ProcessNetworkFlowReading(
 diff --git a/src/MonCore/Monitoring/ResourceSample.cs b/src/MonCore/Monitoring/ResourceSample.cs
-index c0b70ba..0da1b5d 100644
+index c0b70ba..913b720 100644
 --- a/src/MonCore/Monitoring/ResourceSample.cs
 +++ b/src/MonCore/Monitoring/ResourceSample.cs
-@@ -118,7 +118,13 @@ public sealed record GpuThermalReading(
+@@ -7,6 +7,8 @@ public sealed record ResourceSample
+ {
+     public CpuTemperatureReading? CpuTemperature { get; init; }
+     public IReadOnlyList<HardwareFanReading> HardwareFans { get; init; } = [];
++    public DiskTemperatureReading? DiskTemperature { get; init; }
++    public DiskTemperatureReading? SecondaryDiskTemperature { get; init; }
+     public double? DiskTemperatureCelsius { get; init; }
+     public double? SecondaryDiskTemperatureCelsius { get; init; }
+     public double? CpuPerformanceLimitPercent { get; init; }
+@@ -118,7 +120,13 @@ public sealed record GpuThermalReading(
      double? FanRpm,
      double? PowerPercent,
      double? WarningCelsius,
@@ -848,11 +857,79 @@ index c0b70ba..0da1b5d 100644
  
  /// <summary>Validate cumulative counters before turning them into rates.</summary>
  public static class ResourceRates
+@@ -129,4 +137,6 @@ public static class ResourceRates
+             ? (current - prior) / seconds
+             : null;
+     }
+-}
+\ No newline at end of file
++}
++/// <summary>Read-only physical storage temperature with acquisition identity. No live clocks are restored.</summary>
++public sealed record DiskTemperatureReading(Guid Generation, string DeviceId, string SensorId, string Source, double Celsius);
+diff --git a/src/MonCore/Monitoring/ResourceTrendArchive.cs b/src/MonCore/Monitoring/ResourceTrendArchive.cs
+index 9fce1fb..fa73e14 100644
+--- a/src/MonCore/Monitoring/ResourceTrendArchive.cs
++++ b/src/MonCore/Monitoring/ResourceTrendArchive.cs
+@@ -446,6 +446,8 @@ public sealed class ResourceTrendArchive
+         return metric switch
+         {
+             CaptureMetric.CpuTemperature => resources.CpuTemperature?.SensorName ?? "",
++            CaptureMetric.PrimaryDiskTemperature => resources.DiskName,
++            CaptureMetric.SecondaryDiskTemperature => resources.SecondaryDiskName,
+             CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => resources.GpuName,
+             _ => identity
+         };
 diff --git a/src/MonCore/Monitoring/ThermalHistory.cs b/src/MonCore/Monitoring/ThermalHistory.cs
-index c629e7b..93e8e17 100644
+index c629e7b..7aaccd6 100644
 --- a/src/MonCore/Monitoring/ThermalHistory.cs
 +++ b/src/MonCore/Monitoring/ThermalHistory.cs
-@@ -96,6 +96,8 @@ public sealed record ThermalHistory(
+@@ -16,18 +16,24 @@ public sealed record ThermalHistory(
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     public double? GpuGraphicsClockMhz { get; init; }
+ 
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    public DiskTemperatureReading? DiskSensor { get; init; }
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    public DiskTemperatureReading? SecondaryDiskSensor { get; init; }
++
+     public static ThermalHistory From(ResourceSample r)
+     {
+         return new ThermalHistory(r.CpuTemperature, r.CpuPerformanceLimitPercent,
+                 r.CpuPerformanceLimitFlags, r.ThermalZones?.ToArray()!, r.GpuThermals?.ToArray()!,
+                 r.DiskTemperatureCelsius, r.SecondaryDiskTemperatureCelsius)
+-            { GpuGraphicsClockMhz = r.GpuGraphicsClockMhz };
++            { GpuGraphicsClockMhz = r.GpuGraphicsClockMhz, DiskSensor = r.DiskTemperature, SecondaryDiskSensor = r.SecondaryDiskTemperature };
+     }
+ 
+     public ResourceSample Apply(ResourceSample r)
+     {
+         return r with
+         {
++            DiskTemperature = DiskSensor, SecondaryDiskTemperature = SecondaryDiskSensor,
+             CpuTemperature = Cpu, CpuPerformanceLimitPercent = CpuLimit, CpuPerformanceLimitFlags = CpuLimitFlags,
+             ThermalZones = Zones, GpuThermals = Gpus, DiskTemperatureCelsius = Disk,
+             SecondaryDiskTemperatureCelsius = SecondaryDisk,
+@@ -62,7 +68,7 @@ public sealed record ThermalHistory(
+ 
+     public bool Valid()
+     {
+-        return ValidScalars() && ValidCpu(Cpu) && ValidZones(Zones) && ValidGpus(Gpus);
++        return ValidScalars() && ValidDisk(DiskSensor, Disk) && ValidDisk(SecondaryDiskSensor, SecondaryDisk) && ValidCpu(Cpu) && ValidZones(Zones) && ValidGpus(Gpus);
+     }
+ 
+     private bool ValidScalars()
+@@ -71,6 +77,10 @@ public sealed record ThermalHistory(
+                (CpuLimit is null || CpuLimit is >= 0 and <= 100);
+     }
+ 
++    private static bool ValidDisk(DiskTemperatureReading? reading, double? scalar) => reading is null ||
++        reading.Generation != Guid.Empty && Name(reading.DeviceId) && Name(reading.SensorId) && Name(reading.Source) &&
++        IsTemperature(reading.Celsius) && scalar == reading.Celsius;
++
+     private static bool ValidCpu(CpuTemperatureReading? cpu)
+     {
+         return cpu is null ||
+@@ -96,6 +106,8 @@ public sealed record ThermalHistory(
          return gpus is { Length: <= 64 } &&
                 (gpus.Length == 0 || (gpus.All(g =>
                                           g is not null && Name(g.AdapterId) && GpuName(g.Name) &&
@@ -861,16 +938,29 @@ index c629e7b..93e8e17 100644
                                           ValidGpuReadings(g)) &&
                                       gpus.Select(g => g.AdapterId).Distinct(StringComparer.Ordinal).Count() ==
                                       gpus.Length));
-@@ -185,7 +187,8 @@ public static class ThermalMetrics
+@@ -129,7 +141,7 @@ public sealed record ThermalHistory(
+         return NoCpuReadings(resources) && resources.ThermalZones is { Count: 0 } &&
+                resources.GpuThermals is { Count: 0 } &&
+                resources.DiskTemperatureCelsius is null && resources.SecondaryDiskTemperatureCelsius is null &&
+-               resources.GpuGraphicsClockMhz is null;
++               resources.GpuGraphicsClockMhz is null && resources.DiskTemperature is null && resources.SecondaryDiskTemperature is null;
+     }
+ 
+     private static bool NoCpuReadings(ResourceSample resources)
+@@ -185,9 +197,10 @@ public static class ThermalMetrics
              CaptureMetric.CpuTemperature => r.CpuTemperature is { } cpu
                  ? $"{cpu.Generation}/{cpu.HardwareId}/{cpu.SensorId}"
                  : "",
 -            CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => r.GpuId,
+-            CaptureMetric.PrimaryDiskTemperature => r.DiskName,
+-            CaptureMetric.SecondaryDiskTemperature => r.SecondaryDiskName,
 +            CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => Gpu(r) is { SensorGeneration: { } generation, SensorId: { } sensor }
 +                ? $"{r.GpuId}/{generation}/{sensor}" : r.GpuId,
-             CaptureMetric.PrimaryDiskTemperature => r.DiskName,
-             CaptureMetric.SecondaryDiskTemperature => r.SecondaryDiskName,
++            CaptureMetric.PrimaryDiskTemperature => r.DiskTemperature is { } disk ? $"{disk.Generation}/{disk.DeviceId}/{disk.SensorId}" : r.DiskName,
++            CaptureMetric.SecondaryDiskTemperature => r.SecondaryDiskTemperature is { } second ? $"{second.Generation}/{second.DeviceId}/{second.SensorId}" : r.SecondaryDiskName,
              _ => ""
+         };
+     }
 diff --git a/src/MonCore/Monitoring/UsageArchive.cs b/src/MonCore/Monitoring/UsageArchive.cs
 index bdb748a..a6916b2 100644
 --- a/src/MonCore/Monitoring/UsageArchive.cs
@@ -1040,6 +1130,36 @@ index 29302f1..cbe3060 100644
      }
  
      [Test]
+diff --git a/tests/MonCore.Tests/DiskTemperatureIdentityTests.cs b/tests/MonCore.Tests/DiskTemperatureIdentityTests.cs
+new file mode 100644
+index 0000000..062fb50
+--- /dev/null
++++ b/tests/MonCore.Tests/DiskTemperatureIdentityTests.cs
+@@ -0,0 +1,24 @@
++using MonCore.Monitoring;
++using NUnit.Framework;
++namespace MonCore.Tests;
++public sealed class DiskTemperatureIdentityTests
++{
++    [Test]
++    public void PhysicalIdentityAndGenerationBreakContinuityAndRoundTrip()
++    {
++        var reading = new DiskTemperatureReading(Guid.NewGuid(), "gpt:test", "nvme/10/20/composite", "NVMe SMART", 31.85);
++        var sample = new ResourceSample { DiskName = "disk0 · SSD", DiskTemperature = reading, DiskTemperatureCelsius = reading.Celsius };
++        Assert.That(ThermalHistory.From(sample).Valid(), Is.True);
++        var archive = new ResourceTrendArchive();
++        archive.Add(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 10, [], 0, MonotonicTimestamp: System.Diagnostics.Stopwatch.Frequency) { IntervalSeconds = 1, Resources = sample });
++        var trend = archive.Snapshot(DateTimeOffset.UnixEpoch.AddSeconds(2)).Buckets.Single().Values[ResourceTrendMetric.PrimaryDiskTemperature];
++        Assert.That(trend.DeviceLabel, Is.EqualTo(sample.DiskName));
++        Assert.That(trend.DeviceId, Does.Contain(reading.DeviceId));
++        Assert.That(ThermalHistory.From(sample).Apply(new()).DiskTemperature, Is.EqualTo(reading));
++        var replacement = sample with { DiskTemperature = reading with { DeviceId = "gpt:replacement" } };
++        Assert.That(ThermalMetrics.Identity(CaptureMetric.PrimaryDiskTemperature, replacement), Is.Not.EqualTo(ThermalMetrics.Identity(CaptureMetric.PrimaryDiskTemperature, sample)));
++        Assert.That(ThermalHistory.From(sample with { DiskTemperatureCelsius = 55 }).Valid(), Is.False);
++        Assert.That(ThermalHistory.From(sample with { DiskTemperature = reading with { Generation = Guid.Empty } }).Valid(), Is.False);
++        Assert.That(ThermalMetrics.Identity(CaptureMetric.PrimaryDiskTemperature, new ResourceSample { DiskName = "legacy" }), Is.EqualTo("legacy"));
++    }
++}
 diff --git a/tests/MonCore.Tests/MacGpuSensorIdentityTests.cs b/tests/MonCore.Tests/MacGpuSensorIdentityTests.cs
 new file mode 100644
 index 0000000..08594af
@@ -1546,3 +1666,16 @@ index 0000000..43a61de
 +        Assert.That(session.Connections.Latest!.Owners.Single().Identity, Is.EqualTo(mac.Identity));
 +    }
 +}
+diff --git a/tests/MonCore.Tests/RestartHistoryTests.cs b/tests/MonCore.Tests/RestartHistoryTests.cs
+index bccee4f..8a1b1f1 100644
+--- a/tests/MonCore.Tests/RestartHistoryTests.cs
++++ b/tests/MonCore.Tests/RestartHistoryTests.cs
+@@ -696,7 +696,7 @@ public sealed class RestartHistoryTests
+         return Settable(typeof(ResourceSample)).Where(property => property.Name is not
+             (nameof(ResourceSample.CpuPerformanceLimitPercent) or nameof(ResourceSample.CpuPerformanceLimitFlags)
+             or nameof(ResourceSample.ThermalZones) or nameof(ResourceSample.GpuThermals)
+-            or nameof(ResourceSample.CpuTemperature)
++            or nameof(ResourceSample.CpuTemperature) or nameof(ResourceSample.DiskTemperature) or nameof(ResourceSample.SecondaryDiskTemperature)
+             or nameof(ResourceSample.HardwareFans) or nameof(ResourceSample.DiskTemperatureCelsius)
+             or nameof(ResourceSample.SecondaryDiskTemperatureCelsius) or nameof(ResourceSample.GpuDeviceInstanceId)
+             or nameof(ResourceSample.NetworkProbe)));

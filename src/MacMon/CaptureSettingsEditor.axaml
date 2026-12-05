@@ -11,7 +11,7 @@
     <TabControl x:Name="CaptureTabs" Margin="0,6,0,0" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Automatic captures&quot;}">
       <TabItem Header="{local:Loc &quot;Built-in triggers&quot;}"><StackPanel Spacing="12" Margin="0,12,0,0">
     <Border Classes="card" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="1" Padding="10">
-      <Grid ColumnDefinitions="*,85,Auto,65,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="8">
+      <Grid ColumnDefinitions="*,85,Auto,65,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="8">
         <TextBlock Text="{local:Loc &quot;Rule&quot;}" Classes="label" /><TextBlock Grid.Column="1" Text="{local:Loc &quot;Above&quot;}" Classes="label" /><TextBlock Grid.Column="3" Text="{local:Loc &quot;For&quot;}" Classes="label" />
         <CheckBox Grid.Row="1" x:Name="CpuEnabled" Foreground="{DynamicResource CpuText}" Content="{local:Loc &quot;CPU&quot;}" />
         <NumericUpDown Grid.Row="1" Grid.Column="1" x:Name="CpuThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="1" Grid.Column="2" Text="{local:Loc &quot;%&quot;}" VerticalAlignment="Center" />
@@ -34,8 +34,21 @@
         <CheckBox Grid.Row="7" x:Name="ProcessEnabled" Content="{local:Loc &quot;Any process&quot;}" />
         <NumericUpDown Grid.Row="7" Grid.Column="1" x:Name="ProcessThreshold" Minimum="1" Maximum="25600" /><TextBlock Grid.Row="7" Grid.Column="2" Text="{local:Loc &quot;% of one core&quot;}" VerticalAlignment="Center" FontSize="11" />
         <NumericUpDown Grid.Row="7" Grid.Column="3" x:Name="ProcessSeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="7" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
+        <CheckBox Grid.Row="8" x:Name="CpuTemperatureEnabled" Foreground="{DynamicResource CpuText}" Content="{local:Loc &quot;CPU temperature&quot;}" />
+        <NumericUpDown Grid.Row="8" Grid.Column="1" x:Name="CpuTemperatureThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="8" Grid.Column="2" Text="°C" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Row="8" Grid.Column="3" x:Name="CpuTemperatureSeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="8" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
+        <CheckBox Grid.Row="9" x:Name="GpuTemperatureEnabled" Foreground="{DynamicResource GpuText}" Content="{local:Loc &quot;GPU temperature&quot;}" />
+        <NumericUpDown Grid.Row="9" Grid.Column="1" x:Name="GpuTemperatureThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="9" Grid.Column="2" Text="°C" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Row="9" Grid.Column="3" x:Name="GpuTemperatureSeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="9" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
+        <CheckBox Grid.Row="10" x:Name="DiskLatencyEnabled" Foreground="{DynamicResource StorageText}" Content="{local:Loc &quot;Disk latency&quot;}" />
+        <NumericUpDown Grid.Row="10" Grid.Column="1" x:Name="DiskLatencyThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="10" Grid.Column="2" Text="ms" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Row="10" Grid.Column="3" x:Name="DiskLatencySeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="10" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
+        <CheckBox Grid.Row="11" x:Name="Disk2LatencyEnabled" Foreground="{DynamicResource SecondDiskText}" Content="{local:Loc &quot;Disk 2 latency&quot;}" />
+        <NumericUpDown Grid.Row="11" Grid.Column="1" x:Name="Disk2LatencyThreshold" Minimum="1" Maximum="100" /><TextBlock Grid.Row="11" Grid.Column="2" Text="ms" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Row="11" Grid.Column="3" x:Name="Disk2LatencySeconds" Minimum="1" Maximum="300" /><TextBlock Grid.Row="11" Grid.Column="4" Text="{local:Loc &quot;s&quot;}" VerticalAlignment="Center" />
       </Grid>
     </Border>
+    <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Temperature rules use Celsius and require hardware sensors. Latency rules use milliseconds. Missing readings or changed sources restart the duration.&quot;}" />
     <TextBlock Text="{local:Loc &quot;Disk rules use estimated I/O activity, not Windows active time. Disk 2 requires a selected second disk. Missing counters and source changes restart the duration.&quot;}" Classes="label" TextWrapping="Wrap" />
 
       </StackPanel></TabItem>

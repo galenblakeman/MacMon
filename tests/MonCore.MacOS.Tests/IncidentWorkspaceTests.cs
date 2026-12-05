@@ -102,6 +102,94 @@ public sealed class IncidentWorkspaceTests
     }
 
     [AvaloniaTest]
+    public async Task RefreshUpdatesHistoryAndTrendsPreservesSelectionAndClearsEvictedRows()
+    {
+        var original = Enumerable.Range(0, 40).Select(Sample).ToArray();
+        var retained = original;
+        var end = original[^1].Timestamp;
+        ResourceTrendArchiveState Trend(double peak) => new(3, end,
+            [new(end.AddMinutes(-1), new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+            { [ResourceTrendMetric.Cpu] = new(600, 60, 5, peak, "cpu", ResourceTrendBreak.None) })]);
+        var trend = Trend(20);
+        var fail = false;
+        var window = new HistoryWindow(IncidentWorkspace.Capture(original, [], original[20]), reload: () =>
+            fail ? throw new IOException("refresh failed") : new(IncidentWorkspace.Capture(retained, [], null), trend, null));
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var modes = window.FindControl<TabControl>("HistoryMode")!;
+            var metric = window.FindControl<ComboBox>("MetricChoice")!;
+            var slider = window.FindControl<Slider>("ObservationSlider")!;
+            var rows = window.FindControl<ListBox>("MomentProcesses")!;
+            Assert.That(((HistoryMomentRow)rows.ItemsSource!.Cast<object>().Single()).Network, Is.EqualTo("—"));
+            metric.SelectedIndex = 1;
+            retained = original.Append(Sample(40)).ToArray();
+            trend = Trend(80);
+            modes.SelectedIndex = 1;
+            await window.Reload();
+            Assert.That(modes.SelectedIndex, Is.EqualTo(1));
+            Assert.That(slider.Maximum, Is.EqualTo(40));
+            Assert.That(slider.Value, Is.EqualTo(20));
+            Assert.That(metric.SelectedIndex, Is.EqualTo(1));
+            Assert.That(window.FindControl<TrendsView>("Trends")!.FindControl<TextBox>("TrendDetails")!.Text, Does.Contain("80.00"));
+            Assert.That(window.FindControl<Grid>("DetailedSurface")!.IsVisible, Is.False);
+            modes.SelectedIndex = 0;
+            fail = true;
+            await window.Reload();
+            Assert.That(slider.Value, Is.EqualTo(20));
+            Assert.That(window.FindControl<TextBlock>("OperationStatus")!.Text, Does.Contain("refresh failed"));
+            Assert.That(window.FindControl<Button>("RefreshHistory")!.IsEnabled, Is.True);
+            fail = false;
+            retained = [Sample(50)];
+            await window.Reload();
+            Assert.That(slider.Value, Is.Zero);
+            Assert.That(((HistoryMomentRow)rows.ItemsSource!.Cast<object>().Single()).Cpu, Is.EqualTo("5.0%"));
+            retained = [];
+            await window.Reload();
+            Assert.That(rows.ItemsSource, Is.Empty);
+            Assert.That(window.FindControl<ListBox>("ProcessComparison")!.ItemsSource, Is.Empty);
+            Assert.That(window.FindControl<TextBlock>("ComparisonSummary")!.Text, Is.Empty);
+            Assert.That(window.FindControl<Button>("CopyIncident")!.IsEnabled, Is.False);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaTest]
+    public async Task SavedModeRefreshesLibraryWithoutReplacingHistoryAndOpenReturnsToDetails()
+    {
+        var folder = Directory.CreateTempSubdirectory("history-modes-");
+        var samples = Enumerable.Range(0, 40).Select(Sample).ToArray();
+        var reloads = 0;
+        var window = new HistoryWindow(IncidentWorkspace.Capture(samples, [], samples[20]), [folder.FullName],
+            reload: () => { reloads++; return new(IncidentWorkspace.Capture(samples, [], null), null, null); });
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var modes = window.FindControl<TabControl>("HistoryMode")!;
+            modes.SelectedIndex = 2;
+            var file = IncidentLibrary.Save(IncidentWorkspace.Capture(samples, [], samples[10]), folder.FullName);
+            await window.Reload();
+            Assert.That(reloads, Is.Zero);
+            var list = window.FindControl<ListBox>("SavedIncidents")!;
+            Assert.That(window.FindControl<TextBlock>("SavedStatus")!.Text, Does.Contain("newest first"));
+            var saved = list.ItemsSource!.Cast<SavedIncident>().Single(row => row.Path == file);
+            list.SelectedItem = saved;
+            Assert.That(window.FindControl<Button>("OpenSaved")!.IsEnabled, Is.True);
+            await window.LoadSavedIncident(saved.Path);
+            Assert.That(modes.SelectedIndex, Is.Zero);
+            Assert.That(window.FindControl<Slider>("ObservationSlider")!.Value, Is.EqualTo(10));
+            Assert.That(window.FindControl<TextBlock>("Source")!.Text, Does.Contain("read only"));
+            await window.Reload();
+            Assert.That(reloads, Is.EqualTo(1));
+            Assert.That(window.FindControl<Slider>("ObservationSlider")!.Value, Is.EqualTo(39));
+            var comparison = window.FindControl<ListBox>("ProcessComparison")!.ItemsSource!.Cast<HistoryComparisonRow>().Single();
+            Assert.That(comparison.Pid, Is.EqualTo(42));
+            Assert.That(comparison.Path, Does.EndWith("/worker"));
+        }
+        finally { window.Close(); folder.Delete(true); }
+    }
+
+    [AvaloniaTest]
     public void HistoryWindowNavigatesTheFrozenTimelineAndRendersInEveryLanguage()
     {
         var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
@@ -124,12 +212,29 @@ public sealed class IncidentWorkspaceTests
                     window.FindControl<Button>("Previous")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Assert.That(workspace.Index, Is.EqualTo(20));
                     Assert.That(window.FindControl<TextBlock>("ComparisonSummary")!.Text, Does.Contain("90"));
-                    Assert.That(window.FindControl<TextBox>("ProcessComparison")!.Bounds.Height, Is.GreaterThan(80));
+                    Dispatcher.UIThread.RunJobs();
+                    var comparisonTable = window.FindControl<ListBox>("ProcessComparison")!;
+                    Assert.That(comparisonTable.Bounds.Height, Is.GreaterThanOrEqualTo(36), language);
+                    Assert.That(comparisonTable.ContainerFromIndex(0), Is.Not.Null, language);
+                    var processRow = comparisonTable.ItemsSource!.Cast<HistoryComparisonRow>().Single();
+                    Assert.That(processRow.Name, Is.EqualTo("worker"));
+                    Assert.That(processRow.Before, Does.StartWith("5.0%"));
+                    Assert.That(processRow.During, Does.StartWith("50.0%"));
+                    Assert.That(processRow.Change, Is.EqualTo("+45.0%"));
                     Assert.That(window.FindControl<Button>("SaveIncident")!.IsEnabled, Is.True);
                     if (output is not null)
                     {
                         using var bitmap = new RenderTargetBitmap(new PixelSize(800, 640));
                         bitmap.Render(window); bitmap.Save(Path.Combine(output, $"history-{language}-{theme}.png"), PngBitmapEncoderOptions.Default);
+                        window.FindControl<TabControl>("DetailViews")!.SelectedIndex = 1;
+                        Dispatcher.UIThread.RunJobs(); bitmap.Render(window);
+                        bitmap.Save(Path.Combine(output, $"history-moment-{language}-{theme}.png"), PngBitmapEncoderOptions.Default);
+                        foreach (var mode in new[] { 1, 2 })
+                        {
+                            window.FindControl<TabControl>("HistoryMode")!.SelectedIndex = mode;
+                            Dispatcher.UIThread.RunJobs(); bitmap.Render(window);
+                            bitmap.Save(Path.Combine(output, $"history-mode{mode}-{language}-{theme}.png"), PngBitmapEncoderOptions.Default);
+                        }
                     }
                 }
                 finally { window.Close(); Dispatcher.UIThread.RunJobs(); }

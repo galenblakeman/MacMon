@@ -38,7 +38,7 @@ public sealed partial class CpuChart
     public bool SensorsEnabled { get; set; }
     public bool Fahrenheit { get; set; }
     private readonly TemperatureScale _temperatureScale = new();
-    private bool HasTemperatureOverlay => SensorsEnabled && Mode == ResourceChartMode.Focus && FocusMetric is 0 or 4;
+    private bool HasTemperatureOverlay => SensorsEnabled && Mode == ResourceChartMode.Focus && FocusMetric is 0 or 3 or 4 or 5;
     private string TemperatureDescription(MonitorSample sample) => !SensorsEnabled && Mode != ResourceChartMode.Temperatures ? "" : "\n" +
         string.Join(" · ", new[] { 0, 4, 3, 5 }.Select(m => UiText.Get(ResourceCharts.Names[m]) + " " + SensorPresentation.Temperature(SensorPresentation.Value(sample, m), Fahrenheit))) +
         (sample.Resources.CpuTemperature is { } cpu ? "\n" + UiText.Get(cpu.SensorName) + " · " + cpu.Source : "") +
@@ -67,6 +67,9 @@ public sealed partial class CpuChart
         }
         for (var tick = 0; tick <= 2; tick++)
             Label(context, SensorPresentation.TemperatureAxis(max - (max - min) * tick / 2, Fahrenheit), new(plot.Right + 8, plot.Top + plot.Height * tick / 2 - 7), AxisBrush);
-        Label(context, UiText.Get("Temperature"), new(plot.Right - 6, plot.Top + 4), brush, true);
+        var legendRight = plot.Right - 6;
+        var legendWidth = Text(UiText.Get("Temperature"), brush).Width;
+        context.DrawLine(pen, new(legendRight - legendWidth - 22, plot.Top + 11), new(legendRight - legendWidth - 6, plot.Top + 11));
+        Label(context, UiText.Get("Temperature"), new(legendRight, plot.Top + 4), brush, true);
     }
 }

@@ -68,11 +68,11 @@ public sealed partial class LaunchdView
     }
     private bool _ascending = true;
     private bool _changingSort;
-    public bool SortAscending { get => _ascending; set { _ascending = value; UpdateHeaders(); Rebuild(); } }
+    public bool SortAscending { get => _ascending; set { _ascending = SortIndex < 2 && value; UpdateHeaders(); Rebuild(); } }
     private void OnJobHeaderClick(object? sender, RoutedEventArgs args)
     {
         if (sender is not Button { Tag: string tag } || !int.TryParse(tag, out var sort)) return;
-        _ascending = SortIndex == sort ? !_ascending : sort < 3;
+        _ascending = sort < 2 && (SortIndex != sort || !_ascending);
         _changingSort = true;
         try { SortIndex = sort; }
         finally { _changingSort = false; }
@@ -87,7 +87,10 @@ public sealed partial class LaunchdView
             button.Classes.Set("sorted", selected);
             button.Content = UiText.Get(title) + (selected ? _ascending ? " ▴" : " ▾" : "");
             AutomationProperties.SetName(button, UiText.Get("Sort jobs") + ": " + button.Content);
-            ToolTip.SetTip(button, UiText.Get("Click to sort; click again to reverse. Unavailable values remain last."));
+            var help = TablePresentation.SortHelp(button.Tag?.ToString() is "0" or "1");
+            if (button == JobMemoryHeader) help += "\n" + UiText.Get("Resident memory; grouped totals can count shared pages more than once.");
+            ToolTip.SetTip(button, help);
+            AutomationProperties.SetHelpText(button, help);
         }
     }
     private void OnJobContextRequested(object? sender, ContextRequestedEventArgs args)

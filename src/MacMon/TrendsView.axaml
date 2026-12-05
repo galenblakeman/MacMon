@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon" x:Class="MacMon.TrendsView">
+ <Grid Margin="0" RowDefinitions="Auto,Auto,*,Auto,Auto,*" RowSpacing="12">
+  <WrapPanel ItemSpacing="8"><ComboBox x:Name="TrendMetric" Width="180" AutomationProperties.Name="{local:Loc &quot;Resource&quot;}" /><ComboBox x:Name="TrendRange" Width="140" AutomationProperties.Name="{local:Loc &quot;Range&quot;}" /><Button x:Name="CopyTrends" Content="{local:Loc &quot;Copy details&quot;}" /></WrapPanel>
+  <TextBlock Grid.Row="1" x:Name="TrendCoverage" TextWrapping="Wrap" Classes="label" />
+  <local:TrendChart Grid.Row="2" x:Name="Plot" Focusable="True" MinHeight="80" AutomationProperties.Name="{local:Loc &quot;Minute averages and peaks&quot;}" />
+  <TextBlock Grid.Row="3" Text="{local:Loc &quot;Minute averages and peaks. Gaps and source changes are not connected; missing time is excluded. This is a frozen archive snapshot.&quot;}" TextWrapping="Wrap" Classes="label" />
+  <StackPanel Grid.Row="4" Spacing="4">
+    <WrapPanel ItemSpacing="8" LineSpacing="6">
+      <Button x:Name="TrendPrevious" Content="‹" AutomationProperties.Name="{local:Loc &quot;Previous observation&quot;}" />
+      <Button x:Name="TrendNext" Content="›" AutomationProperties.Name="{local:Loc &quot;Next observation&quot;}" />
+      <Button x:Name="OpenTrendDetail" Content="{local:Loc &quot;Open detailed history&quot;}" IsVisible="False" />
+    </WrapPanel>
+    <TextBlock x:Name="TrendSelection" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <TextBlock x:Name="TrendDetailNotice" Classes="label" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+  <TextBox Grid.Row="5" x:Name="TrendDetails" IsReadOnly="True" AcceptsReturn="True" FontFamily="Menlo" FontSize="12" AutomationProperties.Name="{local:Loc &quot;Trend observations&quot;}" />
+ </Grid>
+</UserControl>
