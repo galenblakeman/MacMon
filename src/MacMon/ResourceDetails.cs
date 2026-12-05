@@ -6,6 +6,7 @@ namespace MacMon;
 public enum ResourceMetric { Cpu, Memory, Network, Storage, Gpu, SecondDisk }
 public sealed record ResourceDetailRow(string Label, string Value)
 {
+    public string? Help { get; init; }
     public bool FullWidth { get; init; }
     public bool IsPeak { get; init; }
 }
@@ -20,7 +21,7 @@ public sealed record ResourceDetailSnapshot(string Title, string Status, string 
 public static class ResourceDetails
 {
     public static ResourceDetailSnapshot Create(ResourceMetric metric, MonitorSample? sample, MacMemorySnapshot? memory,
-        GaugeReading reading, int logicalCores, MacVolumeSnapshot? volume = null, MacSensorSnapshot? sensors = null, bool fahrenheit = false, IReadOnlyList<MonitorSample>? history = null)
+        GaugeReading reading, int logicalCores, MacVolumeSnapshot? volume = null, MacSensorSnapshot? sensors = null, bool fahrenheit = false, IReadOnlyList<MonitorSample>? history = null, MacGpuPowerSnapshot? gpuPower = null)
     {
         if (sample is null) { volume = null; memory = null; reading = GaugeReading.Empty; }
         var r = sample?.Resources;
@@ -45,7 +46,7 @@ public static class ResourceDetails
                 rows.AddRange([
                     new("Used", Bytes(r?.UsedMemoryBytes)), new("Installed", Bytes(r?.TotalMemoryBytes)),
                     new("Available estimate", Bytes(r?.AvailableMemoryBytes)), new("Cached", Bytes(r?.CachedBytes)),
-                    new("Compressed storage", Bytes(memory?.CompressedBytes)),
+                    new("Compressed", Bytes(memory?.CompressedBytes)),
                     new("Pressure", memory?.Pressure is "Normal" or "Warning" or "Critical" ? UiText.Get(memory.Pressure) : "—")]);
                 break;
             case ResourceMetric.Network:
@@ -57,7 +58,8 @@ public static class ResourceDetails
             case ResourceMetric.Gpu:
                 definition = UiText.Get("Device-wide utilization reported by the selected IOAccelerator. The first adapter by registry identity is monitored; renderer/tiler and per-process GPU utilization are not substituted. Shared memory is driver-reported and has no dedicated VRAM capacity on unified-memory hardware.");
                 rows.AddRange([new("GPU", Text(r?.GpuName)), new("Registry identity", Text(r?.GpuId)) { FullWidth = true },
-                    new("Shared memory in use", Bytes(r?.GpuSharedMemoryUsedBytes))]);
+                    new("Used Memory", Bytes(r?.GpuSharedMemoryUsedBytes)),
+                    new("Power", SensorPresentation.GpuPowerText(sample, gpuPower)) { Help = UiText.Get("GPU power estimated from energy over the measured interval") }]);
                 break;
             case ResourceMetric.Storage:
             case ResourceMetric.SecondDisk:
@@ -69,7 +71,8 @@ public static class ResourceDetails
                     new("Estimated I/O activity", Percent(second ? r?.SecondaryDiskActivePercent : r?.DiskActivePercent)),
                     new("Activity scope", r is null ? "—" : legacy ? "All readable block-storage drivers" : Text(second ? r.SecondaryDiskName : r.DiskName)),
                     new("Read", Rate(second || legacy ? r?.SecondaryDiskReadBytesPerSecond : r?.DiskReadBytesPerSecond)),
-                    new("Write", Rate(second || legacy ? r?.SecondaryDiskWriteBytesPerSecond : r?.DiskWriteBytesPerSecond))]);
+                    new("Write", Rate(second || legacy ? r?.SecondaryDiskWriteBytesPerSecond : r?.DiskWriteBytesPerSecond)),
+                    new("Latency", SensorPresentation.DiskLatencyText(second ? r?.SecondaryDiskResponseSeconds : r?.DiskResponseSeconds))]);
                 if (legacy)
                 {
                     definition += UiText.Get(" Data-volume capacity is a separate filesystem reading.");

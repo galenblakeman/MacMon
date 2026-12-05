@@ -35,6 +35,6 @@ public sealed class GpuMonitoringTests
         Assert.That(ResourceCharts.Maximum([Sample(1, "one", 20)], 120, 4), Is.EqualTo(100));
         var model = ResourceDetails.Create(ResourceMetric.Gpu, Sample(1, "one", 20), null, history.Readings[4], 4);
         Assert.That(model.Title, Is.EqualTo("GPU details"));
-        Assert.That(model.Rows.Single(r => r.Label == "Shared memory in use").Value, Is.EqualTo("—"));
+        Assert.That(model.Rows.Single(r => r.Label == "Used Memory").Value, Is.EqualTo("—"));
     }
 }

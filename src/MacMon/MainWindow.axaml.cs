@@ -243,14 +243,14 @@ public sealed partial class MainWindow : Window
         var r = sample.Resources;
         var usedMemory = (r.UsedMemoryBytes / 1073741824d)?.ToString("F1") ?? "—";
         string[] descriptions = [
-            r.CpuClockMhz is > 0 ? $"{r.CpuClockMhz.Value / 1000:F1} GHz" : UiText.Get("Speed unavailable"),
+            SensorPresentation.CpuSubtitle(sample, _preferences.HardwareSensorsEnabled, _preferences.Fahrenheit),
             UiText.Interpolate($"{usedMemory} / {GiB(r.TotalMemoryBytes)}\nPressure: {UiText.Get(_source.Memory.Pressure)} · compressed {TableUnits.Memory(_source.Memory.CompressedBytes)}"),
             UiText.Interpolate($"{r.NetworkName} · download\n↑ {ResourceGaugeHistory.NetworkRate(r.SendBytesPerSecond)}"),
             UiText.Interpolate($"{UiText.Get(r.DiskName)} · read + write\n{Rate(ResourceCharts.DiskRate(r, false))}"),
             r.GpuName.Length > 0 ? r.GpuName : UiText.Get("Device utilization unavailable"),
             UiText.Interpolate($"{UiText.Get(r.SecondaryDiskName)} · read + write\n{Rate(ResourceCharts.DiskRate(r, true))}")];
         if (_preferences.HardwareSensorsEnabled)
-            foreach (var metric in new[] { 0, 3, 4, 5 })
+            foreach (var metric in new[] { 3, 4, 5 })
                 if (SensorPresentation.Value(sample, metric) is { } temperature)
                     descriptions[metric] += " · " + SensorPresentation.Temperature(temperature, _preferences.Fahrenheit);
         var gauges = VisibleGauges;

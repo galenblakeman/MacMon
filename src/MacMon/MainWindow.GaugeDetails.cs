@@ -29,6 +29,6 @@ public sealed partial class MainWindow
         if (strip.DetailsHeight == 0) return;
         strip.SetSecondDiskVisible(SecondDiskCard.IsVisible);
         strip.Update(GaugeDetailReadings.Create(_session.HasLiveSample ? _session.Latest : null,
-            _source.Memory, SecondDiskCard.IsVisible, _preferences.HardwareSensorsEnabled, _preferences.Fahrenheit));
+            _source.Memory, SecondDiskCard.IsVisible, _preferences.HardwareSensorsEnabled, _preferences.Fahrenheit, _source.Sensors, _source.Volume, _source.GpuPower));
     }
 }

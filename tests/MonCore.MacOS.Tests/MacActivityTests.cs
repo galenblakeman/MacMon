@@ -54,6 +54,36 @@ public sealed class MacActivityTests
     }
 
     [Test]
+    public void NetworkSessionCountsObservedDeltasAndResetsForInterfaceChanges()
+    {
+        var session = new MacNetworkSession();
+        MacActivitySnapshot Activity(string id, ulong? value) => MacActivitySnapshot.Empty with { NetworkId = id, Received = value, Sent = value };
+        Assert.That(session.Observe(Activity("en0", 100)).Received, Is.EqualTo(0));
+        Assert.That(session.Observe(Activity("en0", 500)).Received, Is.EqualTo(400));
+        Assert.That(session.Observe(Activity("en0", null)).Received, Is.Null);
+        Assert.That(session.Observe(Activity("en0", 900)).Received, Is.EqualTo(400));
+        Assert.That(session.Observe(Activity("en0", 1000)).Received, Is.EqualTo(500));
+        Assert.That(session.Observe(Activity("en1", 5000)).Received, Is.EqualTo(0));
+        Assert.That(session.Observe(Activity("en1", 5100)).Sent, Is.EqualTo(100));
+        Assert.That(session.Observe(Activity("en1", 20)).Received, Is.EqualTo(0));
+        Assert.That(session.Observe(Activity("", null)).Received, Is.Null);
+        Assert.That(session.Observe(Activity("en0", 1500)).Received, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void FramePublishesSessionBytesAndReportedLinkSpeed()
+    {
+        var first = Observation(0) with { Activity = Observation(0).Activity with { LinkBitsPerSecond = 1_000_000_000 } };
+        var second = Observation(1, count: 400) with { Activity = Observation(1, count: 400).Activity with { LinkBitsPerSecond = 1_000_000_000 } };
+        using var source = new MacFrameSource(new Reader([first, second]));
+        Assert.That(source.Capture(new()).Full.Resources.ReceivedBytesSinceStart, Is.EqualTo(0));
+        var r = source.Capture(new()).Full.Resources;
+        Assert.That(r.ReceivedBytesSinceStart, Is.EqualTo(300));
+        Assert.That(r.SentBytesSinceStart, Is.EqualTo(300));
+        Assert.That(r.LinkBitsPerSecond, Is.EqualTo(1_000_000_000));
+    }
+
+    [Test]
     public void NativeStorageCountersAndInterfaceChoicesAreReadable()
     {
         if (!OperatingSystem.IsMacOS()) Assert.Ignore("macOS integration test");

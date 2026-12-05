@@ -61,10 +61,7 @@ public sealed partial class CpuChart : Control
     public int RangeSeconds { get; set; } = 120;
     public long? SelectedTimestamp { get; set; }
     public event Action<MonitorSample>? SampleSelected;
-    public event Action<MonitorSample?>? SampleHovered;
     public event Action? LiveRequested;
-    public MonitorSample? HoveredSample { get; private set; }
-    private Point? _hoverPoint;
     public int ProcessorCount => (SelectedTimestamp is { } selected
         ? _samples.FirstOrDefault(sample => sample.MonotonicTimestamp == selected)?.LogicalProcessorPercents?.Count : null)
         ?? _samples.LastOrDefault()?.LogicalProcessorPercents?.Count ?? 0;
@@ -72,41 +69,7 @@ public sealed partial class CpuChart : Control
     {
         Focusable = true;
         AutomationProperties.SetName(this,UiText.Get("Resource history"));
-        this.Bind(AutomationProperties.HelpTextProperty, UiText.Bind("Left and Right inspect samples; Home selects the oldest sample; End and Escape return to Live; Option+Left/Right select automatic captures. Hover previews readings; click captures a moment."));
-        ToolTip.SetShowDelay(this, 100);
-        ToolTip.SetPlacement(this, PlacementMode.Pointer);
-    }
-    protected override void OnPointerMoved(PointerEventArgs e)
-    {
-        base.OnPointerMoved(e);
-        _hoverPoint = e.GetPosition(this);
-        RefreshHover();
-    }
-    protected override void OnPointerExited(PointerEventArgs e)
-    {
-        base.OnPointerExited(e);
-        ClearHover();
-    }
-    public void ClearHover() { _hoverPoint = null; RefreshHover(); }
-    private void RefreshHover()
-    {
-        var panel = _hoverPoint is { } point ? Panels.FirstOrDefault(p => ResourceCharts.Plot(p).Contains(point)) : null;
-        var plot = panel is null ? default : ResourceCharts.Plot(panel);
-        var sample = _hoverPoint is { } position && plot.Width > 0
-            ? HistoryInspection.Nearest(_samples, RangeSeconds, (position.X - plot.X) / plot.Width) : null;
-        HoveredSample = sample;
-        ToolTip.SetTip(this,SelectedTimestamp is not null || sample is null ? null : ResourceCharts.Describe(sample) + TemperatureDescription(sample) + UiText.Get("\nHistory scales: ") +
-            string.Join(" · ", ResourceCharts.Metrics(Mode == ResourceChartMode.Temperatures ? VisibleMetrics & 57 : VisibleMetrics).Select(i => $"{UiText.Get(ResourceCharts.Names[i])} {(Mode == ResourceChartMode.Temperatures ? AxisLabel(i, Minimum) + "–" + AxisLabel(i, Maximum(i)) : ResourceCharts.Scale(i, Maximum(i)))}")));
-        var logicalSample = SelectedTimestamp is { } selected
-            ? _samples.FirstOrDefault(value => value.MonotonicTimestamp == selected) : sample;
-        var logicalTip = panel?.ProcessorIndex is not null && sample is not null;
-        if (logicalTip && panel?.ProcessorIndex is { } processor)
-            ToolTip.SetTip(this, UiText.Format("CPU {0}: {1} · {2} · 0–100%", processor,
-                logicalSample is not null && ResourceCharts.ProcessorValue(logicalSample, processor) is { } value ? $"{value:F1}%" : "—",
-                logicalSample?.Timestamp.ToString("HH:mm:ss zzz") ?? "—"));
-        if (SelectedTimestamp is not null && !logicalTip || sample is null) ToolTip.SetIsOpen(this, false);
-        SampleHovered?.Invoke(sample);
-        InvalidateVisual();
+        this.Bind(AutomationProperties.HelpTextProperty, UiText.Bind("Left and Right inspect samples; Home selects the oldest sample; End and Escape return to Live; Option+Left/Right select automatic captures. Click captures a moment."));
     }
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -123,24 +86,19 @@ public sealed partial class CpuChart : Control
             e.Handled = true; return;
         }
         if (e.KeyModifiers != KeyModifiers.None) return;
-        if (e.Key is Key.Escape or Key.End) { ClearHover(); LiveRequested?.Invoke(); ToolTip.SetIsOpen(this, false); e.Handled = true; return; }
+        if (e.Key is Key.Escape or Key.End) { LiveRequested?.Invoke(); InvalidateVisual(); e.Handled = true; return; }
         var offset = e.Key switch { Key.Left => -1, Key.Right => 1, Key.Home => int.MinValue, _ => 0 };
         if (offset == 0 || Panels.Length == 0) return;
-        ClearHover();
         if (HistoryInspection.Navigate(_samples, RangeSeconds, SelectedTimestamp, offset) is { } sample)
         {
             SampleSelected?.Invoke(sample);
-            RefreshHover();
+            InvalidateVisual();
             if (Mode == ResourceChartMode.LogicalProcessors) UpdateProcessorAccessibility(sample);
             else AutomationProperties.SetName(this,UiText.Interpolate($"Resource history. Captured {ResourceCharts.Describe(sample)}") + TemperatureDescription(sample));
         }
         e.Handled = true;
     }
     protected override AutomationPeer OnCreateAutomationPeer() => new ControlAutomationPeer(this);
-    protected override void OnLostFocus(FocusChangedEventArgs e)
-    { base.OnLostFocus(e); ToolTip.SetIsOpen(this, false); }
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    { ToolTip.SetIsOpen(this, false); base.OnDetachedFromVisualTree(e); }
     public double Maximum(int metric) => Mode == ResourceChartMode.Temperatures ? _temperatureScale.Maximum : _maxima[metric];
     private double Minimum => Mode == ResourceChartMode.Temperatures ? _temperatureScale.Minimum : 0;
     private double Fraction(double value, int metric) => Math.Clamp((value - Minimum) / Math.Max(1, Maximum(metric) - Minimum), 0, 1);
@@ -187,7 +145,7 @@ public sealed partial class CpuChart : Control
             if (marker is not null) { CaptureSelected?.Invoke(marker); e.Handled = true; return; }
             if (HistoryInspection.Nearest(_samples, RangeSeconds, (point.X - plot.X) / plot.Width) is { } sample)
             {
-                SampleSelected?.Invoke(sample); RefreshHover(); e.Handled = true;
+                SampleSelected?.Invoke(sample); InvalidateVisual(); e.Handled = true;
             }
         }
     }
@@ -204,7 +162,7 @@ public sealed partial class CpuChart : Control
             ? UiText.Get("Resource history. Captured sample is outside the visible range") : UiText.Interpolate($"Resource history. Captured {ResourceCharts.Describe(captured)}") + TemperatureDescription(captured));
         if (Mode == ResourceChartMode.LogicalProcessors)
             UpdateProcessorAccessibility(SelectedTimestamp is null ? samples.LastOrDefault() : captured);
-        RefreshHover();
+        InvalidateVisual();
     }
     private void UpdateProcessorAccessibility(MonitorSample? current)
     {
@@ -274,13 +232,13 @@ public sealed partial class CpuChart : Control
                     var selectedMarker = SelectedTimestamp == capture.Peak.MonotonicTimestamp;
                     context.DrawGeometry(Brush(CaptureMetricIndex(capture)), new Pen(selectedMarker ? MarkerBrush : PlotBrush, selectedMarker ? 2 : 1), geometry);
                 }
-                if ((SelectedTimestamp ?? HoveredSample?.MonotonicTimestamp) is { } selected)
+                if (SelectedTimestamp is { } selected)
                 {
                     var x = X(selected, plot);
                     if (x >= plot.X && x <= plot.Right)
                     {
-                        context.DrawLine(new Pen(AxisBrush, 1, SelectedTimestamp is not null ? DashStyle.Dash : null), new(x, plot.Y), new(x, plot.Bottom));
-                        if (SelectedTimestamp is not null && Mode != ResourceChartMode.Heatmap &&
+                        context.DrawLine(new Pen(AxisBrush, 1, DashStyle.Dash), new(x, plot.Y), new(x, plot.Bottom));
+                        if (Mode != ResourceChartMode.Heatmap &&
                             _visible.FirstOrDefault(sample => sample.MonotonicTimestamp == selected) is { } sample)
                             foreach (var series in panel.Metrics)
                                 if ((panel.ProcessorIndex is { } core ? ResourceCharts.ProcessorValue(sample, core) : Value(sample, series)) is { } value)

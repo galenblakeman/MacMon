@@ -53,10 +53,11 @@ public sealed class ResourceChartTests
             window.MouseMove(new Point(plots[0].X - 5, plots[0].Center.Y));
             window.MouseDown(new Point(plots[0].X - 5, plots[0].Center.Y), MouseButton.Left);
             window.MouseUp(new Point(plots[0].X - 5, plots[0].Center.Y), MouseButton.Left);
-            Assert.That(chart.HoveredSample, Is.Null);
+            Assert.That(ToolTip.GetTip(chart), Is.Null);
             Assert.That(selections, Is.Zero);
             window.MouseMove(plots[0].Center);
-            Assert.That(chart.HoveredSample?.MonotonicTimestamp, Is.EqualTo(Samples()[60].MonotonicTimestamp));
+            Assert.That(ToolTip.GetTip(chart), Is.Null);
+            Assert.That(selections, Is.Zero);
         }
         finally { window.Close(); }
     }
@@ -119,7 +120,7 @@ public sealed class ResourceChartTests
     }
 
     [AvaloniaTest]
-    public void PointerPreviewDoesNotCaptureAndKeyboardWorksInEveryLayout()
+    public void PointerMovementDoesNotPreviewAndClickAndKeyboardWorkInEveryLayout()
     {
         foreach (var mode in Enum.GetValues<ResourceChartMode>())
         {
@@ -136,21 +137,17 @@ public sealed class ResourceChartTests
             var plot = ResourceCharts.Plot(panel);
             var point = new Point(plot.X + plot.Width / 2, plot.Y + plot.Height / 2);
             window.MouseMove(point);
-            Assert.That(chart.HoveredSample, Is.SameAs(samples[60]), mode.ToString());
+            Assert.That(ToolTip.GetTip(chart), Is.Null, mode.ToString());
             Assert.That(selected, Is.Null, "Hover must not enter Capture mode");
-            Assert.That(ToolTip.GetTip(chart)?.ToString(), mode == ResourceChartMode.LogicalProcessors
-                ? Does.Contain("CPU").And.Contain("0–100%") : Does.Contain("CPU").And.Contain("Network").And.Contain("Disk"));
             window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             Assert.That(selected, Is.SameAs(samples[60]));
             Assert.That(chart.IsFocused, Is.True);
             Assert.That(ToolTip.GetIsOpen(chart), Is.False, "Capture uses an interactive card instead of a tooltip");
-            var capturedTip = ToolTip.GetTip(chart)?.ToString();
-            if (mode == ResourceChartMode.LogicalProcessors)
-                Assert.That(capturedTip, Does.Contain("CPU").And.Contain(samples[60].Timestamp.ToString("HH:mm:ss zzz")), "Short cells retain exact captured values");
-            else Assert.That(capturedTip, Is.Null);
             window.MouseMove(new Point(plot.Right - 2, point.Y));
-            Assert.That(ToolTip.GetTip(chart)?.ToString(), Is.EqualTo(capturedTip), "Moving the pointer keeps the captured reading");
+            Assert.That(selected, Is.SameAs(samples[60]), "Pointer movement must preserve the captured sample");
+            chart.Update(samples);
+            Assert.That(ToolTip.GetTip(chart), Is.Null, "Sampling must not restore hover previews");
             void Press(Key key)
             {
                 window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
@@ -158,7 +155,7 @@ public sealed class ResourceChartTests
             }
             Press(Key.Right);
             Assert.That(selected, Is.SameAs(samples[61]));
-            Assert.That(chart.HoveredSample, Is.Null);
+            Assert.That(ToolTip.GetTip(chart), Is.Null);
             Press(Key.Home); Assert.That(selected, Is.SameAs(samples[0]));
             Press(Key.Left); Assert.That(selected, Is.SameAs(samples[0]));
             Press(Key.End); Assert.That(selected, Is.Null); Assert.That(live, Is.EqualTo(1));
@@ -166,7 +163,7 @@ public sealed class ResourceChartTests
             Press(Key.Escape); Assert.That(live, Is.EqualTo(2)); Assert.That(selected, Is.Null);
             Assert.That(ToolTip.GetIsOpen(chart), Is.False);
             window.MouseMove(new Point(-1, -1));
-            Assert.That(chart.HoveredSample, Is.Null, "Leaving the chart clears preview");
+            Assert.That(ToolTip.GetTip(chart), Is.Null, "Leaving the chart keeps hover previews disabled");
             window.Close();
         }
     }

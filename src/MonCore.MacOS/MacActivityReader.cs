@@ -10,6 +10,7 @@ public sealed record MacNetworkChoice(string Id, string Name)
 internal sealed record MacActivitySnapshot(string NetworkId, string NetworkName, ulong? Received, ulong? Sent,
     string StorageSet, ulong? Read, ulong? Written, IReadOnlyList<MacNetworkChoice> Interfaces)
 {
+    public long? LinkBitsPerSecond { get; init; }
     public IReadOnlyList<MacDiskDevice> Disks { get; init; } = [];
     public static MacActivitySnapshot Empty { get; } = new("", "Unavailable", null, null, "", null, null, []);
 }
@@ -35,9 +36,12 @@ internal sealed class MacActivityReader
             if (adapter is null || adapter.OperationalStatus != OperationalStatus.Up) return result with { Interfaces = choices };
             if (selectedId is null) _automaticId = adapter.Id;
             var counters = adapter.GetIPStatistics();
+            long? link = null;
+            try { if (adapter.Speed > 0) link = adapter.Speed; }
+            catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException) { }
             return result with
             {
-                NetworkId = adapter.Id, NetworkName = adapter.Name,
+                NetworkId = adapter.Id, NetworkName = adapter.Name, LinkBitsPerSecond = link,
                 Received = counters.BytesReceived >= 0 ? (ulong)counters.BytesReceived : null,
                 Sent = counters.BytesSent >= 0 ? (ulong)counters.BytesSent : null, Interfaces = choices
             };

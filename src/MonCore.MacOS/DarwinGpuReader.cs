@@ -4,6 +4,7 @@ namespace MonCore.MacOS;
 
 internal sealed record MacGpuSnapshot(string Id, string Name, double? Percent, ulong? UsedBytes)
 {
+    public bool CanEstimatePower { get; init; }
     internal static MacGpuSnapshot Empty { get; } = new("", "Unavailable", null, null);
 }
 
@@ -22,7 +23,11 @@ internal static class DarwinGpuReader
             finally { Release(stats); }
         });
         // Stable, explicit single-adapter semantics; do not switch to whichever GPU is busiest.
-        return devices.Where(d => d.Id.Length > 0).OrderBy(d => d.Id, StringComparer.Ordinal).FirstOrDefault() ?? MacGpuSnapshot.Empty;
+        var valid = devices.Where(d => d.Id.Length > 0).OrderBy(d => d.Id, StringComparer.Ordinal).ToArray();
+        var selected = valid.FirstOrDefault() ?? MacGpuSnapshot.Empty;
+        return selected with { CanEstimatePower = valid.Length == 1 &&
+            System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64 &&
+            selected.Name.StartsWith("Apple ", StringComparison.Ordinal) };
     }
     internal static double? Validate(double? percent) => percent is { } p && double.IsFinite(p) && p is >= 0 and <= 100 ? p : null;
 }

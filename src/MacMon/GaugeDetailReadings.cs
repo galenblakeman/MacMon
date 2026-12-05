@@ -6,7 +6,7 @@ namespace MacMon;
 public static class GaugeDetailReadings
 {
     public static IReadOnlyList<ResourceDetailRow> Create(MonitorSample? sample, MacMemorySnapshot? memory,
-        bool secondDisk, bool sensors, bool fahrenheit)
+        bool secondDisk, bool sensors, bool fahrenheit, MacSensorSnapshot? sensorSnapshot = null, MacVolumeSnapshot? volume = null, MacGpuPowerSnapshot? gpuPower = null)
     {
         var r = sample?.Resources;
         string Percent(double? n) => n is { } v && double.IsFinite(v) && v is >= 0 and <= 100 ? $"{v:F1}%" : "—";
@@ -14,9 +14,11 @@ public static class GaugeDetailReadings
         string Text(string? text) => string.IsNullOrWhiteSpace(text) ? "—" : text;
         var rows = new List<ResourceDetailRow>
         {
-            new("Processes", r?.ProcessCount?.ToString() ?? "—"),
+            FanReading(sample, sensors, sensorSnapshot),
+            new("User", Percent(sample is { IsGap: false, TotalCpuPercent: >= 0 and <= 100 } &&
+                r?.CpuKernelPercent is >= 0 and <= 100 && r.CpuKernelPercent <= sample.TotalCpuPercent
+                ? sample.TotalCpuPercent - r.CpuKernelPercent : null)) { Help = UiText.Get("User CPU") },
             new("System", Percent(r?.CpuKernelPercent)),
-            new("Clock est.", r?.CpuClockMhz is > 0 and { } clock && double.IsFinite(clock) ? $"{clock / 1000:F1} GHz" : "—"),
             new("Pressure", sample is not null && memory?.Pressure is "Normal" or "Warning" or "Critical" ? UiText.Get(memory.Pressure) : "—"),
             new("Compressed", ResourceDetails.Bytes(sample is null ? null : memory?.CompressedBytes)),
             new("Cached", ResourceDetails.Bytes(r?.CachedBytes))
@@ -24,11 +26,12 @@ public static class GaugeDetailReadings
         AddDisk(false);
         if (secondDisk) AddDisk(true);
         rows.AddRange([
-            new("Receive", Rate(r?.ReceiveBytesPerSecond)), new("Send", Rate(r?.SendBytesPerSecond)),
+            new("Session", ResourceDetails.Bytes(r?.ReceivedBytesSinceStart)) { Help = UiText.Get("Received bytes observed during this interface session") },
+            new("Link", r?.LinkBitsPerSecond is > 0 and { } speed ? ResourceGaugeHistory.LinkSpeed(speed) : "—"),
             new("Interface", Text(r?.NetworkName)),
-            new("Shared", ResourceDetails.Bytes(r?.GpuSharedMemoryUsedBytes)),
-            new("Temp", sensors && sample is not null ? SensorPresentation.Temperature(SensorPresentation.Value(sample, 4), fahrenheit) : "—"),
-            new("GPU", Text(r?.GpuName))]);
+            new("Power", SensorPresentation.GpuPowerText(sample, gpuPower)) { Help = UiText.Get("GPU power estimated from energy over the measured interval") },
+            new("GPU", Text(r?.GpuName)),
+            new("Shared", ResourceDetails.Bytes(r?.GpuSharedMemoryUsedBytes))]);
         return rows;
 
         void AddDisk(bool secondary)
@@ -36,9 +39,42 @@ public static class GaugeDetailReadings
             // Legacy aggregate traffic lives in the secondary fields, not on a second device.
             var legacy = r is not null && ResourceCharts.LegacyDisk(r);
             var available = r is not null && !(secondary && legacy);
-            rows.Add(new("Read", Rate(!available ? null : secondary || legacy ? r!.SecondaryDiskReadBytesPerSecond : r!.DiskReadBytesPerSecond)));
-            rows.Add(new("Write", Rate(!available ? null : secondary || legacy ? r!.SecondaryDiskWriteBytesPerSecond : r!.DiskWriteBytesPerSecond)));
-            rows.Add(new("Capacity", ResourceDetails.Bytes(!available || legacy ? null : secondary ? r!.SecondaryDiskTotalBytes : r!.DiskTotalBytes)));
+            var read = !available ? null : secondary || legacy ? r!.SecondaryDiskReadBytesPerSecond : r!.DiskReadBytesPerSecond;
+            var write = !available ? null : secondary || legacy ? r!.SecondaryDiskWriteBytesPerSecond : r!.DiskWriteBytesPerSecond;
+            rows.Add(new("I/O", Rate(read + write))
+            {
+                Help = UiText.Get("Read") + ": " + Rate(read) + "\n" + UiText.Get("Write") + ": " + Rate(write)
+            });
+            rows.Add(new("Latency", SensorPresentation.DiskLatencyText(!available ? null : secondary ? r!.SecondaryDiskResponseSeconds : r!.DiskResponseSeconds))
+            { Help = UiText.Get("Average I/O time for completed operations in the measured interval") });
+            var free = !available ? null : secondary ? r!.SecondaryDiskFreeBytes : r!.DiskFreeBytes;
+            var volumeFallback = !secondary && sample is { IsGap: false } && free is null && volume is not null;
+            if (volumeFallback) free = volume!.FreeBytes;
+            rows.Add(new("Free", ResourceDetails.Bytes(free))
+            {
+                Help = UiText.Get("Free") + ": " + ResourceDetails.Bytes(free) + (volumeFallback ? " · " + volume!.Path : "")
+            });
         }
     }
+    private static ResourceDetailRow FanReading(MonitorSample? sample, bool enabled, MacSensorSnapshot? snapshot)
+    {
+        var unavailable = new ResourceDetailRow("Fan", "—")
+        { Help = UiText.Get(enabled ? "Fan information unavailable" : "Hardware sensors are off") };
+        if (!enabled || sample is null || sample.IsGap || snapshot is not null &&
+            (!snapshot.IsFresh(System.Diagnostics.Stopwatch.GetTimestamp()) || snapshot.Status is not (MacSensorStatus.Monitoring or MacSensorStatus.Partial)))
+            return unavailable;
+        var fans = sample.Resources.HardwareFans.Where(fan => double.IsFinite(fan.Rpm) && fan.Rpm >= 0).ToArray();
+        if (fans.Length == 0)
+            return snapshot?.FanCount == 0
+                ? new("Fan", UiText.Get("Fanless")) { Help = UiText.Get("No fans installed") }
+                : unavailable;
+        var help = UiText.Get("Highest observed fan speed") + "\n" + string.Join("\n", fans.Select(fan =>
+        {
+            var name = fan.Name.StartsWith("Fan ", StringComparison.Ordinal) && int.TryParse(fan.Name.AsSpan(4), out var number)
+                ? UiText.Format("Fan {0}", number) : fan.Name;
+            return name + ": " + UiText.Format("{0:N0} RPM", fan.Rpm);
+        }));
+        return new("Fan", UiText.Format("{0:N0} RPM", fans.Max(fan => fan.Rpm))) { Help = help };
+    }
+
 }

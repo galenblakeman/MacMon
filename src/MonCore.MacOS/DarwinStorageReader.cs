@@ -18,6 +18,8 @@ internal static class DarwinStorageReader
                 var write = Counter(Get(counters, "Bytes (Write)"));
                 var readTime = Counter(Get(counters, "Total Time (Read)"));
                 var writeTime = Counter(Get(counters, "Total Time (Write)"));
+                var reads = Counter(Get(counters, "Operations (Read)"));
+                var writes = Counter(Get(counters, "Operations (Write)"));
                 var media = Children(driver, child =>
                 {
                     var bsd = Property(child, "BSD Name", Text);
@@ -26,11 +28,11 @@ internal static class DarwinStorageReader
                     // A GPT UUID survives reconnection and BSD renumbering. Unidentified media
                     // deliberately use a boot-scoped identity rather than silently following diskN.
                     var id = uuid is not null ? "gpt:" + uuid.ToUpperInvariant() : $"boot:{Boot}:registry:{registryId}";
-                    return new MacDiskDevice(id, $"{bsd} · {Name(child)}", $"{id}:{registryId}", read, write, Property(child, "Size", Counter), readTime, writeTime);
+                    return new MacDiskDevice(id, $"{bsd} · {Name(child)}", $"{id}:{registryId}", read, write, Property(child, "Size", Counter), readTime, writeTime, reads, writes);
                 }).Where(d => d is not null).ToArray();
                 // An unreadable/unknown driver still participates in aggregate availability.
                 return media.Length == 1 ? media[0] : new MacDiskDevice($"boot:{Boot}:registry:{registryId}",
-                    $"Block driver {registryId}", registryId.ToString(), read, write, null, readTime, writeTime);
+                    $"Block driver {registryId}", registryId.ToString(), read, write, null, readTime, writeTime, reads, writes);
             }
             finally { Release(counters); }
         });

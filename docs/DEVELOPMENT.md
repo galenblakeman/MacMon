@@ -3824,6 +3824,61 @@ at minimum widths, including the optional second disk. Render and test evidence
 is under `artifacts/gauge-pullout/`. Native AppKit drag behavior was not manually
 exercised; pointer and keyboard interactions were verified with headless input.
 
+
+CPU detail rows are User, System and Fan. User is total machine CPU minus System,
+only when both percentages are valid and consistent. Fan shows the maximum valid
+observed system-fan RPM, including zero; its tooltip lists each named fan. Fresh
+sensor metadata can confirm Fanless; disabled, stale or unknown readings show a
+dash. The CPU subtitle retains frequency and temperature together, with temperature
+units following Preferences. Frequency remains an estimate. Needle CPU gauges
+include their subtitle, and CPU subtitle text fits narrow Full/Compact columns.
+
+CPU layout validation: Release solution build passed with zero warnings, localization
+audit passed, and 298 focused gauge, pullout, sensor and Compact tests passed.
+Inspected Full/Compact minimum-width renders and the Needle subtitle. Evidence
+is in `artifacts/cpu-gauge-pullout/`; native AppKit interaction was not retested.
+
+
+Disk pullout rows end with Available, formatted from free bytes rather than device
+size. The primary row falls back to the live Data-volume snapshot, identified in
+its tooltip, matching the separate filesystem-capacity reading in resource details.
+Secondary disks use only their own reported free bytes; an unavailable reading
+stays a dash. Restored/no-live samples cannot display the volume fallback.
+
+
+Chart mouse-hover previews have been removed, including hover crosshairs and
+logical-processor tooltips. Click selection, capture cards, selected-time markers
+and keyboard inspection remain available. The chart settings cog is 18 DIP
+inside its existing 32-DIP button.
+
+### Pullout row refinement
+
+CPU order is Fan / User / System; disks end in Free; GPU order is Temp / GPU /
+Shared. Network rows are Session / Link / Interface. `MacNetworkSession` counts
+observed receive/send counter deltas independently of the rate interval; missing
+readings break delta continuity, interface changes/disconnects start a new session,
+and counter rollbacks restart the affected direction. `MacActivityReader` reads
+the selected adapter’s reported positive link speed without letting an unavailable
+speed invalidate traffic counters. These values populate the existing portable
+resource fields and use bytes for Session versus decimal bits/s for Link.
+
+GPU clock/power investigation on the development M2 Pro found no clock/power
+values in IOAccelerator PerformanceStatistics. IOReport Energy Model exposes
+GPU Energy in nJ; a read-only 0.512-second probe observed 59,704,886 nJ, about
+0.117 W over that interval. This supports pursuing an optional GPU-power estimate,
+not claiming a completed collector or cross-model validation. GPU GPUPH exposes
+OFF plus P1–P15; the observed voltage-state tables do not establish a validated
+one-to-one clock mapping. Temperature remains pending a separate collector change.
+Disk queue and response latency are not collected by the current macOS adapter.
+
+The inspected block-driver Statistics also expose operation counts and cumulative
+I/O times, so a future average I/O-time estimate is plausible. Their direct Latency
+Time counters were zero and no queue-depth statistic was exposed in this inspection.
+[Apple’s driver source](https://github.com/apple-oss-distributions/IOStorageFamily/blob/main/IOBlockStorageDriver.cpp)
+records total transfer times in nanoseconds and counts completed operations.
+Neither latency nor queue depth is implemented in this change. GPU probe scripts
+are retained under `artifacts/pullout-refinement/` for reproduction.
+
 Gauge tooltips follow WinMon’s 380-unit content width, 16-point resource-accent heading,
 13-point body, shared label widths, right-aligned values, divider rules and separate
 peak footer. Identity and long sensor rows can span both columns below their labels.
@@ -3833,6 +3888,48 @@ Live or the waiting state. A 500-unit height cap and scrolling keep long macOS
 definitions and sensor lists within the popup. Both gauge and checkbox tooltips
 use the same view and styling in Full and Compact modes.
 
+Validation: Release solution build passed with zero warnings; localization audit
+passed; the full regression suite passed 795 tests (one skipped). Inspected the
+Compact pullout with six resource columns. Logs, renders and read-only GPU probe
+scripts are in `artifacts/pullout-refinement/`.
+
+
+### GPU power and disk latency
+
+Pullouts now show I/O / Latency / Free for each disk, with separate read/write
+rates in the I/O tooltip. `DarwinStorageReader` reads completed operation counts
+alongside accumulated nanosecond timings. `MacDiskSelection.ResponseSeconds`
+uses the sum of time deltas divided by completed operation deltas. Aggregate mode
+sums counters before dividing, weighting by operation counts. Missing counters,
+resets, changed identities, invalid intervals and no completed operations produce
+unavailable values. Existing portable response-second fields retain latency in
+resource history; queue depth is not inferred.
+
+`DarwinGpuPower` subscribes lazily to IOReport Energy Model, accepts exactly one
+GPU Energy channel with known energy units, and uses monotonic counter deltas.
+It is limited to a single identified Apple GPU in an arm64 process; ambiguous or
+unsupported configurations stay unavailable. Missing samples, changed channel
+generation/units/adapter, rollbacks and gaps require fresh baselines. IOReport
+objects are released on disposal; no privileged process or service is launched.
+GPU power does not depend on the hardware-temperature helper preference.
+
+`MacFrameSource.GpuPower` is live metadata with a matching sample timestamp and
+adapter identity; Reset clears it. This keeps watts out of unrelated portable
+GPU power-percent fields. `SensorPresentation.GpuPowerText` rejects mismatched
+metadata, and the GPU pullout now shows Power / GPU / Shared. Resource details
+also expose Power. Power is not retained in resource history or CSV; latency uses
+the existing portable fields. Native smoke prints both new readings.
+
 Gauge tooltip introductions use one short sentence per resource. The full macOS
 measurement explanation remains available by hovering the introduction and through
 its accessibility help; numeric rows and the peak footer retain their measurements.
+
+Validation: Release build passed with zero warnings, localization audit passed,
+and the full regression run passed 802 tests (one skipped). Native GPU energy
+sampling and latency arithmetic were exercised; minimum-width Full/Compact
+renders were inspected. The arm64 bundle passed signing/runtime/collector smokes.
+Its native smoke observed GPU power about 0.09–0.27 W and disk average I/O times
+about 0.03–0.32 ms during those samples, with selected-disk latency also present.
+The bundle was launched from `artifacts/gpu-power-disk-latency/package/osx-arm64/`;
+logs and previews are in `artifacts/gpu-power-disk-latency/`. GPU power coverage
+on other hardware/macOS versions has not been established by this run.

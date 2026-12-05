@@ -45,7 +45,7 @@ public sealed class ResourceGauge : UserControl
     private readonly TextBlock _value = new() { Name = "GaugeValue", FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _scale = new() { Name = "GaugeCorner", Classes = { "label" }, FontSize = 10, VerticalAlignment = VerticalAlignment.Center };
     private readonly Control _peakIcon;
-    private readonly TextBlock _detail = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _detail = new() { Name = "GaugeDetail", FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ResourceGaugeMarks _marks = new() { IsHitTestVisible = false };
     private readonly ResourceDetailsView _tip = new();
     private readonly ResourceDetailsView _seriesTip = new();
@@ -85,6 +85,7 @@ public sealed class ResourceGauge : UserControl
         {
             if (change.Property == ToolTip.IsOpenProperty && ToolTip.GetIsOpen(this)) RefreshTooltip();
         };
+        SizeChanged += (_, _) => FitCpuDetail();
         Refresh();
     }
     public void EnableDetails(Func<ResourceDetailSnapshot> provider) { _detailsProvider = provider; ToolTip.SetTip(this, _tip); ToolTip.SetTip(SeriesToggle, _seriesTip); }
@@ -151,7 +152,7 @@ public sealed class ResourceGauge : UserControl
         var outerInset = Parent is Border border ? border.Padding.Right + border.BorderThickness.Right : 0;
         _scale.Margin = new Thickness(4, 0, Math.Max(0, 12 - outerInset), 0);
         _detail.Text = (Title is "Memory" or "CPU" ? _description.Split('\n').FirstOrDefault() : _description.Split('\n').LastOrDefault()) ?? "";
-        if (Title == "CPU") _detail.Text = _detail.Text.Split(" · ").Last();
+        FitCpuDetail();
         var peak = _reading.Peak is { } p ? (_reading.Scale == "0–100%" ? $"{p:F1}%" : Title == "Network" ? ResourceGaugeHistory.NetworkRate(p) : ResourceGaugeHistory.Rate(p)) : "—";
         var accessible = UiText.Format("{0}: {1}. {2}. Scale {3}. Peak over {4} minutes: {5}.", UiText.Get(Title), _reading.Text, _description, _reading.Scale, _reading.WindowSeconds / 60, _reading.PeakText);
         AutomationProperties.SetName(this, accessible);
@@ -164,6 +165,16 @@ public sealed class ResourceGauge : UserControl
         _marks.Kind = NormalizeStyle(GaugeStyle); _marks.Fill = Fill; _marks.Track = Track; _marks.Outline = Outline; _marks.Marker = Marker; _marks.Reading = _reading;
         _marks.InvalidateVisual();
         LayoutReadout();
+    }
+    private void FitCpuDetail()
+    {
+        if (Title != "CPU" || Bounds.Width <= 0) return;
+        var style = NormalizeStyle(GaugeStyle);
+        var size = IsCompact ? 11 : style is "Bowl" or "Needle" or "SegmentedArc" ? 13 : 14;
+        var width = Math.Max(1, Bounds.Width - (style == "LeftBar" ? 30 : 0));
+        var desired = new FormattedText(_detail.Text ?? "", System.Globalization.CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight, new Typeface(_detail.FontFamily), size, _detail.Foreground ?? Brushes.White).Width;
+        _detail.FontSize = size * (desired > 0 ? Math.Min(1, width / desired) : 1);
     }
     private string _layout = "";
     private void RefreshCheck()
@@ -206,7 +217,11 @@ public sealed class ResourceGauge : UserControl
             var bowl = new Grid { Margin = new Thickness(0, 4, 0, 0) };
             bowl.Children.Add(_marks); Grid.SetRow(bowl, 1); root.Children.Add(bowl);
             _value.HorizontalAlignment = HorizontalAlignment.Center; _value.VerticalAlignment = VerticalAlignment.Bottom;
-            if (style == "Needle") { root.Children.Add(_value); Grid.SetRow(_value, 2); }
+            if (style == "Needle")
+            {
+                Control readout = Title == "CPU" ? new StackPanel { Spacing = 1, Children = { _value, _detail } } : _value;
+                root.Children.Add(readout); Grid.SetRow(readout, 2);
+            }
             else { bowl.Children.Add(_value); root.Children.Add(_detail); Grid.SetRow(_detail, 2); }
             _detail.TextAlignment = TextAlignment.Center;
         }

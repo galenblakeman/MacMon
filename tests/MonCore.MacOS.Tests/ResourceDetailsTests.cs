@@ -73,11 +73,11 @@ public sealed class ResourceDetailsTests
         var model = Snapshot(ResourceMetric.Memory);
         Assert.That(Row(model, "Available estimate"), Is.EqualTo("6.0 GiB"));
         Assert.That(Row(model, "Cached"), Is.EqualTo("2.0 GiB"));
-        Assert.That(Row(model, "Compressed storage"), Is.EqualTo("1.0 GiB"));
+        Assert.That(Row(model, "Compressed"), Is.EqualTo("1.0 GiB"));
         Assert.That(Row(model, "Pressure"), Is.EqualTo("Normal"));
         Assert.That(model.DefinitionHelp, Does.Contain("not guaranteed allocatable").And.Contain("live adapter metadata"));
         model = ResourceDetails.Create(ResourceMetric.Memory, Sample(), new(null, null, 0, "Unavailable"), GaugeReading.Empty, 10);
-        Assert.That(Row(model, "Compressed storage"), Is.EqualTo("0.0 B"));
+        Assert.That(Row(model, "Compressed"), Is.EqualTo("0.0 B"));
         Assert.That(Row(model, "Pressure"), Is.EqualTo("—"));
     }
 

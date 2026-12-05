@@ -11,6 +11,7 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader
     private bool _disposed;
     private readonly MacActivityReader _activity = new();
     private readonly DarwinCpuFrequency _frequency = new();
+    private readonly DarwinGpuPower _gpuPower = new();
 
     public DarwinSystemReader()
     {
@@ -49,8 +50,10 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader
             // Capacity failure must not discard an otherwise useful CPU sample.
         }
 
+        var gpu = DarwinGpuReader.Read();
+        var gpuEnergy = _gpuPower.Read(gpu);
         return new SystemObservation(timestamp, instant, cpu, _logicalProcessors,
-            memory, volumePath, free, total) { ProcessorCounters = processors, Memory = ReadMemory(memory), Activity = _activity.Read(networkId), CpuClockMhz = _frequency.Read(true, _logicalProcessors), Gpu = DarwinGpuReader.Read() };
+            memory, volumePath, free, total) { ProcessorCounters = processors, Memory = ReadMemory(memory), Activity = _activity.Read(networkId), CpuClockMhz = _frequency.Read(true, _logicalProcessors), Gpu = gpu, GpuEnergy = gpuEnergy };
     }
 
     private IReadOnlyList<CpuCounters>? ReadProcessors()
@@ -119,6 +122,7 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader
         if (_disposed) return;
         _disposed = true;
         _frequency.Dispose();
+        _gpuPower.Dispose();
         if (_host != 0) _ = MachPortDeallocate(TaskSelfTrap(), _host);
     }
 

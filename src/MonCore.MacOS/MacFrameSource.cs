@@ -51,6 +51,7 @@ public sealed class MacFrameSource : IFrameSource
     }
     private Dictionary<ProcessLifetimeIdentity, MacProcessObservation> _previousProcesses = [];
     private SystemObservation? _previous;
+    private readonly MacNetworkSession _networkSession = new();
     private bool _disposed;
 
     public MacFrameSource() : this(new DarwinSystemReader(), new MacProcessReader(), new MacConnectionsReader()) { }
@@ -73,6 +74,8 @@ public sealed class MacFrameSource : IFrameSource
         .GroupBy(d => d.Id).Where(g => g.Count() == 1).Select(g => new MacDiskChoice(g.Key, g.First().Name)).ToArray();
     private MacVolumeSnapshot _volume = new("/System/Volumes/Data", null, null);
     public MacVolumeSnapshot Volume => Volatile.Read(ref _volume);
+    private MacGpuPowerSnapshot _gpuPower = new(0, "", null);
+    public MacGpuPowerSnapshot GpuPower => Volatile.Read(ref _gpuPower);
     private string? _networkId;
     public string? NetworkInterfaceId { get => Volatile.Read(ref _networkId); set => Volatile.Write(ref _networkId, value); }
     private MacActivitySnapshot _activity = MacActivitySnapshot.Empty;
@@ -95,6 +98,7 @@ public sealed class MacFrameSource : IFrameSource
         Volatile.Write(ref _memory, current.Memory);
         Volatile.Write(ref _activity, current.Activity);
         Volatile.Write(ref _volume, new(current.VolumePath, current.VolumeFreeBytes, current.VolumeTotalBytes));
+        var networkSession = _networkSession.Observe(current.Activity);
         var primaryDisk = MacDiskSelection.Resolve(current.Activity, PrimaryDiskId, true);
         var secondaryDisk = MacDiskSelection.Resolve(current.Activity, SecondaryDiskId, false);
         var batch = _processReader?.Read() ?? new MacProcessBatch([], 0);
@@ -185,21 +189,28 @@ public sealed class MacFrameSource : IFrameSource
                 ProcessCount = batch.EnumerationAvailable ? checked((uint)(processes.Count + batch.UnavailableProcesses)) : null,
                 DiskName = primaryDisk.Name,
                 DiskTotalBytes = primaryDisk.Size,
+                DiskResponseSeconds = MacDiskSelection.ResponseSeconds(_priorPrimaryDisk, primaryDisk, intervalValid),
                 DiskActivePercent = MacDiskSelection.ActivityPercent(_priorPrimaryDisk, primaryDisk, seconds, intervalValid),
                 DiskReadBytesPerSecond = MacDiskSelection.Rate(_priorPrimaryDisk, primaryDisk, seconds, intervalValid, true),
                 DiskWriteBytesPerSecond = MacDiskSelection.Rate(_priorPrimaryDisk, primaryDisk, seconds, intervalValid, false),
                 NetworkId = current.Activity.NetworkId,
                 NetworkName = current.Activity.NetworkName,
+                LinkBitsPerSecond = current.Activity.LinkBitsPerSecond,
+                ReceivedBytesSinceStart = networkSession.Received,
+                SentBytesSinceStart = networkSession.Sent,
                 ReceiveBytesPerSecond = NetworkRate(before, current, seconds, intervalValid, true),
                 SendBytesPerSecond = NetworkRate(before, current, seconds, intervalValid, false),
                 SecondaryDiskName = secondaryDisk.Name,
                 SecondaryDiskTotalBytes = secondaryDisk.Size,
+                SecondaryDiskResponseSeconds = MacDiskSelection.ResponseSeconds(_priorSecondaryDisk, secondaryDisk, intervalValid),
                 SecondaryDiskActivePercent = MacDiskSelection.ActivityPercent(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid),
                 SecondaryDiskReadBytesPerSecond = MacDiskSelection.Rate(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid, true),
                 SecondaryDiskWriteBytesPerSecond = MacDiskSelection.Rate(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid, false)
             }
         };
         if (HardwareSensorsEnabled) sample = sample with { Resources = Sensors.Apply(sample.Resources) };
+        Volatile.Write(ref _gpuPower, new(current.MonotonicTimestamp, current.Gpu.Id,
+            DarwinGpuPower.Calculate(before?.GpuEnergy, current.GpuEnergy, current.Gpu.Id, intervalValid)));
         _priorPrimaryDisk = primaryDisk; _priorSecondaryDisk = secondaryDisk;
         // Baseline and wake gaps are expected. A failed native CPU read is reported separately.
         return new CapturedFrame(sample, Error: current.Cpu is null ? SamplingError.CpuUnavailable :
@@ -285,6 +296,7 @@ public sealed class MacFrameSource : IFrameSource
     public void Reset()
     {
         _previous = null;
+        Volatile.Write(ref _gpuPower, new(0, "", null));
         _priorPrimaryDisk = _priorSecondaryDisk = null;
         _previousProcesses.Clear();
         // A failed resource capture drops interval baselines, not the user's observed traffic session.
@@ -310,6 +322,7 @@ internal sealed record SystemObservation(
     ulong? TotalMemoryBytes, string VolumePath, ulong? VolumeFreeBytes, ulong? VolumeTotalBytes)
 {
     public IReadOnlyList<CpuCounters>? ProcessorCounters { get; init; }
+    public MacGpuEnergySnapshot? GpuEnergy { get; init; }
     public MacGpuSnapshot Gpu { get; init; } = MacGpuSnapshot.Empty;
     public double? CpuClockMhz { get; init; }
     public MacActivitySnapshot Activity { get; init; } = MacActivitySnapshot.Empty;

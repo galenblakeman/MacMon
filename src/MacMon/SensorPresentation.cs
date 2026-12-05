@@ -9,6 +9,18 @@ public static class SensorPresentation
         ? TemperatureAxis(value, fahrenheit) : "—";
     public static string TemperatureAxis(double value, bool fahrenheit) => fahrenheit
         ? UiText.Format("{0:F0} °F", value * 9 / 5 + 32) : UiText.Format("{0:F0} °C", value);
+    public static string CpuSubtitle(MonitorSample sample, bool sensors, bool fahrenheit)
+    {
+        var frequency = !sample.IsGap && sample.Resources.CpuClockMhz is > 0 and { } mhz && double.IsFinite(mhz)
+            ? $"{mhz / 1000:F1} GHz" : "—";
+        return sensors ? frequency + " · " + Temperature(Value(sample, 0), fahrenheit) : frequency;
+    }
+    public static string GpuPowerText(MonitorSample? sample, MacGpuPowerSnapshot? power) =>
+        sample is { IsGap: false } && power is not null && power.SampleTimestamp == sample.MonotonicTimestamp &&
+        power.AdapterId.Length > 0 && power.AdapterId == sample.Resources.GpuId && power.Watts is { } watts &&
+        double.IsFinite(watts) && watts is >= 0 and <= 10000 ? UiText.Format("{0:0.00} W", watts) : "—";
+    public static string DiskLatencyText(double? seconds) => seconds is { } value && double.IsFinite(value) && value >= 0 && double.IsFinite(value * 1000)
+        ? UiText.Format("{0:0.00} ms", value * 1000) : "—";
     public static CaptureMetric Metric(int metric) => metric switch
     { 4 => CaptureMetric.GpuTemperature, 3 => CaptureMetric.PrimaryDiskTemperature, 5 => CaptureMetric.SecondaryDiskTemperature, _ => CaptureMetric.CpuTemperature };
     public static double? Value(MonitorSample sample, int metric) => sample.IsGap ? null : ThermalMetrics.Value(Metric(metric), sample.Resources);

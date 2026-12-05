@@ -110,12 +110,13 @@ public sealed partial class GaugeDetailsStrip : UserControl
             var reading = readings[i];
             var (label, value) = _cells[i];
             label.Text = UiText.Get(reading.Label); value.Text = reading.Value;
-            ToolTip.SetTip(label, UiText.Get(reading.Label switch
+            ToolTip.SetTip(label, reading.Help ?? UiText.Get(reading.Label switch
             {
                 "Processes" => "Enumerated processes", "System" => "System CPU", "Clock est." => "Clock estimate",
-                "Compressed" => "Compressed storage", "Capacity" => "Device capacity",
-                "Shared" => "Shared memory in use", "Temp" => "Temperature", _ => reading.Label
-            })); ToolTip.SetTip(value, value.Text);
+                "Capacity" => "Device capacity",
+                "Shared" => "Used Memory", "Temp" => "Temperature", _ => reading.Label
+            })); ToolTip.SetTip(value, reading.Help ?? value.Text);
+            AutomationProperties.SetHelpText(value, reading.Help);
             AutomationProperties.SetName(value, $"{label.Text}: {value.Text}");
         }
     }

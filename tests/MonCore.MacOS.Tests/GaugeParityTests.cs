@@ -19,7 +19,7 @@ public sealed class GaugeParityTests
     {
         var gauge = new ResourceGauge { Title = "GPU", Width = 140 };
         gauge.EnableDetails(() => new("GPU", "Live · updated 12:00:00 · " + new string('x', 80), new string('x', 500),
-            [new("Registry identity", new string('x', 150)), new("Shared memory in use", "2.0 GiB")]));
+            [new("Registry identity", new string('x', 150)), new("Used Memory", "2.0 GiB")]));
         var window = new Window { Width = 800, Height = 700, Content = new Grid { Children = { gauge } } };
         try
         {

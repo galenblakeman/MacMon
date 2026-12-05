@@ -49,6 +49,50 @@ public sealed class DiskMonitoringTests
         Assert.That(gauges.Readings[3].Peak, Is.EqualTo(5));
     }
 
+    [Test]
+    public void LatencyUsesCompletedOperationDeltasAndRejectsIdleResetAndChangedSources()
+    {
+        var before = new MacDiskCounters("a", "disk0", 100, 100, 1000, 10_000_000, 1, 10, 0);
+        var current = before with { ReadNanoseconds = 50_000_000, ReadOperations = 20 };
+        Assert.That(MacDiskSelection.ResponseSeconds(before, current, true), Is.EqualTo(.004));
+        Assert.That(MacDiskSelection.ResponseSeconds(current, current, true), Is.Null, "No completed I/O is unavailable, not zero latency");
+        Assert.That(MacDiskSelection.ResponseSeconds(before, current, false), Is.Null);
+        Assert.That(MacDiskSelection.ResponseSeconds(null, current, true), Is.Null);
+        Assert.That(MacDiskSelection.ResponseSeconds(before, current with { Id = "replacement" }, true), Is.Null);
+        Assert.That(MacDiskSelection.ResponseSeconds(before, current with { ReadOperations = null }, true), Is.Null);
+        Assert.That(MacDiskSelection.ResponseSeconds(before, current with { ReadOperations = 1 }, true), Is.Null);
+        Assert.That(MacDiskSelection.ResponseSeconds(before, current with { ReadNanoseconds = 1 }, true), Is.Null);
+    }
+
+    [Test]
+    public void AggregateLatencyIsWeightedByOperationCountsAndRequiresEveryDriver()
+    {
+        var first = Device("a", 100) with { ReadNanoseconds = 10_000_000, WriteNanoseconds = 1, ReadOperations = 10, WriteOperations = 0 };
+        var second = first with { Id = "b", CounterIdentity = "b" };
+        var before = MacDiskSelection.Resolve(Activity(first, second), null, true);
+        var after = MacDiskSelection.Resolve(Activity(first with { ReadNanoseconds = 50_000_000, ReadOperations = 20 },
+            second with { ReadNanoseconds = 20_000_000, ReadOperations = 20 }), null, true);
+        Assert.That(MacDiskSelection.ResponseSeconds(before, after, true), Is.EqualTo(.0025));
+        Assert.That(MacDiskSelection.Resolve(Activity(first, second with { ReadOperations = null }), null, true).ReadOperations, Is.Null);
+        Assert.That(MacDiskSelection.Resolve(Activity(first with { ReadOperations = ulong.MaxValue }, second), null, true).ReadOperations, Is.Null);
+    }
+
+    [Test]
+    public void FramePublishesLatencyForBothSelectedDisks()
+    {
+        var first = Device("a", 100) with { ReadNanoseconds = 10_000_000, WriteNanoseconds = 1, ReadOperations = 10, WriteOperations = 0 };
+        var second = first with { Id = "b", CounterIdentity = "b" };
+        SystemObservation Observation(int s, MacDiskDevice a, MacDiskDevice b) => new(DateTimeOffset.UnixEpoch.AddSeconds(s),
+            (s + 1L) * Stopwatch.Frequency, new(10, 10, (uint)(100 + s), 0), 4, 1000, "/data", 500, 1000) { Activity = Activity(a, b) };
+        using var source = new MacFrameSource(new Reader([Observation(0, first, second), Observation(1,
+            first with { ReadNanoseconds = 50_000_000, ReadOperations = 20 }, second with { ReadNanoseconds = 20_000_000, ReadOperations = 20 })]))
+            { PrimaryDiskId = "a", SecondaryDiskId = "b" };
+        Assert.That(source.Capture(new()).Full.Resources.DiskResponseSeconds, Is.Null);
+        var r = source.Capture(new()).Full.Resources;
+        Assert.That(r.DiskResponseSeconds, Is.EqualTo(.004));
+        Assert.That(r.SecondaryDiskResponseSeconds, Is.EqualTo(.001));
+    }
+
     private static MacDiskDevice Device(string id, ulong count, string generation = "one") => new(id, "disk1 · Test SSD", id + generation, count, count, 1000000);
     private static MacActivitySnapshot Activity(params MacDiskDevice[] devices) => MacActivitySnapshot.Empty with { StorageSet = "all", Read = 1000, Written = 1000, Disks = devices };
     [Test]

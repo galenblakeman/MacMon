@@ -11,7 +11,7 @@ public sealed partial class MainWindow
         if (_closing || CompactMode == compact) return;
         ToggleChartControls.Flyout?.Hide();
         _captureCard.Hide();
-        Chart.ClearHover();
+
         HideResourceDetails();
         _viewState.ObserveSize(ClientSize, WindowState == WindowState.Normal);
         _viewState.ObservePosition(Position, IsVisible && WindowState == WindowState.Normal);

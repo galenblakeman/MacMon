@@ -63,7 +63,6 @@ public sealed partial class MainWindow
             { _captureCard.FocusActions(); args.Handled = true; }
         };
         Chart.DetachedFromVisualTree += (_, _) => _captureCard.Hide();
-        Chart.SampleHovered += _ => UpdateChartReadout();
         Chart.LiveRequested += ReturnToLive;
         ChartModeBox.ItemsSource = AvailableChartChoices;
         foreach (var index in new[] { 0, 1, 3, 5, 2, 4 })
@@ -153,7 +152,7 @@ public sealed partial class MainWindow
             finally { _restoringCharts = false; }
         }
         ApplyPanelVisibility();
-        Chart.ClearHover(); Chart.InvalidateVisual(); UpdateChartLabels();
+        Chart.InvalidateVisual(); UpdateChartLabels();
     }
     private void SetPanelCollapsed(bool chart, bool collapsed)
     {
@@ -172,7 +171,7 @@ public sealed partial class MainWindow
         {
             if (ChartBody.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin || ChartLegend.IsKeyboardFocusWithin) ToggleChartPanel.Focus();
             ToggleChartControls.Flyout?.Hide();
-            _captureCard.Hide(); Chart.ClearHover();
+            _captureCard.Hide();
         }
         if (_preferences.ActivityPanelCollapsed && DataTabs.Items.OfType<TabItem>().Any(item => item.Content is Control content && content.IsKeyboardFocusWithin))
             ToggleActivityPanel.Focus();
@@ -218,7 +217,7 @@ public sealed partial class MainWindow
         {
             _captureCard.Hide();
             if (!_historyOrigins.SameBoot(TrailHistory().LastOrDefault(), sample)) ClearSelection();
-            _inspection.Select(sample); Chart.ClearHover(); Update();
+            _inspection.Select(sample); Update();
         }
     }
     private void UpdateCaptureCard()
@@ -244,7 +243,7 @@ public sealed partial class MainWindow
     {
         _captureCard.Hide();
         if (!_historyOrigins.SameBoot(TrailHistory().LastOrDefault(), _session.LatestFull)) ClearSelection();
-        _inspection.Live(); Chart.ClearHover(); Update();
+        _inspection.Live(); Update();
     }
     private void UpdateChartLabels() => UpdateChartReadout();
 }

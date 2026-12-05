@@ -20,11 +20,13 @@ public sealed class GaugeDetailsStripTests
         Resources = new()
         {
             CpuKernelPercent = 4, ProcessCount = 231, CpuClockMhz = 3200, CachedBytes = 2UL << 30,
+            CpuTemperature = new(Guid.NewGuid(), "AppleSMC/CPU", "CPU", "cpu", "CPU", 58, "AppleSMC"),
+            HardwareFans = [new("Left fan", 1200, false), new("Right fan", 2200, false)],
             DiskName = "disk0", DiskReadBytesPerSecond = 1024, DiskWriteBytesPerSecond = 2048,
             DiskTotalBytes = 500UL << 30, SecondaryDiskName = "disk2", SecondaryDiskReadBytesPerSecond = 4096,
-            SecondaryDiskTotalBytes = 1000UL << 30, NetworkName = "Wi-Fi adapter with a very long name",
-            ReceiveBytesPerSecond = 512, SendBytesPerSecond = 256, GpuName = "Apple GPU with a very long device name",
-            GpuSharedMemoryUsedBytes = 1UL << 30
+            SecondaryDiskTotalBytes = 1000UL << 30, SecondaryDiskWriteBytesPerSecond = 0, NetworkName = "Wi-Fi adapter with a very long name",
+            ReceiveBytesPerSecond = 512, SendBytesPerSecond = 256, ReceivedBytesSinceStart = 20UL << 20, LinkBitsPerSecond = 1_000_000_000, GpuName = "Apple GPU with a very long device name",
+            GpuSharedMemoryUsedBytes = 1UL << 30, GpuId = "apple-gpu", DiskResponseSeconds = .00125, SecondaryDiskResponseSeconds = .0025
         }
     };
 
@@ -34,13 +36,25 @@ public sealed class GaugeDetailsStripTests
         var memory = new MacMemorySnapshot(10UL << 30, 2UL << 30, 1UL << 30, "Normal");
         var rows = GaugeDetailReadings.Create(Sample(), memory, true, false, false);
         Assert.That(rows.Count, Is.EqualTo(18));
-        Assert.That(rows[0].Value, Is.EqualTo("231"));
+        Assert.That(rows[1].Value, Is.EqualTo("20.0%"));
         Assert.That(rows[3].Value, Is.EqualTo(UiText.Get("Normal")));
-        Assert.That(rows[6].Value, Is.EqualTo(ResourceGaugeHistory.Rate(1024)));
+        Assert.That(rows[6].Value, Is.EqualTo(ResourceGaugeHistory.Rate(3072)));
         Assert.That(rows[9].Value, Is.EqualTo(ResourceGaugeHistory.Rate(4096)));
-        Assert.That(rows[15].Value, Is.EqualTo(ResourceDetails.Bytes(1UL << 30)));
-        Assert.That(rows[16].Value, Is.EqualTo("—"));
+        Assert.That(rows[17].Value, Is.EqualTo(ResourceDetails.Bytes(1UL << 30)));
+        Assert.That(rows[15].Value, Is.EqualTo("—"));
         Assert.That(GaugeDetailReadings.Create(null, memory, true, true, false).All(row => row.Value == "—"), Is.True);
+    }
+
+    [Test]
+    public void PulloutRowsFollowTheRequestedOrderAndNetworkUnits()
+    {
+        var rows = GaugeDetailReadings.Create(Sample(), null, true, true, false);
+        Assert.That(rows.Take(3).Select(r => r.Label), Is.EqualTo(new[] { "Fan", "User", "System" }));
+        Assert.That(rows.Skip(6).Take(3).Select(r => r.Label), Is.EqualTo(new[] { "I/O", "Latency", "Free" }));
+        Assert.That(rows.Skip(12).Take(3).Select(r => r.Label), Is.EqualTo(new[] { "Session", "Link", "Interface" }));
+        Assert.That(rows[12].Value, Is.EqualTo(ResourceDetails.Bytes(20UL << 20)));
+        Assert.That(rows[13].Value, Is.EqualTo("1.0 Gbps"));
+        Assert.That(rows.Skip(15).Select(r => r.Label), Is.EqualTo(new[] { "Power", "GPU", "Shared" }));
     }
 
     [Test]
@@ -48,27 +62,127 @@ public sealed class GaugeDetailsStripTests
     {
         var sample = Sample();
         sample = sample with { Resources = sample.Resources with {
-            DiskName = "/System/Volumes/Data", DiskReadBytesPerSecond = null, DiskWriteBytesPerSecond = null,
+            DiskName = "/System/Volumes/Data", DiskResponseSeconds = null, SecondaryDiskResponseSeconds = null, DiskReadBytesPerSecond = null, DiskWriteBytesPerSecond = null,
             SecondaryDiskReadBytesPerSecond = 4096, SecondaryDiskWriteBytesPerSecond = 2048,
-            CpuClockMhz = double.PositiveInfinity, CpuKernelPercent = double.NaN, ReceiveBytesPerSecond = -1 } };
+            CpuClockMhz = double.PositiveInfinity, CpuKernelPercent = double.NaN, ReceiveBytesPerSecond = -1, ReceivedBytesSinceStart = null, LinkBitsPerSecond = null } };
         var rows = GaugeDetailReadings.Create(sample, null, true, false, false);
         Assert.That(rows[1].Value, Is.EqualTo("—"));
         Assert.That(rows[2].Value, Is.EqualTo("—"));
-        Assert.That(rows[6].Value, Is.EqualTo(ResourceGaugeHistory.Rate(4096)));
-        Assert.That(rows[7].Value, Is.EqualTo(ResourceGaugeHistory.Rate(2048)));
+        Assert.That(rows[6].Value, Is.EqualTo(ResourceGaugeHistory.Rate(6144)));
+        Assert.That(rows[7].Value, Is.EqualTo("—"));
         Assert.That(rows.Skip(8).Take(5).All(row => row.Value == "—"), Is.True);
     }
 
     [Test]
-    public void GpuTemperatureRespectsSensorPreferenceAndUnit()
+    public void DiskAvailableRowsUseFreeSpaceAndIdentifyTheFallbackVolume()
     {
-        const string json = """{"Status":"Monitoring","Cpu":{"Id":"cpu","Name":"CPU","Celsius":58},"Gpu":{"Id":"gpu","Name":"GPU","Celsius":52},"FanCount":0,"Fans":[]}""";
         var sample = Sample();
-        sample = sample with { Resources = MacSensorReader.Parse(json, Guid.NewGuid(), System.Diagnostics.Stopwatch.GetTimestamp())
-            .Apply(sample.Resources with { GpuId = "apple-gpu" }) };
-        Assert.That(GaugeDetailReadings.Create(sample, null, false, true, false)[13].Value, Is.EqualTo("52 °C"));
-        Assert.That(GaugeDetailReadings.Create(sample, null, false, true, true)[13].Value, Is.EqualTo("126 °F"));
-        Assert.That(GaugeDetailReadings.Create(sample, null, false, false, false)[13].Value, Is.EqualTo("—"));
+        var volume = new MacVolumeSnapshot("/System/Volumes/Data", 30UL << 30, 500UL << 30);
+        var rows = GaugeDetailReadings.Create(sample, null, true, false, false, volume: volume);
+        Assert.That(rows[8].Label, Is.EqualTo("Free"));
+        Assert.That(rows[8].Value, Is.EqualTo(ResourceDetails.Bytes(30UL << 30)));
+        Assert.That(rows[8].Help, Does.Contain(volume.Path));
+        Assert.That(rows[11].Label, Is.EqualTo("Free"));
+        Assert.That(rows[11].Value, Is.EqualTo("—"));
+        sample = sample with { Resources = sample.Resources with { DiskFreeBytes = 0, SecondaryDiskFreeBytes = 12UL << 30 } };
+        rows = GaugeDetailReadings.Create(sample, null, true, false, false, volume: volume);
+        Assert.That(rows[8].Value, Is.EqualTo(ResourceDetails.Bytes(0)));
+        Assert.That(rows[11].Value, Is.EqualTo(ResourceDetails.Bytes(12UL << 30)));
+        rows = GaugeDetailReadings.Create(null, null, true, false, false, volume: volume);
+        Assert.That(rows[8].Value, Is.EqualTo("—"));
+        Assert.That(rows[11].Value, Is.EqualTo("—"));
+    }
+
+    [Test]
+    public void GpuPowerRequiresMatchingLiveMetadataAndIsIndependentOfTemperaturePreference()
+    {
+        var sample = Sample();
+        var power = new MacGpuPowerSnapshot(sample.MonotonicTimestamp, sample.Resources.GpuId, 1.25);
+        foreach (var sensors in new[] { false, true })
+        foreach (var fahrenheit in new[] { false, true })
+            Assert.That(GaugeDetailReadings.Create(sample, null, false, sensors, fahrenheit, gpuPower: power)[12].Value, Is.EqualTo("1.25 W"));
+        foreach (var unavailable in new[] { power with { AdapterId = "other" }, power with { SampleTimestamp = 999 }, power with { Watts = double.NaN }, power with { Watts = -1 } })
+            Assert.That(GaugeDetailReadings.Create(sample, null, false, true, false, gpuPower: unavailable)[12].Value, Is.EqualTo("—"));
+        Assert.That(SensorPresentation.GpuPowerText(sample with { IsGap = true }, power), Is.EqualTo("—"));
+        Assert.That(SensorPresentation.GpuPowerText(null, power), Is.EqualTo("—"));
+        var rows = GaugeDetailReadings.Create(sample, null, true, false, false);
+        Assert.That(rows[7].Value, Is.EqualTo("1.25 ms"));
+        Assert.That(rows[10].Value, Is.EqualTo("2.50 ms"));
+    }
+
+    [Test]
+    public void CpuUserShareRequiresConsistentMachineTotals()
+    {
+        var sample = Sample();
+        foreach (var total in new double?[] { null, double.NaN, double.PositiveInfinity, -1, 101, 3 })
+            Assert.That(GaugeDetailReadings.Create(sample with { TotalCpuPercent = total }, null, false, false, false)[1].Value, Is.EqualTo("—"));
+        Assert.That(GaugeDetailReadings.Create(sample with { TotalCpuPercent = 4 }, null, false, false, false)[1].Value, Is.EqualTo("0.0%"));
+    }
+
+    [Test]
+    public void FanRowShowsMaximumNamedSpeedsAndExplicitAvailability()
+    {
+        var sample = Sample();
+        var snapshot = new MacSensorSnapshot(MacSensorStatus.Monitoring, Guid.NewGuid(), System.Diagnostics.Stopwatch.GetTimestamp(), null, null, 2, []);
+        ResourceDetailRow Fan(MonitorSample? value, bool enabled = true, MacSensorSnapshot? metadata = null) =>
+            GaugeDetailReadings.Create(value, null, false, enabled, false, metadata ?? snapshot)[0];
+        var reading = Fan(sample);
+        Assert.That(reading.Value, Is.EqualTo("2,200 RPM"));
+        Assert.That(reading.Help, Does.Contain("Left fan: 1,200 RPM").And.Contain("Right fan: 2,200 RPM"));
+        Assert.That(Fan(sample, false).Value, Is.EqualTo("—"));
+        Assert.That(Fan(null).Value, Is.EqualTo("—"));
+        Assert.That(Fan(sample with { IsGap = true }).Value, Is.EqualTo("—"));
+        Assert.That(Fan(sample, metadata: snapshot with { ObservedAt = 1 }).Value, Is.EqualTo("—"));
+        sample = sample with { Resources = sample.Resources with { HardwareFans = [] } };
+        Assert.That(Fan(sample).Value, Is.EqualTo("—"));
+        Assert.That(Fan(sample, metadata: snapshot with { FanCount = 0 }).Value, Is.EqualTo(UiText.Get("Fanless")));
+        sample = sample with { Resources = sample.Resources with { HardwareFans = [new("Fan 1", 0, false)] } };
+        Assert.That(Fan(sample).Value, Is.EqualTo("0 RPM"));
+        sample = sample with { Resources = sample.Resources with { HardwareFans = [new("Bad", double.NaN, false), new("Bad", -1, false)] } };
+        Assert.That(Fan(sample).Value, Is.EqualTo("—"));
+    }
+
+    [Test]
+    public void CpuSubtitleKeepsFrequencyAndTemperatureAndHandlesMissingReadings()
+    {
+        var sample = Sample();
+        Assert.That(SensorPresentation.CpuSubtitle(sample, true, false), Is.EqualTo("3.2 GHz · 58 °C"));
+        Assert.That(SensorPresentation.CpuSubtitle(sample, true, true), Is.EqualTo("3.2 GHz · 136 °F"));
+        Assert.That(SensorPresentation.CpuSubtitle(sample, false, false), Is.EqualTo("3.2 GHz"));
+        sample = sample with { Resources = sample.Resources with { CpuClockMhz = double.PositiveInfinity } };
+        Assert.That(SensorPresentation.CpuSubtitle(sample, true, false), Is.EqualTo("— · 58 °C"));
+        Assert.That(SensorPresentation.CpuSubtitle(sample with { IsGap = true }, true, false), Is.EqualTo("— · —"));
+    }
+
+    [AvaloniaTest]
+    public void CpuSubtitleFitsEveryStyleInBothViewsAtMinimumWidth()
+    {
+        var output = Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT");
+        foreach (var compact in new[] { false, true })
+        foreach (var style in ResourceGauge.GaugeStyles)
+        {
+            var gauge = new ResourceGauge { Title = "CPU", IsCompact = compact, GaugeStyle = style };
+            var window = new Window { Width = compact ? 105 : 119, Height = 98, Content = gauge };
+            try
+            {
+                window.Show();
+                foreach (var fahrenheit in new[] { false, true })
+                {
+                    var text = SensorPresentation.CpuSubtitle(Sample(), true, fahrenheit);
+                    gauge.Update(new(24, 67, 100, "24.0%", "0–100%"), text);
+                    Dispatcher.UIThread.RunJobs();
+                    var subtitle = gauge.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "GaugeDetail");
+                    Assert.That(subtitle.Text, Is.EqualTo(text));
+                    Assert.That(subtitle.TextLayout.WidthIncludingTrailingWhitespace, Is.LessThanOrEqualTo(subtitle.Bounds.Width + .1), $"{compact}/{style}");
+                    var top = subtitle.TranslatePoint(default, window)!.Value.Y;
+                    Assert.That(top, Is.GreaterThanOrEqualTo(0));
+                    Assert.That(top + subtitle.Bounds.Height, Is.LessThanOrEqualTo(98));
+                    using var frame = window.CaptureRenderedFrame(); Assert.That(frame, Is.Not.Null);
+                    if (output is not null) frame!.Save(Path.Combine(output, $"cpu-subtitle-{compact}-{style}-{fahrenheit}.png"), PngBitmapEncoderOptions.Default);
+                }
+            }
+            finally { window.Close(); }
+        }
     }
 
     [Test]
@@ -164,7 +278,8 @@ public sealed class GaugeDetailsStripTests
                 main.FindControl<Border>("SecondDiskCard")!.IsVisible = second;
                 main.FindControl<Avalonia.Controls.Primitives.UniformGrid>("ResourceCards")!.Columns = second ? 6 : 5;
                 strip.SetSecondDiskVisible(second);
-                strip.Update(GaugeDetailReadings.Create(Sample(), new(null, null, 1UL << 30, "Normal"), second, false, false));
+                strip.Update(GaugeDetailReadings.Create(Sample(), new(null, null, 1UL << 30, "Normal"), second, true, false, volume: new("/System/Volumes/Data", 30UL << 30, 500UL << 30), gpuPower: new(1, "apple-gpu", 1.25)));
+                main.FindControl<ResourceGauge>("CpuGauge")!.Update(new(24, 67, 100, "24.0%", "0–100%"), SensorPresentation.CpuSubtitle(Sample(), true, false));
                 Dispatcher.UIThread.RunJobs();
                 Assert.That(strip.Bounds.Height, Is.EqualTo(86));
                 var chart = main.FindControl<CpuChart>("Chart")!;
@@ -191,9 +306,10 @@ public sealed class GaugeDetailsStripTests
             {
                 app.ApplyAppearance(theme, "Classic", "Bowl");
                 var view = new CompactView(); view.SetSecondDiskVisible(second);
+                view.Gauges[0].Update(new(24, 67, 100, "24.0%", "0–100%"), SensorPresentation.CpuSubtitle(Sample(), true, false));
                 var strip = view.DetailsStrip;
                 strip.SetSecondDiskVisible(second); strip.DetailsHeight = 72;
-                strip.Update(GaugeDetailReadings.Create(Sample(), new(null, null, 1UL << 30, "Normal"), second, false, false));
+                strip.Update(GaugeDetailReadings.Create(Sample(), new(null, null, 1UL << 30, "Normal"), second, true, false, volume: new("/System/Volumes/Data", 30UL << 30, 500UL << 30), gpuPower: new(1, "apple-gpu", 1.25)));
                 var window = new Window { Width = 720, Height = WindowViewState.CompactHeight + 72, Content = view };
                 try
                 {
