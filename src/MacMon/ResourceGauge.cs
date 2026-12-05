@@ -209,7 +209,7 @@ public sealed class ResourceGauge : UserControl
         _marks.Width = double.NaN; _marks.Height = double.NaN; _marks.Margin = default;
         _value.Margin = default; _value.HorizontalAlignment = HorizontalAlignment.Left;
         _value.VerticalAlignment = VerticalAlignment.Center;
-        var root = new Grid();
+        var root = new Grid { Background = Brushes.Transparent };
         if (style is "Bowl" or "SegmentedArc" or "Needle")
         {
             root.RowDefinitions = new("20,*,Auto"); root.RowSpacing = 3;

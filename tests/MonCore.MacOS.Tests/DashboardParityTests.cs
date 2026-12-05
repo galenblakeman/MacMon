@@ -28,7 +28,7 @@ public sealed class DashboardParityTests
         var sample = Samples()[0];
         Assert.That(FocusChartData.Kernel(sample), Is.EqualTo(15));
         Assert.That(FocusChartData.Kernel(sample with { TotalCpuPercent = 10 }), Is.Null);
-        Assert.That(FocusChartData.NetworkMaximum([sample]), Is.EqualTo(250000), "Upload determines the shared Focus scale when larger");
+        Assert.That(FocusChartData.NetworkMaximum([sample]), Is.EqualTo(500000), "Upload determines the shared Focus scale when larger");
         Assert.That(ResourceCharts.Maximum([sample], 120, 2), Is.LessThan(250000), "Overlay retains the download scale");
         Assert.That(FocusChartData.Latency(sample, 3), Is.EqualTo(12), "Counter seconds are displayed as milliseconds");
         Assert.That(FocusChartData.Latency(sample, 5), Is.EqualTo(3));

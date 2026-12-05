@@ -9,6 +9,7 @@ using MacMon;
 using MonCore.Monitoring;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using NUnit.Framework;
 
 namespace MonCore.MacOS.Tests;
@@ -69,7 +70,7 @@ public sealed class CaptureToolbarTests
     }
 
     [AvaloniaTest]
-    public void CountsStatusAndToolbarPlacementRemainReadableInBothLanguages()
+    public void CountsStatusAndChartHeaderPlacementRemainReadableInEveryLanguage()
     {
         var main = new MainWindow();
         main.FindControl<Grid>("MainLayout")!.IsVisible = true;
@@ -110,8 +111,20 @@ public sealed class CaptureToolbarTests
                     Is.GreaterThanOrEqualTo(chart.TranslatePoint(new(0, chart.Bounds.Height), window)!.Value.Y - 1));
                 Assert.That(live.TranslatePoint(new(live.Bounds.Width, 0), window)!.Value.X,
                     Is.LessThan(range.TranslatePoint(default, window)!.Value.X));
-                Assert.That(autoLeft.Y + auto.Bounds.Height, Is.LessThanOrEqualTo(choice.TranslatePoint(default, window)!.Value.Y),
-                    "Automatic captures belongs in the top header above chart controls");
+                var history = main.FindControl<Button>("OpenHistory")!;
+                var collapse = main.FindControl<Button>("ToggleChartPanel")!;
+                Assert.That(auto.Parent, Is.SameAs(history.Parent));
+                Assert.That(auto.Parent, Is.SameAs(main.FindControl<Grid>("ChartHeader")));
+                Assert.That(auto.TranslatePoint(new(0, auto.Bounds.Height / 2), window)!.Value.Y,
+                    Is.EqualTo(history.TranslatePoint(new(0, history.Bounds.Height / 2), window)!.Value.Y).Within(1));
+                Assert.That(history.TranslatePoint(new(history.Bounds.Width, 0), window)!.Value.X, Is.LessThan(autoLeft.X));
+                Assert.That(autoLeft.X + auto.Bounds.Width, Is.LessThan(collapse.TranslatePoint(default, window)!.Value.X));
+                Assert.That(main.FindControl<Button>("ToggleChartControls")!.TranslatePoint(
+                    new(main.FindControl<Button>("ToggleChartControls")!.Bounds.Width, 0), window)!.Value.X,
+                    Is.LessThan(history.TranslatePoint(default, window)!.Value.X));
+                var historyBorder = history.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ButtonBody");
+                Assert.That(historyBorder.BorderThickness, Is.EqualTo(new Thickness(1)));
+                Assert.That(((ISolidColorBrush)historyBorder.BorderBrush!).Color.A, Is.GreaterThan(0));
                 Assert.That(autoLeft.X, Is.GreaterThanOrEqualTo(0));
                 Assert.That(autoLeft.X + auto.Bounds.Width, Is.LessThanOrEqualTo(window.Bounds.Width));
                 var config = main.FindControl<Button>("ToggleChartControls")!;

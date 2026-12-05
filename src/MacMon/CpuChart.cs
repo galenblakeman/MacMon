@@ -113,19 +113,24 @@ public sealed partial class CpuChart : Control
     private ChartPanel[] CorePanels => Mode == ResourceChartMode.LogicalProcessors
         ? ResourceCharts.ProcessorPanels(new Size(Bounds.Width, Math.Max(0, Bounds.Height - 22)), ProcessorCount)
         : ResourceCharts.Panels(new Size(Bounds.Width, Math.Max(0, Bounds.Height - 22)), Mode == ResourceChartMode.Temperatures ? VisibleMetrics & 57 : VisibleMetrics, Mode == ResourceChartMode.Temperatures ? ResourceChartMode.Overlay : Mode, FocusMetric, LabelColumnWidth());
-    public ChartPanel[] Panels => CorePanels.Select(p => HasTemperatureOverlay && !p.SideLabel ? p with { Bounds = new Rect(p.Bounds.X, p.Bounds.Y, Math.Max(0, p.Bounds.Width - 70), p.Bounds.Height) } : p).ToArray();
+    public ChartPanel[] Panels => CorePanels.Select(p => HasTemperatureOverlay && !p.SideLabel ? p with { Bounds = new Rect(p.Bounds.X, p.Bounds.Y, Math.Max(0, p.Bounds.Width - (FocusTemperatureAxisWidth() - 2)), p.Bounds.Height) } : p).ToArray();
     private const double LabelSize = 12;
     private double LabelColumnWidth()
     {
         var metrics = ResourceCharts.Metrics(Mode == ResourceChartMode.Temperatures ? VisibleMetrics & 57 : VisibleMetrics);
         if (metrics.Length == 0) return 0;
-        var labels = Mode is ResourceChartMode.Overlay or ResourceChartMode.Temperatures
-            ? AxisLabels(metrics[0]).AsEnumerable()
-            : metrics.Select(i => UiText.Get(ResourceCharts.Names[i])).Concat(metrics.SelectMany(i => AxisLabels(i)));
-        if (Mode == ResourceChartMode.Focus && FocusMetric is 3 or 5)
-            labels = labels.Concat(new[] { UiText.Get("Latency"), "0–" + ResourceGaugeHistory.Rate(_diskIoMaximum), $"0–{_diskLatencyMaximum:0.#} ms" });
+        if (Mode == ResourceChartMode.Overlay) return 39;
+        if (Mode == ResourceChartMode.Temperatures) return 65;
+        var focus = ResourceCharts.Focus(VisibleMetrics, FocusMetric);
+        var labels = metrics.Select(i => UiText.Get(ResourceCharts.Names[i]));
+        labels = labels.Concat(Mode == ResourceChartMode.Focus
+            ? AxisLabels(focus)
+            : metrics.Select(i => ResourceCharts.Scale(i, Maximum(i))));
+        if (Mode == ResourceChartMode.Focus && focus is 3 or 5)
+            labels = labels.Concat(new[] { "I/O", UiText.Get("Latency"), "0–" + ResourceCharts.RateLabel(_diskIoMaximum), $"0–{_diskLatencyMaximum:0.#} ms" });
         return Math.Ceiling(labels.Select(text => Text(text, MarkerBrush).Width).DefaultIfEmpty(29).Max() + 10);
     }
+
     private double X(long time, Rect plot) => plot.X + plot.Width * (1 -
         (_samples[^1].MonotonicTimestamp - time) / (double)Stopwatch.Frequency / RangeSeconds);
     private static int CaptureMetricIndex(MacCaptureRecord capture) => AutomaticIncidentRecorder.TimelineMetric(capture.Metric) switch
@@ -273,21 +278,35 @@ public sealed partial class CpuChart : Control
             {
                 // Very short context lanes remain traces; do not paint overlapping text between lanes.
                 if (panel.Bounds.Height < 14) continue;
-                var compact = panel.Bounds.Height < 32;
+                var compact = Mode == ResourceChartMode.Focus && panel.Detail == ChartDetail.None || panel.Bounds.Height < (panel.Detail == ChartDetail.None ? 32 : 28);
                 var center = panel.Bounds.Y + panel.Bounds.Height / 2;
                 var name = panel.Detail switch { ChartDetail.DiskIo => "I/O", ChartDetail.DiskLatency => "Latency", _ => ResourceCharts.Names[metric] };
                 Label(context, UiText.Get(name), new(plot.X - 8, center - (compact ? 7 : 12)), Brush(metric), true);
                 if (!compact) Label(context, DetailScale(panel), new(plot.X - 8, center + 2), AxisBrush, true);
+                else if (panel.Detail != ChartDetail.None)
+                    Label(context, DetailScale(panel), new(plot.Right - 4, panel.Bounds.Top + 1), AxisBrush, true);
             }
             else
             {
-                var labels = AxisLabels(metric, plot.Height >= 100 ? 4 : plot.Height >= 50 ? 2 : 1);
-                for (var tick = 0; tick < labels.Length; tick++)
+                if (Mode == ResourceChartMode.Temperatures)
                 {
-                    var y = plot.Y + plot.Height * tick / (labels.Length - 1);
-                    Label(context, labels[tick], new(plot.X - 8, Math.Max(panel.Bounds.Y, y - 7)), AxisBrush, true);
+                    foreach (var value in ResourceCharts.TemperatureTicks(Minimum, Maximum(metric), plot.Height))
+                    {
+                        var y = plot.Bottom - plot.Height * Fraction(value, metric);
+                        Label(context, AxisLabel(metric, value), new(plot.X - 6, y - 7), AxisBrush, true);
+                    }
                 }
-                if (panel.Metrics.Length == 1)
+                else
+                {
+                    var overlay = Mode == ResourceChartMode.Overlay;
+                    var labels = overlay ? ResourceCharts.AxisLabels(0, 100) : AxisLabels(metric);
+                    for (var tick = 0; tick < labels.Length; tick++)
+                    {
+                        var y = plot.Y + plot.Height * tick / (labels.Length - 1);
+                        Label(context, labels[tick], new(overlay ? 0 : plot.X - 8, Math.Max(panel.Bounds.Y, y - 7)), AxisBrush, !overlay);
+                    }
+                }
+                if (panel.Metrics.Length == 1 && !(Mode == ResourceChartMode.Overlay && metric == 2))
                 {
                     if (Mode != ResourceChartMode.Focus || metric is not (0 or 2 or 3 or 5))
                         Label(context, UiText.Get(ResourceCharts.Names[metric]), plot.TopLeft + new Vector(5, 4), Brush(metric));
@@ -305,9 +324,9 @@ public sealed partial class CpuChart : Control
                             legendX += 36 + Text(name, Brush(series)).Width;
                         }
                     }
-                    var rates = Mode == ResourceChartMode.Temperatures ? Enumerable.Empty<int>() : panel.Metrics.Where(i => i != metric && !ResourceCharts.IsPercent(i));
+                    var rates = Mode == ResourceChartMode.Temperatures ? Enumerable.Empty<int>() : panel.Metrics.Where(i => !ResourceCharts.IsPercent(i));
                     var legend = string.Join(" · ", rates.Select(i => $"{UiText.Get(ResourceCharts.Names[i])}: {ResourceCharts.AxisLabel(i, Maximum(i))}"));
-                    if (legend.Length > 0) Label(context, legend, new(plot.Right - 4, plot.Top + 2), AxisBrush, true);
+                    if (legend.Length > 0) Label(context, legend, new(plot.Right - 4, plot.Top + 2), NetworkBrush, true);
                 }
             }
             if (Mode == ResourceChartMode.Focus) DrawFocusLegend(context, panel, plot);

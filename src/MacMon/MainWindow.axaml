@@ -13,15 +13,6 @@
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <TextBlock Text="{local:Loc &quot;MacMon&quot;}" FontSize="14" FontWeight="SemiBold" /><TextBlock x:Name="VersionLabel" Classes="label" FontSize="11" VerticalAlignment="Center" />
           </StackPanel>
-          <Button x:Name="AutomaticCaptures" HorizontalAlignment="Right" VerticalAlignment="Center" Content="{local:Loc &quot;Auto captures&quot;}" Classes="titleAction" BorderBrush="{DynamicResource MacGridBrush}" IsVisible="False" chrome:WindowDecorationProperties.ElementRole="User">
-            <Button.ContentTemplate><DataTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
-                <Path Width="9" Height="5" VerticalAlignment="Center" Data="{x:Static local:ButtonIcon.ChevronDownGeometry}" Stretch="Fill"
-                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
-              </StackPanel>
-            </DataTemplate></Button.ContentTemplate>
-          </Button>
         </Grid>
 
       </Grid>
@@ -38,7 +29,7 @@
         <local:GaugeDetailsStrip x:Name="FullGaugeDetails" Grid.Row="1" />
         </Grid>
         <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5,8,5">
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <Grid x:Name="ChartHeader" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{local:Loc &quot;Chart&quot;}" Classes="toolbarLabel" VerticalAlignment="Center" />
               <ComboBox x:Name="ChartModeBox" Width="150" Height="28" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{local:Loc &quot;Chart layout or focus metric&quot;}">
@@ -52,8 +43,17 @@
                 <Button.Flyout><Flyout Placement="Bottom"><WrapPanel x:Name="ChartLegend" MaxWidth="380" /></Flyout></Button.Flyout>
               </Button>
             </StackPanel>
-            <Button Grid.Column="1" x:Name="OpenHistory" Content="{local:TitleButtonContent History, History}" AutomationProperties.Name="{local:Loc &quot;History&quot;}" Classes="titleAction" VerticalAlignment="Center" />
-              <Button Grid.Column="2" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction sectionCollapse" />
+            <Button Grid.Column="1" x:Name="OpenHistory" Content="{local:TitleButtonContent History, History}" AutomationProperties.Name="{local:Loc &quot;History&quot;}" Classes="titleAction" BorderBrush="{DynamicResource MacGridBrush}" VerticalAlignment="Center" />
+            <Button Grid.Column="2" x:Name="AutomaticCaptures" HorizontalAlignment="Right" VerticalAlignment="Center" Content="{local:Loc &quot;Auto captures&quot;}" Classes="titleAction" BorderBrush="{DynamicResource MacGridBrush}" IsVisible="False" chrome:WindowDecorationProperties.ElementRole="User">
+              <Button.ContentTemplate><DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                  <Path Width="9" Height="5" VerticalAlignment="Center" Data="{x:Static local:ButtonIcon.ChevronDownGeometry}" Stretch="Fill"
+                        Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
+                </StackPanel>
+              </DataTemplate></Button.ContentTemplate>
+            </Button>
+            <Button Grid.Column="3" x:Name="ToggleChartPanel" HorizontalAlignment="Right" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide chart&quot;}" Classes="titleAction sectionCollapse" />
           </Grid>
         </Border>
         <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="*,Auto">

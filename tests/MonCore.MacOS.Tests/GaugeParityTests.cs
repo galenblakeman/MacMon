@@ -15,6 +15,38 @@ namespace MonCore.MacOS.Tests;
 public sealed class GaugeParityTests
 {
     [AvaloniaTest]
+    public void HoveringTheGaugeBodyOpensDetailsForEveryStyle()
+    {
+        var gauge = new ResourceGauge { Title = "CPU", Width = 160, Focusable = false,
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(20) };
+        var requests = 0;
+        gauge.EnableDetails(() => { requests++; return new("CPU", "Live", "CPU details", [new("Usage", "40%")]); });
+        ToolTip.SetShowDelay(gauge, 0);
+        var window = new Window { Width = 400, Height = 250, Content = new Grid { Children = { gauge } } };
+        try
+        {
+            window.Show();
+            foreach (var style in ResourceGauge.GaugeStyles)
+            {
+                gauge.GaugeStyle = style; Dispatcher.UIThread.RunJobs();
+                foreach (var bodyPoint in new[] { new Point(2, 40), new Point(80, 40), new Point(158, 70) })
+                {
+                    window.MouseMove(new Point(350, 200)); Dispatcher.UIThread.RunJobs();
+                    gauge.HideDetails();
+                    var before = requests;
+                    window.MouseMove(gauge.TranslatePoint(bodyPoint, window)!.Value); Dispatcher.UIThread.RunJobs();
+                    Assert.That(gauge.IsPointerOver, Is.True, style + "/" + bodyPoint);
+                    Assert.That(ToolTip.GetIsOpen(gauge), Is.True, style + "/" + bodyPoint);
+                    Assert.That(requests, Is.GreaterThan(before), "Hover must refresh the details");
+                }
+            }
+            window.MouseMove(new Point(350, 200)); Dispatcher.UIThread.RunJobs();
+            Assert.That(gauge.IsPointerOver, Is.False);
+        }
+        finally { gauge.HideDetails(); window.Close(); }
+    }
+
+    [AvaloniaTest]
     public void GaugeTooltipContentFitsItsActualPopupAtBothWindowEdges()
     {
         var gauge = new ResourceGauge { Title = "GPU", Width = 140 };

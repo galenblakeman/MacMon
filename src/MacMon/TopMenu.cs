@@ -24,7 +24,6 @@ public sealed class TopMenu
         Add(view, TopMenuAction.Full, "Full view", toggle: MenuItemToggleType.Radio);
         Add(view, TopMenuAction.Compact, "Compact view", toggle: MenuItemToggleType.Radio);
         Add(view, TopMenuAction.AlwaysOnTop, "Keep on top", toggle: MenuItemToggleType.CheckBox);
-        view.Items.Add(new NativeMenuItemSeparator());
         Add(view, TopMenuAction.History, "History", "F7");
         Add(Section("Tools"), TopMenuAction.Hardware, "Hardware info", "Meta+Shift+I");
         var help = Section("Help");

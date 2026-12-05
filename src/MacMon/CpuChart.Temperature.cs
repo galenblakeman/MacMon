@@ -43,6 +43,12 @@ public sealed partial class CpuChart
         string.Join(" · ", new[] { 0, 4, 3, 5 }.Select(m => UiText.Get(ResourceCharts.Names[m]) + " " + SensorPresentation.Temperature(SensorPresentation.Value(sample, m), Fahrenheit))) +
         (sample.Resources.CpuTemperature is { } cpu ? "\n" + UiText.Get(cpu.SensorName) + " · " + cpu.Source : "") +
         (ThermalMetrics.Gpu(sample.Resources) is { } gpu ? "\n" + UiText.Get(gpu.Name) + " · " + gpu.Source : "");
+    private IEnumerable<string> FocusTemperatureLabels() => Enumerable.Range(0, 3).Select(tick =>
+        SensorPresentation.TemperatureAxis(_temperatureScale.Maximum -
+            (_temperatureScale.Maximum - _temperatureScale.Minimum) * tick / 2, Fahrenheit));
+    // WinMon leaves 8px before the labels and 5px after the widest one.
+    private double FocusTemperatureAxisWidth() =>
+        Math.Ceiling(FocusTemperatureLabels().Max(label => Text(label, AxisBrush).Width) + 13);
     private void DrawTemperatureOverlay(DrawingContext context, Rect plot)
     {
         var brush = this.TryFindResource("TemperatureStroke", out var resource) && resource is IBrush found ? found : Brushes.Orchid;
@@ -65,8 +71,12 @@ public sealed partial class CpuChart
                 previous = point; prior = sample;
             }
         }
-        for (var tick = 0; tick <= 2; tick++)
-            Label(context, SensorPresentation.TemperatureAxis(max - (max - min) * tick / 2, Fahrenheit), new(plot.Right + 8, plot.Top + plot.Height * tick / 2 - 7), AxisBrush);
+        var tick = 0;
+        foreach (var label in FocusTemperatureLabels())
+        {
+            Label(context, label, new(plot.Right + 8, plot.Top + plot.Height * tick / 2 - 7), AxisBrush);
+            tick++;
+        }
         var legendRight = plot.Right - 6;
         var legendWidth = Text(UiText.Get("Temperature"), brush).Width;
         context.DrawLine(pen, new(legendRight - legendWidth - 22, plot.Top + 11), new(legendRight - legendWidth - 6, plot.Top + 11));

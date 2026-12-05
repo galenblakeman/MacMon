@@ -40,18 +40,43 @@ public static class ResourceCharts
         if (IsPercent(metric)) return 100;
         var peak = HistoryInspection.VisibleSamples(samples, rangeSeconds).Select(s => Value(s, metric) ?? 0).DefaultIfEmpty().Max();
         if (metric != 2) return ResourceGaugeHistory.RateMaximum(peak);
-        return ResourceGaugeHistory.NetworkMaximum(peak);
+        return NetworkMaximum(peak);
     }
     public static string Reading(MonitorSample sample, int metric) => Value(sample, metric) is not { } value ? "—" :
         IsPercent(metric) ? $"{value:F1}%" : metric == 2 ? ResourceGaugeHistory.NetworkRate(value) : ResourceGaugeHistory.Rate(value);
     public static string Describe(MonitorSample sample) => $"{sample.Timestamp:HH:mm:ss zzz} · " +
         string.Join(" · ", Enumerable.Range(0, Names.Length).Select(i => $"{UiText.Get(Names[i])} {Reading(sample, i)}")) + (sample.IsGap ? UiText.Get(" · interval gap") : "");
-    public static string Scale(int metric, double maximum) => IsPercent(metric) ? "0–100%" : $"0–{(metric == 2 ? ResourceGaugeHistory.NetworkRate(maximum) : ResourceGaugeHistory.Rate(maximum))}";
+    public static string Scale(int metric, double maximum) => IsPercent(metric) ? "0–100%" : $"0–{(metric == 2 ? RateLabel(maximum) : ResourceGaugeHistory.Rate(maximum))}";
     public static string AxisLabel(int metric, double value)
     {
-        if (IsPercent(metric)) return $"{value:F1}%";
+        if (IsPercent(metric)) return $"{value:0}%";
         if (metric != 2) return ResourceGaugeHistory.Rate(value);
-        return ResourceGaugeHistory.NetworkRate(value);
+        return RateLabel(value);
+    }
+    // WinMon RateText precision and minimum unit, with inputs kept in bytes per second.
+    public static string RateLabel(double bytesPerSecond)
+    {
+        var (value, unit) = bytesPerSecond switch
+        {
+            >= 1e9 => (bytesPerSecond / 1e9, "GB/s"),
+            >= 1e6 => (bytesPerSecond / 1e6, "MB/s"),
+            _ => (bytesPerSecond / 1e3, "KB/s")
+        };
+        return $"{(value < 10 ? $"{value:0.##}" : value < 100 ? $"{value:0.#}" : $"{value:0}")} {unit}";
+    }
+    public static double NetworkMaximum(double peak) => FocusChartData.NiceMaximum(peak, 100_000);
+
+    public static double[] TemperatureTicks(double minimum, double maximum, double height, int step = 10)
+    {
+        var span = maximum - minimum;
+        if (span <= 0 || height < 18) return [maximum];
+        var minimumStep = 18 * span / height;
+        var tickStep = Math.Max(span > 120 ? 50 : span > 60 ? 20 : step,
+            Math.Ceiling(minimumStep / step) * step);
+        var ticks = new List<double> { maximum, minimum };
+        for (var value = minimum + tickStep; value <= maximum - minimumStep; value += tickStep)
+            ticks.Add(value);
+        return ticks.ToArray();
     }
     public static string[] AxisLabels(int metric, double maximum, int divisions = 4) =>
         Enumerable.Range(0, divisions + 1).Select(i => AxisLabel(metric, maximum * (1 - i / (double)divisions))).ToArray();

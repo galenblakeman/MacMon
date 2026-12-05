@@ -21,11 +21,11 @@ public sealed class ResourceChartTests
     public void AxisTicksMatchResourceUnitsAndWinMonNetworkPrecision()
     {
         foreach (var metric in new[] { 0, 1, 3, 4, 5 })
-            Assert.That(ResourceCharts.AxisLabels(metric, 100), Is.EqualTo(new[] { "100.0%", "75.0%", "50.0%", "25.0%", "0.0%" }));
-        Assert.That(ResourceCharts.AxisLabels(2, 125000), Is.EqualTo(new[] { "125.0 KB/s", "93.8 KB/s", "62.5 KB/s", "31.2 KB/s", "0.0 B/s" }));
-        Assert.That(ResourceCharts.AxisLabel(2, 154250), Is.EqualTo("154.2 KB/s"));
+            Assert.That(ResourceCharts.AxisLabels(metric, 100), Is.EqualTo(new[] { "100%", "75%", "50%", "25%", "0%" }));
+        Assert.That(ResourceCharts.AxisLabels(2, 125000), Is.EqualTo(new[] { "125 KB/s", "93.8 KB/s", "62.5 KB/s", "31.3 KB/s", "0 KB/s" }));
+        Assert.That(ResourceCharts.AxisLabel(2, 154250), Is.EqualTo("154 KB/s"));
         var sample = Samples()[0];
-        foreach (var (bytes, bits) in new[] { (0d, 1e6), (187500d, 2e6), (312500d, 5e6), (2300000d, 20e6) })
+        foreach (var (bytes, bits) in new[] { (0d, 800000d), (187500d, 1600000d), (312500d, 4000000d), (2300000d, 40000000d) })
         {
             var reading = sample with { Resources = sample.Resources with { ReceiveBytesPerSecond = bytes } };
             Assert.That(ResourceCharts.Maximum([reading], 120, 2) * 8, Is.EqualTo(bits));
@@ -74,7 +74,7 @@ public sealed class ResourceChartTests
         var samples = Samples();
         Assert.That(ResourceCharts.Maximum(samples, 120, 0), Is.EqualTo(100));
         Assert.That(ResourceCharts.Maximum(samples, 120, 1), Is.EqualTo(100));
-        Assert.That(ResourceCharts.Maximum(samples, 120, 2), Is.EqualTo(125000));
+        Assert.That(ResourceCharts.Maximum(samples, 120, 2), Is.EqualTo(100000));
         Assert.That(ResourceCharts.Maximum(samples, 120, 3), Is.EqualTo(100));
         Assert.That(ResourceCharts.Value(samples[45], 0), Is.Null);
         Assert.That(ResourceCharts.Value(samples[45], 1), Is.Not.Null);

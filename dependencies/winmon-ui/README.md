@@ -232,3 +232,14 @@ coverage presentation from `Controls/FlightRecorderWindow.DiskTrace.cs` and
 native view from retained sampled counters and displays original trace payloads
 when present; source/coverage labels are translated directly. The existing MIT
 license applies to the adapted layout and interactions.
+
+Chart left-axis parity additionally follows WinMon 5.8.3 commit
+`ba9e9a3e6558bada2e53f581d100d552a52113b3`, `Controls/CpuGraph.cs`,
+`Controls/CpuGraph.Temperature.cs`, `Controls/CpuGraph.FocusDetails.cs`,
+`Monitoring/RateText.cs` and `MonCore/Monitoring/NetworkChartScale.cs`:
+integer percent ticks, the 39px overlay gutter and separate network scale,
+compact Focus context names, rounded temperature ticks, adaptive byte-rate
+precision and byte-based 1–2–5 chart maxima with a 100 KB/s minimum.
+MacMon measures full lane ranges (including disk detail ranges) in every
+language to prevent clipping. Its existing download-only overlay trace and
+native metric availability are retained. The existing MIT license applies.

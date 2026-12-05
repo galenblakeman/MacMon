@@ -36,7 +36,7 @@ public static class FocusChartData
         var peak = 0d;
         foreach (var sample in samples)
             peak = Math.Max(peak, Math.Max(ResourceCharts.Value(sample, 2) ?? 0, Send(sample) ?? 0));
-        return ResourceGaugeHistory.NetworkMaximum(peak);
+        return ResourceCharts.NetworkMaximum(peak);
     }
 }
 
@@ -60,7 +60,7 @@ public sealed partial class CpuChart
     }
     private string DetailScale(ChartPanel panel) => panel.Detail switch
     {
-        ChartDetail.DiskIo => "0–" + ResourceGaugeHistory.Rate(_diskIoMaximum),
+        ChartDetail.DiskIo => "0–" + ResourceCharts.RateLabel(_diskIoMaximum),
         ChartDetail.DiskLatency => $"0–{_diskLatencyMaximum:0.#} ms",
         _ => ResourceCharts.Scale(panel.Metrics[0], Maximum(panel.Metrics[0]))
     };

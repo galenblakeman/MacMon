@@ -15,7 +15,7 @@ namespace MonCore.MacOS.Tests;
 public sealed class ChartReadabilityTests
 {
     [AvaloniaTest]
-    public void TwelvePointChartLabelsReserveSpaceForEveryTickInBothLanguages()
+    public void ChartGuttersMatchWinMonAndFitFullLaneRangesInEveryLanguage()
     {
         var chart = new CpuChart { VisibleMetrics = 63 };
         chart.Update(ResourceChartTests.Samples());
@@ -35,17 +35,19 @@ public sealed class ChartReadabilityTests
                 if (mode == ResourceChartMode.Temperatures)
                 {
                     Assert.That(chart.Panels.SelectMany(p => p.Metrics), Is.EquivalentTo(new[] { 0, 3, 4, 5 }));
-                    var temperatureLabels = Enumerable.Range(0, 5).Select(i => SensorPresentation.TemperatureAxis(chart.Maximum(0) * (1 - i / 4d), false));
-                    var temperatureWidth = Math.Ceiling(temperatureLabels.Max(label => new FormattedText(label, CultureInfo.CurrentCulture,
-                        FlowDirection.LeftToRight, new Typeface("Inter, Arial"), 12, Brushes.White).Width) + 10);
-                    Assert.That(chart.Panels.All(p => p.LabelWidth == temperatureWidth), Is.True);
+                    Assert.That(chart.Panels.All(p => p.LabelWidth == 65), Is.True);
+                    continue;
+                }
+                if (mode == ResourceChartMode.Overlay)
+                {
+                    Assert.That(chart.Panels.Single().LabelWidth, Is.EqualTo(39));
                     continue;
                 }
                 var metrics = ResourceCharts.Metrics(chart.VisibleMetrics);
-                var labels = mode == ResourceChartMode.Overlay
-                    ? ResourceCharts.AxisLabels(metrics[0], chart.Maximum(metrics[0])).AsEnumerable()
-                    : metrics.Select(i => UiText.Get(ResourceCharts.Names[i]))
-                        .Concat(metrics.SelectMany(i => ResourceCharts.AxisLabels(i, chart.Maximum(i))));
+                var labels = metrics.Select(i => UiText.Get(ResourceCharts.Names[i])).Concat(
+                    mode == ResourceChartMode.Focus
+                        ? ResourceCharts.AxisLabels(chart.FocusMetric, chart.Maximum(chart.FocusMetric))
+                        : metrics.Select(i => ResourceCharts.Scale(i, chart.Maximum(i))));
                 var width = Math.Ceiling(labels.Max(label => new FormattedText(label, CultureInfo.CurrentCulture,
                     FlowDirection.LeftToRight, new Typeface("Inter, Arial"), 12, Brushes.White).Width) + 10);
                 Assert.That(chart.Panels.All(panel => panel.LabelWidth == width), Is.True, language + "/" + mode);
@@ -53,6 +55,57 @@ public sealed class ChartReadabilityTests
             }
         }
         finally { window.Close(); UiText.Apply("en"); }
+    }
+
+    [AvaloniaTest]
+    public void LongNetworkAndDiskRangesFitTheSharedGutter()
+    {
+        var chart = new CpuChart { VisibleMetrics = 63 };
+        var sample = ResourceChartTests.Samples()[^1];
+        chart.Update([sample with { Resources = sample.Resources with
+        {
+            ReceiveBytesPerSecond = 154_250,
+            DiskName = "disk0", DiskReadBytesPerSecond = 123_456_789,
+            DiskWriteBytesPerSecond = 0, DiskResponseSeconds = .123
+        } }]);
+        var window = new Window { Width = 720, Height = 500, Content = chart };
+        try
+        {
+            window.Show();
+            foreach (var language in LocalizationTests.SupportedLanguages)
+            foreach (var mode in new[] { ResourceChartMode.SmallMultiples, ResourceChartMode.Heatmap, ResourceChartMode.Focus })
+            {
+                UiText.Apply(language); chart.Mode = mode; chart.FocusMetric = 3;
+                // Recompute the disk detail scales for the selected Focus metric.
+                chart.Update([sample with { Resources = sample.Resources with
+                {
+                    ReceiveBytesPerSecond = 154_250, DiskName = "disk0",
+                    DiskReadBytesPerSecond = 123_456_789, DiskWriteBytesPerSecond = 0, DiskResponseSeconds = .123
+                } }]);
+                Dispatcher.UIThread.RunJobs();
+                var labels = mode == ResourceChartMode.Focus
+                    ? new[] { "I/O", UiText.Get("Latency"), "0–200 MB/s", "0–200 ms" }
+                    : ResourceCharts.Metrics(63).Select(i => ResourceCharts.Scale(i, chart.Maximum(i)));
+                foreach (var label in labels)
+                {
+                    var width = new FormattedText(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                        new Typeface("Inter, Arial"), 12, Brushes.White).Width;
+                    Assert.That(chart.Panels.All(p => p.LabelWidth - 8 - width >= 2), Is.True, language + "/" + mode + "/" + label);
+                }
+            }
+        }
+        finally { window.Close(); UiText.Apply("en"); }
+    }
+
+    [Test]
+    public void TemperatureTicksUseRoundedStepsAndAvoidCrowding()
+    {
+        Assert.That(ResourceCharts.TemperatureTicks(30, 100, 300), Is.EqualTo(new double[] { 100, 30, 50, 70, 90 }));
+        var ticks = ResourceCharts.TemperatureTicks(0, 150, 60).Order().ToArray();
+        Assert.That(ticks.First(), Is.Zero);
+        Assert.That(ticks.Last(), Is.EqualTo(150));
+        Assert.That(ticks.Zip(ticks.Skip(1), (a, b) => (b - a) * 60 / 150).All(spacing => spacing >= 18), Is.True);
+        Assert.That(ResourceCharts.TemperatureTicks(0, 100, 10), Is.EqualTo(new double[] { 100 }));
     }
 
     [AvaloniaTest]

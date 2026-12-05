@@ -1,10 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -126,6 +128,37 @@ public sealed class SensorMonitoringTests
             Assert.That(disabled.ChartConfigurations.Any(c => c.Mode == ResourceChartMode.Temperatures), Is.True);
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaTest]
+    public void FocusTemperatureMarginFitsLabelsWithoutExcessSpace()
+    {
+        var chart = new CpuChart { Mode = ResourceChartMode.Focus, FocusMetric = 0, VisibleMetrics = 3, SensorsEnabled = true };
+        var window = new Window { Width = 800, Height = 360, Content = chart };
+        try
+        {
+            window.Show();
+            foreach (var language in LocalizationTests.SupportedLanguages)
+            foreach (var fahrenheit in new[] { false, true })
+            foreach (var temperature in new[] { 58d, 98d })
+            {
+                UiText.Apply(language); chart.Fahrenheit = fahrenheit;
+                var samples = new[] { Sample(1, temperature) };
+                chart.Update([]); // Reset the temperature selection between independent ranges.
+                chart.Update(samples); Dispatcher.UIThread.RunJobs();
+                var scale = new TemperatureScale(); scale.Update(samples, 120, 1);
+                var widest = Enumerable.Range(0, 3).Max(tick => new FormattedText(
+                    SensorPresentation.TemperatureAxis(scale.Maximum - (scale.Maximum - scale.Minimum) * tick / 2, fahrenheit),
+                    CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Inter, Arial"), 12, Brushes.White).Width);
+                var plot = ResourceCharts.Plot(chart.Panels[0]);
+                var trailingSpace = chart.Bounds.Width - (plot.Right + 8 + widest);
+                Assert.That(trailingSpace, Is.InRange(5d, 6d), language + "/" + fahrenheit + "/" + temperature);
+                Assert.That(ResourceCharts.Plot(chart.Panels[1]).Right, Is.EqualTo(chart.Bounds.Width - 2), "Context lanes keep their full width");
+            }
+            chart.SensorsEnabled = false;
+            Assert.That(ResourceCharts.Plot(chart.Panels[0]).Right, Is.EqualTo(chart.Bounds.Width - 2));
+        }
+        finally { window.Close(); UiText.Apply("en"); }
     }
 
     [AvaloniaTest]

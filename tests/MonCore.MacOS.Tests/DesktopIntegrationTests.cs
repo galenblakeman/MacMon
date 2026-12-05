@@ -122,6 +122,16 @@ public sealed class DesktopIntegrationTests
                 Assert.That(menu.Items[TopMenuAction.Compact].IsChecked, Is.True);
                 Assert.That(menu.Items[TopMenuAction.Full].IsChecked, Is.False);
                 Assert.That(menu.Items[TopMenuAction.AlwaysOnTop].IsChecked, Is.True);
+                var view = ((NativeMenuItem)menu.Menu.Items[1]).Menu!;
+                Assert.That(view.Items, Is.EqualTo(new[]
+                {
+                    menu.Items[TopMenuAction.Full], menu.Items[TopMenuAction.Compact],
+                    menu.Items[TopMenuAction.AlwaysOnTop], menu.Items[TopMenuAction.History]
+                }), "View commands share one native menu group for consistent label alignment");
+                var history = menu.Items[TopMenuAction.History];
+                Assert.That(history.ToggleType, Is.EqualTo(MenuItemToggleType.None));
+                Assert.That(history.Icon, Is.Null);
+                Assert.That(history.Gesture, Is.EqualTo(Avalonia.Input.KeyGesture.Parse("F7")));
                 Assert.That(menu.Items[TopMenuAction.OpenIncident].Header, Is.EqualTo(UiText.Get("Open incident…")));
                 var preferences = menu.Items[TopMenuAction.Preferences];
                 Assert.That(preferences.Header, Is.EqualTo(UiText.Get("Preferences…")));
