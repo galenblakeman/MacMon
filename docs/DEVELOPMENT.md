@@ -1,5 +1,11 @@
 # MacMon development
 
+Build 86 (0.40.12) gives dropdown option rows symmetric padding and a 28-pixel
+minimum height. Popup text previously measured 1.5 pixels above center; the
+shared style centers it without changing the selected-value alignment.
+Regression coverage measures selected text and popup rows across tabs and
+Preferences, including translated labels.
+
 Build 85 (0.40.11) matches WinMon’s activity-panel chevron direction: down
 when expanded and up when collapsed. The chart chevron keeps its existing
 direction. The chart header trailing padding is reduced from 20 to 8 pixels

@@ -61,7 +61,11 @@ public sealed class InputLayoutTests
                 var inputs = window.GetVisualDescendants().OfType<Control>()
                     .Where(c => c.IsEffectivelyVisible && c is (ComboBox or NumericUpDown or TextBox)).ToArray();
                 Assert.That(inputs, Is.Not.Empty);
-                foreach (var control in inputs) AssertCentered(control);
+                foreach (var control in inputs)
+                {
+                    AssertCentered(control);
+                    if (control is ComboBox choice) AssertPopupCentered(choice);
+                }
             }
             var detailsWindow = new ProcessDialog("Process details", "First line\nSecond line");
             var details = detailsWindow.FindControl<TextBox>("Details")!;
@@ -77,6 +81,52 @@ public sealed class InputLayoutTests
         finally { window.Close(); UiText.Apply("en"); }
     }
 
+    [AvaloniaTest]
+    public void MainDropdownSelectedTextAndPopupOptionsStayCentered()
+    {
+        var main = new MainWindow();
+        main.FindControl<Grid>("MainLayout")!.IsVisible = true;
+        main.FindControl<CompactView>("CompactPanel")!.IsVisible = false;
+        var shell = (Control)main.Content!; main.Content = null;
+        var window = new Window { Width = 1100, Height = 800, Content = shell };
+        try
+        {
+            window.Show();
+            foreach (var language in new[] { "en", "de", "ja" })
+            foreach (var tab in new[] { 0, 1, 2, 3 })
+            {
+                UiText.Apply(language);
+                main.FindControl<TabControl>("DataTabs")!.SelectedIndex = tab;
+                Dispatcher.UIThread.RunJobs();
+                var choices = shell.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible).ToArray();
+                foreach (var choice in choices)
+                {
+                    AssertCentered(choice);
+                    AssertPopupCentered(choice);
+                }
+            }
+        }
+        finally { window.Close(); UiText.Apply("en"); }
+    }
+
+    private static void AssertPopupCentered(ComboBox choice)
+    {
+        choice.IsDropDownOpen = true; Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var checkedRows = 0;
+            foreach (var index in Enumerable.Range(0, choice.ItemCount))
+            {
+                if (choice.ContainerFromIndex(index) is not ComboBoxItem item || !item.IsEffectivelyVisible) continue;
+                foreach (var label in item.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text))) AssertCenter(item, label);
+                checkedRows++;
+            }
+            if (choice.ItemCount > 0) Assert.That(checkedRows, Is.GreaterThan(0), choice.Name);
+        }
+        finally { choice.IsDropDownOpen = false; Dispatcher.UIThread.RunJobs(); }
+    }
+
     private static void AssertCentered(Control input)
     {
         var content = input is ComboBox
@@ -89,6 +139,6 @@ public sealed class InputLayoutTests
     private static void AssertCenter(Control input, Control content)
     {
         var center = content.TranslatePoint(new Point(0, content.Bounds.Height / 2), input)!.Value.Y;
-        Assert.That(center, Is.EqualTo(input.Bounds.Height / 2).Within(1), $"{input.Name ?? input.GetType().Name}: {content.Name}");
+        Assert.That(center, Is.EqualTo(input.Bounds.Height / 2).Within(1), $"{input.Name ?? input.GetType().Name}: {(content is TextBlock label ? label.Text : content.Name)}");
     }
 }
