@@ -981,5 +981,7 @@
   "Last 1 min": "За 1 мин",
   "Last 5 min": "За 5 мин",
   "Last 30 min": "За 30 мин",
-  "Since start": "С начала"
+  "Since start": "С начала",
+  "Period": "Период",
+  "Session": "Сеанс"
 }

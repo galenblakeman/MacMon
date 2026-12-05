@@ -981,5 +981,7 @@
   "Last 1 min": "최근 1분",
   "Last 5 min": "최근 5분",
   "Last 30 min": "최근 30분",
-  "Since start": "시작 이후"
+  "Since start": "시작 이후",
+  "Period": "기간",
+  "Session": "세션"
 }

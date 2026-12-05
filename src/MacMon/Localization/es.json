@@ -981,5 +981,7 @@
   "Last 1 min": "Último 1 min",
   "Last 5 min": "Últimos 5 min",
   "Last 30 min": "Últimos 30 min",
-  "Since start": "Desde el inicio"
+  "Since start": "Desde el inicio",
+  "Period": "Periodo",
+  "Session": "Sesión"
 }

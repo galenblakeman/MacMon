@@ -1,5 +1,14 @@
 # MacMon development
 
+Build 84 (0.40.10) moves Usage Period after App only, Copy and Reset, matching
+WinMon. Choices read Session, Day and 7 days; the date picker remains beside
+the period for archived days. Coverage appears below the filters. Controls wrap
+at smaller widths, and Session retains the selected Capture-range behavior.
+Verification passed: 744 Mac tests (one skipped), 15 release-tool tests and
+the 985-key localization audit. Native review confirmed period placement,
+Session/Day/7 days order and the adjacent date picker. The arm64 package passed
+its smokes and was left running on Usage.
+
 Build 83 (0.40.9) shortens the Usage toolbar Copy usage label to Copy, using
 the existing localized caption and clipboard action.
 

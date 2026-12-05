@@ -1,4 +1,5 @@
 using MonCore.Monitoring;
+using Avalonia.Controls.Templates;
 
 namespace MacMon;
 
@@ -9,7 +10,8 @@ public sealed partial class MainWindow
 
     private void InitializeUsagePeriods()
     {
-        UsageScope.ItemsSource = new[] { UiText.Get("Session / selected range"), UiText.Get("Day"), UiText.Get("7 days") };
+        UsageScope.ItemsSource = new[] { "Session", "Day", "7 days" };
+        UsageScope.ItemTemplate = new FuncDataTemplate<string>((text, _) => text is null ? null : UiText.Label(text));
         UsageScope.SelectedIndex = 0;
         UsageDate.SelectedDate = DateTime.Today;
         UsageScope.SelectionChanged += (_, _) => { UsageDate.IsVisible = UsageScope.SelectedIndex > 0; UpdateUsage(); };

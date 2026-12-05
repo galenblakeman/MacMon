@@ -981,5 +981,7 @@
   "Last 1 min": "過去1分",
   "Last 5 min": "過去5分",
   "Last 30 min": "過去30分",
-  "Since start": "監視開始以降"
+  "Since start": "監視開始以降",
+  "Period": "期間",
+  "Session": "セッション"
 }

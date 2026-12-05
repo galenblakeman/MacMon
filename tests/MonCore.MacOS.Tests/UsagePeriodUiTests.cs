@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -13,6 +14,51 @@ namespace MonCore.MacOS.Tests;
 
 public sealed class UsagePeriodUiTests
 {
+    [AvaloniaTest]
+    public void PeriodFollowsFiltersAndActionsWithoutClippingTheArchiveDate()
+    {
+        var main = new MainWindow();
+        main.FindControl<Grid>("MainLayout")!.IsVisible = true;
+        main.FindControl<CompactView>("CompactPanel")!.IsVisible = false;
+        main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 3;
+        var shell = (Control)main.Content!; main.Content = null;
+        var window = new Window { Width = 800, Height = 800, Content = shell };
+        var scope = main.FindControl<ComboBox>("UsageScope")!;
+        var date = main.FindControl<CalendarDatePicker>("UsageDate")!;
+        var reset = main.FindControl<Button>("ResetUsage")!;
+        try
+        {
+            window.Show();
+            Assert.That(scope.Items.Cast<string>(), Is.EqualTo(new[] { "Session", "Day", "7 days" }));
+            foreach (var language in LocalizationTests.SupportedLanguages)
+            foreach (var width in new[] { 800, 1100 })
+            foreach (var period in new[] { 0, 1, 2 })
+            {
+                UiText.Apply(language); window.Width = width; scope.SelectedIndex = period;
+                Dispatcher.UIThread.RunJobs();
+                var periodAt = scope.TranslatePoint(default, window)!.Value;
+                var resetAt = reset.TranslatePoint(default, window)!.Value;
+                Assert.That(periodAt.Y > resetAt.Y + reset.Bounds.Height ||
+                    Math.Abs(periodAt.Y - resetAt.Y) < 6 && periodAt.X > resetAt.X + reset.Bounds.Width, Is.True,
+                    $"Period follows Reset: {language}, {width}, {period}");
+                Assert.That(date.IsVisible, Is.EqualTo(period > 0));
+                foreach (var control in period == 0 ? new Control[] { scope } : new Control[] { scope, date })
+                {
+                    var right = control.TranslatePoint(new Point(control.Bounds.Width, 0), window)!.Value.X;
+                    Assert.That(right, Is.LessThanOrEqualTo(width), $"{control.Name}: {language}, {width}");
+                }
+                if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } output &&
+                    width == 800 && period == 1 && language is "en" or "de")
+                {
+                    Directory.CreateDirectory(output);
+                    using var frame = window.CaptureRenderedFrame();
+                    frame!.Save(Path.Combine(output, $"usage-period-{language}.png"), PngBitmapEncoderOptions.Default);
+                }
+            }
+        }
+        finally { window.Close(); UiText.Apply("en"); }
+    }
+
     private static T Field<T>(MainWindow window, string name) => (T)typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
     [AvaloniaTest]
     public async Task ArchiveAndCapturedPeriodsNeverBorrowLiveSessionTotals()

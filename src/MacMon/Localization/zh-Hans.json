@@ -981,5 +981,7 @@
   "Last 1 min": "最近1分",
   "Last 5 min": "最近5分",
   "Last 30 min": "最近30分",
-  "Since start": "监测开始以来"
+  "Since start": "监测开始以来",
+  "Period": "时段",
+  "Session": "会话"
 }

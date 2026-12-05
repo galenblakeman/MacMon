@@ -166,18 +166,19 @@
           </TabItem>
                   <TabItem Header="{local:Loc &quot;Usage&quot;}">
             <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="4">
-              <Grid ColumnDefinitions="Auto,Auto,*">
-                <ComboBox x:Name="UsageScope" Width="210" Margin="6,0,8,0" AutomationProperties.Name="{local:Loc &quot;Usage period&quot;}" />
-                <CalendarDatePicker Grid.Column="1" x:Name="UsageDate" Width="150" IsVisible="False" AutomationProperties.Name="{local:Loc &quot;Usage end date&quot;}" />
-                <TextBlock Grid.Column="2" x:Name="UsageCoverage" Classes="label" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
-              </Grid>
-              <Border Grid.Row="1" Classes="sectionHeader"><local:TableToolbarLayout>
+              <TextBlock Grid.Row="1" x:Name="UsageCoverage" Classes="label" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis" />
+              <Border Classes="sectionHeader"><local:TableToolbarLayout>
                 <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,8,4"><ComboBox x:Name="UsageLimitBox" MinWidth="84" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Usage row limit&quot;}" /><TextBlock Text="{local:Loc &quot;apps by&quot;}" Classes="toolbarLabel" /><ComboBox x:Name="UsageSortBox" Width="96" Classes="rankingChoice" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Sort usage&quot;}"></ComboBox></StackPanel>
                 <TextBox x:Name="UsageSearch" MinWidth="140" PlaceholderText="{local:Loc &quot;Search name or path&quot;}" AutomationProperties.Name="{local:Loc &quot;Search usage&quot;}" Margin="0,0,8,4" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <WrapPanel HorizontalAlignment="Left">
                   <CheckBox x:Name="UsageAppsOnly" Content="{local:Loc &quot;App only&quot;}" FontSize="12" Margin="0,0,8,4" ToolTip.Tip="{local:Loc &quot;Executables inside .app bundles, including helpers and exited apps&quot;}" />
-                  <Button x:Name="CopyUsage" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy&quot;}" Margin="0,0,6,4" /><Button x:Name="ResetUsage" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Reset&quot;}" Margin="0,0,0,4" />
-                </StackPanel>
+                  <Button x:Name="CopyUsage" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy&quot;}" Margin="0,0,6,4" /><Button x:Name="ResetUsage" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Reset&quot;}" Margin="0,0,8,4" />
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc &quot;Period&quot;}" Classes="toolbarLabel" Margin="4,0,6,4" />
+                    <ComboBox x:Name="UsageScope" MinWidth="80" Margin="0,0,8,4" AutomationProperties.Name="{local:Loc &quot;Usage period&quot;}" ToolTip.Tip="{local:Loc &quot;Session / selected range&quot;}" />
+                    <CalendarDatePicker x:Name="UsageDate" Width="150" Margin="0,0,0,4" IsVisible="False" AutomationProperties.Name="{local:Loc &quot;Usage end date&quot;}" />
+                  </StackPanel>
+                </WrapPanel>
               </local:TableToolbarLayout></Border>
               <Grid Grid.Row="2" ColumnDefinitions="*,80,64,84,78,84" Margin="6,0,18,0">
                 <Button x:Name="UsageNameHeader" Content="{local:Loc &quot;App&quot;}" Classes="tableHeader" Tag="3" Click="OnUsageHeaderClick" /><Button Grid.Column="1" x:Name="UsageCpuHeader" Content="{local:Loc &quot;CPU time&quot;}" Classes="tableHeader numericHeader" Tag="0" Click="OnUsageHeaderClick" /><Button Grid.Column="2" x:Name="UsageShareHeader" Content="{local:Loc &quot;Share&quot;}" Classes="tableHeader numericHeader" Tag="4" Click="OnUsageHeaderClick" /><Button Grid.Column="3" x:Name="UsageIoHeader" Content="{local:Loc &quot;I/O&quot;}" Classes="tableHeader numericHeader" Tag="1" Click="OnUsageHeaderClick" /><Button Grid.Column="4" x:Name="UsageProcessesHeader" Content="{local:Loc &quot;Processes&quot;}" Classes="tableHeader numericHeader" Tag="5" Click="OnUsageHeaderClick" /><Button Grid.Column="5" x:Name="UsageLastHeader" Content="{local:Loc &quot;Last active&quot;}" Classes="tableHeader numericHeader" Tag="2" Click="OnUsageHeaderClick" />
