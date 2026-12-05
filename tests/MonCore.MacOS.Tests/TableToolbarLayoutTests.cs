@@ -30,6 +30,7 @@ public sealed class TableToolbarLayoutTests
                 Dispatcher.UIThread.RunJobs();
                 var search = (TextBox)main.FindControl<ContentControl>("ActivitySearchHost")!.Content!;
                 var limit = (ComboBox)main.FindControl<ContentControl>("ActivityLimitHost")!.Content!;
+                limit.SelectedItem = limit.Items.OfType<RowLimitChoice>().Single(choice => choice.Count == 50);
                 foreach (var width in new[] { 800, 1100, 1400, 800 })
                 {
                     window.Width = width; Dispatcher.UIThread.RunJobs();

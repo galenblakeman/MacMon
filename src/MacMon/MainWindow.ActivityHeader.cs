@@ -17,7 +17,7 @@ public sealed partial class MainWindow
         foreach (var (limit, search) in _activityControls)
         {
             if (search.Parent is TableToolbarLayout toolbar) toolbar.ExtractHeader(limit, search);
-            limit.Width = 66; limit.Margin = new(0);
+            limit.Width = double.NaN; limit.MinWidth = 84; limit.Margin = new(0);
             search.Margin = new(0); search.MinWidth = 100;
         }
         DataTabs.SelectionChanged += (_, args) => { if (args.Source == DataTabs) UpdateActivityHeader(); };

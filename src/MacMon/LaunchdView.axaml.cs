@@ -92,8 +92,8 @@ public sealed partial class LaunchdView : UserControl
         JobPinnedOnly.IsCheckedChanged += (_, _) => Rebuild();
         _ranking = new(JobSort, [(3, "CPU"), (4, "Memory"), (5, "I/O"), (0, "Name")], 3, 0, [(1, "Status"), (2, "PID")]);
         _ranking.Changed += () => { if (!_changingSort) _ascending = SortIndex < 3; UpdateHeaders(); Rebuild(); };
-        JobLimit.ItemsSource = TablePresentation.Limits.Select(n => n == 0 ? UiText.Get("All") : n.ToString()).ToArray();
-        JobLimit.SelectedIndex = 0;
+        RowLimitChoice.Populate(JobLimit);
+        JobLimit.SelectedIndex = Array.IndexOf(TablePresentation.Limits, 0);
         JobLimit.SelectionChanged += (_, _) => { _ranking.All = RowLimit == 0; Rebuild(); };
         JobList.SelectionChanged += (_, _) =>
         {

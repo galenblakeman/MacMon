@@ -16,7 +16,6 @@ public sealed class TableToolbarLayout : Grid
         if (limit.Parent is Panel ranking)
         {
             ranking.Children.Remove(limit);
-            if (ranking.Children.FirstOrDefault() is TextBlock top) ranking.Children.Remove(top);
             if (ranking.Children.FirstOrDefault() is TextBlock sort) sort.Bind(TextBlock.TextProperty, UiText.Bind("Sort by"));
         }
         Children.Remove(search);

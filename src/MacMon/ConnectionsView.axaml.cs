@@ -41,8 +41,8 @@ public sealed partial class ConnectionsView : UserControl
     public ConnectionsView()
     {
         InitializeComponent();
-        ConnectionLimit.ItemsSource = TablePresentation.Limits.Select(n => n == 0 ? UiText.Get("All") : n.ToString()).ToArray();
-        ConnectionLimit.SelectedIndex = 2;
+        RowLimitChoice.Populate(ConnectionLimit);
+        ConnectionLimit.SelectedIndex = Array.IndexOf(TablePresentation.Limits, 10);
         ConnectionSort.ItemsSource = new[] { "TCP count", "UDP count", "Name", "Receive/s", "Send/s", "Received", "Sent" };
         ConnectionSort.ItemTemplate = new FuncDataTemplate<string>((text, _) => text is null ? null : UiText.Label(text));
         ConnectionSort.SelectedIndex = 3;

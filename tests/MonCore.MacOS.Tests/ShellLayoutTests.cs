@@ -26,6 +26,11 @@ public sealed class ShellLayoutTests
             tabs.SelectedIndex = index;
             var search = (TextBox)searchHost.Content!;
             Assert.That(search.Name, Is.EqualTo(names[index]));
+            var limit = (ComboBox)limitHost.Content!;
+            Assert.That(limit.Items.OfType<RowLimitChoice>().Select(choice => choice.Count),
+                Is.EqualTo(new[] { 5, 10, 15, 20, 50, 0 }), "Match WinMon's Top selector order");
+            Assert.That(limit.Items[0]!.ToString(), Is.EqualTo(UiText.Format("Top {0}", 5)));
+            Assert.That(limit.Items[^1]!.ToString(), Is.EqualTo(UiText.Get("All")));
             search.Text = "query-" + index;
             ((ComboBox)limitHost.Content!).SelectedIndex = index;
         }

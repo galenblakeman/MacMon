@@ -128,7 +128,7 @@ public sealed class TablePresentationTests
     public void HeaderActionsReverseDirectionAndKeepSortCombosSynchronized()
     {
         var main = new MainWindow();
-        main.FindControl<ComboBox>("ProcessLimitBox")!.SelectedIndex = 0;
+        main.FindControl<ComboBox>("ProcessLimitBox")!.SelectedIndex = Array.IndexOf(TablePresentation.Limits, 0);
         foreach (var header in new[] { "ProcessIoHeader", "UsageIoHeader" })
             Assert.That(main.FindControl<Button>(header)!.Content?.ToString(), Does.Not.Contain("MiB"));
         foreach (var prefix in new[] { "Process", "Usage" })

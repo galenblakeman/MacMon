@@ -15,9 +15,7 @@ public sealed partial class MainWindow
     private bool _changingTableSort;
     private bool _processAscending;
     private bool _usageAscending;
-    private sealed record RowLimit(int Count)
-    { public override string ToString() => Count == 0 ? UiText.Get("All") : Count.ToString(); }
-    private static int SelectedLimit(ComboBox box) => (box.SelectedItem as RowLimit)?.Count ?? 0;
+    private static int SelectedLimit(ComboBox box) => (box.SelectedItem as RowLimitChoice)?.Count ?? 0;
     private void InitializeTables()
     {
         _actionBars = new(ShowProcessActions, JobsView.FindControl<Avalonia.Controls.Primitives.ToggleButton>("ShowJobActions")!, ShowUsageActions, ConnectionsPanel.ActionToggle);
@@ -30,8 +28,8 @@ public sealed partial class MainWindow
             if (DataTabs.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault(p => p.Name == "PART_SelectedContentHost")?.GetVisualParent() is { } contentPanel)
                 contentPanel.ClipToBounds = false;
         };
-        ProcessLimitBox.ItemsSource = TablePresentation.Limits.Select(n => new RowLimit(n)).ToArray();
-        UsageLimitBox.ItemsSource = TablePresentation.Limits.Select(n => new RowLimit(n)).ToArray();
+        RowLimitChoice.Populate(ProcessLimitBox);
+        RowLimitChoice.Populate(UsageLimitBox);
         _processRanking = new(ProcessSortBox, [(0, "CPU"), (1, "Memory"), (3, "I/O"), (2, "Threads"), (4, "Name")], 0, 4, [(5, "PID")]);
         _usageRanking = new(UsageSortBox, [(0, "CPU time"), (1, "I/O"), (5, "Processes"), (2, "Last active")], 0, headerChoices: [(3, "Name"), (4, "Share")]);
         _processRanking.Changed += () =>

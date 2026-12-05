@@ -3,7 +3,7 @@
     <Border Classes="sectionHeader">
       <local:TableToolbarLayout>
         <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,8,4">
-          <TextBlock Text="{local:Loc &quot;Top&quot;}" Classes="toolbarLabel" /><ComboBox x:Name="ConnectionLimit" Width="54" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Connection row limit&quot;}" />
+          <ComboBox x:Name="ConnectionLimit" MinWidth="84" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Connection row limit&quot;}" />
           <TextBlock Text="{local:Loc &quot;apps by&quot;}" Classes="toolbarLabel" /><ComboBox x:Name="ConnectionSort" Width="120" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Sort connections&quot;}" />
         </StackPanel>
         <TextBox x:Name="ConnectionSearch" MaxLength="4096" MinWidth="80" Margin="0,0,8,4" PlaceholderText="{local:Loc &quot;Search app, PID or endpoint&quot;}" AutomationProperties.Name="{local:Loc &quot;Search connections&quot;}" />

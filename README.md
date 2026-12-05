@@ -52,7 +52,7 @@ Switch between **Individual** processes and **Grouped** executables. Groups use 
 
 Search by name or PID. **App Only** matches executable paths inside `.app/Contents/MacOS`, including helpers and background apps; it does not mean apps with visible windows. Bundle icons come from macOS, with a generic fallback when unavailable.
 
-Click column headings to sort or reverse direction. Choose Top All/5/10/20/50/100. Pin rows with the star beside their name or the row menu; matching pins stay above the rankings in insertion order and do not count against the unpinned limit. **Pinned Only** hides the ranked section.
+Click column headings to sort or reverse direction. Choose Top 5, Top 10, Top 15, Top 20, Top 50 or All from the integrated row-limit selector. Pin rows with the star beside their name or the row menu; matching pins stay above the rankings in insertion order and do not count against the unpinned limit. **Pinned Only** hides the ranked section.
 
 <details>
 <summary>How pins and selections follow processes</summary>

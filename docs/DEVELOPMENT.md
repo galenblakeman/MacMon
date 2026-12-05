@@ -1,5 +1,15 @@
 # MacMon development
 
+Build 79 (0.40.5) integrates the Top label into each activity row-limit choice.
+The selector follows WinMon's order: Top 5, Top 10, Top 15, Top 20, Top 50, All.
+The separate Top caption is removed; `RowLimitChoice` shares localized labels
+across Processes, Jobs, Connections and Usage. Stored selections remain numeric
+counts, with each view retaining its own choice and the existing unsupported-count
+fallback to All. The old 100 option is replaced by WinMon's 15 option.
+Verification passed: 736 Mac tests (one skipped), 15 release-tool tests, and
+967 localization keys. The arm64 package passed signing and collector smokes;
+native review confirmed the integrated label and all six choices in order.
+
 Build 78 (0.40.4) uses WinMon 5.8.3's exact History vector geometry for the
 chart-header History button, replacing the capture-frame icon.
 

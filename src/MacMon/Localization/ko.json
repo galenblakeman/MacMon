@@ -964,5 +964,6 @@
   "{0}m": "{0}분",
   "{0} min ago": "{0}분 전",
   "Preferences": "환경설정",
-  "Preferences…": "환경설정…"
+  "Preferences…": "환경설정…",
+  "Top {0}": "상위 {0}개"
 }

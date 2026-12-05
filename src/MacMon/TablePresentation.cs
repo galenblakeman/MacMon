@@ -5,7 +5,7 @@ namespace MacMon;
 public enum ProcessTableOrder { Metric, Name, Pid }
 public static class TablePresentation
 {
-    public static readonly int[] Limits = [0, 5, 10, 20, 50, 100];
+    public static readonly int[] Limits = [5, 10, 15, 20, 50, 0];
     public static int NormalizeLimit(int limit) => Limits.Contains(limit) ? limit : 0;
     // Path membership only: helpers and background executables inside bundles qualify too.
     public static string? ApplicationBundle(string? executable)

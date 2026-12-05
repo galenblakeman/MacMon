@@ -62,7 +62,7 @@ public sealed class DocumentationExamples
             Get<RadioButton>("IndividualProcesses").IsChecked = name is not ("grouped" or "apps_only");
             Get<ComboBox>("ProcessLimitBox").SelectedIndex = 3; // Top 20.
             Get<ComboBox>("ProcessSortBox").SelectedIndex = 0;
-            Get<ComboBox>("UsageLimitBox").SelectedIndex = 0; // All.
+            Get<ComboBox>("UsageLimitBox").SelectedIndex = Array.IndexOf(TablePresentation.Limits, 0); // All.
             Get<ComboBox>("UsageSortBox").SelectedIndex = 0;
             Get<CheckBox>("UsageAppsOnly").IsChecked = false;
             Get<TextBox>("UsageSearch").Text = "";
