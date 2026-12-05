@@ -182,7 +182,7 @@ public sealed partial class MainWindow
         MainLayout.RowDefinitions[3].MinHeight = _preferences.ActivityPanelCollapsed ? 34 : 384;
         MainLayout.RowDefinitions[3].Height = _preferences.ActivityPanelCollapsed ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         ButtonIcon.SetKind(ToggleChartPanel, _preferences.ChartPanelCollapsed ? "ChevronDown" : "ChevronUp");
-        ButtonIcon.SetKind(ToggleActivityPanel, _preferences.ActivityPanelCollapsed ? "ChevronDown" : "ChevronUp");
+        ButtonIcon.SetKind(ToggleActivityPanel, _preferences.ActivityPanelCollapsed ? "ChevronUp" : "ChevronDown");
         Avalonia.Automation.AutomationProperties.SetHelpText(ToggleChartPanel, UiText.Get(_preferences.ChartPanelCollapsed ? "Collapsed" : "Expanded"));
         Avalonia.Automation.AutomationProperties.SetHelpText(ToggleActivityPanel, UiText.Get(_preferences.ActivityPanelCollapsed ? "Collapsed" : "Expanded"));
     }

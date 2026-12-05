@@ -26,16 +26,23 @@ public sealed class ButtonLayoutTests
         try
         {
             host.Show(); Dispatcher.UIThread.RunJobs();
+            var chartButton = main.FindControl<Button>("ToggleChartPanel")!;
+            var activityButton = main.FindControl<Button>("ToggleActivityPanel")!;
+            Assert.That(chartButton.TranslatePoint(new Point(chartButton.Bounds.Width, 0), host)!.Value.X,
+                Is.EqualTo(activityButton.TranslatePoint(new Point(activityButton.Bounds.Width, 0), host)!.Value.X).Within(1),
+                "Chart and activity chevrons share the same trailing inset");
             foreach (var name in new[] { "ToggleChartPanel", "ToggleActivityPanel" })
             {
                 var button = main.FindControl<Button>(name)!;
                 var arrow = button.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single();
-                Assert.That(arrow.Data, Is.SameAs(ButtonIcon.GeometryFor("ChevronUp")));
+                var expanded = name == "ToggleActivityPanel" ? "ChevronDown" : "ChevronUp";
+                var collapsed = name == "ToggleActivityPanel" ? "ChevronUp" : "ChevronDown";
+                Assert.That(arrow.Data, Is.SameAs(ButtonIcon.GeometryFor(expanded)));
                 for (var click = 0; click < 4; click++)
                 {
                     button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                     Dispatcher.UIThread.RunJobs();
-                    Assert.That(arrow.Data, Is.SameAs(ButtonIcon.GeometryFor(click % 2 == 0 ? "ChevronDown" : "ChevronUp")));
+                    Assert.That(arrow.Data, Is.SameAs(ButtonIcon.GeometryFor(click % 2 == 0 ? collapsed : expanded)));
                     Assert.That(button.IsEffectivelyVisible, Is.True, "The section can always be reopened");
                 }
             }

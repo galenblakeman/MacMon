@@ -1,5 +1,17 @@
 # MacMon development
 
+Build 85 (0.40.11) matches WinMon’s activity-panel chevron direction: down
+when expanded and up when collapsed. The chart chevron keeps its existing
+direction. The chart header trailing padding is reduced from 20 to 8 pixels
+to align its chevron with the tabs header. Rendered-arrow regression coverage
+checks both buttons repeatedly and verifies their right edges align. The chart
+footer background extends to both window edges, with additional inner padding
+to preserve control positions. Rendered edge checks include the footer. All
+24 focused button/panel/header/footer regressions pass, and the arm64 package
+passed signing and collector smokes. Native review confirmed both activity
+arrow states, aligned chevrons and full-width footer; both panels were left
+expanded.
+
 Build 84 (0.40.10) moves Usage Period after App only, Copy and Reset, matching
 WinMon. Choices read Session, Day and 7 days; the date picker remains beside
 the period for archived days. Coverage appears below the filters. Controls wrap

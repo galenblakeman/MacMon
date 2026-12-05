@@ -65,7 +65,7 @@ public sealed class ChromeLayoutTests
                     foreach (var line in actions.Children.OfType<Button>().GroupBy(b => b.Bounds.Y))
                         Assert.That(line.Max(b => b.Bounds.Right + b.Margin.Right), Is.EqualTo(actions.Bounds.Width).Within(1), "Every Usage action row ends at the right edge");
                 }
-                Border[] headers = [.. sectionHeaders, tabBackground];
+                Border[] headers = [.. sectionHeaders, tabBackground, main.FindControl<Border>("ChartFooter")!];
                 foreach (var header in headers) header.Background = Brushes.Magenta;
                 Dispatcher.UIThread.RunJobs();
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();

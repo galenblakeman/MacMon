@@ -25,7 +25,7 @@
           <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,0,1,0" Padding="5,0"><local:ResourceGauge x:Name="NetworkGauge" Title="Network" Fill="{DynamicResource NetworkStroke}" TextAccent="{DynamicResource NetworkText}" /></Border>
           <Border Padding="5,0"><local:ResourceGauge x:Name="GpuGauge" Title="GPU" Fill="{DynamicResource GpuStroke}" TextAccent="{DynamicResource GpuText}" /></Border>
         </UniformGrid>
-        <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5">
+        <Border Grid.Row="1" Classes="sectionHeader" Padding="20,5,8,5">
           <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{local:Loc &quot;Chart&quot;}" Classes="toolbarLabel" VerticalAlignment="Center" />
@@ -58,7 +58,7 @@
         </Border>
         <Grid Grid.Row="2" x:Name="ChartBody" RowDefinitions="*,Auto">
         <local:CpuChart Grid.Row="0" x:Name="Chart" MinHeight="80" AutomationProperties.Name="{local:Loc &quot;Resource history&quot;}" />
-          <Border Grid.Row="1" x:Name="ChartFooter" Padding="8,3" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource MacHeaderBrush}">
+          <Border Grid.Row="1" x:Name="ChartFooter" Margin="-8,0" Padding="16,3" BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource MacHeaderBrush}">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
               <Button x:Name="ChartViewButton" MinWidth="150" local:ButtonIcon.Kind="Pause" Content="{local:Loc &quot;Pause&quot;}" Classes="titleAction" AutomationProperties.AcceleratorKey="F8" />
               <TextBlock Grid.Column="1" x:Name="ChartPauseTime" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" IsVisible="False" />
@@ -209,7 +209,7 @@
           <TextBlock x:Name="ConnectionSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
           <TextBlock x:Name="UsageStatus" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
         </Grid>
-        <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronUp" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction sectionCollapse" />
+        <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronDown" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction sectionCollapse" />
 
       </Grid>
       <TextBlock IsVisible="False" x:Name="StatusLabel" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" />
