@@ -186,10 +186,18 @@ Before a signed initial release, complete and record:
 3. On an unlocked desktop, create/edit/rename a palette, Cancel Settings, Save
    Settings, export/import through native pickers, and relaunch with the selected
    palette. Check collision names, original colors, live contrast and invalid-file
-   recovery. The automated working-library/file/persistence/contrast regressions
-   pass; native picker acceptance was blocked by the locked desktop.
+   recovery. On December 4, unlocked native creation/edit/rename, Settings
+   cancellation/save, export/import, collision naming and invalid-file recovery
+   passed in an isolated diagnostic profile. Original/exported colors and the
+   selected custom ID persisted on shutdown. Relaunch/contrast still need manual
+   acceptance. Automated working-library/file/persistence/contrast regressions pass.
 4. Select commands from the actual menu-bar status item; verify hide/show,
    Full/Compact, Settings, Info and Quit, with histories continuing while hidden.
+   Also complete the build 70 native File/View/Tools/Help click walkthrough.
+   Top-level menus and the native ⌘E Export dialog route were observed; the
+   desktop-control tool returned stale menu-item targets and empty modal-window
+   trees, preventing a complete click walkthrough. Automated exporter dispatch,
+   localization and view-checkmark regressions pass.
 5. Run the Developer ID hardened-runtime, notarization, stapling and Gatekeeper
    path with configured credentials. Validate a signed two-version Sparkle upgrade
    on both physical architectures, including the correlated history/Usage handoff

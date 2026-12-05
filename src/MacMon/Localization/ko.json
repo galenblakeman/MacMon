@@ -949,5 +949,11 @@
   "Investigate saved history": "저장된 기록 조사",
   "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Settings is saved.": "팔레트 이름을 정하고 미리보기로 원본 색상 6개를 편집하세요. 파일을 가져오거나 내보내 공유할 수 있습니다. MacMon은 모양에 맞게 대비를 조정하며 설정을 저장하면 변경을 적용합니다.",
   "Restored {0} history samples; session Usage starts fresh.": "기록 샘플 {0}개를 복원했습니다. 세션 사용량은 새로 시작합니다.",
-  "Review Usage periods": "사용량 기간 검토"
+  "Review Usage periods": "사용량 기간 검토",
+  "File": "파일",
+  "View": "보기",
+  "Tools": "도구",
+  "Help": "도움말",
+  "Keyboard shortcuts": "키보드 단축키",
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view": "⌘O  인시던트 열기\n⌘E  내보내기\n⌘⇧M  간단히 보기\n⌘,  설정\nF7  기록\n⌘⇧I  하드웨어\nF1  가이드\nEsc  전체 보기"
 }

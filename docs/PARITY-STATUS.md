@@ -1,5 +1,25 @@
 # MacMon / WinMon parity acceptance
 
+## Native top menu parity — December 4, 2026
+
+MacMon 0.37.0/build 70 exposes the WinMon initial-release File/View/Tools/Help
+actions in the macOS top menu: open incident, export, Full/Compact, always on
+top, History, hardware, Guide, keyboard shortcuts and About. Settings and Quit
+stay in the standard application menu. All ten languages include the new labels.
+CLI, MCP and user-facing performance tools remain deferred after initial release.
+
+Verification: zero-warning Release build, 733 Mac tests (one gallery skip),
+15 release-tool tests, 957-key localization audit, native package smokes and
+eight final focused desktop tests pass. Native observation confirms all four
+top-level menus, File commands and ⌘E routing to Export CSV. Stale menu-item
+targets and empty modal accessibility trees prevent claiming a complete native
+click walkthrough; that gate remains in RELEASING.md.
+
+The unlocked palette walkthrough verified creation/edit/rename, Settings
+cancellation/save, native export/import, collision naming and malformed-file
+recovery. Disk evidence preserves original #123456 and renamed #ABCDEF colors
+and the selected custom ID. Relaunch/contrast acceptance remains open.
+
 ## Initial release and follow-on scope
 
 Release planning decision, December 4, 2026: MacMon CLI, MCP, and performance
@@ -29,12 +49,12 @@ and does not by itself establish acceptance against this newer target.
 | 3 | Periodic recovery checkpoints, pre/post-trigger incidents, supported application/Job capture rules | Complete: 0.32.0/build 63; 1,605 portable and 699 Mac tests pass (1 gallery skip), 15 release-tool tests and native smokes pass. Isolated forced-stop/restart restored 62 samples; an automatic incident preserved 32 observations and 30 seconds of post-trigger context. |
 | 4 | Historical-period, daily and weekly Usage; 24-hour and 7-day resource trends | Complete: 0.33.0/build 64; MonCore 5.8.3-macos.6, 1,610 portable and 706 Mac tests pass (1 gallery skip), 15 release-tool tests, 909-key localization audit and native smokes pass. Final targeted archive/layout checks: 20 pass. Isolated crash/restart preserved 61 investigation frames, two minute buckets and 60 seconds of daily Usage; restart extended Usage to 89 seconds without replay. Trend light/dark renders cover ten languages; minimum-size Usage and English/Japanese trend renders inspected. |
 | 5 | Opt-in latency probes and network investigation | Complete: 0.34.0/build 65; 721 Mac tests pass (1 gallery skip), 15 release-tool tests, 919-key localization audit and native smokes including IPv4/IPv6 loopback echo pass. Ten-language light/dark settings/History renders; English settings and Japanese History inspected. Isolated disabled/enabled packaged profiles recorded 0/6 incident readings and 0/8 minute replies, respectively. |
-| 6 | Named/custom chart palette editing and import/export | Complete implementation: 0.35.0/build 66; 729 Mac tests pass (1 gallery skip), 15 release-tool tests, 944-key localization audit and native package smokes pass. Final editor layout: 3 focused UI tests pass. Ten-language light/dark library/editor renders; English library, German and Japanese editor inspected. Native picker walkthrough remains an explicit locked-desktop acceptance gate. |
-| 7 | Evidence-backed native capability review and release acceptance | Local implementation/verification complete: 0.36.0/build 69, MonCore 5.8.3-macos.8; 1,613 portable and 732 Mac tests pass (1 gallery skip), 15 release-tool tests, 951-key localization audit and arm64/Rosetta x64 smokes pass. The compact codec fixes the reproduced dense archive limit without raising safety budgets. Forced recovery and a 2,100-second default-retention run passed: resource history held at 1,800, bounded traffic/Usage shortened honestly, peak RSS 607.53 MiB. Full 1,800-observation incident save/reopen passed. Hardware/signing and locked-desktop picker/status-item gates remain explicitly unperformed in RELEASING.md. |
+| 6 | Named/custom chart palette editing and import/export | Complete implementation: 0.35.0/build 66; 729 Mac tests pass (1 gallery skip), 15 release-tool tests, 944-key localization audit and native package smokes pass. Final editor layout: 3 focused UI tests pass. Ten-language light/dark library/editor renders; English library, German and Japanese editor inspected. Unlocked native picker/cancellation/collision/error acceptance passed; relaunch/contrast remains open as recorded above. |
+| 7 | Evidence-backed native capability review and release acceptance | Local implementation/verification complete: 0.36.0/build 69, MonCore 5.8.3-macos.8; 1,613 portable and 732 Mac tests pass (1 gallery skip), 15 release-tool tests, 951-key localization audit and arm64/Rosetta x64 smokes pass. The compact codec fixes the reproduced dense archive limit without raising safety budgets. Forced recovery and a 2,100-second default-retention run passed: resource history held at 1,800, bounded traffic/Usage shortened honestly, peak RSS 607.53 MiB. Full 1,800-observation incident save/reopen passed. Hardware/signing and remaining manual picker/status-item gates are recorded in RELEASING.md. |
 
 The initial-release implementation goal is complete for the locally verified scope.
 This is not a claim of signed distribution or completion of the external/manual
-release gates. The native picker walkthrough was blocked by the locked desktop;
+release gates. The native picker walkthrough has partial unlocked acceptance above;
 physical Intel/macOS 15, sleep/wake/reboot/display, actual status-item selection,
 Developer ID/notarization/stapling and a signed two-version upgrade remain in
 [RELEASING.md](RELEASING.md).

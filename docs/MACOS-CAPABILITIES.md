@@ -80,7 +80,12 @@ enumeration remains the implemented open-file reading.
 Dual-architecture SDK/collector syntax checks and the native exact-lifetime,
 footprint/open-file/nice smokes pass for the current arm64 package and under
 Rosetta for x64. Translation is not physical Intel acceptance. Current manual
-palette/file-picker and status-item command walkthroughs remain unperformed
-while the desktop is locked; no locked-screen UI interaction is claimed.
+palette acceptance on the unlocked desktop covers create/edit/rename,
+Settings cancellation/save, native import/export, collision naming and malformed-file
+recovery. The selected custom ID and colors persisted on shutdown. Relaunch/contrast
+and actual status-item selection remain manual acceptance gates. Build 70 adds
+native File/View/Tools/Help menus; top-level visibility and the native Export
+shortcut were observed, while stale desktop-control targets prevented the full
+menu-item click walkthrough.
 CLI, MCP and user-facing performance tools remain follow-on work after initial
 release as recorded in PARITY-STATUS.md.

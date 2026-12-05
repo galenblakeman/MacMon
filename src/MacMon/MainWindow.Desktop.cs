@@ -11,6 +11,7 @@ public sealed partial class MainWindow
     private int _recoveryQueued;
     private void InitializeDesktop()
     {
+        InitializeTopMenu();
         Screens.Changed += ScreensChanged;
         PositionChanged += (_, args) =>
         {

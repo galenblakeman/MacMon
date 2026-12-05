@@ -1,5 +1,24 @@
 # MacMon development
 
+## Native top menu
+
+Build 70 (0.37.0) adds the WinMon initial-release File/View/Tools/Help actions
+through a window-owned Avalonia `NativeMenu`. `TopMenu` owns localized labels,
+gestures and current Full/Compact/always-on-top checkmarks;
+`MainWindow.TopMenu.cs` routes commands to the existing dialogs and view state.
+Settings and Quit retain their standard macOS application-menu placement.
+The optional status-item menu remains a separate surface. CLI, MCP and
+user-facing performance tools stay deferred until after initial release.
+
+Validation: 733 Mac tests (one gallery skip), 15 release-tool tests, 957-key
+localization audit and native package smokes pass. Eight final focused desktop
+tests pass after submenu refresh wiring. Native top-level menus and ⌘E Export
+routing were observed. The desktop-control tool returned stale native menu-item
+targets and empty modal-window trees, so full click acceptance remains open.
+The unlocked palette walkthrough passed creation/edit/rename, Settings Cancel/Save,
+native import/export, collision naming and invalid-file recovery; the selected
+custom ID and colors persisted on shutdown. Relaunch/contrast remains open.
+
 ## Dependencies and verification
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore uses the `MonCore.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.

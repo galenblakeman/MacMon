@@ -1,0 +1,44 @@
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+
+namespace MacMon;
+
+public sealed partial class MainWindow
+{
+    private void InitializeTopMenu()
+    {
+        var menu = new TopMenu(ExecuteTopMenu);
+        menu.Menu.NeedsUpdate += (_, _) => menu.Refresh(CompactMode, Topmost, !_closing && IsEnabled);
+        foreach (var submenu in menu.Menu.Items.OfType<NativeMenuItem>().Select(item => item.Menu).OfType<NativeMenu>())
+            submenu.NeedsUpdate += (_, _) => menu.Refresh(CompactMode, Topmost, !_closing && IsEnabled);
+        menu.Refresh(CompactMode, Topmost, true);
+        NativeMenu.SetMenu(this, menu.Menu);
+    }
+
+    private async void ExecuteTopMenu(TopMenuAction action)
+    {
+        if (_closing || !IsEnabled) return;
+        switch (action)
+        {
+            case TopMenuAction.OpenIncident:
+                var files = await StorageProvider.OpenFilePickerAsync(new()
+                {
+                    Title = UiText.Get("Open incident…"), AllowMultiple = false,
+                    FileTypeFilter = [new(UiText.Get("MacMon incident")) { Patterns = ["*.mmincident"] }]
+                });
+                if (files.FirstOrDefault()?.TryGetLocalPath() is { } path) await ShowHistory(path);
+                break;
+            case TopMenuAction.Export: await ShowExportDialog(); break;
+            case TopMenuAction.Full: SetCompactView(false); break;
+            case TopMenuAction.Compact: SetCompactView(true); break;
+            case TopMenuAction.AlwaysOnTop: AlwaysOnTop.IsChecked = !Topmost; break;
+            case TopMenuAction.History: await ShowHistory(); break;
+            case TopMenuAction.Hardware: await ShowHardwareInfo(); break;
+            case TopMenuAction.Guide: await ShowHardwareInfo(1); break;
+            case TopMenuAction.About: await ShowHardwareInfo(2); break;
+            case TopMenuAction.Shortcuts:
+                await new ProcessDialog("Keyboard shortcuts", UiText.Get("⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view")).ShowDialog<bool>(this);
+                break;
+        }
+    }
+}

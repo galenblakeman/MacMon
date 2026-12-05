@@ -949,5 +949,11 @@
   "Investigate saved history": "Gespeicherten Verlauf untersuchen",
   "Name a palette and edit six original resource colors with a live preview. Import or export palette files to share them. MacMon adjusts contrast for the active appearance; library changes apply when Settings is saved.": "Eine Palette benennen und sechs Originalfarben mit Vorschau bearbeiten. Dateien zum Teilen importieren oder exportieren. MacMon passt den Kontrast an das Erscheinungsbild an; Änderungen gelten nach dem Speichern der Einstellungen.",
   "Restored {0} history samples; session Usage starts fresh.": "{0} Verlaufsmessungen wiederhergestellt; Sitzungsnutzung beginnt neu.",
-  "Review Usage periods": "Nutzungszeiträume prüfen"
+  "Review Usage periods": "Nutzungszeiträume prüfen",
+  "File": "Datei",
+  "View": "Ansicht",
+  "Tools": "Werkzeuge",
+  "Help": "Hilfe",
+  "Keyboard shortcuts": "Tastenkombinationen",
+  "⌘O  Open incident\n⌘E  Export\n⌘⇧M  Compact view\n⌘,  Settings\nF7  History\n⌘⇧I  Hardware\nF1  Guide\nEsc  Full view": "⌘O  Vorfall öffnen\n⌘E  Exportieren\n⌘⇧M  Kompakte Ansicht\n⌘,  Einstellungen\nF7  Verlauf\n⌘⇧I  Hardware\nF1  Anleitung\nEsc  Vollansicht"
 }

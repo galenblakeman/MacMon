@@ -186,6 +186,8 @@ CSV columns and stored identifiers stay invariant when the UI language changes. 
 
 ## Menu bar and window recovery
 
+The native top menu provides **File → Open incident… (⌘O)** and **Export (⌘E)**; **View → Full view, Compact view, Always on top, History (F7)**; **Tools → Hardware (⌘⇧I)**; and **Help → Guide (F1), Keyboard shortcuts, About MacMon**. Settings (⌘,) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. CLI, MCP and user-facing performance tools are planned after the initial release.
+
 In **Settings → General**, enable the menu-bar icon to show/hide MacMon, switch Full/Compact views, open Info/Settings or quit. Its menu and tooltip show the latest live CPU and memory readings. Optional minimize-to-menu and close-to-menu choices keep monitoring in the background only when a native menu is available. Quit saves and exits normally; the Dock and global shortcut can reveal the window.
 
 Full and Compact views remember separate physical positions. On startup and display/scaling changes, MacMon moves off-screen windows into a current work area and keeps title-bar controls reachable. A display smaller than the minimum window can still leave some content outside its work area.

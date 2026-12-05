@@ -107,6 +107,35 @@ public sealed class DesktopIntegrationTests
     }
 
     [AvaloniaTest]
+    public void TopMenuExportsLocalizedCommandsAndRefreshesViewState()
+    {
+        try
+        {
+            var observed = new List<TopMenuAction>();
+            var menu = new TopMenu(observed.Add);
+            foreach (var language in LocalizationTests.SupportedLanguages)
+            {
+                UiText.Apply(language);
+                Assert.That(menu.Menu.Items.OfType<NativeMenuItem>().Select(item => item.Header),
+                    Is.EqualTo(new[] { "File", "View", "Tools", "Help" }.Select(UiText.Get)));
+                menu.Refresh(compact: true, topmost: true, available: true);
+                Assert.That(menu.Items[TopMenuAction.Compact].IsChecked, Is.True);
+                Assert.That(menu.Items[TopMenuAction.Full].IsChecked, Is.False);
+                Assert.That(menu.Items[TopMenuAction.AlwaysOnTop].IsChecked, Is.True);
+                Assert.That(menu.Items[TopMenuAction.OpenIncident].Header, Is.EqualTo(UiText.Get("Open incident…")));
+            }
+            foreach (var action in Enum.GetValues<TopMenuAction>())
+                ((INativeMenuItemExporterEventsImplBridge)menu.Items[action]).RaiseClicked();
+            Assert.That(observed, Is.EqualTo(Enum.GetValues<TopMenuAction>()));
+            menu.Refresh(compact: false, topmost: false, available: false);
+            Assert.That(menu.Items.Values.All(item => !item.IsEnabled), Is.True);
+            Assert.That(menu.Items[TopMenuAction.Full].IsChecked, Is.True);
+            Assert.That(menu.Items[TopMenuAction.AlwaysOnTop].IsChecked, Is.False);
+        }
+        finally { UiText.Apply("en"); }
+    }
+
+    [AvaloniaTest]
     public void StatusMenuExporterClicksDispatchTheMatchingActions()
     {
         var observed = new List<DesktopMenuAction>();
