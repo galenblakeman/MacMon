@@ -45,10 +45,7 @@ public sealed partial class SettingsWindow : Window
         StartupViewChoice.ItemsSource = new[] { "Last view", "Full view", "Compact view" };
         StartupViewChoice.ItemTemplate = new FuncDataTemplate<string>((value, _) => value is null ? null : UiText.Label(value));
         StartupViewChoice.SelectedIndex = preferences.StartupView switch { "Full" => 1, "Compact" => 2, _ => 0 };
-        ShortcutChoice.ItemsSource = MacDesktopIntegration.Shortcuts;
-        ShortcutChoice.ItemTemplate = new FuncDataTemplate<ShortcutChoice>((choice, _) => choice is null ? null : UiText.Label(choice.Label));
-        ShortcutChoice.SelectedItem = MacDesktopIntegration.Shortcuts.First(c => c.Id == preferences.ShowShortcut);
-        DefaultShortcut.Click += (_, _) => ShortcutChoice.SelectedItem = MacDesktopIntegration.Shortcuts[1];
+        InitializeShortcutRecorder(preferences.ShowShortcut);
         RefreshLoginStatus();
         OpenAtLogin.Click += (_, _) =>
         {

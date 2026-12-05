@@ -265,6 +265,11 @@ resource catalogs. MacMon retains its implemented Mac gestures and global
 shortcut choices; Windows-only activity/Preferences navigation is omitted.
 The existing MIT license covers these adaptations.
 
+Build 94 continues the same pinned WinMon reference for CPU sensor-off pullout
+fallbacks, GPU fan row order, disk-temperature capture rows, process suspension
+indicators, Jobs count labels and Usage count help. Custom shortcut recording and
+collapsed window constraints use native Mac implementations. Performance tools
+are excluded. No Windows-only metrics are inferred.
 
 History network overlays, probe timeout marks and selected-minute probe summaries
 adapt `Controls/ResourceTrendGraph.cs`, `Controls/FlightRecorderWindow.NetworkProbes.cs`

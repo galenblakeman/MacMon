@@ -446,4 +446,6 @@ Process properties include current native physical footprint, open files and Uni
 nice values where permitted. See [macOS capability decisions](docs/MACOS-CAPABILITIES.md)
 for their definitions and the GPU accounting, priority and dump limitations.
 
-Preferences includes named fan channels and CPU Focus preview. Automatic capture rules support CPU/GPU temperature (°C) and disk latency (ms). Eligible live individual processes support confirmed Suspend/Resume with quit cleanup. Performance tools are excluded from this parity update.
+Preferences includes named fan channels and CPU Focus preview. Automatic capture rules support CPU/GPU and selected-disk temperature (°C), plus disk latency (ms). Eligible live individual processes support confirmed Suspend/Resume with quit cleanup. Performance tools are excluded from this parity update.
+
+Preferences → General can record a custom global shortcut; Save applies it, Escape cancels recording, and Delete clears it. Suspended processes now have a persistent state label and visible action results. Full view can shrink further when chart/activity panes are collapsed.

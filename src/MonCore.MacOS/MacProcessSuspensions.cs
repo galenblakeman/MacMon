@@ -11,6 +11,14 @@ public sealed class MacProcessSuspensions
     internal MacProcessSuspensions(IMacSignalApi api) => _api = api;
     public int Count => _owned.Count;
     public bool Owns(ProcessUsage process) => _owned.ContainsKey(process.Identity);
+    public bool? IsSuspended(ProcessUsage process)
+    {
+        if (!Owns(process)) return false;
+        var current = _api.ReadTarget(process.ProcessId);
+        if (current is null) return null;
+        if (!SameLifetime(process, current)) return false;
+        return current.Info.Status is 2 or 3 ? false : current.Info.Status == 4 ? true : null;
+    }
     public static bool Eligible(ProcessUsage process) => process.ProcessId > 1 && process.ImagePath.StartsWith('/') &&
         !process.ImagePath.StartsWith("/System/", StringComparison.Ordinal) &&
         !process.ImagePath.StartsWith("/usr/libexec/", StringComparison.Ordinal) &&

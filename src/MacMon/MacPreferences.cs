@@ -155,7 +155,7 @@ public sealed record MacPreferences
         ConnectionPins = NormalizeConnectionPins(ConnectionPins), DataTab = Math.Clamp(DataTab, 0, 3), JobSort = Math.Clamp(JobSort, 0, 5), JobFilter = Math.Clamp(JobFilter, 0, 2), HistoryRange = Math.Clamp(HistoryRange, 0, 3),
         CompactWidth = double.IsFinite(CompactWidth) ? Math.Clamp(CompactWidth, WindowViewState.CompactMinimumWidth, 2400) : 1000,
         Width = double.IsFinite(Width) ? Math.Clamp(Width, 800, 2400) : 836,
-        Height = double.IsFinite(Height) ? Math.Clamp(Height, 760, 1800) : 840,
+        Height = double.IsFinite(Height) ? Math.Clamp(Height, WindowViewState.FullMinimumHeight(ChartPanelCollapsed, ActivityPanelCollapsed), 1800) : 840,
         DashboardRatio = double.IsFinite(DashboardRatio) ? Math.Clamp(DashboardRatio, 0.25, 5) : 1.15,
         NetworkId = string.IsNullOrWhiteSpace(NetworkId) || NetworkId.Length > 256 ? null : NetworkId,
         GpuId = ChannelId(GpuId), CpuFanId = ChannelId(CpuFanId), GpuFanChannels = FanChannels(GpuFanChannels),

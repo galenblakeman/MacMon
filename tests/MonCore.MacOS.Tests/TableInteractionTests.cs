@@ -69,13 +69,13 @@ public sealed class TableInteractionTests
         Assert.That(TableInteractions.Matches(sample.Processes[1] with { ImagePath = path + "Helper" }, "path:" + path), Is.False);
     }
     [AvaloniaTest]
-    public void JobsHeadersToggleDirectionAndDropdownResetsTheDefaultDirection()
+    public void JobsNumericHeadersStayLargestFirstAndDropdownResetsDirection()
     {
         var view = new LaunchdView();
         var header = view.FindControl<Button>("JobCpuHeader")!;
         header.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.That(view.SortIndex, Is.EqualTo(3)); Assert.That(view.SortAscending, Is.False);
-        header.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Assert.That(view.SortAscending, Is.True);
+        header.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Assert.That(view.SortAscending, Is.False);
         view.SortIndex = 0; Assert.That(view.SortAscending, Is.True);
         view.SortIndex = 4; Assert.That(view.SortAscending, Is.False);
     }

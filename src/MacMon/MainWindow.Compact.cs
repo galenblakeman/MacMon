@@ -41,7 +41,7 @@ public sealed partial class MainWindow
             Width = CompactMode ? _viewState.CompactWidth : _viewState.FullSize.Width;
             Height = CompactMode ? (WindowViewState.CompactHeight + FullGaugeDetails.DetailsHeight) : _viewState.FullSize.Height;
             MinWidth = CompactMode ? WindowViewState.CompactMinimumWidth : 800;
-            MinHeight = CompactMode ? (WindowViewState.CompactHeight + FullGaugeDetails.DetailsHeight) : 760 + FullGaugeDetails.DetailsHeight;
+            MinHeight = CompactMode ? (WindowViewState.CompactHeight + FullGaugeDetails.DetailsHeight) : WindowViewState.FullMinimumHeight(_preferences.ChartPanelCollapsed, _preferences.ActivityPanelCollapsed, FullGaugeDetails.DetailsHeight);
             MaxHeight = CompactMode ? (WindowViewState.CompactHeight + FullGaugeDetails.DetailsHeight) : double.PositiveInfinity;
             CompactPanel.AlwaysOnTop = Topmost;
             JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1);

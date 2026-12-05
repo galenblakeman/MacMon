@@ -72,7 +72,8 @@ public sealed partial class MainWindow
         ProcessSearchBox.Text ?? "", _pins, PinnedOnly.IsChecked == true, _inspection.IsHistorical,
         SelectedLimit(ProcessLimitBox), ProcessAppsOnly.IsChecked == true, _processAscending,
         _processRanking.Sort switch { 4 => ProcessTableOrder.Name, 5 => ProcessTableOrder.Pid, _ => ProcessTableOrder.Metric },
-        _historyOrigins.CanPin(sample, Grouped, _inspection.IsHistorical));
+        _historyOrigins.CanPin(sample, Grouped, _inspection.IsHistorical))
+        .Select(row => row with { SuspensionStatus = SuspensionLabel(row.Process) }).ToArray();
     private void OnProcessHeaderClick(object? sender, RoutedEventArgs args)
     {
         if (sender is not Button { Tag: string tag } || !int.TryParse(tag, out var sort)) return;
@@ -116,5 +117,8 @@ public sealed partial class MainWindow
         (Button Button, string Label)[] headers = [(UsageNameHeader, "App"), (UsageCpuHeader, "CPU time"),
             (UsageShareHeader, "Share"), (UsageIoHeader, "I/O"), (UsageProcessesHeader, "Processes"), (UsageLastHeader, "Last active")];
         foreach (var (button, label) in headers) Header(button, label, _usageRanking.Sort, _usageAscending, "usage");
+        var help = UiText.Get("Process lifetimes seen, with the number running now in brackets.");
+        ToolTip.SetTip(UsageProcessesHeader, help);
+        Avalonia.Automation.AutomationProperties.SetHelpText(UsageProcessesHeader, help);
     }
 }

@@ -4219,6 +4219,8 @@ ships/signs the new helper and runs that smoke alongside the sensor checks. Deta
 scope and acceptance are recorded in [HARDWARE-SENSORS.md](HARDWARE-SENSORS.md).
 
 Build 93 validation: 878 Mac tests pass (one gallery skip), 1,615 portable tests pass, 15 release-tool tests pass, localization has zero errors, and all native verification smokes pass. Release build has zero warnings/errors.
+
+
 ## History network I/O details
 
 `NetworkIoInspection` reads the frozen `IncidentWorkspace` only. The sixth detail
@@ -4268,6 +4270,38 @@ selections. The chart uses the same emphasis for the selected event and group me
 `HistoryEventNavigationTests` exercises exact identity navigation, virtualized-row
 scrolling, absent-process placeholders, PID/domain mismatch, group/member selection,
 incident replacement and Light/Dark renders.
+
+
+## Eight-area follow-up — build 94
+
+Process-action results now have a visible, wrapping polite announcement in full
+view and remain visible in Compact status. Owned processes distinguish a requested
+suspension from a native confirmed stop in row and selection labels. No user
+process is stopped during automated UI tests; the native signal fixture uses a
+disposable child. Disk-temperature capture rules retain Celsius and the existing
+device/sensor generation continuity checks, including source changes and gaps.
+
+Collapsed full windows use minimum heights of 280/500/520 pixels depending on
+which panes remain open, retaining 760 pixels with both open, plus expanded gauge
+details and operation notices. Compact dimensions stay independent; small full
+window sizes persist. CPU pullout falls back to Processes/Threads/System with
+sensors off; partial thread sums are approximate and missing sums unavailable.
+GPU Fan leads its column with sensors on, followed by native Power/Shared readings.
+
+Custom global shortcuts record a physical macOS key and modifier combination,
+preserving a display symbol for alternate keyboard layouts. They apply only on
+Save, require Control or Command and a supported typing/function/arrow/Space key,
+and keep native conflict reporting. Escape cancels recording; Delete clears.
+Device/fan selectors expose concise accessible values. Usage labels now describe
+seen/running counts consistently and archived running counts remain unavailable.
+Performance tools stay excluded. Existing menu, chart and hardware fixes are
+included without replacing native macOS semantics.
+
+Focused verification covers disk source/generation resets, report units, custom
+shortcut validation and recording drafts, confirmed suspension state, collapse
+bounds, visible operation results and updated gauge rows. Evidence:
+`artifacts/parity-followup-focused.log`, `artifacts/parity-followup-verified.log`
+and `artifacts/parity-followup-renders/`.
 
 
 ## History network trend overlays and probes

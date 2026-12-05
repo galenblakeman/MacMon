@@ -88,7 +88,7 @@ public sealed class UsagePeriodUiTests
             Update();
             var archived = ((IEnumerable<UsageRow>)main.FindControl<ListBox>("UsageList")!.ItemsSource!).Single();
             Assert.That(archived.App.CpuTicks, Is.EqualTo(TimeSpan.TicksPerSecond / 10));
-            Assert.That(archived.Processes, Is.EqualTo("1"));
+            Assert.That(archived.Processes, Is.EqualTo("1 (—)"));
             foreach (var boundary in new[] { DateTime.MinValue, DateTime.MaxValue })
             {
                 main.FindControl<CalendarDatePicker>("UsageDate")!.SelectedDate = boundary;

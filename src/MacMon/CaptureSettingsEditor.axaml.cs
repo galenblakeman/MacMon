@@ -59,6 +59,8 @@ public sealed partial class CaptureSettingsEditor : UserControl
             (CaptureMetric.Process, ProcessEnabled, ProcessThreshold, ProcessSeconds),
             (CaptureMetric.CpuTemperature, CpuTemperatureEnabled, CpuTemperatureThreshold, CpuTemperatureSeconds),
             (CaptureMetric.GpuTemperature, GpuTemperatureEnabled, GpuTemperatureThreshold, GpuTemperatureSeconds),
+            (CaptureMetric.PrimaryDiskTemperature, DiskTemperatureEnabled, DiskTemperatureThreshold, DiskTemperatureSeconds),
+            (CaptureMetric.SecondaryDiskTemperature, Disk2TemperatureEnabled, Disk2TemperatureThreshold, Disk2TemperatureSeconds),
             (CaptureMetric.PrimaryDiskLatency, DiskLatencyEnabled, DiskLatencyThreshold, DiskLatencySeconds),
             (CaptureMetric.SecondaryDiskLatency, Disk2LatencyEnabled, Disk2LatencyThreshold, Disk2LatencySeconds)
         };
@@ -91,6 +93,8 @@ public sealed partial class CaptureSettingsEditor : UserControl
             (CaptureMetric.Process, ProcessEnabled, ProcessThreshold, ProcessSeconds),
             (CaptureMetric.CpuTemperature, CpuTemperatureEnabled, CpuTemperatureThreshold, CpuTemperatureSeconds),
             (CaptureMetric.GpuTemperature, GpuTemperatureEnabled, GpuTemperatureThreshold, GpuTemperatureSeconds),
+            (CaptureMetric.PrimaryDiskTemperature, DiskTemperatureEnabled, DiskTemperatureThreshold, DiskTemperatureSeconds),
+            (CaptureMetric.SecondaryDiskTemperature, Disk2TemperatureEnabled, Disk2TemperatureThreshold, Disk2TemperatureSeconds),
             (CaptureMetric.PrimaryDiskLatency, DiskLatencyEnabled, DiskLatencyThreshold, DiskLatencySeconds),
             (CaptureMetric.SecondaryDiskLatency, Disk2LatencyEnabled, Disk2LatencyThreshold, Disk2LatencySeconds)
         }.Select(control => new CaptureRuleSetting(control.Item1, control.Item2.IsChecked == true,

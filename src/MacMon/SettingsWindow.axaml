@@ -79,11 +79,13 @@
             <TextBlock Text="{local:Loc &quot;Keyboard shortcut&quot;}" Classes="preferenceHeading" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12">
               <TextBlock Text="{local:Loc &quot;Show MacMon&quot;}" Classes="label" VerticalAlignment="Center" />
-              <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <Grid Grid.Column="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
                 <ComboBox x:Name="ShortcutChoice" Width="NaN" MinWidth="140" AutomationProperties.Name="{local:Loc &quot;Show MacMon&quot;}" />
+                <Button Grid.Row="1" HorizontalAlignment="Left" x:Name="RecordShortcut" Content="{local:Loc &quot;Record…&quot;}" />
                 <Button Grid.Column="1" x:Name="DefaultShortcut" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Reset shortcut&quot;}" />
               </Grid>
             </Grid>
+            <TextBlock x:Name="ShortcutRecordStatus" Classes="label" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
             <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Show MacMon from another app. ⌘P opens Preferences; ⌘⇧M switches compact view.&quot;}" />
             <Grid ColumnDefinitions="150,*" ColumnSpacing="12">
               <TextBlock Text="{local:Loc &quot;Language&quot;}" Classes="label" VerticalAlignment="Center" />
@@ -202,7 +204,7 @@
             </Grid>
             <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Automatic follows an active Ethernet or Wi-Fi interface. Disconnected selections stay unavailable.&quot;}" />
             <CheckBox x:Name="NetworkProbesSetting" Content="{local:Loc &quot;Enable latency probes&quot;}" />
-            <TextBox x:Name="ProbeTargetsSetting" AutomationProperties.Name="{local:Loc &quot;Latency probe targets&quot;}" />
+            <TextBox x:Name="ProbeTargetsSetting" PlaceholderText="8.8.8.8" AutomationProperties.Name="{local:Loc &quot;Latency probe targets&quot;}" />
             <TextBlock x:Name="ProbeExplanation" Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Optional ICMP echo to up to three hosts or IP addresses, separated by commas. One request every five seconds through the system route, independent of the selected interface. Timeout is not proof of an outage.&quot;}" />
           </StackPanel>
           <StackPanel Spacing="12" IsVisible="False" x:Name="HistoryPage">

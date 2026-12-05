@@ -5,7 +5,8 @@ using MonCore.MacOS;
 
 namespace MacMon;
 
-public sealed record FanChannelChoice(string? Id, string Label);
+public sealed record FanChannelChoice(string? Id, string Label)
+{ public override string ToString() => Label; }
 
 public sealed partial class SettingsWindow
 {

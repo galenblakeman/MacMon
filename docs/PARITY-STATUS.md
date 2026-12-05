@@ -182,3 +182,17 @@ visible macOS status item. Build 61 had a native menu exporter throughout its
 short menu session, and the focused regression verified dispatch for all seven
 menu items. The desktop tool exposed only the application menu. See the manual
 procedure in RELEASING.md.
+
+
+## Eight-area follow-up — December 5, 2026, build 94
+
+The remaining supported gaps from the build 93 review are implemented: visible
+process-action results and native-confirmed suspension indicators; primary and
+secondary disk-temperature capture rules; collapsed full-window minimum heights;
+CPU sensor-off count fallbacks and GPU fan-first order; custom global shortcut
+recording; concise GPU/fan accessibility values; Total/Running Jobs counts; and
+consistent seen/running Usage help and archived unknown markers. The package also
+includes the existing native Preferences menu-title, chart and hardware fixes.
+Windows-only metrics, controls and performance tools remain excluded.
+
+Verification: 925 Mac tests pass (one gallery skip), 15 release-tool tests pass, Release has zero warnings/errors, localization is clean, and native smokes pass. Evidence: `artifacts/parity-followup-verified.log`; final shortcut checks: `artifacts/parity-followup-final-shortcuts.log`.

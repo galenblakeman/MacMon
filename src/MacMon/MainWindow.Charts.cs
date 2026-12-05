@@ -197,6 +197,8 @@ public sealed partial class MainWindow
         foreach (var item in DataTabs.Items.OfType<TabItem>())
             if (item.Content is Control content) content.IsVisible = !_preferences.ActivityPanelCollapsed;
         ChartProcessDivider.IsVisible = !_preferences.ChartPanelCollapsed && !_preferences.ActivityPanelCollapsed;
+        UpdateFullMinimumHeight();
+        MainLayout.RowDefinitions[2].Height = ChartProcessDivider.IsVisible ? new GridLength(6) : new GridLength(0);
         MainLayout.RowDefinitions[1].MinHeight = _preferences.ChartPanelCollapsed ? 140 : 240;
         MainLayout.RowDefinitions[1].Height = _preferences.ChartPanelCollapsed ? GridLength.Auto : new GridLength(_preferences.DashboardRatio, GridUnitType.Star);
         MainLayout.RowDefinitions[3].MinHeight = _preferences.ActivityPanelCollapsed ? 34 : 200;

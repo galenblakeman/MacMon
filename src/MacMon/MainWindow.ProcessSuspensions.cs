@@ -25,7 +25,7 @@ public sealed partial class MainWindow
             var error = _suspensions.Suspend(process);
             _operationStatus = error is null ? UiText.Get("Process suspended.") : UiText.Get(error);
         }
-        finally { _processActionPending = false; UpdateSelection(); }
+        finally { _processActionPending = false; Update(); }
     }
     private Task ResumeSelectedProcess()
     {
@@ -33,10 +33,12 @@ public sealed partial class MainWindow
         {
             var error = _suspensions.Resume(selected.Usage);
             _operationStatus = error is null ? UiText.Get("Process resumed.") : UiText.Get(error);
-            UpdateSelection();
+            Update();
         }
         return Task.CompletedTask;
     }
+    private string SuspensionLabel(ProcessUsage process) => !_inspection.IsHistorical && !Grouped && _suspensions.Owns(process)
+        ? UiText.Get(_suspensions.IsSuspended(process) == true ? "Suspended" : "Suspension requested") : "";
     private bool _resumingOnClose;
     private async Task<bool> ResumeBeforeClosing()
     {

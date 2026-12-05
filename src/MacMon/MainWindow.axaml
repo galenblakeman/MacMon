@@ -6,7 +6,7 @@
     <Grid x:Name="MainLayout" Margin="8,0,8,8" RowSpacing="6">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" /><RowDefinition Height="1.15*" MinHeight="240" />
-        <RowDefinition Height="6" /><RowDefinition Height="*" MinHeight="200" />
+        <RowDefinition Height="6" /><RowDefinition Height="*" MinHeight="200" /><RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
       <Grid RowDefinitions="36">
         <Grid x:Name="TitleActions" Background="{DynamicResource MacChromeSurfaceBrush}" chrome:WindowDecorationProperties.ElementRole="TitleBar">
@@ -212,7 +212,7 @@
         <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronDown" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction sectionCollapse" />
 
       </Grid>
-      <TextBlock IsVisible="False" x:Name="StatusLabel" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" />
+      <TextBlock Grid.Row="4" IsVisible="False" x:Name="StatusLabel" Classes="label" FontSize="12" TextWrapping="Wrap" Margin="8,4" AutomationProperties.LiveSetting="Polite" />
     </Grid>
   </Grid>
 </Window>

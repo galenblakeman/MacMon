@@ -14,10 +14,10 @@ public static class GaugeDetailReadings
         string Text(string? text) => string.IsNullOrWhiteSpace(text) ? "—" : text;
         var rows = new List<ResourceDetailRow>
         {
-            FanReading(sample, sensors, sensorSnapshot, cpuFanId),
-            new("User", Percent(sample is { IsGap: false, TotalCpuPercent: >= 0 and <= 100 } &&
+            sensors ? FanReading(sample, sensors, sensorSnapshot, cpuFanId) : new("Processes", r?.ProcessCount?.ToString("N0") ?? "—"),
+            sensors ? new("User", Percent(sample is { IsGap: false, TotalCpuPercent: >= 0 and <= 100 } &&
                 r?.CpuKernelPercent is >= 0 and <= 100 && r.CpuKernelPercent <= sample.TotalCpuPercent
-                ? sample.TotalCpuPercent - r.CpuKernelPercent : null)) { Help = UiText.Get("User CPU") },
+                ? sample.TotalCpuPercent - r.CpuKernelPercent : null)) { Help = UiText.Get("User CPU") } : new("Threads", ThreadTotal(sample)),
             new("System", Percent(r?.CpuKernelPercent)),
             new("Pressure", sample is not null && memory?.Pressure is "Normal" or "Warning" or "Critical" ? UiText.Get(memory.Pressure) : "—"),
             new("Compressed", ResourceDetails.Bytes(sample is null ? null : memory?.CompressedBytes)),
@@ -29,9 +29,9 @@ public static class GaugeDetailReadings
             new("Session", ResourceDetails.Bytes(r?.ReceivedBytesSinceStart)) { Help = UiText.Get("Received bytes observed during this interface session") },
             new("Link", r?.LinkBitsPerSecond is > 0 and { } speed ? ResourceGaugeHistory.LinkSpeed(speed) : "—"),
             new("Interface", Text(r?.NetworkName)),
-            new("Power", SensorPresentation.GpuPowerText(sample, gpuPower)) { Help = UiText.Get("GPU power estimated from energy over the measured interval") },
-            new("Shared", ResourceDetails.Bytes(r?.GpuSharedMemoryUsedBytes)),
-            sensors ? FanReading(sample, sensors, sensorSnapshot, gpuFanId, automatic: false) : new("GPU", Text(r?.GpuName))]);
+            sensors ? FanReading(sample, sensors, sensorSnapshot, gpuFanId, automatic: false) : new("Power", SensorPresentation.GpuPowerText(sample, gpuPower)),
+            sensors ? new("Power", SensorPresentation.GpuPowerText(sample, gpuPower)) { Help = UiText.Get("GPU power estimated from energy over the measured interval") } : new("Shared", ResourceDetails.Bytes(r?.GpuSharedMemoryUsedBytes)),
+            sensors ? new("Shared", ResourceDetails.Bytes(r?.GpuSharedMemoryUsedBytes)) : new("GPU", Text(r?.GpuName))]);
         return rows;
 
         void AddDisk(bool secondary)
@@ -55,6 +55,13 @@ public static class GaugeDetailReadings
                 Help = UiText.Get("Free") + ": " + ResourceDetails.Bytes(free) + (volumeFallback ? " · " + volume!.Path : "")
             });
         }
+    }
+    internal static string ThreadTotal(MonitorSample? sample)
+    {
+        if (sample is null || sample.IsGap) return "—";
+        var readable = sample.Processes.Where(p => p.ThreadCount is not null).ToArray();
+        if (readable.Length == 0) return "—";
+        return (sample.Resources.ProcessCount > readable.Length ? "≈ " : "") + readable.Sum(p => (long)p.ThreadCount!.Value).ToString("N0");
     }
     private static ResourceDetailRow FanReading(MonitorSample? sample, bool enabled, MacSensorSnapshot? snapshot, string? selected = null, bool automatic = true)
     {

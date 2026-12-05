@@ -20,8 +20,20 @@ public sealed partial class MainWindow
             MaxHeight = target;
             if (settled) FitWindowToScreen();
         }
-        else MinHeight = 760 + height;
+        else UpdateFullMinimumHeight();
         UpdateGaugeDetails();
+    }
+    private void UpdateFullMinimumHeight()
+    {
+        if (CompactMode) return;
+        var notice = 0d;
+        if (StatusLabel.IsVisible)
+        {
+            StatusLabel.Measure(new Avalonia.Size(Math.Max(100, ClientSize.Width - 32), double.PositiveInfinity));
+            notice = StatusLabel.DesiredSize.Height + 6;
+        }
+        MinHeight = WindowViewState.FullMinimumHeight(_preferences.ChartPanelCollapsed,
+            _preferences.ActivityPanelCollapsed, FullGaugeDetails.DetailsHeight) + notice;
     }
     private void UpdateGaugeDetails()
     {

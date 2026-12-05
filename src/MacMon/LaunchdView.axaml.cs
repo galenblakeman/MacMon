@@ -210,7 +210,7 @@ public sealed partial class LaunchdView : UserControl
             : snapshot is null ? UiText.Get("Waiting for discovery · refreshes automatically while visible.")
             : UiText.Interpolate($"{(Inventory.IsStale ? UiText.Get("STALE · ") : "")}{rows.Count} shown / {snapshot.Jobs.Count} loaded · {snapshot.Jobs.Count(job => job.ReportedPid is not null)} running at {snapshot.ObservedAt:HH:mm:ss zzz}. Not running ≠ disabled. Refreshes every 5s while visible; captures use bounded session inventory.");
         SummaryChanged?.Invoke(snapshot is null ? Inventory.Error ?? UiText.Get("Waiting for discovery") :
-            UiText.Interpolate($"{(Inventory.IsStale ? UiText.Get("STALE · ") : "")}{rows.Count} shown · {snapshot.Jobs.Count} jobs · {snapshot.Jobs.Count(job => job.ReportedPid is not null)} running"));
+            UiText.Interpolate($"{(Inventory.IsStale ? UiText.Get("STALE · ") : "")}{UiText.Get("Total:")} {snapshot.Jobs.Count} · {UiText.Get("Running:")} {snapshot.Jobs.Count(job => job.ReportedPid is not null)}"));
         JobScope.Text = SelectedJob is { } selected ? UiText.Interpolate($"{selected.State} · {selected.ProcessDescription}") : _historical ? UiText.Get("Captured launchd inventory") : UiText.Get("Current bootstrap context · actions require confirmation");
         if (_historical)
         {

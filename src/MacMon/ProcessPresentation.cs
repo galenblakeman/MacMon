@@ -91,13 +91,14 @@ public static class ProcessPresentation
 public sealed record ProcessRow(ProcessUsage Process, bool Pinned = false,
     PinnedProcessState State = PinnedProcessState.Present, bool Grouped = false)
 {
+    public string SuspensionStatus { get; init; } = "";
     public ProcessTrail Trail { get; init; } = new([]);
     public Avalonia.Media.IImage Icon => ApplicationIcons.For(Process.ImagePath);
     public bool CanPin { get; init; } = true;
     public string PinAction => Pinned ? "★" : "☆";
     public string PinActionName => UiText.Interpolate($"{UiText.Get(Pinned ? "Unpin" : "Pin")} {Process.Name}");
     public string Pin => Pinned ? "★" : "";
-    public string Name => State == PinnedProcessState.Present ? Process.Name : $"{Process.Name} · {ProcessDetails.State(State)}";
+    public string Name => State == PinnedProcessState.Present ? (SuspensionStatus.Length > 0 ? Process.Name + " · " + SuspensionStatus : Process.Name) : $"{Process.Name} · {ProcessDetails.State(State)}";
     public string Pid => Grouped ? UiText.Format("{0} procs", Process.MemberCount.ToString("N0")) : UiText.Format("PID {0}", Process.ProcessId);
     public string Cpu => State == PinnedProcessState.Present && Process.ObservedCpuPercent is { } value ? $"{value:F1}%" : "—";
     public string Resident => State == PinnedProcessState.Present && Process.WorkingSetBytes is { } bytes ? TableUnits.Memory(bytes) : "—";

@@ -34,6 +34,9 @@ public sealed class ProcessSuspensionTests
         api.Status = 2;
         Assert.That(stops.Suspend(Selected), Is.Null); Assert.That(stops.Count, Is.EqualTo(1));
         Assert.That(stops.Suspend(Selected), Is.Not.Null);
+        Assert.That(stops.IsSuspended(Selected), Is.False);
+        api.Status = 4; Assert.That(stops.IsSuspended(Selected), Is.True);
+        api.Missing = true; Assert.That(stops.IsSuspended(Selected), Is.Null); api.Missing = false;
         api.Version = 2; // The original audit-token version, not the fresh lookup, must be sent.
         Assert.That(stops.Resume(Selected), Is.Null);
         Assert.That(api.Signals, Is.EqualTo(new[] { (17, 1u), (19, 1u) }));

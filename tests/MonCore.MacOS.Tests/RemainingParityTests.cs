@@ -55,7 +55,7 @@ public sealed class RemainingParityTests
         Assert.That(editor.Value.Rules.Single(r => r.Metric == CaptureMetric.CpuTemperature).Threshold, Is.EqualTo(120));
         Assert.That(editor.Value.Rules.Single(r => r.Metric == CaptureMetric.PrimaryDiskLatency).Threshold, Is.EqualTo(5000));
         Assert.That(MacCaptureOptions.SupportedMetrics, Does.Not.Contain(CaptureMetric.CpuPerformanceLimited));
-        Assert.That(MacCaptureOptions.SupportedMetrics, Does.Not.Contain(CaptureMetric.PrimaryDiskTemperature));
+        Assert.That(MacCaptureOptions.SupportedMetrics, Does.Contain(CaptureMetric.PrimaryDiskTemperature));
     }
 
     [AvaloniaTest]
@@ -151,7 +151,7 @@ public sealed class RemainingParityTests
             new("Left fan", 1000, false) { SensorId = "left" }, new("Right fan", 2000, false) { SensorId = "right" }] } };
         var rows = GaugeDetailReadings.Create(sample, null, false, true, false, fans, cpuFanId: "left", gpuFanId: "right");
         Assert.That(rows[0].Value, Does.Contain("1,000"));
-        Assert.That(rows[^1].Value, Does.Contain("2,000"));
+        Assert.That(rows[^3].Value, Does.Contain("2,000"));
         var missing = GaugeDetailReadings.Create(sample, null, false, true, false, fans, cpuFanId: "absent");
         Assert.That(missing[0].Value, Is.EqualTo("—"));
     }

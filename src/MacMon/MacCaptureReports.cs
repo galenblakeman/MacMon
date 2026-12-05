@@ -42,7 +42,7 @@ public static class MacCaptureReports
             { RuleLabel = ruleLabel, PeakValue = capture.PeakValue, FiredAt = capture.Fired.Timestamp };
     }
 
-    public static string Unit(CaptureMetric metric) => metric is CaptureMetric.CpuTemperature or CaptureMetric.GpuTemperature ? "°C" :
+    public static string Unit(CaptureMetric metric) => ThermalMetrics.IsTemperature(metric) ? "°C" :
         CaptureRules.IsDiskLatency(metric) ? "ms" : new CaptureRuleSetting(metric, false, 1, 1) is var rule && rule.IsNetwork ? "MB/s" :
         rule.IsProcessCpu ? "% of one core" : rule.IsMemory ? "MiB" : "%";
 
@@ -51,6 +51,7 @@ public static class MacCaptureReports
       CaptureMetric.Gpu => "GPU", CaptureMetric.Process => "Any process", CaptureMetric.PrimaryDisk => "Disk · estimated I/O activity",
       CaptureMetric.SecondaryDisk => "Disk 2 · estimated I/O activity",
       CaptureMetric.CpuTemperature => "CPU temperature", CaptureMetric.GpuTemperature => "GPU temperature",
+      CaptureMetric.PrimaryDiskTemperature => "Disk temperature", CaptureMetric.SecondaryDiskTemperature => "Disk 2 temperature",
       CaptureMetric.PrimaryDiskLatency => "Disk latency", CaptureMetric.SecondaryDiskLatency => "Disk 2 latency",
       CaptureMetric.ApplicationCpu => "Application CPU", CaptureMetric.ApplicationMemory => "Application memory",
       CaptureMetric.ApplicationNetwork => "Application network", CaptureMetric.ServiceCpu => "Job CPU",

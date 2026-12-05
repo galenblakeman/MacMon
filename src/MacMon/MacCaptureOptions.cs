@@ -10,7 +10,7 @@ public sealed record MacCaptureOptions(bool Enabled, IReadOnlyList<CaptureRuleSe
     public static CaptureMetric[] SupportedMetrics => [CaptureMetric.Cpu, CaptureMetric.Memory, CaptureMetric.PrimaryDisk, CaptureMetric.SecondaryDisk, CaptureMetric.Network, CaptureMetric.Gpu, CaptureMetric.Process,
         CaptureMetric.ApplicationCpu, CaptureMetric.ApplicationMemory, CaptureMetric.ApplicationNetwork,
         CaptureMetric.ServiceCpu, CaptureMetric.ServiceMemory, CaptureMetric.ServiceNetwork,
-        CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature, CaptureMetric.PrimaryDiskLatency, CaptureMetric.SecondaryDiskLatency];
+        CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature, CaptureMetric.PrimaryDiskTemperature, CaptureMetric.SecondaryDiskTemperature, CaptureMetric.PrimaryDiskLatency, CaptureMetric.SecondaryDiskLatency];
     public static MacCaptureOptions Default => new(false,
         CaptureRuleSetting.Defaults.Where(rule => SupportedMetrics.Contains(rule.Metric)).ToArray());
     public MacCaptureOptions Normalized() => new(Enabled, SupportedMetrics.SelectMany(metric =>

@@ -2,7 +2,8 @@ using static MonCore.MacOS.DarwinObjects;
 
 namespace MonCore.MacOS;
 
-public sealed record MacGpuChoice(string Id, string Name);
+public sealed record MacGpuChoice(string Id, string Name)
+{ public override string ToString() => Name; }
 internal interface IMacGpuSelection { string? SelectedGpuId { get; set; } }
 internal sealed record MacGpuSnapshot(string Id, string Name, double? Percent, ulong? UsedBytes)
 {

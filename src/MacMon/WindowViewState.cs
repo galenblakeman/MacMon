@@ -7,6 +7,8 @@ public sealed class WindowViewState
 {
     public const double CompactHeight = 186 + GaugeDetailsStrip.DividerHeight;
     public const double CompactMinimumWidth = 720;
+    public static double FullMinimumHeight(bool chartCollapsed, bool activityCollapsed, double details = 0) =>
+        (chartCollapsed ? activityCollapsed ? 280 : 520 : activityCollapsed ? 500 : 760) + details;
     public bool CompactMode { get; private set; }
     public Size FullSize { get; private set; }
     public SavedWindowPosition? FullPosition { get; private set; }
@@ -26,7 +28,7 @@ public sealed class WindowViewState
     {
         if (!normal || !double.IsFinite(size.Width) || !double.IsFinite(size.Height)) return;
         if (CompactMode) CompactWidth = Math.Clamp(size.Width, CompactMinimumWidth, 2400);
-        else FullSize = new(Math.Clamp(size.Width, 800, 2400), Math.Clamp(size.Height, 760, 1800));
+        else FullSize = new(Math.Clamp(size.Width, 800, 2400), Math.Clamp(size.Height, 280, 1800));
     }
     public void ObservePosition(PixelPoint position, bool normal)
     {

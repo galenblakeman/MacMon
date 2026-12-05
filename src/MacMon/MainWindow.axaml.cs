@@ -181,7 +181,10 @@ public sealed partial class MainWindow : Window
 
     private void Update()
     {
+        StatusLabel.IsVisible = _operationStatus.Length > 0;
+        if (StatusLabel.IsVisible) StatusLabel.Text = _operationStatus;
         if (_session is null || !IsVisible || WindowState == WindowState.Minimized) return;
+        UpdateFullMinimumHeight();
         if (_defaultPrimaryDisk && _source.DiskChoices.Count > 0)
         {
             _defaultPrimaryDisk = false;
@@ -194,7 +197,7 @@ public sealed partial class MainWindow : Window
         {
             if (sample is not null && _session.HasLiveSample) UpdateResourceGauges(sample);
             else ClearGauges();
-            CompactPanel.Status = sample is null ? UiText.Get("Readings unavailable · retrying…") : !_session.HasLiveSample
+            CompactPanel.Status = _operationStatus.Length > 0 ? _operationStatus : sample is null ? UiText.Get("Readings unavailable · retrying…") : !_session.HasLiveSample
                 ? UiText.Get("Restored history · waiting for live readings…") : _session.Error is not null
                 ? UiText.Get("Some readings are unavailable · retrying…") : UiText.Format("Live · updated {0} · peak markers show the last {1} minutes", sample.Timestamp.ToString("HH:mm:ss"), _preferences.GaugePeakWindowSeconds / 60);
             return;
@@ -202,7 +205,7 @@ public sealed partial class MainWindow : Window
         if (sample is null)
         {
             ClearGauges();
-            StatusLabel.Text = UiText.Get("Readings unavailable · retrying…");
+            if (_operationStatus.Length == 0) StatusLabel.Text = UiText.Get("Readings unavailable · retrying…");
             _refreshingRows = true;
             ProcessList.ItemsSource = Array.Empty<ProcessRow>();
             _refreshingRows = false;
@@ -233,7 +236,8 @@ public sealed partial class MainWindow : Window
             ClearGauges();
             StatusLabel.Text = UiText.Get("Restored history · waiting for live readings…");
         }
-        if (_operationStatus.Length > 0) StatusLabel.Text = _operationStatus;
+        StatusLabel.IsVisible = _operationStatus.Length > 0;
+        if (StatusLabel.IsVisible) StatusLabel.Text = _operationStatus;
     }
 
     private ResourceGauge[] VisibleGauges => CompactMode ? CompactPanel.Gauges : [CpuGauge, MemoryGauge, NetworkGauge, StorageGauge, GpuGauge, SecondDiskGauge];
@@ -332,7 +336,7 @@ public sealed partial class MainWindow : Window
         if (selected is not null && !string.IsNullOrWhiteSpace(selected.Usage.AppName)) SelectionLabel.Text += " · " + selected.Usage.AppName;
         ProcessSelectionStatus.IsVisible = selected is not null;
         ProcessSelectionStatusText.Text = selected is null ? "" : selected.State != PinnedProcessState.Present
-            ? ProcessDetails.State(selected.State) : UiText.Get(_inspection.IsHistorical ? "Captured" : "Live");
+            ? ProcessDetails.State(selected.State) : SuspensionLabel(selected.Usage) is { Length: > 0 } suspension ? suspension : UiText.Get(_inspection.IsHistorical ? "Captured" : "Live");
     }
 
     private void UpdateRetention()

@@ -30,7 +30,8 @@ public static class MacDesktopIntegration
     public static IReadOnlyList<ShortcutChoice> Shortcuts { get; } = [new("Off", "Off"),
         new("ControlAltM", "⌃⌥M", 46, 4096 | 2048), new("ControlAltShiftM", "⌃⌥⇧M", 46, 4096 | 2048 | 512),
         new("ControlAltSpace", "⌃⌥Space", 49, 4096 | 2048)];
-    public static string NormalizeShortcut(string? value) => Shortcuts.Any(c => c.Id == value) ? value! : "Off";
+    public static string NormalizeShortcut(string? value) => ResolveShortcut(value).Id;
+    public static ShortcutChoice ResolveShortcut(string? value) => Shortcuts.FirstOrDefault(c => c.Id == value) ?? CustomShortcut.Parse(value) ?? Shortcuts[0];
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void HotkeyCallback();
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void PermissionCallback(int status);
     private static readonly HotkeyCallback Callback = () => Activated?.Invoke();
@@ -56,7 +57,7 @@ public static class MacDesktopIntegration
     }
     public static string? SetShortcut(string id)
     {
-        var choice = Shortcuts.First(c => c.Id == NormalizeShortcut(id));
+        var choice = ResolveShortcut(id);
         try
         {
             var status = SetHotkey(choice.Key, choice.Modifiers, Marshal.GetFunctionPointerForDelegate(Callback));

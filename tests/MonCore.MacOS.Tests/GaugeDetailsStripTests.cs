@@ -36,7 +36,9 @@ public sealed class GaugeDetailsStripTests
         var memory = new MacMemorySnapshot(10UL << 30, 2UL << 30, 1UL << 30, "Normal");
         var rows = GaugeDetailReadings.Create(Sample(), memory, true, false, false);
         Assert.That(rows.Count, Is.EqualTo(18));
-        Assert.That(rows[1].Value, Is.EqualTo("20.0%"));
+        Assert.That(rows.Take(3).Select(r => r.Label), Is.EqualTo(new[] { "Processes", "Threads", "System" }));
+        Assert.That(rows[0].Value, Is.EqualTo("231"));
+        Assert.That(rows[1].Value, Is.EqualTo("—"));
         Assert.That(rows[3].Value, Is.EqualTo(UiText.Get("Normal")));
         Assert.That(rows[6].Value, Is.EqualTo(ResourceGaugeHistory.Rate(3072)));
         Assert.That(rows[9].Value, Is.EqualTo(ResourceGaugeHistory.Rate(4096)));
@@ -55,7 +57,7 @@ public sealed class GaugeDetailsStripTests
         Assert.That(rows.Skip(12).Take(3).Select(r => r.Label), Is.EqualTo(new[] { "Session", "Link", "Interface" }));
         Assert.That(rows[12].Value, Is.EqualTo(ResourceDetails.Bytes(20UL << 20)));
         Assert.That(rows[13].Value, Is.EqualTo("1.0 Gbps"));
-        Assert.That(rows.Skip(15).Select(r => r.Label), Is.EqualTo(new[] { "Power", "Shared", "Fan" }));
+        Assert.That(rows.Skip(15).Select(r => r.Label), Is.EqualTo(new[] { "Fan", "Power", "Shared" }));
     }
 
     [Test]
@@ -101,9 +103,9 @@ public sealed class GaugeDetailsStripTests
         var power = new MacGpuPowerSnapshot(sample.MonotonicTimestamp, sample.Resources.GpuId, 1.25);
         foreach (var sensors in new[] { false, true })
         foreach (var fahrenheit in new[] { false, true })
-            Assert.That(GaugeDetailReadings.Create(sample, null, false, sensors, fahrenheit, gpuPower: power)[12].Value, Is.EqualTo("1.25 W"));
+            Assert.That(GaugeDetailReadings.Create(sample, null, false, sensors, fahrenheit, gpuPower: power).Single(row => row.Label == "Power").Value, Is.EqualTo("1.25 W"));
         foreach (var unavailable in new[] { power with { AdapterId = "other" }, power with { SampleTimestamp = 999 }, power with { Watts = double.NaN }, power with { Watts = -1 } })
-            Assert.That(GaugeDetailReadings.Create(sample, null, false, true, false, gpuPower: unavailable)[12].Value, Is.EqualTo("—"));
+            Assert.That(GaugeDetailReadings.Create(sample, null, false, true, false, gpuPower: unavailable).Single(row => row.Label == "Power").Value, Is.EqualTo("—"));
         Assert.That(SensorPresentation.GpuPowerText(sample with { IsGap = true }, power), Is.EqualTo("—"));
         Assert.That(SensorPresentation.GpuPowerText(null, power), Is.EqualTo("—"));
         var rows = GaugeDetailReadings.Create(sample, null, true, false, false);
@@ -116,8 +118,8 @@ public sealed class GaugeDetailsStripTests
     {
         var sample = Sample();
         foreach (var total in new double?[] { null, double.NaN, double.PositiveInfinity, -1, 101, 3 })
-            Assert.That(GaugeDetailReadings.Create(sample with { TotalCpuPercent = total }, null, false, false, false)[1].Value, Is.EqualTo("—"));
-        Assert.That(GaugeDetailReadings.Create(sample with { TotalCpuPercent = 4 }, null, false, false, false)[1].Value, Is.EqualTo("0.0%"));
+            Assert.That(GaugeDetailReadings.Create(sample with { TotalCpuPercent = total }, null, false, true, false)[1].Value, Is.EqualTo("—"));
+        Assert.That(GaugeDetailReadings.Create(sample with { TotalCpuPercent = 4 }, null, false, true, false)[1].Value, Is.EqualTo("0.0%"));
     }
 
     [Test]
@@ -130,7 +132,7 @@ public sealed class GaugeDetailsStripTests
         var reading = Fan(sample);
         Assert.That(reading.Value, Is.EqualTo("2,200 RPM"));
         Assert.That(reading.Help, Does.Contain("Left fan: 1,200 RPM").And.Contain("Right fan: 2,200 RPM"));
-        Assert.That(Fan(sample, false).Value, Is.EqualTo("—"));
+        Assert.That(Fan(sample, false).Label, Is.EqualTo("Processes"));
         Assert.That(Fan(null).Value, Is.EqualTo("—"));
         Assert.That(Fan(sample with { IsGap = true }).Value, Is.EqualTo("—"));
         Assert.That(Fan(sample, metadata: snapshot with { ObservedAt = 1 }).Value, Is.EqualTo("—"));
