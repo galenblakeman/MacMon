@@ -215,7 +215,7 @@ public sealed class ParityStagesTests
                 Assert.That(legend.Children.Count(control => control.IsVisible), Is.EqualTo(5));
                 Assert.That(legend.Children.Select(control => control.Tag), Is.EqualTo(new object[] { 0, 1, 3, 5, 2, 4 }));
                 var gauge = main.FindControl<ResourceGauge>("MemoryGauge")!;
-                gauge.SeriesToggle.Focus(); Dispatcher.UIThread.RunJobs();
+                gauge.SeriesToggle.Focus(Avalonia.Input.NavigationMethod.Tab); Dispatcher.UIThread.RunJobs();
                 Assert.That(ToolTip.GetIsOpen(gauge.SeriesToggle), Is.True, "The moved checkbox retains keyboard resource details");
                 gauge.HideDetails();
                 using var frame = window.CaptureRenderedFrame();

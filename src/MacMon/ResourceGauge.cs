@@ -64,9 +64,9 @@ public sealed class ResourceGauge : UserControl
         SeriesToggle.IsCheckedChanged += (_, _) => RefreshCheck();
         _tip.FindControl<Button>("CloseDetails")!.IsVisible = false;
         _seriesTip.FindControl<Button>("CloseDetails")!.IsVisible = false;
-        SeriesToggle.GotFocus += (_, _) =>
+        SeriesToggle.GotFocus += (_, args) =>
         {
-            if (_detailsProvider is null) return;
+            if (_detailsProvider is null || args.NavigationMethod is not (NavigationMethod.Tab or NavigationMethod.Directional)) return;
             DetailsOpening?.Invoke(); _seriesTip.Update(_detailsProvider()); ToolTip.SetIsOpen(SeriesToggle, true);
         };
         SeriesToggle.LostFocus += (_, _) => ToolTip.SetIsOpen(SeriesToggle, false);

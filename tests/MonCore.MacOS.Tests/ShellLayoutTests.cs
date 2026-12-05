@@ -92,6 +92,9 @@ public sealed class ShellLayoutTests
             window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             Assert.That(button.Flyout!.IsOpen, Is.True, name);
+            if (name == "ToggleChartControls")
+                Assert.That(ToolTip.GetIsOpen(main.FindControl<ResourceGauge>("CpuGauge")!.SeriesToggle), Is.False,
+                    "Opening resource configuration must not display CPU details on automatic focus");
             var flyout = (Flyout)button.Flyout;
             Assert.That(((Control)flyout.Content!).GetVisualDescendants().OfType<Button>().Any(), Is.True);
             button.Flyout.Hide();

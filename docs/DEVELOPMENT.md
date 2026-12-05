@@ -1,5 +1,17 @@
 # MacMon development
 
+## Chart configuration focus fix
+
+Build 73 (0.39.1), December 5, 2026: opening the resource configuration popup
+dismisses existing resource details. Its initial checkbox focus no longer opens
+the CPU tooltip; explicit Tab/directional navigation retains keyboard details.
+The chart layout selector has a 28-pixel height and shares the gear's vertical
+center. The chart label is centered as well. Twenty-six focused resource,
+popup and multilingual layout regressions pass, including automatic-focus
+tooltip suppression and explicit keyboard focus behavior.
+The Release build has zero warnings; arm64 packaging/native smokes pass. The
+packaged chart selector's vertical alignment was checked on the unlocked Mac.
+
 ## WinMon layout alignment
 
 Build 72 (0.39.0) closes the remaining layout differences identified against

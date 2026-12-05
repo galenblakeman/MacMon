@@ -44,6 +44,7 @@ public sealed partial class MainWindow
     }
     private void InitializeCharts()
     {
+        ToggleChartControls.Flyout!.Opened += (_, _) => HideResourceDetails();
         ChartModeBox.ItemTemplate = new FuncDataTemplate<ChartChoice>((choice, _) => choice is null ? null : UiText.Label(choice.Label));
         _captureCard.CopyRequested += async text =>
         {
