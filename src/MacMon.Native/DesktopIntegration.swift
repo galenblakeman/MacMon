@@ -26,6 +26,19 @@ public func setLogin(_ enabled: Int32) -> Int32 {
 @_cdecl("macmon_open_login_settings")
 public func openLoginSettings() { if packaged() { SMAppService.openSystemSettingsLoginItems() } }
 
+// AppKit changes the application menu's Preferences title to Settings at launch.
+// The managed Header still has the original value, so reassign the native title
+// when that menu opens. Match our shortcut rather than any translated title.
+@_cdecl("macmon_preferences_menu_title")
+public func refreshPreferencesMenuTitle(_ title: UnsafePointer<CChar>) {
+    guard Thread.isMainThread,
+          let appMenu = NSApplication.shared.mainMenu?.items.first?.submenu else { return }
+    for item in appMenu.items where item.keyEquivalent == "p" &&
+        item.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask) == .command {
+        item.title = String(cString: title)
+    }
+}
+
 private var hotkey: EventHotKeyRef?
 private var handler: EventHandlerRef?
 private var keyCallback: (@convention(c) () -> Void)?

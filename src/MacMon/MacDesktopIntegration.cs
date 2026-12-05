@@ -40,6 +40,11 @@ public static class MacDesktopIntegration
         get { try { return OperatingSystem.IsMacOS() ? LoginStatusNative() : -1; } catch (Exception ex) when (Unavailable(ex)) { return -1; } }
     }
     private static bool Unavailable(Exception ex) => ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException;
+    public static void RefreshPreferencesMenuTitle(string title)
+    {
+        try { if (OperatingSystem.IsMacOS()) RefreshPreferencesMenuTitleNative(title); }
+        catch (Exception ex) when (Unavailable(ex)) { }
+    }
     public static string? SetLogin(bool enabled)
     {
         try
@@ -84,4 +89,6 @@ public static class MacDesktopIntegration
     [DllImport("MacMonIntegration", EntryPoint = "macmon_activate")] private static extern void ActivateNative();
     [DllImport("MacMonIntegration", EntryPoint = "macmon_open_login_settings")] private static extern void OpenLoginSettingsNative();
     [DllImport("MacMonIntegration", EntryPoint = "macmon_desktop_dispose")] private static extern void DisposeNative();
+    [DllImport("MacMonIntegration", EntryPoint = "macmon_preferences_menu_title")]
+    private static extern void RefreshPreferencesMenuTitleNative([MarshalAs(UnmanagedType.LPUTF8Str)] string title);
 }

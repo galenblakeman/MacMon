@@ -22,7 +22,12 @@ public sealed partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
         if (NativeMenu.GetMenu(this) is { } menu)
+        {
             menu.NeedsUpdate += (_, _) => LocalizeNativeSystemMenu(menu);
+            // AppKit rewrites Preferences to Settings after launch without changing
+            // NativeMenuItem.Header. Restore the actual native title before display.
+            menu.Opening += (_, _) => MacDesktopIntegration.RefreshPreferencesMenuTitle(UiText.Get("Preferences…"));
+        }
         ActualThemeVariantChanged += (_, _) => RefreshPalette();
         ApplyAppearance("Dark", "Classic");
     }

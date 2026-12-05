@@ -1,5 +1,13 @@
 # MacMon development
 
+The native application menu restores its localized Preferences title when it
+opens. AppKit automatically renames Preferences to Settings after launch while
+Avalonia's managed Header remains unchanged, so updating that Header alone does
+not repair the displayed title. The native bridge targets only the application
+menu's Command-P item and preserves its action and shortcut. Eight focused
+desktop tests and arm64 package smokes pass; native review confirmed Preferences
+in the running menu and Command-P opened the Preferences window.
+
 Theme rendering now uses WinMon 5.8.3’s complete finish catalog and exact
 base Light/Dark resources. `WinMonThemeFinishes` adapts grain and reflections;
 `Appearance` ports the HSL contrast search separately for traces, readouts and
