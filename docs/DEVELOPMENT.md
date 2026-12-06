@@ -4514,5 +4514,5 @@ patch and bootstrap scripts were removed only after this final verification.
 Logs/renders are under `artifacts/handoff/`; the accepted run is `verify-final.log`.
 [Package provenance](../dependencies/moncore/README.md) records source revisions,
 SDK, checksums and rebuild instructions. Intel runtime acceptance and the shared
-fix's Windows desktop/Store/UI/performance checks remain outstanding. New commits
-and package artifacts have not been pushed or published.
+fix's Windows desktop/Store/UI/performance checks remain outstanding. Package
+archives remain local development artifacts; rebuild them from the pinned sources.

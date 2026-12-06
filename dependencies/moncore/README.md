@@ -18,8 +18,8 @@ bash tools/verify.sh --smoke
 ```
 
 The default checkout is `../WinMon`. Both pinned commits must be present in its
-object database. The new core commit must be transferred/pushed before a different
-checkout can rebuild it. Bootstrap exports only shared projects, portable tests
+object database. Pull the WinMon checkout to obtain the pinned core fix before
+rebuilding. Bootstrap exports only shared projects, portable tests
 and package metadata into ignored temporary directories. It does not modify the
 WinMon checkout. It runs 1,624 portable core tests and 39 host tests, then packs
 MonCore and all three [host libraries](../headless/README.md) using MacMon's
@@ -71,5 +71,5 @@ committed executable-name fix.
 
 Windows desktop/Store/UI acceptance and Windows matcher performance were not run
 on this Mac; the shared fix documents those remaining checks in WinMon. Intel
-Swift/C compilation is not Intel runtime acceptance. The new commits and package
-files have not been pushed or published to a remote feed.
+Swift/C compilation is not Intel runtime acceptance. Package archives remain
+local development artifacts and have not been published to a remote feed.

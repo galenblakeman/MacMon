@@ -1199,4 +1199,5 @@ real PTY views/preferences/pins/pause/resizing/cancellation and native recording
 with saved evidence/CSV/thresholds/atomic cancellation all pass. Package/source
 provenance is recorded in the [manifest](../dependencies/shared-packages.json).
 Logs are in `artifacts/handoff/hosts-smoke.log` and `verify-final.log`. This is local
-macOS acceptance; the new packages/commits have not been remotely published.
+macOS acceptance; package archives remain local development artifacts and can be
+rebuilt from the pinned source commits.
