@@ -88,12 +88,45 @@ public sealed class LaunchdControlTests
         Assert.That(runner.Controls, Is.Empty);
     }
 
+    [TestCase("stop", LaunchdControlStatus.Failed)]
+    [TestCase("start", LaunchdControlStatus.RestartIncomplete)]
+    public async Task RestartCommandExceptionsRetainPartialFailureAndReleaseControl(string command, LaunchdControlStatus status)
+    {
+        var runner = new Runner { Running = true, FailingCommand = command };
+        var reader = new MacLaunchdReader(runner, new Processes());
+        var expected = (await reader.Read()).Jobs.Single();
+        var result = await reader.Control(expected, LaunchdAction.Restart);
+        Assert.That(result.Status, Is.EqualTo(status));
+        Assert.That(result.Error, Is.EqualTo("control unavailable"));
+        runner.FailingCommand = null;
+        var current = (await reader.Read()).Jobs.Single();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        Assert.That((await reader.Control(current, runner.Running ? LaunchdAction.Stop : LaunchdAction.Start, timeout.Token)).Accepted, Is.True);
+    }
+
+    [Test]
+    public async Task CancellationAfterAcceptedStopReleasesControlForAnotherRequest()
+    {
+        using var canceled = new CancellationTokenSource();
+        var runner = new Runner { Running = true, AfterStop = canceled.Cancel };
+        var reader = new MacLaunchdReader(runner, new Processes());
+        var expected = (await reader.Read()).Jobs.Single();
+        Assert.ThrowsAsync(Is.InstanceOf<OperationCanceledException>(),
+            async () => await reader.Control(expected, LaunchdAction.Restart, canceled.Token));
+        Assert.That(runner.Controls, Is.EqualTo(new[] { "stop:com.example.test" }));
+        runner.AfterStop = null;
+        var idle = (await reader.Read()).Jobs.Single();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        Assert.That((await reader.Control(idle, LaunchdAction.Start, timeout.Token)).Accepted, Is.True);
+    }
+
     private sealed class Runner : ILaunchctlRunner
     {
         public bool Running, Missing;
         public int ReadExit, StartExit, StopExit;
         public string Manager = "Aqua";
         public Action? AfterStop;
+        public string? FailingCommand;
         public List<string> Controls { get; } = [];
         public Task<LaunchctlResult> Run(string command, CancellationToken cancellationToken)
         {
@@ -105,6 +138,7 @@ public sealed class LaunchdControlTests
         public Task<LaunchctlResult> RunJob(string command, string label, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested(); Controls.Add(command + ":" + label);
+            if (command == FailingCommand) throw new IOException("control unavailable");
             if (command == "stop") { Running = false; AfterStop?.Invoke(); }
             return Task.FromResult(new LaunchctlResult(command == "start" ? StartExit : StopExit, ""));
         }

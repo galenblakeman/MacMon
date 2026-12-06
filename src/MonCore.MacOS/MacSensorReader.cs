@@ -154,17 +154,39 @@ public sealed class MacSensorReader : IMacSensorReader
     {
         if (json.Length > 8192 || generation == Guid.Empty || observedAt <= 0) throw new InvalidDataException("Invalid sensor envelope.");
         var wire = JsonSerializer.Deserialize<SensorWire>(json) ?? throw new InvalidDataException("Empty sensor snapshot.");
-        if (wire.Status is not ("Monitoring" or "Unsupported" or "AccessDenied") || wire.Fans is null || wire.Fans.Length > 16 ||
-            wire.FanCount is < 0 or > 16 || wire.FanCount is null && wire.Fans.Length > 0 || wire.Fans.Length > wire.FanCount ||
-            !Valid(wire.Cpu) || !Valid(wire.Gpu) || wire.Fans.Any(f => f is null || !Name(f.Id) || !Name(f.Name) || !double.IsFinite(f.Rpm) || f.Rpm is < 0 or > 100000) ||
-            wire.Fans.Select(f => f.Id).Distinct(StringComparer.Ordinal).Count() != wire.Fans.Length)
+        ValidateReadings(wire);
+        var status = SensorStatus(wire);
+        return new(status, generation, observedAt, wire.Cpu, wire.Gpu, wire.FanCount, wire.Fans);
+    }
+
+    private static void ValidateReadings(SensorWire wire)
+    {
+        if (wire.Status is not ("Monitoring" or "Unsupported" or "AccessDenied") || wire.Fans is null)
             throw new InvalidDataException("Invalid sensor readings.");
+        ValidateFanCount(wire);
+        if (!Valid(wire.Cpu) || !Valid(wire.Gpu) || wire.Fans.Any(fan => !ValidFan(fan)) ||
+            wire.Fans.Select(fan => fan.Id).Distinct(StringComparer.Ordinal).Count() != wire.Fans.Length)
+            throw new InvalidDataException("Invalid sensor readings.");
+    }
+
+    private static void ValidateFanCount(SensorWire wire)
+    {
+        if (wire.Fans.Length > 16 || wire.FanCount is < 0 or > 16 ||
+            wire.FanCount is null && wire.Fans.Length > 0 || wire.Fans.Length > wire.FanCount)
+            throw new InvalidDataException("Invalid sensor readings.");
+    }
+
+    private static bool ValidFan(MacSensorFan? fan) => fan is not null && Name(fan.Id) && Name(fan.Name) &&
+        double.IsFinite(fan.Rpm) && fan.Rpm is >= 0 and <= 100000;
+
+    private static MacSensorStatus SensorStatus(SensorWire wire)
+    {
         var status = wire.Status switch { "AccessDenied" => MacSensorStatus.AccessDenied, "Unsupported" => MacSensorStatus.Unsupported, _ => MacSensorStatus.Monitoring };
         if (status != MacSensorStatus.Monitoring && (wire.Cpu is not null || wire.Gpu is not null || wire.Fans.Length > 0))
             throw new InvalidDataException("Unexpected readings for unavailable provider.");
         if (status == MacSensorStatus.Monitoring && (wire.Cpu is null || wire.Gpu is null || wire.FanCount is null || wire.FanCount != wire.Fans.Length))
             status = MacSensorStatus.Partial;
-        return new(status, generation, observedAt, wire.Cpu, wire.Gpu, wire.FanCount, wire.Fans);
+        return status;
     }
     private static bool Name(string? name) => name is { Length: > 0 and <= 256 } && !name.Any(char.IsControl);
     private static bool Valid(MacSensorTemperature? value) => value is null || Name(value.Id) && Name(value.Name) && ThermalHistory.IsTemperature(value.Celsius);

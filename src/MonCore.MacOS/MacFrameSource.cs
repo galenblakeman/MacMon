@@ -121,12 +121,45 @@ public sealed class MacFrameSource : IFrameSource
         var batch = _processReader?.Read() ?? new MacProcessBatch([], 0);
         var before = _previous;
         _previous = current;
+        var (seconds, intervalValid) = SampleInterval(before, current);
+        var (cpu, kernel) = CpuPercents(before, current, intervalValid);
+        var processes = ReadProcesses(batch, current.LogicalProcessors, intervalValid);
+
+        // Replacing the map drops exited, denied and reused lifetimes; failures require a fresh baseline.
+        _previousProcesses = batch.Processes.ToDictionary(process => process.Identity);
+        var sample = new MonitorSample(current.Timestamp, cpu, processes,
+            batch.UnavailableProcesses + processes.Count(process => !process.CpuAvailable),
+            IsGap: !intervalValid, MonotonicTimestamp: current.MonotonicTimestamp)
+        {
+            LogicalProcessorPercents = ProcessorPercents(before?.ProcessorCounters, current.ProcessorCounters, intervalValid),
+            IndependentProcessReadings = true,
+            IntervalSeconds = intervalValid ? seconds : 0,
+            IntervalCpuTicks = !intervalValid ? 0 : checked((long)Math.Round(
+                seconds * TimeSpan.TicksPerSecond * current.LogicalProcessors)),
+            Resources = CreateResources(before, current, kernel, batch, processes.Count, primaryDisk, secondaryDisk, networkSession, seconds, intervalValid)
+        };
+        sample = ApplySensors(sample, before, current, intervalValid, primarySelection, secondarySelection);
+        Volatile.Write(ref _gpuPower, new(current.MonotonicTimestamp, current.Gpu.Id,
+            DarwinGpuPower.Calculate(before?.GpuEnergy, current.GpuEnergy, current.Gpu.Id, intervalValid)));
+        _priorPrimaryDisk = primaryDisk; _priorSecondaryDisk = secondaryDisk;
+        // Baseline and wake gaps are expected. A failed native CPU read is reported separately.
+        return new CapturedFrame(sample, Error: current.Cpu is null ? SamplingError.CpuUnavailable :
+            !batch.EnumerationAvailable ? SamplingError.ProcessesUnavailable : null)
+        { Connections = ReadConnections(batch), ObservedNetwork = ReadTraffic(batch) };
+    }
+
+    private static (double Seconds, bool Valid) SampleInterval(SystemObservation? before, SystemObservation current)
+    {
         var seconds = before is null ? 0 :
             (current.MonotonicTimestamp - before.MonotonicTimestamp) / (double)Stopwatch.Frequency;
         // Some macOS monotonic clocks stop during sleep. Wall time is only a discontinuity check,
         // never the rate denominator; a clock change simply starts another baseline.
         var wallSeconds = before is null ? 0 : (current.Timestamp - before.Timestamp).TotalSeconds;
-        var intervalValid = before is not null && seconds is > 0 and <= 2.5 && wallSeconds is > 0 and <= 2.5;
+        return (seconds, before is not null && seconds is > 0 and <= 2.5 && wallSeconds is > 0 and <= 2.5);
+    }
+
+    private static (double? Cpu, double? Kernel) CpuPercents(SystemObservation? before, SystemObservation current, bool intervalValid)
+    {
         double? cpu = null;
         double? kernel = null;
         if (intervalValid && before!.Cpu is { } prior && current.Cpu is { } after)
@@ -144,29 +177,16 @@ public sealed class MacFrameSource : IFrameSource
             }
         }
 
+        return (cpu, kernel);
+    }
+
+    private List<ProcessUsage> ReadProcesses(MacProcessBatch batch, int logicalProcessors, bool intervalValid)
+    {
         var processes = new List<ProcessUsage>(batch.Processes.Count);
         foreach (var process in batch.Processes)
         {
-            double? processCpu = null;
-            if (intervalValid && process.CpuNanoseconds is { } total &&
-                _previousProcesses.TryGetValue(process.Identity, out var previous) &&
-                previous.CpuNanoseconds is { } priorCpu && total >= priorCpu)
-            {
-                var elapsed = (process.MonotonicTimestamp - previous.MonotonicTimestamp) /
-                              (double)Stopwatch.Frequency;
-                if (elapsed is > 0 and <= 2.5)
-                    processCpu = Math.Clamp((total - priorCpu) / (elapsed * 1_000_000_000d *
-                        current.LogicalProcessors) * 100, 0, 100);
-            }
-
-            double? io = null;
-            if (intervalValid && _previousProcesses.TryGetValue(process.Identity, out var previousIo))
-            {
-                var elapsed = (process.MonotonicTimestamp - previousIo.MonotonicTimestamp) / (double)Stopwatch.Frequency;
-                if (elapsed is > 0 and <= 2.5)
-                    io = ResourceRates.PerSecond(previousIo.DiskReadBytes, process.DiskReadBytes, elapsed) +
-                         ResourceRates.PerSecond(previousIo.DiskWriteBytes, process.DiskWriteBytes, elapsed);
-            }
+            var processCpu = ProcessCpu(process, logicalProcessors, intervalValid);
+            var io = ProcessIo(process, intervalValid);
             processes.Add(new ProcessUsage(process.Identity.ProcessId, process.Identity.StartToken,
                 process.Name, processCpu ?? 0, process.ResidentBytes)
             {
@@ -180,51 +200,73 @@ public sealed class MacFrameSource : IFrameSource
             });
         }
 
-        // Replacing the map drops exited, denied and reused lifetimes; failures require a fresh baseline.
-        _previousProcesses = batch.Processes.ToDictionary(process => process.Identity);
-        var sample = new MonitorSample(current.Timestamp, cpu, processes,
-            batch.UnavailableProcesses + processes.Count(process => !process.CpuAvailable),
-            IsGap: !intervalValid, MonotonicTimestamp: current.MonotonicTimestamp)
+        return processes;
+    }
+
+    private double? ProcessCpu(MacProcessObservation process, int logicalProcessors, bool intervalValid)
+    {
+        if (intervalValid && process.CpuNanoseconds is { } total &&
+            _previousProcesses.TryGetValue(process.Identity, out var previous) &&
+            previous.CpuNanoseconds is { } priorCpu && total >= priorCpu)
         {
-            LogicalProcessorPercents = ProcessorPercents(before?.ProcessorCounters, current.ProcessorCounters, intervalValid),
-            IndependentProcessReadings = true,
-            IntervalSeconds = intervalValid ? seconds : 0,
-            IntervalCpuTicks = !intervalValid ? 0 : checked((long)Math.Round(
-                seconds * TimeSpan.TicksPerSecond * current.LogicalProcessors)),
-            Resources = new ResourceSample
-            {
-                NetworkProbe = CaptureProbe(),
-                GpuPercent = current.Gpu.Percent, GpuId = current.Gpu.Id, GpuName = current.Gpu.Name,
-                GpuEngine = "Device", GpuSharedMemoryUsedBytes = current.Gpu.UsedBytes,
-                CpuKernelPercent = kernel,
-                CpuClockMhz = intervalValid ? current.CpuClockMhz : null,
-                TotalMemoryBytes = current.TotalMemoryBytes,
-                UsedMemoryBytes = current.Memory.UsedBytes,
-                AvailableMemoryBytes = current.Memory.UsedBytes is { } used && current.TotalMemoryBytes is { } totalMemory
-                    ? totalMemory - used : null,
-                CachedBytes = current.Memory.CachedBytes,
-                ProcessCount = batch.EnumerationAvailable ? checked((uint)(processes.Count + batch.UnavailableProcesses)) : null,
-                DiskName = primaryDisk.Name,
-                DiskTotalBytes = primaryDisk.Size,
-                DiskResponseSeconds = MacDiskSelection.ResponseSeconds(_priorPrimaryDisk, primaryDisk, intervalValid),
-                DiskActivePercent = MacDiskSelection.ActivityPercent(_priorPrimaryDisk, primaryDisk, seconds, intervalValid),
-                DiskReadBytesPerSecond = MacDiskSelection.Rate(_priorPrimaryDisk, primaryDisk, seconds, intervalValid, true),
-                DiskWriteBytesPerSecond = MacDiskSelection.Rate(_priorPrimaryDisk, primaryDisk, seconds, intervalValid, false),
-                NetworkId = current.Activity.NetworkId,
-                NetworkName = current.Activity.NetworkName,
-                LinkBitsPerSecond = current.Activity.LinkBitsPerSecond,
-                ReceivedBytesSinceStart = networkSession.Received,
-                SentBytesSinceStart = networkSession.Sent,
-                ReceiveBytesPerSecond = NetworkRate(before, current, seconds, intervalValid, true),
-                SendBytesPerSecond = NetworkRate(before, current, seconds, intervalValid, false),
-                SecondaryDiskName = secondaryDisk.Name,
-                SecondaryDiskTotalBytes = secondaryDisk.Size,
-                SecondaryDiskResponseSeconds = MacDiskSelection.ResponseSeconds(_priorSecondaryDisk, secondaryDisk, intervalValid),
-                SecondaryDiskActivePercent = MacDiskSelection.ActivityPercent(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid),
-                SecondaryDiskReadBytesPerSecond = MacDiskSelection.Rate(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid, true),
-                SecondaryDiskWriteBytesPerSecond = MacDiskSelection.Rate(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid, false)
-            }
-        };
+            var elapsed = (process.MonotonicTimestamp - previous.MonotonicTimestamp) / (double)Stopwatch.Frequency;
+            if (elapsed is > 0 and <= 2.5)
+                return Math.Clamp((total - priorCpu) / (elapsed * 1_000_000_000d * logicalProcessors) * 100, 0, 100);
+        }
+        return null;
+    }
+
+    private double? ProcessIo(MacProcessObservation process, bool intervalValid)
+    {
+        if (intervalValid && _previousProcesses.TryGetValue(process.Identity, out var previous))
+        {
+            var elapsed = (process.MonotonicTimestamp - previous.MonotonicTimestamp) / (double)Stopwatch.Frequency;
+            if (elapsed is > 0 and <= 2.5)
+                return ResourceRates.PerSecond(previous.DiskReadBytes, process.DiskReadBytes, elapsed) +
+                    ResourceRates.PerSecond(previous.DiskWriteBytes, process.DiskWriteBytes, elapsed);
+        }
+        return null;
+    }
+
+    private ResourceSample CreateResources(SystemObservation? before, SystemObservation current, double? kernel, MacProcessBatch batch,
+        int processCount, MacDiskCounters primaryDisk, MacDiskCounters secondaryDisk, (ulong? Received, ulong? Sent) networkSession,
+        double seconds, bool intervalValid) => new()
+    {
+        NetworkProbe = CaptureProbe(),
+        GpuPercent = current.Gpu.Percent, GpuId = current.Gpu.Id, GpuName = current.Gpu.Name,
+        GpuEngine = "Device", GpuSharedMemoryUsedBytes = current.Gpu.UsedBytes,
+        CpuKernelPercent = kernel,
+        CpuClockMhz = intervalValid ? current.CpuClockMhz : null,
+        TotalMemoryBytes = current.TotalMemoryBytes,
+        UsedMemoryBytes = current.Memory.UsedBytes,
+        AvailableMemoryBytes = current.Memory.UsedBytes is { } used && current.TotalMemoryBytes is { } totalMemory
+            ? totalMemory - used : null,
+        CachedBytes = current.Memory.CachedBytes,
+        ProcessCount = batch.EnumerationAvailable ? checked((uint)(processCount + batch.UnavailableProcesses)) : null,
+        DiskName = primaryDisk.Name,
+        DiskTotalBytes = primaryDisk.Size,
+        DiskResponseSeconds = MacDiskSelection.ResponseSeconds(_priorPrimaryDisk, primaryDisk, intervalValid),
+        DiskActivePercent = MacDiskSelection.ActivityPercent(_priorPrimaryDisk, primaryDisk, seconds, intervalValid),
+        DiskReadBytesPerSecond = MacDiskSelection.Rate(_priorPrimaryDisk, primaryDisk, seconds, intervalValid, true),
+        DiskWriteBytesPerSecond = MacDiskSelection.Rate(_priorPrimaryDisk, primaryDisk, seconds, intervalValid, false),
+        NetworkId = current.Activity.NetworkId,
+        NetworkName = current.Activity.NetworkName,
+        LinkBitsPerSecond = current.Activity.LinkBitsPerSecond,
+        ReceivedBytesSinceStart = networkSession.Received,
+        SentBytesSinceStart = networkSession.Sent,
+        ReceiveBytesPerSecond = NetworkRate(before, current, seconds, intervalValid, true),
+        SendBytesPerSecond = NetworkRate(before, current, seconds, intervalValid, false),
+        SecondaryDiskName = secondaryDisk.Name,
+        SecondaryDiskTotalBytes = secondaryDisk.Size,
+        SecondaryDiskResponseSeconds = MacDiskSelection.ResponseSeconds(_priorSecondaryDisk, secondaryDisk, intervalValid),
+        SecondaryDiskActivePercent = MacDiskSelection.ActivityPercent(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid),
+        SecondaryDiskReadBytesPerSecond = MacDiskSelection.Rate(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid, true),
+        SecondaryDiskWriteBytesPerSecond = MacDiskSelection.Rate(_priorSecondaryDisk, secondaryDisk, seconds, intervalValid, false)
+    };
+
+    private MonitorSample ApplySensors(MonitorSample sample, SystemObservation? before, SystemObservation current, bool intervalValid,
+        string? primarySelection, string? secondarySelection)
+    {
         if (HardwareSensorsEnabled) sample = sample with { Resources = Sensors.Apply(sample.Resources, current.Gpu.CanUseSensorTemperature) };
         ConfigureDiskSensors();
         if (before is not null && !intervalValid) _diskSensors.Retry();
@@ -232,13 +274,7 @@ public sealed class MacFrameSource : IFrameSource
             sample = sample with { Resources = DiskSensors.Apply(sample.Resources,
                 MacDiskSensorTarget.Resolve(current.Activity, primarySelection), MacDiskSensorTarget.Resolve(current.Activity, secondarySelection),
                 Stopwatch.GetTimestamp(), DateTimeOffset.UtcNow) };
-        Volatile.Write(ref _gpuPower, new(current.MonotonicTimestamp, current.Gpu.Id,
-            DarwinGpuPower.Calculate(before?.GpuEnergy, current.GpuEnergy, current.Gpu.Id, intervalValid)));
-        _priorPrimaryDisk = primaryDisk; _priorSecondaryDisk = secondaryDisk;
-        // Baseline and wake gaps are expected. A failed native CPU read is reported separately.
-        return new CapturedFrame(sample, Error: current.Cpu is null ? SamplingError.CpuUnavailable :
-            !batch.EnumerationAvailable ? SamplingError.ProcessesUnavailable : null)
-        { Connections = ReadConnections(batch), ObservedNetwork = ReadTraffic(batch) };
+        return sample;
     }
 
     private ProcessNetworkFrame? ReadTraffic(MacProcessBatch batch)

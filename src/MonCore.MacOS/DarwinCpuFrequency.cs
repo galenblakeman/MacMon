@@ -76,22 +76,12 @@ internal sealed partial class DarwinCpuFrequency : IDisposable
     }
     internal static double? Calculate(CpuFrequencyChannel[] before, CpuFrequencyChannel[] after, IReadOnlyDictionary<char, double[]> tables, int cores)
     {
-        if (cores <= 0 || before.Length != cores || after.Length != cores || before.Select(c => c.Name).Distinct().Count() != cores || after.Select(c => c.Name).Distinct().Count() != cores) return null;
+        if (!CompleteCensus(before, after, cores)) return null;
         double weighted = 0, active = 0;
         foreach (var channel in after)
         {
             var prior = before.FirstOrDefault(c => c.Name == channel.Name);
-            var tier = channel.Name.StartsWith("ECPU", StringComparison.Ordinal) ? 'E' : channel.Name.StartsWith("PCPU", StringComparison.Ordinal) ? 'P' : '?';
-            if (prior is null || !tables.TryGetValue(tier, out var frequencies) || !prior.States.SequenceEqual(channel.States) ||
-                prior.Residency.Length != channel.States.Length || channel.Residency.Length != channel.States.Length) return null;
-            var offset = channel.States.TakeWhile(s => s is "IDLE" or "DOWN" or "OFF").Count();
-            if (offset == 0 || channel.States.Length - offset != frequencies.Length) return null;
-            for (var i = 0; i < channel.States.Length; i++)
-            {
-                if (prior.Residency[i] < 0 || channel.Residency[i] < prior.Residency[i]) return null;
-                var delta = (double)channel.Residency[i] - prior.Residency[i];
-                if (i >= offset) { active += delta; weighted += delta * frequencies[i - offset]; }
-            }
+            if (!AccumulateChannel(channel, prior, tables, ref weighted, ref active)) return null;
         }
         return active > 0 && double.IsFinite(weighted / active) ? weighted / active : null;
     }
@@ -110,4 +100,30 @@ internal sealed partial class DarwinCpuFrequency : IDisposable
     [LibraryImport(IOReport)] private static partial int IOReportStateGetCount(IntPtr channel);
     [LibraryImport(IOReport)] private static partial IntPtr IOReportStateGetNameForIndex(IntPtr channel, int index);
     [LibraryImport(IOReport)] private static partial long IOReportStateGetResidency(IntPtr channel, int index);
+
+    private static bool CompleteCensus(CpuFrequencyChannel[] before, CpuFrequencyChannel[] after, int cores) =>
+        cores > 0 && before.Length == cores && after.Length == cores &&
+        before.Select(c => c.Name).Distinct().Count() == cores && after.Select(c => c.Name).Distinct().Count() == cores;
+
+    private static bool AccumulateChannel(CpuFrequencyChannel channel, CpuFrequencyChannel? prior,
+        IReadOnlyDictionary<char, double[]> tables, ref double weighted, ref double active)
+    {
+        var tier = channel.Name.StartsWith("ECPU", StringComparison.Ordinal) ? 'E' : channel.Name.StartsWith("PCPU", StringComparison.Ordinal) ? 'P' : '?';
+        if (prior is null || !tables.TryGetValue(tier, out var frequencies) || !prior.States.SequenceEqual(channel.States) ||
+            prior.Residency.Length != channel.States.Length || channel.Residency.Length != channel.States.Length) return false;
+        var offset = channel.States.TakeWhile(s => s is "IDLE" or "DOWN" or "OFF").Count();
+        if (offset == 0 || channel.States.Length - offset != frequencies.Length) return false;
+        return AccumulateResidency(channel, prior, frequencies, offset, ref weighted, ref active);
+    }
+
+    private static bool AccumulateResidency(CpuFrequencyChannel channel, CpuFrequencyChannel prior, double[] frequencies, int offset, ref double weighted, ref double active)
+    {
+        for (var i = 0; i < channel.States.Length; i++)
+        {
+            if (prior.Residency[i] < 0 || channel.Residency[i] < prior.Residency[i]) return false;
+            var delta = (double)channel.Residency[i] - prior.Residency[i];
+            if (i >= offset) { active += delta; weighted += delta * frequencies[i - offset]; }
+        }
+        return true;
+    }
 }

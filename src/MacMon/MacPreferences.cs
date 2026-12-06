@@ -119,20 +119,43 @@ public sealed record MacPreferences
     public SavedProcessPin[] Pins { get; init; } = [];
     public MacCaptureOptions Captures { get; init; } = MacCaptureOptions.Default;
 
-    public MacPreferences Normalized(string? bootId) => this with
+    public MacPreferences Normalized(string? bootId) => NormalizeIdentity(bootId)
+        .NormalizeAppearance().NormalizeDesktop().NormalizeCharts().NormalizeRetention()
+        .NormalizeDevices().NormalizeTables().NormalizeConnectionLayout().NormalizeWindowSize();
+
+    // Boot identity and saved pins must use the same pre-migration profile.
+    // Each phase keeps dependent fields together so every RHS reads the original phase values.
+    private MacPreferences NormalizeIdentity(string? bootId) => this with
     {
-        HistoryEventsRatio = double.IsFinite(HistoryEventsRatio) ? Math.Clamp(HistoryEventsRatio, .25, .6) : .5,
-        ActionsHidden = ActionsHidden ?? ProcessActionsHidden, ProcessActionsHidden = ActionsHidden ?? ProcessActionsHidden,
-        BootId = bootId, Theme = Appearance.NormalizeTheme(Theme), Palette = Appearance.NormalizePalette(Palette, NamedChartPalette.Normalize(CustomPalettes)),
+        BootId = bootId,
+        Pins = ProcessPins.Normalize((Pins ?? []).Where(pin => pin is not null &&
+            (pin.Grouped || bootId is not null && BootId == bootId)).Take(512), MacFrameSource.IdentityPolicy),
+    };
+
+    private MacPreferences NormalizeAppearance() => this with
+    {
+        Theme = Appearance.NormalizeTheme(Theme),
+        Palette = Appearance.NormalizePalette(Palette, NamedChartPalette.Normalize(CustomPalettes)),
         CustomPalettes = NamedChartPalette.Normalize(CustomPalettes),
         GaugeStyle = ResourceGauge.NormalizeStyle(GaugeStyle),
-        Language = UiText.NormalizeLanguage(Language), StartupView = StartupView is "Full" or "Compact" ? StartupView : "Last",
+        Language = UiText.NormalizeLanguage(Language),
+        StartupView = StartupView is "Full" or "Compact" ? StartupView : "Last",
         ShowShortcut = MacDesktopIntegration.NormalizeShortcut(ShowShortcut),
-        CloseToMenuBar = MenuBarEnabled && CloseToMenuBar, MinimizeToMenuBar = MenuBarEnabled && MinimizeToMenuBar,
+    };
+
+    private MacPreferences NormalizeDesktop() => this with
+    {
+        ActionsHidden = ActionsHidden ?? ProcessActionsHidden,
+        ProcessActionsHidden = ActionsHidden ?? ProcessActionsHidden,
+        CloseToMenuBar = MenuBarEnabled && CloseToMenuBar,
+        MinimizeToMenuBar = MenuBarEnabled && MinimizeToMenuBar,
         FullPosition = FullPosition is { Valid: true } ? FullPosition : null,
         CompactPosition = CompactPosition is { Valid: true } ? CompactPosition : null,
-        RetentionSeconds = RetentionSeconds is 120 or 600 or 1800 or 3600 ? RetentionSeconds : 1800,
-        GaugePeakWindowSeconds = GaugePeakWindowSeconds is 60 or 120 or 300 or 600 ? GaugePeakWindowSeconds : 120,
+    };
+
+    private MacPreferences NormalizeCharts() => this with
+    {
+        HistoryEventsRatio = double.IsFinite(HistoryEventsRatio) ? Math.Clamp(HistoryEventsRatio, .25, .6) : .5,
         ChartConfigurations = (ChartConfigurations ?? []).Where(item => item is not null && Enum.IsDefined(item.Mode))
             .Select(item => item.Normalized()).GroupBy(item => (item.Mode, item.FocusMetric)).Select(group => group.First()).ToArray(),
         LastStandardChartMode = Enum.IsDefined(LastStandardChartMode) && LastStandardChartMode != ResourceChartMode.Temperatures ? LastStandardChartMode : ResourceChartMode.Overlay,
@@ -140,11 +163,47 @@ public sealed record MacPreferences
         VisibleMetrics = (VisibleMetrics & 63) | (ChartMode == ResourceChartMode.Focus ? 1 << Math.Clamp(FocusMetric, 0, 5) : 0),
         FocusMetric = ChartMode is ResourceChartMode.Focus or ResourceChartMode.Temperatures
             ? Math.Clamp(FocusMetric, 0, 5) : ResourceCharts.Focus(VisibleMetrics & 63, FocusMetric),
-        ProcessSort = Math.Clamp(ProcessSort, 0, 5), UsageSort = Math.Clamp(UsageSort, 0, 5),
+    };
+
+    private MacPreferences NormalizeRetention() => this with
+    {
+        RetentionSeconds = RetentionSeconds is 120 or 600 or 1800 or 3600 ? RetentionSeconds : 1800,
+        GaugePeakWindowSeconds = GaugePeakWindowSeconds is 60 or 120 or 300 or 600 ? GaugePeakWindowSeconds : 120,
+        Captures = (Captures ?? MacCaptureOptions.Default).Normalized(),
+    };
+
+    private MacPreferences NormalizeDevices() => this with
+    {
+        NetworkId = string.IsNullOrWhiteSpace(NetworkId) || NetworkId.Length > 256 ? null : NetworkId,
+        GpuId = ChannelId(GpuId),
+        CpuFanId = ChannelId(CpuFanId),
+        GpuFanChannels = FanChannels(GpuFanChannels),
+        PrimaryDiskId = NormalizeDiskId(PrimaryDiskId),
+        SecondaryDiskId = SecondaryDiskId == PrimaryDiskId ? null : NormalizeDiskId(SecondaryDiskId),
+        NetworkProbeTargets = (NetworkProbeTargets ?? []).Where(MonCore.Monitoring.NetworkProbeReading.IsValidTarget)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MonCore.Monitoring.NetworkProbeReading.MaximumTargets).ToArray(),
+    };
+
+    private MacPreferences NormalizeTables() => this with
+    {
+        ProcessSort = Math.Clamp(ProcessSort, 0, 5),
+        UsageSort = Math.Clamp(UsageSort, 0, 5),
         JobPins = SavedLaunchdPin.Normalize(JobPins),
-        JobLimit = TablePresentation.NormalizeLimit(JobLimit), TabOrderVersion = 2,
-        ProcessLimit = TablePresentation.NormalizeLimit(ProcessLimit), UsageLimit = TablePresentation.NormalizeLimit(UsageLimit),
-        ConnectionLimit = TablePresentation.NormalizeLimit(ConnectionLimit), ConnectionSort = ConnectionTrafficLayoutVersion == 0 && ConnectionTrafficDisplay != 0 && ConnectionSort is 3 or 4 ? ConnectionSort + 2 : Math.Clamp(ConnectionSort, 0, 6),
+        JobLimit = TablePresentation.NormalizeLimit(JobLimit),
+        TabOrderVersion = 2,
+        ProcessLimit = TablePresentation.NormalizeLimit(ProcessLimit),
+        UsageLimit = TablePresentation.NormalizeLimit(UsageLimit),
+        ConnectionPins = NormalizeConnectionPins(ConnectionPins),
+        DataTab = Math.Clamp(DataTab, 0, 3),
+        JobSort = Math.Clamp(JobSort, 0, 5),
+        JobFilter = Math.Clamp(JobFilter, 0, 2),
+        HistoryRange = Math.Clamp(HistoryRange, 0, 3),
+    };
+
+    private MacPreferences NormalizeConnectionLayout() => this with
+    {
+        ConnectionLimit = TablePresentation.NormalizeLimit(ConnectionLimit),
+        ConnectionSort = ConnectionTrafficLayoutVersion == 0 && ConnectionTrafficDisplay != 0 && ConnectionSort is 3 or 4 ? ConnectionSort + 2 : Math.Clamp(ConnectionSort, 0, 6),
         ConnectionTrafficDisplay = ConnectionTrafficLayoutVersion switch
         {
             0 => ConnectionTrafficDisplay switch { 1 => 3, 2 => 0, _ => 1 },
@@ -152,21 +211,16 @@ public sealed record MacPreferences
             _ => Math.Clamp(ConnectionTrafficDisplay, 0, 3)
         },
         ConnectionTrafficLayoutVersion = 2,
-        ConnectionPins = NormalizeConnectionPins(ConnectionPins), DataTab = Math.Clamp(DataTab, 0, 3), JobSort = Math.Clamp(JobSort, 0, 5), JobFilter = Math.Clamp(JobFilter, 0, 2), HistoryRange = Math.Clamp(HistoryRange, 0, 3),
+    };
+
+    private MacPreferences NormalizeWindowSize() => this with
+    {
         CompactWidth = double.IsFinite(CompactWidth) ? Math.Clamp(CompactWidth, WindowViewState.CompactMinimumWidth, 2400) : 1000,
         Width = double.IsFinite(Width) ? Math.Clamp(Width, 800, 2400) : 836,
         Height = double.IsFinite(Height) ? Math.Clamp(Height, WindowViewState.FullMinimumHeight(ChartPanelCollapsed, ActivityPanelCollapsed), 1800) : 840,
         DashboardRatio = double.IsFinite(DashboardRatio) ? Math.Clamp(DashboardRatio, 0.25, 5) : 1.15,
-        NetworkId = string.IsNullOrWhiteSpace(NetworkId) || NetworkId.Length > 256 ? null : NetworkId,
-        GpuId = ChannelId(GpuId), CpuFanId = ChannelId(CpuFanId), GpuFanChannels = FanChannels(GpuFanChannels),
-        PrimaryDiskId = NormalizeDiskId(PrimaryDiskId),
-        SecondaryDiskId = SecondaryDiskId == PrimaryDiskId ? null : NormalizeDiskId(SecondaryDiskId),
-        Pins = ProcessPins.Normalize((Pins ?? []).Where(pin => pin is not null &&
-            (pin.Grouped || bootId is not null && BootId == bootId)).Take(512), MacFrameSource.IdentityPolicy),
-        NetworkProbeTargets = (NetworkProbeTargets ?? []).Where(MonCore.Monitoring.NetworkProbeReading.IsValidTarget)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MonCore.Monitoring.NetworkProbeReading.MaximumTargets).ToArray(),
-        Captures = (Captures ?? MacCaptureOptions.Default).Normalized()
     };
+
     internal static string[] NormalizeConnectionPins(IEnumerable<string>? paths) => (paths ?? [])
         .Where(path => !string.IsNullOrEmpty(path) && path.Length <= 4096 && path.StartsWith('/') && !path.Any(char.IsControl))
         .Take(256).Distinct(StringComparer.Ordinal).ToArray();

@@ -179,11 +179,28 @@ public sealed partial class LaunchdView : UserControl
         if (JobList is null || _stopped) return;
         UpdateHeaders();
         var snapshot = DisplaySnapshot;
+        var rows = DisplayRows(snapshot);
+        ReconcileRows(rows);
+        UpdateJobSelection();
+        UpdateEmptyState(snapshot, rows.Count);
+        UpdateLiveStatus(snapshot, rows.Count);
+        JobScope.Text = SelectedJob is { } selected ? UiText.Interpolate($"{selected.State} · {selected.ProcessDescription}") : _historical ? UiText.Get("Captured launchd inventory") : UiText.Get("Current bootstrap context · actions require confirmation");
+        if (_historical) UpdateHistoricalStatus(snapshot, rows.Count);
+        ToolTip.SetTip(JobScope, SummaryDetails);
+    }
+
+    private IReadOnlyList<LaunchdRow> DisplayRows(LaunchdSnapshot? snapshot)
+    {
         var rows = LaunchdPresentation.Rows(snapshot, DisplaySample, DisplayFresh,
             JobSearch.Text, JobFilter.SelectedIndex, SortIndex, RowLimit, _historical ? _inspectionTrail : _history.ToArray(), _ascending, _pins, PinnedOnly, IncludeWorkers, _jobHistory.At);
         _expandedJobs.RemoveWhere(id => id.Context != snapshot?.Context);
         rows = LaunchdInlineWorkers.Apply(rows, snapshot, DisplaySample, DisplayFresh, _expandedJobs,
             _historical ? _inspectionTrail : _history.ToArray(), SortIndex);
+        return rows;
+    }
+
+    private void ReconcileRows(IReadOnlyList<LaunchdRow> rows)
+    {
         var scroller = JobList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
         var offset = scroller?.Offset;
         _updating = true;
@@ -195,32 +212,48 @@ public sealed partial class LaunchdView : UserControl
         }
         finally { _updating = false; }
         if (scroller is not null && offset is { } position) scroller.Offset = position;
+    }
+
+    private void UpdateJobSelection()
+    {
         SelectedJob = ResolveSelectedJob();
         JobDetails.IsEnabled = CopyJob.IsEnabled = SelectedJob is not null;
         UpdateControlButtons();
         JobSelectionName.Text = SelectedJob?.Name ?? UiText.Get("Select a job");
         ToolTip.SetTip(JobSelectionName,SelectedJob?.Label);
-        JobEmpty.IsVisible = rows.Count == 0;
+    }
+
+    private void UpdateEmptyState(LaunchdSnapshot? snapshot, int count)
+    {
+        JobEmpty.IsVisible = count == 0;
         JobEmpty.Text = snapshot is not null ? UiText.Get("No loaded jobs match this view.") : Inventory.Error is null
             ? UiText.Get("Waiting for loaded jobs…") : UiText.Get("Job inventory unavailable · choose Refresh to retry.");
+    }
+
+    private void UpdateLiveStatus(LaunchdSnapshot? snapshot, int count)
+    {
         _scope = ((snapshot?.Context is { } displayContext ? LaunchdPresentation.Context(displayContext) : null) ?? (Inventory.Error is null ? UiText.Get("Current bootstrap context · waiting…") : UiText.Get("Current bootstrap context · unavailable"))) +
             (Inventory.IsStale ? UiText.Get(" · STALE") : "");
-        JobStatus.Text = Inventory.Error is { } error
-            ? UiText.Interpolate($"Unavailable: {error}") + (snapshot is null ? "" : UiText.Interpolate($" · STALE rows from {snapshot.ObservedAt:HH:mm:ss zzz}."))
-            : snapshot is null ? UiText.Get("Waiting for discovery · refreshes automatically while visible.")
-            : UiText.Interpolate($"{(Inventory.IsStale ? UiText.Get("STALE · ") : "")}{rows.Count} shown / {snapshot.Jobs.Count} loaded · {snapshot.Jobs.Count(job => job.ReportedPid is not null)} running at {snapshot.ObservedAt:HH:mm:ss zzz}. Not running ≠ disabled. Refreshes every 5s while visible; captures use bounded session inventory.");
+        JobStatus.Text = LiveJobStatus(snapshot, count);
         SummaryChanged?.Invoke(snapshot is null ? Inventory.Error ?? UiText.Get("Waiting for discovery") :
             UiText.Interpolate($"{(Inventory.IsStale ? UiText.Get("STALE · ") : "")}{UiText.Get("Total:")} {snapshot.Jobs.Count} · {UiText.Get("Running:")} {snapshot.Jobs.Count(job => job.ReportedPid is not null)}"));
-        JobScope.Text = SelectedJob is { } selected ? UiText.Interpolate($"{selected.State} · {selected.ProcessDescription}") : _historical ? UiText.Get("Captured launchd inventory") : UiText.Get("Current bootstrap context · actions require confirmation");
-        if (_historical)
-        {
-            _scope = UiText.Get("Captured launchd inventory") + (snapshot?.Context is { } context ? " · " + LaunchdPresentation.Context(context) : "");
-            JobStatus.Text = snapshot is null ? UiText.Get("No retained job inventory for this capture. Return to Live to observe jobs.")
-                : UiText.Interpolate($"{UiText.Get("Captured")} {_inspection?.Timestamp:yyyy-MM-dd HH:mm:ss zzz} · inventory {snapshot.ObservedAt:HH:mm:ss zzz} · {rows.Count} / {snapshot.Jobs.Count} jobs · read only");
-            if (snapshot is null) JobEmpty.Text = JobStatus.Text;
-            SummaryChanged?.Invoke(snapshot is null ? UiText.Get("Captured jobs unavailable") : UiText.Interpolate($"{rows.Count} shown · {snapshot.Jobs.Count} captured jobs"));
-        }
-        ToolTip.SetTip(JobScope,SummaryDetails);
+    }
+
+    private string LiveJobStatus(LaunchdSnapshot? snapshot, int count)
+    {
+        return Inventory.Error is { } error
+            ? UiText.Interpolate($"Unavailable: {error}") + (snapshot is null ? "" : UiText.Interpolate($" · STALE rows from {snapshot.ObservedAt:HH:mm:ss zzz}."))
+            : snapshot is null ? UiText.Get("Waiting for discovery · refreshes automatically while visible.")
+            : UiText.Interpolate($"{(Inventory.IsStale ? UiText.Get("STALE · ") : "")}{count} shown / {snapshot.Jobs.Count} loaded · {snapshot.Jobs.Count(job => job.ReportedPid is not null)} running at {snapshot.ObservedAt:HH:mm:ss zzz}. Not running ≠ disabled. Refreshes every 5s while visible; captures use bounded session inventory.");
+    }
+
+    private void UpdateHistoricalStatus(LaunchdSnapshot? snapshot, int count)
+    {
+        _scope = UiText.Get("Captured launchd inventory") + (snapshot?.Context is { } context ? " · " + LaunchdPresentation.Context(context) : "");
+        JobStatus.Text = snapshot is null ? UiText.Get("No retained job inventory for this capture. Return to Live to observe jobs.")
+            : UiText.Interpolate($"{UiText.Get("Captured")} {_inspection?.Timestamp:yyyy-MM-dd HH:mm:ss zzz} · inventory {snapshot.ObservedAt:HH:mm:ss zzz} · {count} / {snapshot.Jobs.Count} jobs · read only");
+        if (snapshot is null) JobEmpty.Text = JobStatus.Text;
+        SummaryChanged?.Invoke(snapshot is null ? UiText.Get("Captured jobs unavailable") : UiText.Interpolate($"{count} shown · {snapshot.Jobs.Count} captured jobs"));
 
     }
 

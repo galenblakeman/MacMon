@@ -56,12 +56,8 @@ internal sealed partial class DarwinGpuPower : IDisposable
 
     internal static double? Calculate(MacGpuEnergySnapshot? before, MacGpuEnergySnapshot? current, string adapterId, bool intervalValid)
     {
-        if (!intervalValid || before is null || current is null || adapterId.Length == 0 ||
-            current.AdapterId != adapterId || before.AdapterId != current.AdapterId ||
-            before.Generation != current.Generation || before.JoulesPerUnit != current.JoulesPerUnit ||
-            current.JoulesPerUnit is not (1e-9 or 1e-6 or 1e-3 or 1) ||
-            before.Counter < 0 || current.Counter < before.Counter || current.Timestamp <= before.Timestamp)
-            return null;
+        if (!intervalValid || before is null || current is null || !SameEnergySource(before, current, adapterId) ||
+            !ValidEnergyCounters(before, current)) return null;
         var seconds = (current.Timestamp - before.Timestamp) / (double)Stopwatch.Frequency;
         if (seconds is <= 0 or > 2.5) return null;
         var watts = (current.Counter - before.Counter) * current.JoulesPerUnit / seconds;
@@ -79,4 +75,11 @@ internal sealed partial class DarwinGpuPower : IDisposable
     [LibraryImport(IOReport)] private static partial IntPtr IOReportChannelGetChannelName(IntPtr channel);
     [LibraryImport(IOReport)] private static partial IntPtr IOReportChannelGetUnitLabel(IntPtr channel);
     [LibraryImport(IOReport)] private static partial long IOReportSimpleGetIntegerValue(IntPtr channel, int index);
+
+    private static bool SameEnergySource(MacGpuEnergySnapshot before, MacGpuEnergySnapshot current, string adapterId) =>
+        adapterId.Length > 0 && current.AdapterId == adapterId && before.AdapterId == current.AdapterId &&
+        before.Generation == current.Generation && before.JoulesPerUnit == current.JoulesPerUnit &&
+        current.JoulesPerUnit is 1e-9 or 1e-6 or 1e-3 or 1;
+    private static bool ValidEnergyCounters(MacGpuEnergySnapshot before, MacGpuEnergySnapshot current) =>
+        before.Counter >= 0 && current.Counter >= before.Counter && current.Timestamp > before.Timestamp;
 }

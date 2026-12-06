@@ -49,15 +49,14 @@ internal sealed unsafe partial class DarwinSocketApi : IMacSocketApi
     internal static MacSocketRead Decode(ReadOnlySpan<byte> data)
     {
         if (data.Length != SocketInfoSize) return new(false, null);
-        static int Int(ReadOnlySpan<byte> bytes, int offset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(offset, 4));
         var family = Int(data, 184);
         var type = Int(data, 176);
         var protocol = Int(data, 180);
         var kind = Int(data, 256);
-        if (family is not (2 or 30) || !((type == 1 && protocol == 6) || (type == 2 && protocol == 17)))
+        if (!InternetSocket(family, type, protocol))
             return new(true, null);
         if (kind != (type == 1 ? 2 : 1)) return new(false, null);
-        if ((data[288] & 3) == 0 || Int(data, 264) is < 0 or > 65535 || Int(data, 268) is < 0 or > 65535) return new(false, null);
+        if (!ValidEndpointLayout(data)) return new(false, null);
         var v6 = family == 30 && (data[288] & 2) != 0;
         var local = Address(data.Slice(312, 16), v6, BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(340, 2)));
         var remote = Address(data.Slice(296, 16), v6, BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(340, 2)));
@@ -65,8 +64,7 @@ internal sealed unsafe partial class DarwinSocketApi : IMacSocketApi
         if (localPort == 0) return new(true, null); // Unbound sockets have no observable local endpoint yet.
         var remotePort = BinaryPrimitives.ReadUInt16BigEndian(data.Slice(264, 2));
         var transport = type == 1 ? TransportProtocol.Tcp : TransportProtocol.Udp;
-        var peer = transport == TransportProtocol.Tcp && remotePort != 0 && !remote.Equals(IPAddress.Any) && !remote.Equals(IPAddress.IPv6Any)
-            ? new IPEndPoint(remote, remotePort) : null;
+        var peer = Peer(transport, remote, remotePort);
         return new(true, new(BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(160, 8)),
             BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(272, 8)), transport, new(local, localPort), peer,
             transport == TransportProtocol.Tcp ? TcpStateFor(Int(data, 344)) : null));
@@ -91,4 +89,13 @@ internal sealed unsafe partial class DarwinSocketApi : IMacSocketApi
     private static partial int ProcPidInfo(int pid, int flavor, ulong argument, void* buffer, int size);
     [LibraryImport(LibProc, EntryPoint = "proc_pidfdinfo", SetLastError = true)]
     private static partial int ProcPidFdInfo(int pid, int descriptor, int flavor, void* buffer, int size);
+
+    private static int Int(ReadOnlySpan<byte> bytes, int offset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(offset, 4));
+    private static bool InternetSocket(int family, int type, int protocol) =>
+        (family is 2 or 30) && (type == 1 && protocol == 6 || type == 2 && protocol == 17);
+    private static bool ValidEndpointLayout(ReadOnlySpan<byte> data) =>
+        (data[288] & 3) != 0 && Int(data, 264) is >= 0 and <= 65535 && Int(data, 268) is >= 0 and <= 65535;
+    private static IPEndPoint? Peer(TransportProtocol transport, IPAddress remote, ushort port) =>
+        transport == TransportProtocol.Tcp && port != 0 && !remote.Equals(IPAddress.Any) && !remote.Equals(IPAddress.IPv6Any)
+            ? new(remote, port) : null;
 }

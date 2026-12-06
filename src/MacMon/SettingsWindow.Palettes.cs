@@ -128,23 +128,33 @@ public sealed partial class SettingsWindow
         if (_paletteBusy) return;
         if ((source is null || duplicate) && _customPalettes.Count >= NamedChartPalette.MaximumPalettes)
         { PaletteStatus.Text = UiText.Get("Palette library is full."); return; }
+        var entry = CreatePaletteDraft(source, duplicate);
         var theme = ThemeChoice.SelectedItem as string ?? "Dark";
         var dark = PreviewScope.RequestedThemeVariant != Avalonia.Styling.ThemeVariant.Light;
-        var existing = duplicate ? null : source;
-        var name = NamedChartPalette.UniqueName(source?.Name ?? UiText.Get("Custom palette"),
-            _customPalettes.Where(p => p != existing).Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
-        var entry = new NamedChartPalette(existing?.Id ?? Guid.NewGuid(), name,
-            source?.Colors ?? SelectedCustom?.Colors ?? WinMonAppearanceCatalog.Copy(PaletteChoice.SelectedItem as string, !dark));
         await PaletteOperation(async () =>
         {
             var value = await new PaletteEditor(entry, theme, dark, _customPalettes).ShowDialog<NamedChartPalette?>(this);
-            if (_paletteClosed || value is null) return;
-            var names = _customPalettes.Where(p => p.Id != value.Id).Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            value = value with { Name = NamedChartPalette.UniqueName(value.Name, names) };
-            var selection = PaletteChoice.SelectedItem as string ?? "Classic";
-            if (existing is null) _customPalettes.Add(value); else _customPalettes[_customPalettes.IndexOf(existing)] = value;
-            RefreshPaletteLibrary(selection); PaletteStatus.Text = UiText.Get("Palette changes apply when you save Preferences.");
+            if (!_paletteClosed && value is not null) ApplyEditedPalette(value, duplicate ? null : source);
         });
+    }
+
+    internal NamedChartPalette CreatePaletteDraft(NamedChartPalette? source, bool duplicate)
+    {
+        var existing = duplicate ? null : source;
+        var name = NamedChartPalette.UniqueName(source?.Name ?? UiText.Get("Custom palette"),
+            _customPalettes.Where(p => p != existing).Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        return new(existing?.Id ?? Guid.NewGuid(), name,
+            source?.Colors ?? SelectedCustom?.Colors ?? WinMonAppearanceCatalog.Copy(PaletteChoice.SelectedItem as string,
+                PreviewScope.RequestedThemeVariant == Avalonia.Styling.ThemeVariant.Light));
+    }
+
+    internal void ApplyEditedPalette(NamedChartPalette value, NamedChartPalette? existing)
+    {
+        var names = _customPalettes.Where(p => p.Id != value.Id).Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        value = value with { Name = NamedChartPalette.UniqueName(value.Name, names) };
+        var selection = PaletteChoice.SelectedItem as string ?? "Classic";
+        if (existing is null) _customPalettes.Add(value); else _customPalettes[_customPalettes.IndexOf(existing)] = value;
+        RefreshPaletteLibrary(selection); PaletteStatus.Text = UiText.Get("Palette changes apply when you save Preferences.");
     }
 
     private async Task PaletteOperation(Func<Task> operation)

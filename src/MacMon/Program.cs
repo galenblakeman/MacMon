@@ -16,35 +16,54 @@ internal static class Program
         }
         return 0;
     }
+    // Order is intentional: preserve command precedence when several flags are supplied.
+    private static readonly Dictionary<string, Func<string[], int>> Commands = new()
+    {
+        ["--runtime-smoke"] = _ => RuntimeSmoke(),
+        ["--disk-sensors-smoke"] = _ => DiskSensorSmoke.Run().GetAwaiter().GetResult(),
+        ["--sensors-smoke"] = _ => SensorSmoke.Run().GetAwaiter().GetResult(),
+        ["--probes-smoke"] = _ => ProbeSmoke().GetAwaiter().GetResult(),
+        ["--connections-smoke"] = _ => ConnectionsSmoke.Run(),
+        ["--traffic-smoke"] = _ => TrafficSmoke.Run(),
+        ["--application-smoke"] = _ => ApplicationSmoke(),
+        ["--process-details-smoke"] = _ => ProcessDetailsSmoke(),
+        ["--hardware-smoke"] = _ => HardwareSmoke().GetAwaiter().GetResult(),
+        ["--launchd-smoke"] = _ => LaunchdSmoke().GetAwaiter().GetResult(),
+        ["--history-benchmark"] = _ => HistoryBenchmark.Run(),
+        ["--measure-process"] = args => HistoryBenchmark.MeasureProcess(int.Parse(args[1]), int.Parse(args[2])),
+        ["--collector-benchmark"] = args => CollectorBenchmark.Run(args.Contains("--per-app-traffic"), args.Contains("--hardware-sensors"), args.Contains("--disk-temperature")),
+        ["--presentation-benchmark"] = _ => PresentationBenchmark.Run(),
+        ["--smoke"] = _ => Smoke()
+    };
+
     [STAThread]
-    public static int Main(string[] args)
+    public static int Main(string[] args) => Run(args, command => Commands[command](args), StartDesktop);
+
+    internal static int Run(string[] args, Func<string, int> execute, Func<string[], int> startDesktop)
     {
         if (args.Contains("--diagnostic-profile"))
         {
             try { DiagnosticSession.Configure(args); }
             catch (ArgumentException ex) { Console.Error.WriteLine(ex.Message); return 2; }
         }
-        if (args.Contains("--runtime-smoke"))
-        {
-            Console.WriteLine($"Bundled runtime: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
-            return Environment.Version.Major == 10 && Environment.Version >= new Version(10, 0, 14) ? 0 : 1;
-        }
-        if (args.Contains("--disk-sensors-smoke")) return DiskSensorSmoke.Run().GetAwaiter().GetResult();
-        if (args.Contains("--sensors-smoke")) return SensorSmoke.Run().GetAwaiter().GetResult();
-        if (args.Contains("--probes-smoke")) return ProbeSmoke().GetAwaiter().GetResult();
-        if (args.Contains("--connections-smoke")) return ConnectionsSmoke.Run();
-        if (args.Contains("--traffic-smoke")) return TrafficSmoke.Run();
-        if (args.Contains("--application-smoke")) return ApplicationSmoke();
-        if (args.Contains("--process-details-smoke")) return ProcessDetailsSmoke();
-        if (args.Contains("--hardware-smoke")) return HardwareSmoke().GetAwaiter().GetResult();
-        if (args.Contains("--launchd-smoke")) return LaunchdSmoke().GetAwaiter().GetResult();
-        if (args.Contains("--history-benchmark")) return HistoryBenchmark.Run();
-        if (args.Length == 3 && args[0] == "--measure-process" && int.TryParse(args[1], out var pid) &&
-            int.TryParse(args[2], out var seconds) && pid > 1 && seconds is >= 1 and <= 300)
-            return HistoryBenchmark.MeasureProcess(pid, seconds);
-        if (args.Contains("--collector-benchmark")) return CollectorBenchmark.Run(args.Contains("--per-app-traffic"), args.Contains("--hardware-sensors"), args.Contains("--disk-temperature"));
-        if (args.Contains("--presentation-benchmark")) return PresentationBenchmark.Run();
-        if (args.Contains("--smoke")) return Smoke();
+        var command = SelectCommand(args);
+        return command is null ? startDesktop(args) : execute(command);
+    }
+
+    internal static string? SelectCommand(string[] args) => Commands.Keys.FirstOrDefault(command =>
+        command == "--measure-process" ? ValidProcessMeasurement(args) : args.Contains(command));
+
+    private static bool ValidProcessMeasurement(string[] args) => args.Length == 3 && args[0] == "--measure-process" &&
+        int.TryParse(args[1], out var pid) && int.TryParse(args[2], out var seconds) && pid > 1 && seconds is >= 1 and <= 300;
+
+    private static int RuntimeSmoke()
+    {
+        Console.WriteLine($"Bundled runtime: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
+        return Environment.Version.Major == 10 && Environment.Version >= new Version(10, 0, 14) ? 0 : 1;
+    }
+
+    private static int StartDesktop(string[] args)
+    {
         using var diagnostics = LocalDiagnostics.Start(Path.Combine(MacPaths.AppSupport, "Diagnostics"));
         return AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
     }

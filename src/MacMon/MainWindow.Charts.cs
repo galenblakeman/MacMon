@@ -181,14 +181,7 @@ public sealed partial class MainWindow
     private void ApplyPanelVisibility()
     {
         if (ChartBody is null) return;
-        if (_preferences.ChartPanelCollapsed)
-        {
-            if (ChartBody.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin || ChartLegend.IsKeyboardFocusWithin) ToggleChartPanel.Focus();
-            ToggleChartControls.Flyout?.Hide();
-            _captureCard.Hide();
-        }
-        if (_preferences.ActivityPanelCollapsed && DataTabs.Items.OfType<TabItem>().Any(item => item.Content is Control content && content.IsKeyboardFocusWithin))
-            ToggleActivityPanel.Focus();
+        PrepareCollapsedPanels();
         ChartBody.IsVisible = !_preferences.ChartPanelCollapsed;
         ActivitySummary.IsVisible = !_preferences.ActivityPanelCollapsed;
         ChartLegend.IsVisible = Chart.Mode != ResourceChartMode.LogicalProcessors;
@@ -198,15 +191,8 @@ public sealed partial class MainWindow
             if (item.Content is Control content) content.IsVisible = !_preferences.ActivityPanelCollapsed;
         ChartProcessDivider.IsVisible = !_preferences.ChartPanelCollapsed && !_preferences.ActivityPanelCollapsed;
         UpdateFullMinimumHeight();
-        MainLayout.RowDefinitions[2].Height = ChartProcessDivider.IsVisible ? new GridLength(6) : new GridLength(0);
-        MainLayout.RowDefinitions[1].MinHeight = _preferences.ChartPanelCollapsed ? 140 : 240;
-        MainLayout.RowDefinitions[1].Height = _preferences.ChartPanelCollapsed ? GridLength.Auto : new GridLength(_preferences.DashboardRatio, GridUnitType.Star);
-        MainLayout.RowDefinitions[3].MinHeight = _preferences.ActivityPanelCollapsed ? 34 : 200;
-        MainLayout.RowDefinitions[3].Height = _preferences.ActivityPanelCollapsed ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
-        ButtonIcon.SetKind(ToggleChartPanel, _preferences.ChartPanelCollapsed ? "ChevronDown" : "ChevronUp");
-        ButtonIcon.SetKind(ToggleActivityPanel, _preferences.ActivityPanelCollapsed ? "ChevronUp" : "ChevronDown");
-        Avalonia.Automation.AutomationProperties.SetHelpText(ToggleChartPanel, UiText.Get(_preferences.ChartPanelCollapsed ? "Collapsed" : "Expanded"));
-        Avalonia.Automation.AutomationProperties.SetHelpText(ToggleActivityPanel, UiText.Get(_preferences.ActivityPanelCollapsed ? "Collapsed" : "Expanded"));
+        ApplyPanelRows();
+        UpdatePanelToggleLabels();
     }
     private void UpdateChartReadout()
     {
@@ -262,4 +248,33 @@ public sealed partial class MainWindow
         _inspection.Live(); Update();
     }
     private void UpdateChartLabels() => UpdateChartReadout();
+
+    private void PrepareCollapsedPanels()
+    {
+        if (_preferences.ChartPanelCollapsed)
+        {
+            if (ChartBody.IsKeyboardFocusWithin || ChartProcessDivider.IsKeyboardFocusWithin || ChartLegend.IsKeyboardFocusWithin) ToggleChartPanel.Focus();
+            ToggleChartControls.Flyout?.Hide();
+            _captureCard.Hide();
+        }
+        if (_preferences.ActivityPanelCollapsed && DataTabs.Items.OfType<TabItem>().Any(item => item.Content is Control content && content.IsKeyboardFocusWithin))
+            ToggleActivityPanel.Focus();
+    }
+
+    private void ApplyPanelRows()
+    {
+        MainLayout.RowDefinitions[2].Height = ChartProcessDivider.IsVisible ? new GridLength(6) : new GridLength(0);
+        MainLayout.RowDefinitions[1].MinHeight = _preferences.ChartPanelCollapsed ? 140 : 240;
+        MainLayout.RowDefinitions[1].Height = _preferences.ChartPanelCollapsed ? GridLength.Auto : new GridLength(_preferences.DashboardRatio, GridUnitType.Star);
+        MainLayout.RowDefinitions[3].MinHeight = _preferences.ActivityPanelCollapsed ? 34 : 200;
+        MainLayout.RowDefinitions[3].Height = _preferences.ActivityPanelCollapsed ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+    }
+
+    private void UpdatePanelToggleLabels()
+    {
+        ButtonIcon.SetKind(ToggleChartPanel, _preferences.ChartPanelCollapsed ? "ChevronDown" : "ChevronUp");
+        ButtonIcon.SetKind(ToggleActivityPanel, _preferences.ActivityPanelCollapsed ? "ChevronUp" : "ChevronDown");
+        Avalonia.Automation.AutomationProperties.SetHelpText(ToggleChartPanel, UiText.Get(_preferences.ChartPanelCollapsed ? "Collapsed" : "Expanded"));
+        Avalonia.Automation.AutomationProperties.SetHelpText(ToggleActivityPanel, UiText.Get(_preferences.ActivityPanelCollapsed ? "Collapsed" : "Expanded"));
+    }
 }

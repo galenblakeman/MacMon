@@ -30,6 +30,35 @@ public sealed class HistoryNavigationTests
     private static TrendsView Trends(HistoryWindow window) => window.FindControl<TrendsView>("Trends")!;
     private static void Mode(HistoryWindow window, int index) => window.FindControl<TabControl>("HistoryMode")!.SelectedIndex = index;
 
+    [AvaloniaTest]
+    public void OpenedIncidentKeepsTriggerUnitsAndTargetWhenSelectingObservations()
+    {
+        UiText.Apply("en");
+        foreach (var (metric, peak, target) in new[]
+        {
+            (CaptureMetric.ApplicationNetwork, "10.0 MB/s", "/Applications/Worker/worker"),
+            (CaptureMetric.ApplicationMemory, "80.0 MiB", "/Applications/Worker/worker"),
+            (CaptureMetric.ApplicationCpu, "80.0 % of one core", "/Applications/Worker/worker"),
+            (CaptureMetric.Cpu, "80.0 %", "")
+        })
+        {
+            var recording = Workspace(Sample(29), Sample()).Snapshot() with
+            { Trigger = new(metric, 50, 5, 80, target, null, null) };
+            var window = new HistoryWindow(new IncidentWorkspace(recording), openedRecording: true);
+            window.Show();
+            try
+            {
+                var coverage = window.FindControl<TextBlock>("Coverage")!;
+                Assert.That(coverage.Text, Does.Contain("Peak: " + peak));
+                Assert.That(coverage.Text, Does.Contain("Target: " + (target.Length == 0 ? "System" : target)));
+                window.FindControl<Slider>("ObservationSlider")!.Value = 0;
+                Assert.That(coverage.Text, Does.Contain("Peak: " + peak));
+                Assert.That(window.FindControl<TextBlock>("Source")!.Text, Is.EqualTo("Saved incident · read only"));
+            }
+            finally { window.Close(); }
+        }
+    }
+
     [Test]
     public void PeakMatchingRequiresTimeValueAndSourceAndNeverFallsBackToANearbyReading()
     {

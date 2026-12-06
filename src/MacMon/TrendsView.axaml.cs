@@ -125,22 +125,35 @@ public sealed partial class TrendsView : UserControl
         var buckets = (_state?.Buckets ?? []).Where(b => b.StartUtc >= start && b.StartUtc <= end).OrderBy(b => b.StartUtc).ToArray();
         var values = buckets.Where(b => b.Values.TryGetValue(metric, out var v) && v.Average is not null)
             .Select(b => b.Values[metric]).ToArray();
-        var thermal = ResourceTrendArchive.IsTemperature(metric);
-        var units = thermal ? (_fahrenheit ? "°F" : "°C") : metric == ResourceTrendMetric.MemoryBytes ? "MiB" : metric is ResourceTrendMetric.PrimaryDiskRead or ResourceTrendMetric.PrimaryDiskWrite
-            or ResourceTrendMetric.SecondaryDiskRead or ResourceTrendMetric.SecondaryDiskWrite or ResourceTrendMetric.Receive or ResourceTrendMetric.Send ? "MiB/s" : "%";
-        var scale = units.StartsWith("MiB", StringComparison.Ordinal) ? 1d / 1048576 : 1;
+        var (units, scale) = TrendUnits(metric, values, _fahrenheit);
+        SetCoverage(buckets, values, metric, start, end, units);
+        TrendLegend.Text = TrendLegendText(metric);
+        _buckets = buckets; _units = units; _scale = scale;
+        Plot.Set(buckets, metric, start, end, scale, ResourceTrendArchive.IsTemperature(metric) && _fahrenheit);
+        var series = metric == ResourceTrendMetric.Receive ? new[] { ResourceTrendMetric.Receive, ResourceTrendMetric.Send } : new[] { metric };
+        TrendDetails.Text = TrendDetailsText(buckets, metric, series, units, scale, _fahrenheit);
+        CopyTrends.IsEnabled = CanCopyTrends(buckets, metric, series);
+    }
+
+    private static (string Units, double Scale) TrendUnits(ResourceTrendMetric metric, ResourceTrendValue[] values, bool fahrenheit)
+    {
         if (metric == ResourceTrendMetric.MemoryBytes)
         {
             var memory = TableUnits.MemoryScale(values.Select(v => v.Maximum).DefaultIfEmpty().Max());
-            units = memory.Unit;
-            scale = 1 / memory.Divisor;
+            return (memory.Unit, 1 / memory.Divisor);
         }
+        var units = ResourceTrendArchive.IsTemperature(metric) ? (fahrenheit ? "°F" : "°C") : IsDataRate(metric) ? "MiB/s" : "%";
+        return (units, units.StartsWith("MiB", StringComparison.Ordinal) ? 1d / 1048576 : 1);
+    }
+
+    private static bool IsDataRate(ResourceTrendMetric metric) => metric is ResourceTrendMetric.PrimaryDiskRead or ResourceTrendMetric.PrimaryDiskWrite
+        or ResourceTrendMetric.SecondaryDiskRead or ResourceTrendMetric.SecondaryDiskWrite or ResourceTrendMetric.Receive or ResourceTrendMetric.Send;
+
+    private void SetCoverage(ResourceTrendBucket[] buckets, ResourceTrendValue[] values, ResourceTrendMetric metric,
+        DateTimeOffset start, DateTimeOffset end, string units)
+    {
         TrendCoverage.Text = _notice ?? UiText.Format("{0:g} – {1:g} · {2:N0} seconds observed · {3}",
             start.ToLocalTime(), end.ToLocalTime(), values.Sum(v => v.ObservedSeconds), units);
-        TrendLegend.Text = UiText.Get(metric == ResourceTrendMetric.Receive
-            ? "Receive (solid) · Send (dashed) · Minute ranges and peaks · Top marks: probe timeouts"
-            : metric == ResourceTrendMetric.Send ? "Send (dashed) · Minute ranges and peaks · Top marks: probe timeouts"
-            : "Minute averages and peaks. Gaps and source changes are not connected; missing time is excluded. This is a frozen archive snapshot.");
         if (metric == ResourceTrendMetric.Receive)
         {
             var receiveSeconds = buckets.Sum(b => b.Values.GetValueOrDefault(ResourceTrendMetric.Receive) is { Average: not null } value ? value.ObservedSeconds : 0);
@@ -149,19 +162,35 @@ public sealed partial class TrendsView : UserControl
                 UiText.Format("Receive: {0:N0}s observed · Send: {1:N0}s observed", receiveSeconds, sendSeconds) +
                 (string.IsNullOrEmpty(_notice) ? "" : "\n" + _notice);
         }
-        _buckets = buckets; _units = units; _scale = scale;
-        Plot.Set(buckets, metric, start, end, scale, thermal && _fahrenheit);
-        double Display(double value) => thermal && _fahrenheit ? value * 9 / 5 + 32 : value * scale;
-        var series = metric == ResourceTrendMetric.Receive ? new[] { ResourceTrendMetric.Receive, ResourceTrendMetric.Send } : new[] { metric };
-        TrendDetails.Text = UiText.Get(thermal ? "Minute / Maximum / Peak / Observed / Source / Gap" : "Minute / Average / Peak / Observed / Source / Gap") + "\n" + string.Join("\n", buckets.Reverse().SelectMany(b => series.Where(b.Values.ContainsKey).Select(direction =>
-        {
-            var v = b.Values[direction];
-            var label = metric == ResourceTrendMetric.Receive ? UiText.Get(direction == ResourceTrendMetric.Receive ? "Receive" : "Send") + "\t" : "";
-            return label + $"{b.StartUtc.ToLocalTime():g}\t{(v.Average is { } avg ? Display(avg).ToString("F2") : "—")}\t{Display(v.Maximum):F2} {units}\t{v.ObservedSeconds:F1}s\t{v.DeviceLabel}\t{UiText.Get(v.Break switch { ResourceTrendBreak.ResourceChanged => "Source changed", ResourceTrendBreak.ClockChanged => "Clock changed", ResourceTrendBreak.CollectionRestart => "Collection restarted", _ => "—" })}";
-        })));
-        if (metric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send)
-            TrendDetails.Text += "\n\n" + string.Join("\n", buckets.Where(b => b.NetworkProbes is { Length: > 0 }).Reverse().Select(NetworkInvestigation.Minute));
-        CopyTrends.IsEnabled = buckets.Any(bucket => series.Any(bucket.Values.ContainsKey)) ||
-            metric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send && buckets.Any(bucket => bucket.NetworkProbes is { Length: > 0 });
     }
+
+    private static string TrendLegendText(ResourceTrendMetric metric) => UiText.Get(metric == ResourceTrendMetric.Receive
+        ? "Receive (solid) · Send (dashed) · Minute ranges and peaks · Top marks: probe timeouts"
+        : metric == ResourceTrendMetric.Send ? "Send (dashed) · Minute ranges and peaks · Top marks: probe timeouts"
+        : "Minute averages and peaks. Gaps and source changes are not connected; missing time is excluded. This is a frozen archive snapshot.");
+
+    private static string TrendDetailsText(ResourceTrendBucket[] buckets, ResourceTrendMetric metric, ResourceTrendMetric[] series,
+        string units, double scale, bool fahrenheit)
+    {
+        var thermal = ResourceTrendArchive.IsTemperature(metric);
+        var text = UiText.Get(thermal ? "Minute / Maximum / Peak / Observed / Source / Gap" : "Minute / Average / Peak / Observed / Source / Gap") + "\n" +
+            string.Join("\n", buckets.Reverse().SelectMany(bucket => series.Where(bucket.Values.ContainsKey)
+                .Select(direction => TrendDetailLine(bucket, direction, metric == ResourceTrendMetric.Receive, units, scale, thermal && fahrenheit))));
+        if (metric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send)
+            text += "\n\n" + string.Join("\n", buckets.Where(bucket => bucket.NetworkProbes is { Length: > 0 }).Reverse().Select(NetworkInvestigation.Minute));
+        return text;
+    }
+
+    private static string TrendDetailLine(ResourceTrendBucket bucket, ResourceTrendMetric direction, bool includeDirection,
+        string units, double scale, bool fahrenheit)
+    {
+        var value = bucket.Values[direction];
+        double DisplayValue(double reading) => fahrenheit ? reading * 9 / 5 + 32 : reading * scale;
+        var label = includeDirection ? UiText.Get(direction == ResourceTrendMetric.Receive ? "Receive" : "Send") + "\t" : "";
+        return label + $"{bucket.StartUtc.ToLocalTime():g}\t{(value.Average is { } average ? DisplayValue(average).ToString("F2") : "—")}\t{DisplayValue(value.Maximum):F2} {units}\t{value.ObservedSeconds:F1}s\t{value.DeviceLabel}\t{UiText.Get(value.Break switch { ResourceTrendBreak.ResourceChanged => "Source changed", ResourceTrendBreak.ClockChanged => "Clock changed", ResourceTrendBreak.CollectionRestart => "Collection restarted", _ => "—" })}";
+    }
+
+    private static bool CanCopyTrends(ResourceTrendBucket[] buckets, ResourceTrendMetric metric, ResourceTrendMetric[] series) =>
+        buckets.Any(bucket => series.Any(bucket.Values.ContainsKey)) ||
+        metric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send && buckets.Any(bucket => bucket.NetworkProbes is { Length: > 0 });
 }

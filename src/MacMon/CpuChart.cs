@@ -211,146 +211,205 @@ public sealed partial class CpuChart : Control
         if (Bounds.Width <= 0 || Bounds.Height <= 0) return;
         context.DrawRectangle(PlotBrush, null, new Rect(Bounds.Size));
         if (Panels.Length == 0) { Label(context, UiText.Get(Mode == ResourceChartMode.LogicalProcessors ? "Logical processor readings unavailable" : "Select a metric to display history"), new(8, 8), MarkerBrush); return; }
-        foreach (var panel in Panels)
-        {
-            var plot = ResourceCharts.Plot(panel);
-            if (plot.Height <= 0 || plot.Width <= 0) continue;
-            var metric = panel.Metrics[0];
-            if (panel.SideLabel)
-                context.DrawLine(new Pen(GridBrush, .6), new(plot.X, panel.Bounds.Top), new(plot.Right, panel.Bounds.Top));
-            else
-            {
-                for (var i = 0; i <= 4; i++) context.DrawLine(new Pen(GridBrush, .7),
-                    new(plot.X, plot.Y + plot.Height * i / 4), new(plot.Right, plot.Y + plot.Height * i / 4));
-                for (var i = 0; i <= 4; i++) context.DrawLine(new Pen(GridBrush, .5),
-                    new(plot.X + plot.Width * i / 4, plot.Y), new(plot.X + plot.Width * i / 4, plot.Bottom));
-            }
-            using (context.PushClip(plot))
-            {
-                if (panel.Detail != ChartDetail.None)
-                    DrawDiskDetail(context, panel, plot);
-                else if (Mode == ResourceChartMode.Heatmap)
-                    foreach (var series in panel.Metrics) DrawHeatmap(context, plot, series);
-                else
-                {
-                    if (Mode == ResourceChartMode.Focus && !panel.SideLabel)
-                        DrawFocusDetails(context, panel, plot);
-                    // Draw every wash before any trace so crossing lines keep their own color.
-                    if (!panel.SideLabel && (Mode != ResourceChartMode.Overlay || panel.Metrics.Length <= 2))
-                        foreach (var series in panel.Metrics) DrawSeries(context, plot, series, true, panel.ProcessorIndex,
-                            fillOpacity: Mode == ResourceChartMode.Focus && series == 2 ? .14 : .08);
-                    foreach (var series in panel.Metrics) DrawSeries(context, plot, series, processor: panel.ProcessorIndex);
-                }
-                foreach (var capture in Captures.Where(c => MarkerVisible(c, panel)))
-                {
-                    var x = X(capture.Peak.MonotonicTimestamp, plot);
-                    var geometry = new StreamGeometry();
-                    using (var path = geometry.Open())
-                    { path.BeginFigure(new(x, plot.Y + 9), true); path.LineTo(new(x - 5, plot.Y)); path.LineTo(new(x + 5, plot.Y)); path.EndFigure(true); }
-                    var selectedMarker = SelectedTimestamp == capture.Peak.MonotonicTimestamp;
-                    context.DrawGeometry(Brush(CaptureMetricIndex(capture)), new Pen(selectedMarker ? MarkerBrush : PlotBrush, selectedMarker ? 2 : 1), geometry);
-                }
-                DrawHistoryEvents(context, plot);
-                if (panel.Metrics.Contains(2)) DrawHistoryProbeTimeouts(context, plot);
-                if (SelectedTimestamp is { } selected)
-                {
-                    var x = X(selected, plot);
-                    if (x >= plot.X && x <= plot.Right)
-                    {
-                        context.DrawLine(new Pen(AxisBrush, 1, DashStyle.Dash), new(x, plot.Y), new(x, plot.Bottom));
-                        if (Mode != ResourceChartMode.Heatmap && panel.Detail == ChartDetail.None &&
-                            _visible.FirstOrDefault(sample => sample.MonotonicTimestamp == selected) is { } sample)
-                            foreach (var series in panel.Metrics)
-                                if ((panel.ProcessorIndex is { } core ? ResourceCharts.ProcessorValue(sample, core) : Value(sample, series)) is { } value)
-                                {
-                                    var y = plot.Bottom - plot.Height * Fraction(value, series);
-                                    context.DrawEllipse(SelectionFill, new Pen(Brush(series), 2), new(x, y), 3.5, 3.5);
-                                }
-                    }
-                }
-            }
-            if (panel.ProcessorIndex is { } processor)
-            {
-                using var clip = context.PushClip(panel.Bounds);
-                Label(context, UiText.Format("CPU {0}", processor), panel.Bounds.TopLeft + new Vector(5, 1), CpuBrush);
-                var selected = SelectedTimestamp is { } selectedTime ? _samples.FirstOrDefault(sample => sample.MonotonicTimestamp == selectedTime) : _samples.LastOrDefault();
-                var reading = selected is null ? null : ResourceCharts.ProcessorValue(selected, processor);
-                if (panel.Bounds.Width >= 100 && panel.Bounds.Height >= 35)
-                    Label(context, reading is { } number ? $"{number:F1}%" : "—", new(panel.Bounds.Right - 5, panel.Bounds.Top + 1), MarkerBrush, true);
-            }
-            else if (panel.SideLabel)
-            {
-                // Very short context lanes remain traces; do not paint overlapping text between lanes.
-                if (panel.Bounds.Height < 14) continue;
-                var compact = Mode == ResourceChartMode.Focus && panel.Detail == ChartDetail.None || panel.Bounds.Height < (panel.Detail == ChartDetail.None ? 32 : 28);
-                var center = panel.Bounds.Y + panel.Bounds.Height / 2;
-                var name = panel.Detail switch { ChartDetail.DiskIo => "I/O", ChartDetail.DiskLatency => "Latency", _ => ResourceCharts.Names[metric] };
-                Label(context, UiText.Get(name), new(plot.X - 8, center - (compact ? 7 : 12)), Brush(metric), true);
-                if (!compact) Label(context, DetailScale(panel), new(plot.X - 8, center + 2), AxisBrush, true);
-                else if (panel.Detail != ChartDetail.None)
-                    Label(context, DetailScale(panel), new(plot.Right - 4, panel.Bounds.Top + 1), AxisBrush, true);
-            }
-            else
-            {
-                if (Mode == ResourceChartMode.Temperatures)
-                {
-                    foreach (var value in ResourceCharts.TemperatureTicks(Minimum, Maximum(metric), plot.Height))
-                    {
-                        var y = plot.Bottom - plot.Height * Fraction(value, metric);
-                        Label(context, AxisLabel(metric, value), new(plot.X - 6, y - 7), AxisBrush, true);
-                    }
-                }
-                else
-                {
-                    var overlay = Mode == ResourceChartMode.Overlay;
-                    var labels = overlay ? ResourceCharts.AxisLabels(0, 100) : AxisLabels(metric);
-                    for (var tick = 0; tick < labels.Length; tick++)
-                    {
-                        var y = plot.Y + plot.Height * tick / (labels.Length - 1);
-                        Label(context, labels[tick], new(overlay ? 0 : plot.X - 8, Math.Max(panel.Bounds.Y, y - 7)), AxisBrush, !overlay);
-                    }
-                }
-                if (panel.Metrics.Length == 1 && !(Mode == ResourceChartMode.Overlay && metric == 2))
-                {
-                    if (Mode != ResourceChartMode.Focus || metric is not (0 or 2 or 3 or 5))
-                        Label(context, UiText.Get(ResourceCharts.Names[metric]), plot.TopLeft + new Vector(5, 4), Brush(metric));
-                }
-                else
-                {
-                    if (Mode == ResourceChartMode.Temperatures)
-                    {
-                        var legendX = plot.X + 6;
-                        foreach (var series in panel.Metrics)
-                        {
-                            var name = UiText.Get(ResourceCharts.Names[series]);
-                            context.DrawLine(new Pen(Brush(series), 1.7), new(legendX, plot.Y + 11), new(legendX + 16, plot.Y + 11));
-                            Label(context, name, new(legendX + 20, plot.Y + 3), Brush(series));
-                            legendX += 36 + Text(name, Brush(series)).Width;
-                        }
-                    }
-                    var rates = Mode == ResourceChartMode.Temperatures ? Enumerable.Empty<int>() : panel.Metrics.Where(i => !ResourceCharts.IsPercent(i));
-                    var legend = string.Join(" · ", rates.Select(i => $"{UiText.Get(ResourceCharts.Names[i])}: {ResourceCharts.AxisLabel(i, Maximum(i))}"));
-                    if (legend.Length > 0) Label(context, legend, new(plot.Right - 4, plot.Top + 2), NetworkBrush, true);
-                }
-            }
-            if (Mode == ResourceChartMode.Focus) DrawFocusLegend(context, panel, plot);
-        }
-        if (Mode == ResourceChartMode.Temperatures && !_visible.Any(s => ResourceCharts.Metrics(VisibleMetrics & 57).Any(m => SensorPresentation.Value(s, m) is not null)))
-            Label(context, UiText.Get("No supported temperature readings in this time range"), new(80, 26), MarkerBrush);
+        foreach (var panel in Panels) DrawPanel(context, panel);
+        DrawTemperatureAvailability(context);
         if (HasTemperatureOverlay && Panels.FirstOrDefault(p => !p.SideLabel) is { } focusPanel)
             DrawTemperatureOverlay(context, ResourceCharts.Plot(focusPanel));
-        if (_samples.Count > 0)
+        DrawTimeAxis(context);
+    }
+
+    private void DrawPanel(DrawingContext context, ChartPanel panel)
+    {
+        var plot = ResourceCharts.Plot(panel);
+        if (plot.Height <= 0 || plot.Width <= 0) return;
+        DrawPanelGrid(context, panel, plot);
+        using (context.PushClip(plot))
         {
-            var plot = Mode == ResourceChartMode.LogicalProcessors ? new Rect(4, 0, Math.Max(0, Bounds.Width - 8), 1) : ResourceCharts.Plot(Panels.Last());
-            var labels = TimeLabels(_samples[^1].Timestamp, RangeSeconds, SelectedTimestamp is null);
-            var step = plot.Width < 240 ? 4 : plot.Width < 400 ? 2 : 1;
-            for (var i = 0; i < labels.Length; i += step)
+            DrawPanelData(context, panel, plot);
+            DrawCaptureMarkers(context, panel, plot);
+            DrawHistoryEvents(context, plot);
+            if (panel.Metrics.Contains(2)) DrawHistoryProbeTimeouts(context, plot);
+            DrawPanelSelection(context, panel, plot);
+        }
+        if (!DrawPanelLabels(context, panel, plot)) return;
+        if (Mode == ResourceChartMode.Focus) DrawFocusLegend(context, panel, plot);
+    }
+
+    private void DrawPanelGrid(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        if (panel.SideLabel)
+            context.DrawLine(new Pen(GridBrush, .6), new(plot.X, panel.Bounds.Top), new(plot.Right, panel.Bounds.Top));
+        else
+        {
+            for (var i = 0; i <= 4; i++) context.DrawLine(new Pen(GridBrush, .7),
+                new(plot.X, plot.Y + plot.Height * i / 4), new(plot.Right, plot.Y + plot.Height * i / 4));
+            for (var i = 0; i <= 4; i++) context.DrawLine(new Pen(GridBrush, .5),
+                new(plot.X + plot.Width * i / 4, plot.Y), new(plot.X + plot.Width * i / 4, plot.Bottom));
+        }
+    }
+
+    private void DrawPanelData(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        if (panel.Detail != ChartDetail.None)
+            DrawDiskDetail(context, panel, plot);
+        else if (Mode == ResourceChartMode.Heatmap)
+            foreach (var series in panel.Metrics) DrawHeatmap(context, plot, series);
+        else
+        {
+            if (Mode == ResourceChartMode.Focus && !panel.SideLabel)
+                DrawFocusDetails(context, panel, plot);
+            // Draw every wash before any trace so crossing lines keep their own color.
+            if (!panel.SideLabel && (Mode != ResourceChartMode.Overlay || panel.Metrics.Length <= 2))
+                foreach (var series in panel.Metrics) DrawSeries(context, plot, series, true, panel.ProcessorIndex,
+                    fillOpacity: Mode == ResourceChartMode.Focus && series == 2 ? .14 : .08);
+            foreach (var series in panel.Metrics) DrawSeries(context, plot, series, processor: panel.ProcessorIndex);
+        }
+    }
+
+    private void DrawCaptureMarkers(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        foreach (var capture in Captures.Where(c => MarkerVisible(c, panel)))
+        {
+            var x = X(capture.Peak.MonotonicTimestamp, plot);
+            var geometry = new StreamGeometry();
+            using (var path = geometry.Open())
+            { path.BeginFigure(new(x, plot.Y + 9), true); path.LineTo(new(x - 5, plot.Y)); path.LineTo(new(x + 5, plot.Y)); path.EndFigure(true); }
+            var selectedMarker = SelectedTimestamp == capture.Peak.MonotonicTimestamp;
+            context.DrawGeometry(Brush(CaptureMetricIndex(capture)), new Pen(selectedMarker ? MarkerBrush : PlotBrush, selectedMarker ? 2 : 1), geometry);
+        }
+    }
+
+    private void DrawPanelSelection(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        if (SelectedTimestamp is { } selected)
+        {
+            var x = X(selected, plot);
+            if (x >= plot.X && x <= plot.Right)
             {
-                var text = new FormattedText(labels[i], System.Globalization.CultureInfo.CurrentCulture,
-                    FlowDirection.LeftToRight, new Typeface("Inter, Arial"), LabelSize, AxisBrush);
-                var x = plot.X + plot.Width * i / 4 - text.Width / 2;
-                context.DrawText(text, new(Math.Clamp(x, 0, Math.Max(0, Bounds.Width - text.Width)), Bounds.Height - 17));
+                context.DrawLine(new Pen(AxisBrush, 1, DashStyle.Dash), new(x, plot.Y), new(x, plot.Bottom));
+                if (Mode != ResourceChartMode.Heatmap && panel.Detail == ChartDetail.None &&
+                    _visible.FirstOrDefault(sample => sample.MonotonicTimestamp == selected) is { } sample)
+                    foreach (var series in panel.Metrics)
+                        if ((panel.ProcessorIndex is { } core ? ResourceCharts.ProcessorValue(sample, core) : Value(sample, series)) is { } value)
+                        {
+                            var y = plot.Bottom - plot.Height * Fraction(value, series);
+                            context.DrawEllipse(SelectionFill, new Pen(Brush(series), 2), new(x, y), 3.5, 3.5);
+                        }
             }
+        }
+    }
+
+    private bool DrawPanelLabels(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        if (panel.ProcessorIndex is { } processor) DrawProcessorLabels(context, panel, processor);
+        else if (panel.SideLabel)
+        {
+            // Very short context lanes remain traces; do not paint overlapping text between lanes.
+            if (panel.Bounds.Height < 14) return false;
+            DrawSideLabels(context, panel, plot);
+        }
+        else
+        {
+            DrawValueAxis(context, panel, plot);
+            DrawMetricLegend(context, panel, plot);
+        }
+        return true;
+    }
+
+    private void DrawProcessorLabels(DrawingContext context, ChartPanel panel, int processor)
+    {
+        using var clip = context.PushClip(panel.Bounds);
+        Label(context, UiText.Format("CPU {0}", processor), panel.Bounds.TopLeft + new Vector(5, 1), CpuBrush);
+        var selected = SelectedTimestamp is { } selectedTime ? _samples.FirstOrDefault(sample => sample.MonotonicTimestamp == selectedTime) : _samples.LastOrDefault();
+        var reading = selected is null ? null : ResourceCharts.ProcessorValue(selected, processor);
+        if (panel.Bounds.Width >= 100 && panel.Bounds.Height >= 35)
+            Label(context, reading is { } number ? $"{number:F1}%" : "—", new(panel.Bounds.Right - 5, panel.Bounds.Top + 1), MarkerBrush, true);
+    }
+
+    private void DrawSideLabels(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        var metric = panel.Metrics[0];
+        var compact = Mode == ResourceChartMode.Focus && panel.Detail == ChartDetail.None || panel.Bounds.Height < (panel.Detail == ChartDetail.None ? 32 : 28);
+        var center = panel.Bounds.Y + panel.Bounds.Height / 2;
+        var name = panel.Detail switch { ChartDetail.DiskIo => "I/O", ChartDetail.DiskLatency => "Latency", _ => ResourceCharts.Names[metric] };
+        Label(context, UiText.Get(name), new(plot.X - 8, center - (compact ? 7 : 12)), Brush(metric), true);
+        if (!compact) Label(context, DetailScale(panel), new(plot.X - 8, center + 2), AxisBrush, true);
+        else if (panel.Detail != ChartDetail.None)
+            Label(context, DetailScale(panel), new(plot.Right - 4, panel.Bounds.Top + 1), AxisBrush, true);
+
+    }
+
+    private void DrawValueAxis(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        var metric = panel.Metrics[0];
+        if (Mode == ResourceChartMode.Temperatures)
+        {
+            foreach (var value in ResourceCharts.TemperatureTicks(Minimum, Maximum(metric), plot.Height))
+            {
+                var y = plot.Bottom - plot.Height * Fraction(value, metric);
+                Label(context, AxisLabel(metric, value), new(plot.X - 6, y - 7), AxisBrush, true);
+            }
+        }
+        else
+        {
+            var overlay = Mode == ResourceChartMode.Overlay;
+            var labels = overlay ? ResourceCharts.AxisLabels(0, 100) : AxisLabels(metric);
+            for (var tick = 0; tick < labels.Length; tick++)
+            {
+                var y = plot.Y + plot.Height * tick / (labels.Length - 1);
+                Label(context, labels[tick], new(overlay ? 0 : plot.X - 8, Math.Max(panel.Bounds.Y, y - 7)), AxisBrush, !overlay);
+            }
+        }
+    }
+
+    private void DrawMetricLegend(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        var metric = panel.Metrics[0];
+        if (panel.Metrics.Length == 1 && !(Mode == ResourceChartMode.Overlay && metric == 2))
+        {
+            if (Mode != ResourceChartMode.Focus || metric is not (0 or 2 or 3 or 5))
+                Label(context, UiText.Get(ResourceCharts.Names[metric]), plot.TopLeft + new Vector(5, 4), Brush(metric));
+        }
+        else
+        {
+            if (Mode == ResourceChartMode.Temperatures) DrawTemperatureLegend(context, panel, plot);
+
+            var rates = Mode == ResourceChartMode.Temperatures ? Enumerable.Empty<int>() : panel.Metrics.Where(i => !ResourceCharts.IsPercent(i));
+            var legend = string.Join(" · ", rates.Select(i => $"{UiText.Get(ResourceCharts.Names[i])}: {ResourceCharts.AxisLabel(i, Maximum(i))}"));
+            if (legend.Length > 0) Label(context, legend, new(plot.Right - 4, plot.Top + 2), NetworkBrush, true);
+        }
+    }
+
+    private void DrawTemperatureLegend(DrawingContext context, ChartPanel panel, Rect plot)
+    {
+        var legendX = plot.X + 6;
+        foreach (var series in panel.Metrics)
+        {
+            var name = UiText.Get(ResourceCharts.Names[series]);
+            context.DrawLine(new Pen(Brush(series), 1.7), new(legendX, plot.Y + 11), new(legendX + 16, plot.Y + 11));
+            Label(context, name, new(legendX + 20, plot.Y + 3), Brush(series));
+            legendX += 36 + Text(name, Brush(series)).Width;
+        }
+    }
+
+    private void DrawTemperatureAvailability(DrawingContext context)
+    {
+        if (Mode == ResourceChartMode.Temperatures && !_visible.Any(s => ResourceCharts.Metrics(VisibleMetrics & 57).Any(m => SensorPresentation.Value(s, m) is not null)))
+            Label(context, UiText.Get("No supported temperature readings in this time range"), new(80, 26), MarkerBrush);
+    }
+
+    private void DrawTimeAxis(DrawingContext context)
+    {
+        if (_samples.Count == 0) return;
+        var plot = Mode == ResourceChartMode.LogicalProcessors ? new Rect(4, 0, Math.Max(0, Bounds.Width - 8), 1) : ResourceCharts.Plot(Panels.Last());
+        var labels = TimeLabels(_samples[^1].Timestamp, RangeSeconds, SelectedTimestamp is null);
+        var step = plot.Width < 240 ? 4 : plot.Width < 400 ? 2 : 1;
+        for (var i = 0; i < labels.Length; i += step)
+        {
+            var text = new FormattedText(labels[i], System.Globalization.CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, new Typeface("Inter, Arial"), LabelSize, AxisBrush);
+            var x = plot.X + plot.Width * i / 4 - text.Width / 2;
+            context.DrawText(text, new(Math.Clamp(x, 0, Math.Max(0, Bounds.Width - text.Width)), Bounds.Height - 17));
         }
     }
 
@@ -361,42 +420,7 @@ public sealed partial class CpuChart : Control
         var area = new StreamGeometry();
         var trace = new StreamGeometry();
         var isolated = new List<Point>();
-        using (var fillPath = area.Open())
-        using (var linePath = trace.Open())
-        {
-            var segment = new List<Point>();
-            void Flush()
-            {
-                if (segment.Count == 1) isolated.Add(segment[0]);
-                else if (segment.Count > 1)
-                {
-                    fillPath.BeginFigure(new(segment[0].X, plot.Bottom), true);
-                    linePath.BeginFigure(segment[0], false);
-                    foreach (var point in segment) fillPath.LineTo(point);
-                    foreach (var point in segment.Skip(1)) linePath.LineTo(point);
-                    fillPath.LineTo(new(segment[^1].X, plot.Bottom));
-                    fillPath.EndFigure(true); linePath.EndFigure(false);
-                }
-                segment.Clear();
-            }
-            MonitorSample? prior = null;
-            foreach (var sample in _visible)
-            {
-                if ((reading is not null ? reading(sample) : processor is { } core ? ResourceCharts.ProcessorValue(sample, core) : Value(sample, metric)) is not { } value || !double.IsFinite(value) || value < 0) { Flush(); prior = null; continue; }
-                if (prior is not null &&
-                    ((processor is not null && sample.LogicalProcessorPercents?.Count != prior.LogicalProcessorPercents?.Count) ||
-                    (sample.MonotonicTimestamp - prior.MonotonicTimestamp) / (double)Stopwatch.Frequency > 2.5 ||
-                    metric == 2 && sample.Resources.NetworkId != prior.Resources.NetworkId ||
-                    metric == 4 && sample.Resources.GpuId != prior.Resources.GpuId ||
-                    metric == 3 && sample.Resources.DiskName != prior.Resources.DiskName ||
-                    metric == 5 && sample.Resources.SecondaryDiskName != prior.Resources.SecondaryDiskName ||
-                    Mode == ResourceChartMode.Temperatures && SensorPresentation.Identity(sample, metric) != SensorPresentation.Identity(prior, metric))) Flush();
-                var fraction = maximum is { } scale ? Math.Clamp(value / Math.Max(double.Epsilon, scale), 0, 1) : Fraction(value, metric);
-                segment.Add(new Point(X(sample.MonotonicTimestamp, plot), plot.Bottom - plot.Height * fraction));
-                prior = sample;
-            }
-            Flush();
-        }
+        BuildSeriesGeometry(plot, metric, processor, reading, maximum, area, trace, isolated);
         if (fillOnly)
         {
             using (context.PushOpacity(fillOpacity)) context.DrawGeometry(brush, null, area);
@@ -404,14 +428,81 @@ public sealed partial class CpuChart : Control
         }
         context.DrawGeometry(null, new Pen(brush, 1.7, dash ?? (Mode is ResourceChartMode.Temperatures or ResourceChartMode.Focus ? null : SeriesPattern(metric, UseSeriesPatterns, Mode == ResourceChartMode.Overlay))), trace);
         foreach (var point in isolated) context.DrawEllipse(brush, null, point, 1.5, 1.5);
+        DrawCustomSeriesSelection(context, plot, metric, reading, maximum, brush);
+    }
+
+    private void BuildSeriesGeometry(Rect plot, int metric, int? processor, Func<MonitorSample, double?>? reading,
+        double? maximum, StreamGeometry area, StreamGeometry trace, List<Point> isolated)
+    {
+        using var fillPath = area.Open();
+        using var linePath = trace.Open();
+        var segment = new List<Point>();
+        MonitorSample? prior = null;
+        foreach (var sample in _visible)
+        {
+            if (SeriesValue(sample, metric, processor, reading) is not { } value || !double.IsFinite(value) || value < 0)
+            { FlushSegment(segment, fillPath, linePath, isolated, plot); prior = null; continue; }
+            if (prior is not null && BreakSeries(prior, sample, metric, processor))
+                FlushSegment(segment, fillPath, linePath, isolated, plot);
+            var fraction = SeriesFraction(value, metric, maximum);
+            segment.Add(new Point(X(sample.MonotonicTimestamp, plot), plot.Bottom - plot.Height * fraction));
+            prior = sample;
+        }
+        FlushSegment(segment, fillPath, linePath, isolated, plot);
+    }
+
+    private static void FlushSegment(List<Point> segment, StreamGeometryContext fillPath, StreamGeometryContext linePath,
+        List<Point> isolated, Rect plot)
+    {
+        if (segment.Count == 1) isolated.Add(segment[0]);
+        else if (segment.Count > 1)
+        {
+            fillPath.BeginFigure(new(segment[0].X, plot.Bottom), true);
+            linePath.BeginFigure(segment[0], false);
+            foreach (var point in segment) fillPath.LineTo(point);
+            foreach (var point in segment.Skip(1)) linePath.LineTo(point);
+            fillPath.LineTo(new(segment[^1].X, plot.Bottom));
+            fillPath.EndFigure(true); linePath.EndFigure(false);
+        }
+        segment.Clear();
+    }
+
+    private double? SeriesValue(MonitorSample sample, int metric, int? processor, Func<MonitorSample, double?>? reading) =>
+        reading is not null ? reading(sample) : processor is { } core ? ResourceCharts.ProcessorValue(sample, core) : Value(sample, metric);
+
+    private bool BreakSeries(MonitorSample prior, MonitorSample sample, int metric, int? processor) =>
+        ProcessorLayoutChanged(prior, sample, processor) ||
+        (sample.MonotonicTimestamp - prior.MonotonicTimestamp) / (double)Stopwatch.Frequency > 2.5 ||
+        SeriesSourceChanged(prior, sample, metric) ||
+        Mode == ResourceChartMode.Temperatures && SensorPresentation.Identity(sample, metric) != SensorPresentation.Identity(prior, metric);
+
+    private static bool ProcessorLayoutChanged(MonitorSample prior, MonitorSample sample, int? processor) =>
+        processor is not null && sample.LogicalProcessorPercents?.Count != prior.LogicalProcessorPercents?.Count;
+
+    private static bool SeriesSourceChanged(MonitorSample prior, MonitorSample sample, int metric) => metric switch
+    {
+        2 => sample.Resources.NetworkId != prior.Resources.NetworkId,
+        4 => sample.Resources.GpuId != prior.Resources.GpuId,
+        3 => sample.Resources.DiskName != prior.Resources.DiskName,
+        5 => sample.Resources.SecondaryDiskName != prior.Resources.SecondaryDiskName,
+        _ => false
+    };
+
+    private double SeriesFraction(double value, int metric, double? maximum) => maximum is { } scale
+        ? Math.Clamp(value / Math.Max(double.Epsilon, scale), 0, 1) : Fraction(value, metric);
+
+    private void DrawCustomSeriesSelection(DrawingContext context, Rect plot, int metric,
+        Func<MonitorSample, double?>? reading, double? maximum, IBrush brush)
+    {
         if (reading is not null && SelectedTimestamp is { } selected &&
             _visible.FirstOrDefault(s => s.MonotonicTimestamp == selected) is { } chosen &&
             reading(chosen) is { } current && double.IsFinite(current) && current >= 0)
         {
-            var fraction = maximum is { } scale ? Math.Clamp(current / Math.Max(double.Epsilon, scale), 0, 1) : Fraction(current, metric);
+            var fraction = SeriesFraction(current, metric, maximum);
             context.DrawEllipse(SelectionFill, new Pen(brush, 2), new(X(selected, plot), plot.Bottom - plot.Height * fraction), 3.5, 3.5);
         }
     }
+
     private void DrawHeatmap(DrawingContext context, Rect plot, int metric)
     {
         var samples = _visible;

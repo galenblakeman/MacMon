@@ -69,17 +69,21 @@ public static class MacUpdateRestart
 
     private static void Validate(UsageLedgerState? state)
     {
-        static bool Nonnegative(double value) => double.IsFinite(value) && value >= 0;
         if (state is null || state.IdentityPolicyId != MacFrameSource.IdentityPolicy.Id || state.Apps is null || state.Lifetimes is null ||
             state.Apps.Count > UsageLedger.MaxApps + 1 || state.Lifetimes.Count > MacHistoryStore.MaxProcesses ||
-            !Nonnegative(state.MachineBusyTicks) || state.MachineBusyTicks > long.MaxValue ||
-            !Nonnegative(state.AttributedTicks) || state.AttributedTicks > long.MaxValue ||
-            state.Apps.Any(app => app is null || app.Key is null || app.Name is null || app.ImagePath is null ||
-                app.AppName is null || app.Publisher is null || !Nonnegative(app.CpuTicks) || app.CpuTicks > long.MaxValue ||
-                !Nonnegative(app.IoBytes) || app.GpuSeconds is { } gpu && !Nonnegative(gpu) || app.Lifetimes < 0) ||
+            !ValidTickTotal(state.MachineBusyTicks) || !ValidTickTotal(state.AttributedTicks) ||
+            state.Apps.Any(app => !ValidApp(app)) ||
             state.Apps.Select(app => app.Key).Distinct(StringComparer.Ordinal).Count() != state.Apps.Count ||
-            state.Lifetimes.Any(lifetime => (uint)lifetime.App >= (uint)state.Apps.Count || lifetime.Absences < 0 ||
-                lifetime.LifetimeDomain != ProcessLifetimeDomain.UnixMicroseconds))
+            state.Lifetimes.Any(lifetime => !ValidLifetime(lifetime, state.Apps.Count)))
             throw new InvalidDataException("Invalid update usage state.");
     }
+    private static bool Nonnegative(double value) => double.IsFinite(value) && value >= 0;
+    private static bool ValidTickTotal(double value) => Nonnegative(value) && value <= long.MaxValue;
+    private static bool ValidApp(UsageAppState? app) => app is not null &&
+        app.Key is not null && app.Name is not null && app.ImagePath is not null &&
+        app.AppName is not null && app.Publisher is not null && ValidTickTotal(app.CpuTicks) &&
+        Nonnegative(app.IoBytes) && (app.GpuSeconds is not { } gpu || Nonnegative(gpu)) && app.Lifetimes >= 0;
+    private static bool ValidLifetime(UsageLifetimeState lifetime, int apps) =>
+        (uint)lifetime.App < (uint)apps && lifetime.Absences >= 0 &&
+        lifetime.LifetimeDomain == ProcessLifetimeDomain.UnixMicroseconds;
 }

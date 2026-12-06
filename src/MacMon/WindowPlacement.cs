@@ -17,20 +17,10 @@ public static class WindowPlacement
     public static RecoveredPlacement? Recover(SavedWindowPosition? saved, Size requested,
         IReadOnlyList<DisplayArea> displays, bool compact, double detailHeight = 0)
     {
-        var available = displays.Where(display => double.IsFinite(display.Scale) && display.Scale is >= .25 and <= 8 &&
-            display.WorkArea.Width is > 0 and <= 100_000 && display.WorkArea.Height is > 0 and <= 100_000 &&
-            display.WorkArea.X is >= -1_000_000 and <= 1_000_000 && display.WorkArea.Y is >= -1_000_000 and <= 1_000_000).Take(64).ToArray();
+        var available = displays.Where(ValidDisplay).Take(64).ToArray();
         if (available.Length == 0) return null;
-        var width = double.IsFinite(requested.Width) ? Math.Clamp(requested.Width, compact ? 720 : 800, 2400) : 1000;
-        var extra = double.IsFinite(detailHeight) ? Math.Clamp(detailHeight, 0, GaugeDetailsStrip.ExpandedHeight) : 0;
-        var minimumHeight = (compact ? WindowViewState.CompactHeight : 760) + extra;
-        var height = compact ? minimumHeight : double.IsFinite(requested.Height) ? Math.Clamp(requested.Height, minimumHeight, 1800) : 900;
-        var target = saved is { Valid: true } ? available.FirstOrDefault(display => display.WorkArea.Contains(saved.Point)) : null;
-        // Retain a partly visible window's screen, but never project a disconnected screen's scale onto the replacement.
-        if (target is null && saved is { Valid: true })
-            target = available.Select(display => (Display: display, Area: Overlap(display, saved.Point, width, height)))
-                .Where(value => value.Area > 0).OrderByDescending(value => value.Area).Select(value => value.Display).FirstOrDefault();
-        target ??= available.FirstOrDefault(display => display.Primary) ?? available[0];
+        var (width, height, minimumHeight) = RequestedSize(requested, compact, detailHeight);
+        var target = TargetDisplay(saved, available, width, height);
         var work = target.WorkArea;
         width = Math.Min(width, Math.Max(compact ? 720 : 800, work.Width / target.Scale - 40));
         height = Math.Min(height, Math.Max(minimumHeight, work.Height / target.Scale - 60));
@@ -49,5 +39,29 @@ public static class WindowPlacement
         var bottom = point.Y + (int)Math.Ceiling((height + 30) * display.Scale);
         return (long)Math.Max(0, Math.Min(right, work.Right) - Math.Max(point.X, work.X)) *
             Math.Max(0, Math.Min(bottom, work.Bottom) - Math.Max(point.Y, work.Y));
+    }
+
+    private static bool ValidDisplay(DisplayArea display) =>
+        double.IsFinite(display.Scale) && display.Scale is >= .25 and <= 8 &&
+        display.WorkArea.Width is > 0 and <= 100_000 && display.WorkArea.Height is > 0 and <= 100_000 &&
+        display.WorkArea.X is >= -1_000_000 and <= 1_000_000 && display.WorkArea.Y is >= -1_000_000 and <= 1_000_000;
+
+    private static (double Width, double Height, double MinimumHeight) RequestedSize(Size requested, bool compact, double detailHeight)
+    {
+        var width = double.IsFinite(requested.Width) ? Math.Clamp(requested.Width, compact ? 720 : 800, 2400) : 1000;
+        var extra = double.IsFinite(detailHeight) ? Math.Clamp(detailHeight, 0, GaugeDetailsStrip.ExpandedHeight) : 0;
+        var minimumHeight = (compact ? WindowViewState.CompactHeight : 760) + extra;
+        var height = compact ? minimumHeight : double.IsFinite(requested.Height) ? Math.Clamp(requested.Height, minimumHeight, 1800) : 900;
+        return (width, height, minimumHeight);
+    }
+
+    private static DisplayArea TargetDisplay(SavedWindowPosition? saved, DisplayArea[] available, double width, double height)
+    {
+        var target = saved is { Valid: true } ? available.FirstOrDefault(display => display.WorkArea.Contains(saved.Point)) : null;
+        // Retain a partly visible window's screen, but never project a disconnected screen's scale onto the replacement.
+        if (target is null && saved is { Valid: true })
+            target = available.Select(display => (Display: display, Area: Overlap(display, saved.Point, width, height)))
+                .Where(value => value.Area > 0).OrderByDescending(value => value.Area).Select(value => value.Display).FirstOrDefault();
+        return target ?? available.FirstOrDefault(display => display.Primary) ?? available[0];
     }
 }

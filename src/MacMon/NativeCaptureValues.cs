@@ -14,28 +14,13 @@ internal static class NativeCaptureValues
         LaunchdSnapshot? jobs, bool jobsFresh, int logicalProcessors)
     {
         if (!rule.IsTargeted || sample.IsGap || !ValidTarget(rule)) return null;
-        ProcessUsage[] processes;
-        if (rule.IsService)
-        {
-            if (!jobsFresh || jobs is not { Available: true } ||
-                (sample.Timestamp - jobs.ObservedAt).TotalSeconds is < 0 or >= 15) return null;
-            var matches = jobs.Jobs.Where(job => job.Id.Context == jobs.Context && job.Id.Label == rule.Target).Take(2).ToArray();
-            if (matches.Length != 1 || matches[0].ObservedIdentity is not { } identity ||
-                matches[0].ReportedPid != identity.ProcessId ||
-                jobs.Jobs.Count(job => job.ReportedPid == identity.ProcessId) != 1) return null;
-            processes = sample.Processes.Where(process => process.Identity == identity).ToArray();
-        }
-        else processes = sample.Processes.Where(process => process.ImagePath == rule.Target).ToArray();
+        var processes = rule.IsService ? ServiceProcesses(rule, sample, jobs, jobsFresh) :
+            sample.Processes.Where(process => process.ImagePath == rule.Target).ToArray();
         if (processes.Length == 0 || processes.Any(process => process.LifetimeDomain != ProcessLifetimeDomain.UnixMicroseconds ||
                 process.CreationTicks <= 0) || processes.Select(process => process.Identity).Distinct().Count() != processes.Length) return null;
         if (rule.IsMemory) return processes.All(process => process.WorkingSetBytes.HasValue)
             ? processes.Sum(process => (double)process.WorkingSetBytes!.Value) / (1024 * 1024) : null;
-        if (!rule.IsNetwork)
-        {
-            if (processes.Any(process => process.ObservedCpuPercent is not { } cpu || !double.IsFinite(cpu) || cpu < 0)) return null;
-            var value = processes.Sum(process => process.ObservedCpuPercent!.Value) * logicalProcessors;
-            return double.IsFinite(value) ? value : null;
-        }
+        if (!rule.IsNetwork) return Cpu(processes, logicalProcessors);
         return Traffic(processes, network);
     }
 
@@ -58,6 +43,24 @@ internal static class NativeCaptureValues
             }
         }
         var value = Math.Max(receive, send) * 8 / 1_000_000;
+        return double.IsFinite(value) ? value : null;
+    }
+
+    private static ProcessUsage[] ServiceProcesses(CaptureRuleSetting rule, MonitorSample sample, LaunchdSnapshot? jobs, bool jobsFresh)
+    {
+        if (!jobsFresh || jobs is not { Available: true } ||
+            (sample.Timestamp - jobs.ObservedAt).TotalSeconds is < 0 or >= 15) return [];
+        var matches = jobs.Jobs.Where(job => job.Id.Context == jobs.Context && job.Id.Label == rule.Target).Take(2).ToArray();
+        if (matches.Length != 1 || matches[0].ObservedIdentity is not { } identity ||
+            matches[0].ReportedPid != identity.ProcessId ||
+            jobs.Jobs.Count(job => job.ReportedPid == identity.ProcessId) != 1) return [];
+        return sample.Processes.Where(process => process.Identity == identity).ToArray();
+    }
+
+    private static double? Cpu(ProcessUsage[] processes, int logicalProcessors)
+    {
+        if (processes.Any(process => process.ObservedCpuPercent is not { } cpu || !double.IsFinite(cpu) || cpu < 0)) return null;
+        var value = processes.Sum(process => process.ObservedCpuPercent!.Value) * logicalProcessors;
         return double.IsFinite(value) ? value : null;
     }
 }

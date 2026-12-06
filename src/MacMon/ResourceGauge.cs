@@ -123,45 +123,11 @@ public sealed class ResourceGauge : UserControl
         _tip.Accent = _seriesTip.Accent = TextAccent ?? Fill;
         RefreshCheck();
         AutomationProperties.SetName(SeriesToggle, UiText.Format("Show {0} on chart", UiText.Get(Title)));
-        var number = _reading.Text; var unit = "";
-        var space = number.LastIndexOf(' ');
-        if (space >= 0) { unit = number[(space + 1)..]; number = number[..space]; }
-        else if (number.EndsWith('%')) { unit = "%"; number = number[..^1]; }
-        var arc = NormalizeStyle(GaugeStyle) is "Bowl" or "Needle" or "SegmentedArc";
-        var fontSize = IsCompact ? 20 : Math.Min(ReadoutSize, arc || Bounds.Width < 145 ? 22 : 27);
-        var unitSize = 13d;
-        var available = Bounds.Width - (NormalizeStyle(GaugeStyle) == "LeftBar" ? 30 : 0) - 2;
-        if (available > 0)
-        {
-            var face = new Typeface(_value.FontFamily, _value.FontStyle, _value.FontWeight);
-            double Width(string text, double size) => new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight, face, size, _value.Foreground!).Width;
-            var desired = Width(number, fontSize) + Width(unit.Length > 0 ? " " + unit : "", unitSize);
-            var fit = desired > 0 ? Math.Min(1, available / desired) : 1;
-            fontSize *= fit; unitSize *= fit;
-        }
-        _value.FontSize = fontSize;
-        _detail.FontSize = IsCompact ? 11 : arc ? 13 : 14;
-        _value.Inlines!.Clear(); _value.Inlines.Add(new Run(number)); _value.Inlines.Add(new Run(unit.Length > 0 ? " " + unit : "") { FontSize = unitSize });
-        var showCorner = _reading.Value is not null && GaugeStyle is "Bowl" or "Needle" or "SegmentedArc";
-        var corner = UiText.Format("Peak {0}", _reading.PeakText);
-        _scale.Text = showCorner ? _reading.PeakText.Replace(" ", "") : "";
-        _peakIcon.IsVisible = showCorner;
-        AutomationProperties.SetName(_scale, corner);
-        ToolTip.SetTip(_scale, _detailsProvider is null ? corner : null);
-        var outerInset = Parent is Border border ? border.Padding.Right + border.BorderThickness.Right : 0;
-        _scale.Margin = new Thickness(4, 0, Math.Max(0, 12 - outerInset), 0);
+        RefreshValue();
+        RefreshPeak();
         _detail.Text = (Title is "Memory" or "CPU" ? _description.Split('\n').FirstOrDefault() : _description.Split('\n').LastOrDefault()) ?? "";
         FitCpuDetail();
-        var peak = _reading.Peak is { } p ? (_reading.Scale == "0–100%" ? $"{p:F1}%" : Title == "Network" ? ResourceGaugeHistory.NetworkRate(p) : ResourceGaugeHistory.Rate(p)) : "—";
-        var accessible = UiText.Format("{0}: {1}. {2}. Scale {3}. Peak over {4} minutes: {5}.", UiText.Get(Title), _reading.Text, _description, _reading.Scale, _reading.WindowSeconds / 60, _reading.PeakText);
-        AutomationProperties.SetName(this, accessible);
-        if (_detailsProvider is null) ToolTip.SetTip(this, accessible);
-        else
-        {
-            if (ToolTip.GetIsOpen(this)) RefreshTooltip();
-            if (ToolTip.GetIsOpen(SeriesToggle)) _seriesTip.Update(_detailsProvider());
-        }
+        RefreshAccessibility();
         _marks.Kind = NormalizeStyle(GaugeStyle); _marks.Fill = Fill; _marks.Track = Track; _marks.Outline = Outline; _marks.Marker = Marker; _marks.Reading = _reading;
         _marks.InvalidateVisual();
         LayoutReadout();
@@ -241,5 +207,58 @@ public sealed class ResourceGauge : UserControl
             }
         }
         Content = root;
+    }
+
+    private void RefreshValue()
+    {
+        var number = _reading.Text; var unit = "";
+        var space = number.LastIndexOf(' ');
+        if (space >= 0) { unit = number[(space + 1)..]; number = number[..space]; }
+        else if (number.EndsWith('%')) { unit = "%"; number = number[..^1]; }
+        var arc = NormalizeStyle(GaugeStyle) is "Bowl" or "Needle" or "SegmentedArc";
+        var fontSize = IsCompact ? 20 : Math.Min(ReadoutSize, arc || Bounds.Width < 145 ? 22 : 27);
+        var unitSize = 13d;
+        FitValue(number, unit, ref fontSize, ref unitSize);
+        _value.FontSize = fontSize;
+        _detail.FontSize = IsCompact ? 11 : arc ? 13 : 14;
+        _value.Inlines!.Clear(); _value.Inlines.Add(new Run(number)); _value.Inlines.Add(new Run(unit.Length > 0 ? " " + unit : "") { FontSize = unitSize });
+    }
+
+    private void RefreshPeak()
+    {
+        var showCorner = _reading.Value is not null && GaugeStyle is "Bowl" or "Needle" or "SegmentedArc";
+        var corner = UiText.Format("Peak {0}", _reading.PeakText);
+        _scale.Text = showCorner ? _reading.PeakText.Replace(" ", "") : "";
+        _peakIcon.IsVisible = showCorner;
+        AutomationProperties.SetName(_scale, corner);
+        ToolTip.SetTip(_scale, _detailsProvider is null ? corner : null);
+        var outerInset = Parent is Border border ? border.Padding.Right + border.BorderThickness.Right : 0;
+        _scale.Margin = new Thickness(4, 0, Math.Max(0, 12 - outerInset), 0);
+    }
+
+    private void RefreshAccessibility()
+    {
+        var accessible = UiText.Format("{0}: {1}. {2}. Scale {3}. Peak over {4} minutes: {5}.", UiText.Get(Title), _reading.Text, _description, _reading.Scale, _reading.WindowSeconds / 60, _reading.PeakText);
+        AutomationProperties.SetName(this, accessible);
+        if (_detailsProvider is null) ToolTip.SetTip(this, accessible);
+        else
+        {
+            if (ToolTip.GetIsOpen(this)) RefreshTooltip();
+            if (ToolTip.GetIsOpen(SeriesToggle)) _seriesTip.Update(_detailsProvider());
+        }
+    }
+
+    private void FitValue(string number, string unit, ref double fontSize, ref double unitSize)
+    {
+        var available = Bounds.Width - (NormalizeStyle(GaugeStyle) == "LeftBar" ? 30 : 0) - 2;
+        if (available > 0)
+        {
+            var face = new Typeface(_value.FontFamily, _value.FontStyle, _value.FontWeight);
+            double Width(string text, double size) => new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, face, size, _value.Foreground!).Width;
+            var desired = Width(number, fontSize) + Width(unit.Length > 0 ? " " + unit : "", unitSize);
+            var fit = desired > 0 ? Math.Min(1, available / desired) : 1;
+            fontSize *= fit; unitSize *= fit;
+        }
     }
 }

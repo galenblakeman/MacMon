@@ -101,27 +101,36 @@ public sealed partial class HistoryWindow
         {
             read = _eventReader(workspace.Samples.Min(row => row.Timestamp), workspace.Samples.Max(row => row.Timestamp), cancellation.Token);
             var result = await read.WaitAsync(TimeSpan.FromSeconds(6), cancellation.Token);
-            if (!_closed && generation == _eventGeneration && ReferenceEquals(workspace, _workspace))
-            { _eventsPending = false; ApplyEvents(result); }
+            if (ReferenceEquals(workspace, _workspace)) CompleteEventRead(generation, result);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (TimeoutException)
         {
             cancellation.Cancel();
-            if (!_closed && generation == _eventGeneration)
-            { _eventsPending = false; ApplyEvents(new([], [new("Application", IncidentEventCoverageStatus.TimedOut), new("System", IncidentEventCoverageStatus.TimedOut)], false)); }
+            CompleteEventFailure(generation, IncidentEventCoverageStatus.TimedOut);
         }
         catch (Exception ex) when (HistoryTrendNavigation.IsReadError(ex))
         {
-            if (!_closed && generation == _eventGeneration)
-            { _eventsPending = false; ApplyEvents(new([], [new("Application", IncidentEventCoverageStatus.Unreadable), new("System", IncidentEventCoverageStatus.Unreadable)], false)); }
+            CompleteEventFailure(generation, IncidentEventCoverageStatus.Unreadable);
         }
         finally
         {
-            if (ReferenceEquals(_eventRead, cancellation)) _eventRead = null;
-            if (read is { IsCompleted: false }) _ = read.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+            FinishEventRead(read, cancellation);
         }
     }
+    private void CompleteEventRead(long generation, IncidentEventResult result)
+    {
+        if (_closed || generation != _eventGeneration) return;
+        _eventsPending = false; ApplyEvents(result);
+    }
+    private void CompleteEventFailure(long generation, IncidentEventCoverageStatus status) =>
+        CompleteEventRead(generation, new([], [new("Application", status), new("System", status)], false));
+    private void FinishEventRead(Task<IncidentEventResult>? read, CancellationTokenSource cancellation)
+    {
+        if (ReferenceEquals(_eventRead, cancellation)) _eventRead = null;
+        if (read is { IsCompleted: false }) _ = read.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+    }
+
     private IncidentRecording SnapshotWithEvents(IncidentWorkspace workspace, IncidentRecording snapshot) =>
         ReferenceEquals(workspace, _workspace) && !_eventsPending
             ? snapshot with { WindowsEvents = _events } : snapshot;
@@ -155,51 +164,73 @@ public sealed partial class HistoryWindow
         _updatingEvents = true;
         try
         {
-            var moment = _workspace.Selected is { } selected ? ProcessRanking.Moment(selected) : double.NaN;
-            var rows = _eventMappings.Where(row => row.Moment >= moment - 15 && row.Moment < moment + 15)
-                .Select(row => new HistoryEventRow(row, EventLabel(row.Event))).ToArray();
-            EventsList.ItemsSource = rows;
-            EventsList.SelectedItem = rows.FirstOrDefault(row => row.Mapping.Event == _selectedEvent);
-            EventsCount.Text = EventsRailCount.Text = rows.Length.ToString(System.Globalization.CultureInfo.CurrentCulture);
-            var groups = _events.Events.Select(item => (Event: item, Crash: MacDiagnosticReports.Summary(item)))
-                .Where(item => item.Crash is { Kind: "Crash" or "Hang" })
-                .GroupBy(item => new HistoryCrashKey(item.Crash!.Kind, item.Crash.App, item.Crash.Reason))
-                .Select(group => new HistoryCrashRow(group.Select(item => item.Event).ToArray(),
-                    UiText.Format("{0} · {1} · {2} reports · Last: {3:g}", group.Key.App, UiText.Get(group.Key.Kind == "Hang" ? "Hang" : "Crash"), group.Count(), group.Max(item => item.Event.Timestamp).ToLocalTime()) + "\n" +
-                    (group.Key.Kind == "Hang" ? UiText.Get("Not responding") : group.Key.Reason)) { Key = group.Key })
-                .OrderByDescending(row => row.Events.Count).ToArray();
-            CrashList.ItemsSource = groups;
-            var selectedGroup = groups.FirstOrDefault(row => row.Key == _selectedCrashGroup);
-            if (selectedGroup is null) _selectedCrashGroup = null;
-            CrashList.SelectedItem = selectedGroup;
-            CrashHeading.IsVisible = CrashList.IsVisible = groups.Length > 0;
-            EventsEmpty.IsVisible = rows.Length == 0;
-            EventsEmpty.Text = UiText.Get(_eventsPending ? "Reading macOS events…" : "No available events near this observation.");
-            EventCoverage.Text = _eventsPending ? UiText.Get("Reading macOS events…") : string.Join("\n", _events.Coverage.Select(coverage =>
-                UiText.Get(coverage.Log == "Application" ? "Diagnostic reports" : "Unified log") + ": " + UiText.Get(coverage.Status switch
-                { IncidentEventCoverageStatus.Complete => "Available records read", IncidentEventCoverageStatus.TimedOut => "Timed out", IncidentEventCoverageStatus.Unreadable => "Unavailable or incomplete", _ => "Not collected" }))) +
-                (_events.LimitReached ? "\n" + UiText.Get("Event collection limit reached.") : "");
+            var rows = RefreshNearbyEvents();
+            var selectedGroup = RefreshCrashGroups();
+            RefreshEventCoverage(rows.Length);
             var mapping = _eventMappings.FirstOrDefault(row => row.Event == _selectedEvent);
             SelectedEventDetails.Text = mapping is null ? "" : EventLabel(mapping.Event) + "\n" + EventMessage(mapping.Event) +
                 (mapping.ObservationIndex is null ? "\n" + UiText.Get("Between retained observations") : mapping.Approximate ? "\n" + UiText.Get("Approximate time match") : "");
             Timeline.HistoryEvents = _eventMappings; Timeline.SelectedHistoryEvent = _selectedEvent;
             Timeline.HighlightedHistoryEvents = selectedGroup?.Events.ToHashSet() ?? [];
             Timeline.InvalidateVisual();
-            var linked = mapping?.LinkedProcess;
-            var processRow = linked is null ? null : _momentRows.FirstOrDefault(row =>
-                row.Process?.Identity == linked.Identity && row.Path == linked.ImagePath);
-            MomentProcesses.SelectedItem = processRow;
-            if (processRow is not null && DetailViews.SelectedItem == MomentTab)
-            {
-                // The tab may have just become visible; wait for its layout before scrolling a virtualized row.
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (_closed || DetailViews.SelectedItem != MomentTab || !ReferenceEquals(MomentProcesses.SelectedItem, processRow)) return;
-                    MomentProcesses.UpdateLayout();
-                    MomentProcesses.ScrollIntoView(processRow);
-                }, DispatcherPriority.Loaded);
-            }
+            SelectEventProcess(mapping);
         }
         finally { _updatingEvents = false; }
+    }
+
+    private HistoryEventRow[] RefreshNearbyEvents()
+    {
+        var moment = _workspace.Selected is { } selected ? ProcessRanking.Moment(selected) : double.NaN;
+        var rows = _eventMappings.Where(row => row.Moment >= moment - 15 && row.Moment < moment + 15)
+            .Select(row => new HistoryEventRow(row, EventLabel(row.Event))).ToArray();
+        EventsList.ItemsSource = rows;
+        EventsList.SelectedItem = rows.FirstOrDefault(row => row.Mapping.Event == _selectedEvent);
+        EventsCount.Text = EventsRailCount.Text = rows.Length.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        return rows;
+    }
+
+    private HistoryCrashRow? RefreshCrashGroups()
+    {
+        var groups = _events.Events.Select(item => (Event: item, Crash: MacDiagnosticReports.Summary(item)))
+            .Where(item => item.Crash is { Kind: "Crash" or "Hang" })
+            .GroupBy(item => new HistoryCrashKey(item.Crash!.Kind, item.Crash.App, item.Crash.Reason))
+            .Select(group => new HistoryCrashRow(group.Select(item => item.Event).ToArray(),
+                UiText.Format("{0} · {1} · {2} reports · Last: {3:g}", group.Key.App, UiText.Get(group.Key.Kind == "Hang" ? "Hang" : "Crash"), group.Count(), group.Max(item => item.Event.Timestamp).ToLocalTime()) + "\n" +
+                (group.Key.Kind == "Hang" ? UiText.Get("Not responding") : group.Key.Reason)) { Key = group.Key })
+            .OrderByDescending(row => row.Events.Count).ToArray();
+        CrashList.ItemsSource = groups;
+        var selectedGroup = groups.FirstOrDefault(row => row.Key == _selectedCrashGroup);
+        if (selectedGroup is null) _selectedCrashGroup = null;
+        CrashList.SelectedItem = selectedGroup;
+        CrashHeading.IsVisible = CrashList.IsVisible = groups.Length > 0;
+        return selectedGroup;
+    }
+
+    private void RefreshEventCoverage(int count)
+    {
+        EventsEmpty.IsVisible = count == 0;
+        EventsEmpty.Text = UiText.Get(_eventsPending ? "Reading macOS events…" : "No available events near this observation.");
+        EventCoverage.Text = _eventsPending ? UiText.Get("Reading macOS events…") : string.Join("\n", _events.Coverage.Select(coverage =>
+            UiText.Get(coverage.Log == "Application" ? "Diagnostic reports" : "Unified log") + ": " + UiText.Get(coverage.Status switch
+            { IncidentEventCoverageStatus.Complete => "Available records read", IncidentEventCoverageStatus.TimedOut => "Timed out", IncidentEventCoverageStatus.Unreadable => "Unavailable or incomplete", _ => "Not collected" }))) +
+            (_events.LimitReached ? "\n" + UiText.Get("Event collection limit reached.") : "");
+    }
+
+    private void SelectEventProcess(IncidentEventMapping? mapping)
+    {
+        var linked = mapping?.LinkedProcess;
+        var processRow = linked is null ? null : _momentRows.FirstOrDefault(row =>
+            row.Process?.Identity == linked.Identity && row.Path == linked.ImagePath);
+        MomentProcesses.SelectedItem = processRow;
+        if (processRow is not null && DetailViews.SelectedItem == MomentTab)
+        {
+            // The tab may have just become visible; wait for its layout before scrolling a virtualized row.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_closed || DetailViews.SelectedItem != MomentTab || !ReferenceEquals(MomentProcesses.SelectedItem, processRow)) return;
+                MomentProcesses.UpdateLayout();
+                MomentProcesses.ScrollIntoView(processRow);
+            }, DispatcherPriority.Loaded);
+        }
     }
 }

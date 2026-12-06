@@ -49,10 +49,19 @@ public static class SensorPresentation
         MacSensorSnapshot sensors, bool fahrenheit, IReadOnlyList<MonitorSample> history, MacDiskSensorSnapshot? diskSensors = null)
     {
         if (metric is not (ResourceMetric.Cpu or ResourceMetric.Gpu or ResourceMetric.Storage or ResourceMetric.SecondDisk)) return;
-        var index = (int)metric;
-        var disk = metric == ResourceMetric.Storage ? diskSensors?.Primary : metric == ResourceMetric.SecondDisk ? diskSensors?.Secondary : null;
-        var recordedDisk = metric == ResourceMetric.Storage ? sample.Resources.DiskTemperature : metric == ResourceMetric.SecondDisk ? sample.Resources.SecondaryDiskTemperature : null;
-        rows.Add(new(UiText.Get("Temperature"), Temperature(Value(sample, index), fahrenheit)));
+        var disk = metric switch { ResourceMetric.Storage => diskSensors?.Primary, ResourceMetric.SecondDisk => diskSensors?.Secondary, _ => null };
+        var recordedDisk = metric switch { ResourceMetric.Storage => sample.Resources.DiskTemperature, ResourceMetric.SecondDisk => sample.Resources.SecondaryDiskTemperature, _ => null };
+        rows.Add(new(UiText.Get("Temperature"), Temperature(Value(sample, (int)metric), fahrenheit)));
+        AddTemperatureIdentity(rows, metric, sample, recordedDisk);
+        rows.Add(new(UiText.Get("Temperature peak · last 10 minutes"), Temperature(TemperaturePeak(sample, (int)metric, history), fahrenheit)));
+        rows.Add(new(UiText.Get("Hardware sensors"), disk is not null
+            ? DiskStatus(disk, metric == ResourceMetric.Storage && sample.Resources.DiskName == "All block-storage drivers") : Status(sensors)) { FullWidth = true });
+        AddSensorObservation(rows, disk, recordedDisk, sensors);
+        if (metric == ResourceMetric.Cpu) AddFans(rows, sample, sensors);
+    }
+
+    private static void AddTemperatureIdentity(List<ResourceDetailRow> rows, ResourceMetric metric, MonitorSample sample, DiskTemperatureReading? recordedDisk)
+    {
         if (recordedDisk is not null)
         {
             rows.Add(new(UiText.Get("Temperature sensor"), UiText.Get("SSD composite temperature")));
@@ -65,12 +74,18 @@ public static class SensorPresentation
         }
         if (metric == ResourceMetric.Gpu && ThermalMetrics.Gpu(sample.Resources) is { } gpu)
             rows.Add(new(UiText.Get("Temperature sensor"), UiText.Get(gpu.Name)));
+    }
+
+    private static double? TemperaturePeak(MonitorSample sample, int index, IReadOnlyList<MonitorSample> history)
+    {
         var identity = Identity(sample, index);
-        var peak = history.Reverse().TakeWhile(s => !s.IsGap && (sample.Timestamp - s.Timestamp).TotalSeconds is >= 0 and <= 600 &&
+        return history.Reverse().TakeWhile(s => !s.IsGap && (sample.Timestamp - s.Timestamp).TotalSeconds is >= 0 and <= 600 &&
             Identity(s, index) == identity).Select(s => Value(s, index)).Where(v => v is not null).DefaultIfEmpty().Max();
-        rows.Add(new(UiText.Get("Temperature peak · last 10 minutes"), Temperature(peak, fahrenheit)));
-        rows.Add(new(UiText.Get("Hardware sensors"), disk is not null
-            ? DiskStatus(disk, metric == ResourceMetric.Storage && sample.Resources.DiskName == "All block-storage drivers") : Status(sensors)) { FullWidth = true });
+    }
+
+    private static void AddSensorObservation(List<ResourceDetailRow> rows, MacDiskSensorObservation? disk,
+        DiskTemperatureReading? recordedDisk, MacSensorSnapshot sensors)
+    {
         if (disk is not null)
         {
             if (recordedDisk is not null && disk.Target?.DeviceId == recordedDisk.DeviceId && disk.Generation == recordedDisk.Generation &&
@@ -79,7 +94,10 @@ public static class SensorPresentation
         }
         else if (sensors.IsFresh(System.Diagnostics.Stopwatch.GetTimestamp()))
             rows.Add(new(UiText.Get("Sensor observation"), sensors.ObservedUtc.ToLocalTime().ToString("HH:mm:ss zzz")));
-        if (metric != ResourceMetric.Cpu) return;
+    }
+
+    private static void AddFans(List<ResourceDetailRow> rows, MonitorSample sample, MacSensorSnapshot sensors)
+    {
         foreach (var fan in sample.Resources.HardwareFans)
             rows.Add(new(fan.Name.StartsWith("Fan ", StringComparison.Ordinal) && int.TryParse(fan.Name.AsSpan(4), out var fanNumber) ? UiText.Format("Fan {0}", fanNumber) : fan.Name, UiText.Format("{0:N0} RPM", fan.Rpm)));
         if (sensors.FanCount == 0) rows.Add(new(UiText.Get("System fans"), UiText.Get("No fans installed")));

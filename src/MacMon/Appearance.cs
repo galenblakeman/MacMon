@@ -42,23 +42,34 @@ public static class Appearance
         "High-Contrast & Inclusive" => "High-Contrast", "Sophisticated Pastel" => "Sophisticated",
         "Vibrant Monochromatic Shift" => "Vibrant", "Warm Earth Tones" => "Earth Tones", _ => palette
     };
+    private static readonly string[] ThemeResourceKeys = ["MacWindowBrush", "MacCardBrush", "MacChromeBrush", "MacHeaderBrush",
+        "MacPlotBrush", "MacTextBrush", "MacMutedBrush", "MacGridBrush", "MacGaugeTrackBrush", "MacMarkerBrush", "MacSearchBrush"];
+
     public static void SetThemeResources(IResourceDictionary resources, string theme, bool dark)
     {
-        var f = WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
-        (string Key, string Value)[] values = [
-            ("MacWindowBrush", f?.Surface ?? (dark ? "#15191E" : "#F0F5FA")), ("MacCardBrush", f?.Raised ?? (dark ? "#20262D" : "#FFFFFF")),
-            ("MacChromeBrush", f?.Chrome ?? (dark ? "#30343B" : "#DCE7F1")), ("MacHeaderBrush", f?.Header ?? (dark ? "#252A31" : "#E5EEF7")),
-            ("MacPlotBrush", f?.Plot ?? (dark ? "#15191E" : "#FFFFFF")), ("MacTextBrush", f?.Text ?? (dark ? "#EDF2F6" : "#20334A")),
-            ("MacMutedBrush", f?.Muted ?? (dark ? "#B3BDC8" : "#465D78")), ("MacGridBrush", f?.Line ?? (dark ? "#35404B" : "#CCD9E5")),
-            ("MacGaugeTrackBrush", f?.GaugeTrack ?? (dark ? "#35404B" : "#CCD9E5")), ("MacMarkerBrush", f?.Text ?? (dark ? "#EDF2F6" : "#20334A")),
-            ("MacSearchBrush", f?.Search ?? (dark ? "#15191E" : "#FFFFFF"))];
-        foreach (var (key, value) in values) resources[key] = new SolidColorBrush(Color.Parse(value));
-        resources["MacPanelBrush"] = f is { Brushed: true } ? WinMonThemeFinishes.PanelBrush(f) : resources["MacWindowBrush"];
-        resources["MacChromeSurfaceBrush"] = f is { Brushed: true } ? WinMonThemeFinishes.ChromeBrush(f, false) : resources["MacChromeBrush"];
-        resources["MacHeaderSurfaceBrush"] = f is { Brushed: true } ? WinMonThemeFinishes.ChromeBrush(f, true)
-            : f is { GlassSheen: true } ? WinMonThemeFinishes.GlassHeaderBrush(f, 255) : resources["MacHeaderBrush"];
-        var inactive = f is null ? (dark ? "#B3BDC8" : "#465D78") : WinMonThemeFinishes.InactiveTabText(theme, f);
+        var finish = WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
+        var colors = finish is null ? DefaultThemeColors(dark) : FinishThemeColors(finish);
+        for (var index = 0; index < colors.Length; index++)
+            resources[ThemeResourceKeys[index]] = new SolidColorBrush(Color.Parse(colors[index]));
+        SetThemeSurfaces(resources, finish);
+        var inactive = finish is null ? colors[6] : WinMonThemeFinishes.InactiveTabText(theme, finish);
         resources["MacInactiveTabBrush"] = new SolidColorBrush(Color.Parse(inactive));
+    }
+
+    private static string[] DefaultThemeColors(bool dark) => dark
+        ? ["#15191E", "#20262D", "#30343B", "#252A31", "#15191E", "#EDF2F6", "#B3BDC8", "#35404B", "#35404B", "#EDF2F6", "#15191E"]
+        : ["#F0F5FA", "#FFFFFF", "#DCE7F1", "#E5EEF7", "#FFFFFF", "#20334A", "#465D78", "#CCD9E5", "#CCD9E5", "#20334A", "#FFFFFF"];
+
+    private static string[] FinishThemeColors(WinMonThemeFinishes.Finish finish) =>
+        [finish.Surface, finish.Raised, finish.Chrome, finish.Header, finish.Plot, finish.Text, finish.Muted,
+         finish.Line, finish.GaugeTrack, finish.Text, finish.Search];
+
+    private static void SetThemeSurfaces(IResourceDictionary resources, WinMonThemeFinishes.Finish? finish)
+    {
+        resources["MacPanelBrush"] = finish is { Brushed: true } ? WinMonThemeFinishes.PanelBrush(finish) : resources["MacWindowBrush"];
+        resources["MacChromeSurfaceBrush"] = finish is { Brushed: true } ? WinMonThemeFinishes.ChromeBrush(finish, false) : resources["MacChromeBrush"];
+        resources["MacHeaderSurfaceBrush"] = finish is { Brushed: true } ? WinMonThemeFinishes.ChromeBrush(finish, true)
+            : finish is { GlassSheen: true } ? WinMonThemeFinishes.GlassHeaderBrush(finish, 255) : resources["MacHeaderBrush"];
     }
 
     public static double Contrast(Color left, Color right)

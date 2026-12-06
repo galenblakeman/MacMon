@@ -34,18 +34,7 @@ public static class MacHistoryStore
         frequency = frequency == 0 ? Stopwatch.Frequency : frequency;
         if (frequency <= 0 || entries.Count > MaxSamples || entries.Sum(entry => (long)entry.Sample.Processes.Count) > MaxProcesses)
             throw new InvalidDataException("History exceeds its bounds.");
-        var strings = new Dictionary<string, int>(StringComparer.Ordinal) { [""] = 0 };
-        void Add(string? text) { if (text is not null && !strings.ContainsKey(text)) strings.Add(text, strings.Count); }
-        foreach (var entry in entries)
-        {
-            Add(entry.BootId);
-            var resource = entry.Sample.Resources;
-            Add(resource.DiskName); Add(resource.NetworkName); Add(resource.NetworkId); Add(resource.SecondaryDiskName);
-            Add(resource.NetworkProbe?.Target);
-            Add(resource.GpuId); Add(resource.GpuName); Add(resource.GpuEngine);
-            foreach (var process in entry.Sample.Processes) { Add(process.Name); Add(process.ImagePath); }
-        }
-        if (strings.Count > 65_536) throw new InvalidDataException("Too many history strings.");
+        var strings = BuildStringTable(entries);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
@@ -57,57 +46,8 @@ public static class MacHistoryStore
                 using (var writer = new BinaryWriter(bounded, Encoding.UTF8, leaveOpen: true))
                 {
                     writer.Write(Magic); writer.Write(6); writer.Write(frequency);
-                    writer.Write(strings.Count);
-                    var stringBytes = 0;
-                    foreach (var text in strings.Keys)
-                    {
-                        var bytes = Encoding.UTF8.GetBytes(text);
-                        stringBytes = checked(stringBytes + bytes.Length);
-                        if (bytes.Length > 16384 || stringBytes > 16 << 20) throw new InvalidDataException("History strings exceed their bounds.");
-                        writer.Write(bytes.Length); writer.Write(bytes);
-                    }
-                    writer.Write(entries.Count);
-                    long previous = 0;
-                    foreach (var entry in entries)
-                    {
-                        var sample = entry.Sample;
-                        if (sample.MonotonicTimestamp <= previous) throw new InvalidDataException("History is not chronological.");
-                        previous = sample.MonotonicTimestamp;
-                        writer.Write(strings[entry.BootId ?? ""]);
-                        WriteTime(writer, sample.Timestamp); writer.Write(sample.MonotonicTimestamp);
-                        WriteNumber(writer, sample.TotalCpuPercent);
-                        writer.Write(sample.UnavailableProcesses); writer.Write(sample.CompactedProcesses);
-                        writer.Write(sample.IsGap); writer.Write(sample.IndependentProcessReadings);
-                        writer.Write(sample.IntervalSeconds); writer.Write(sample.IntervalCpuTicks);
-                        WriteResources(writer, sample.Resources, strings);
-                        writer.Write(sample.LogicalProcessorPercents is not null);
-                        if (sample.LogicalProcessorPercents is { } processors)
-                        {
-                            if (processors.Count is 0 or > 256) throw new InvalidDataException("Invalid processor count.");
-                            writer.Write(processors.Count);
-                            foreach (var value in processors)
-                            {
-                                if (value is { } number && (!double.IsFinite(number) || number is < 0 or > 100))
-                                    throw new InvalidDataException("Invalid processor utilization.");
-                                WriteNumber(writer, value);
-                            }
-                        }
-                        writer.Write(sample.Processes.Count);
-                        foreach (var process in sample.Processes)
-                        {
-                            if (process.LifetimeDomain != ProcessLifetimeDomain.UnixMicroseconds)
-                                throw new InvalidDataException("Only Mac Unix-microsecond process identities can be saved.");
-                            writer.Write(process.ProcessId); writer.Write(process.CreationTicks);
-                            writer.Write(process.StartedAtUtc is not null);
-                            if (process.StartedAtUtc is { } start) WriteTime(writer, start);
-                            writer.Write(strings[process.Name]); writer.Write(strings[process.ImagePath]);
-                            writer.Write(process.ParentProcessId); writer.Write(process.CpuAvailable);
-                            WriteNumber(writer, process.ObservedCpuPercent);
-                            WriteUnsigned(writer, process.WorkingSetBytes); WriteNumber(writer, process.IoBytesPerSecond);
-                            writer.Write(process.ThreadCount is not null);
-                            if (process.ThreadCount is { } threads) writer.Write(threads);
-                        }
-                    }
+                    WriteStrings(writer, strings);
+                    WriteEntries(writer, entries, strings);
                     writer.Write(End); writer.Flush();
                 }
                 if (file.Length > MaxFileBytes) throw new InvalidDataException("Compressed history exceeds the size limit.");
@@ -123,117 +63,161 @@ public static class MacHistoryStore
         frequency = frequency == 0 ? Stopwatch.Frequency : frequency;
         if (retentionSeconds is < 1 or > MaxSamples || frequency <= 0 || monotonicNow < 0) throw new ArgumentOutOfRangeException(nameof(retentionSeconds));
         if (!File.Exists(path)) return new([]);
-        try
-        {
-            if (new FileInfo(path).Length > MaxFileBytes) throw new InvalidDataException("History exceeds the file size limit.");
-            using var file = File.OpenRead(path);
-            using var zip = new GZipStream(file, CompressionMode.Decompress);
-            using var bounded = new BudgetStream(zip, MaxExpandedBytes);
-            using var reader = new BinaryReader(bounded, Encoding.UTF8);
-            if (reader.ReadInt32() != Magic) throw new InvalidDataException("Not a MacMon history file.");
-            var version = reader.ReadInt32();
-            if (version is not (1 or 2 or 3 or 4 or 5 or 6)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
-            var savedFrequency = reader.ReadInt64();
-            if (savedFrequency <= 0) throw new InvalidDataException("Invalid saved clock frequency.");
-            var strings = new string[Count(reader, 65_536)];
-            var stringBytes = 0;
-            for (var i = 0; i < strings.Length; i++)
-            {
-                var length = Count(reader, 16384);
-                stringBytes = checked(stringBytes + length);
-                if (stringBytes > 16 << 20) throw new InvalidDataException("History strings exceed the size limit.");
-                var bytes = reader.ReadBytes(length);
-                if (bytes.Length != length) throw new EndOfStreamException();
-                strings[i] = new UTF8Encoding(false, true).GetString(bytes);
-            }
-            string Text() { var index = Count(reader, strings.Length - 1); return strings[index]; }
-            var entries = new List<MacHistoryEntry>();
-            var samples = Count(reader, MaxSamples);
-            var remainingProcesses = MaxProcesses;
-            long previous = 0;
-            for (var i = 0; i < samples; i++)
-            {
-                var boot = Text(); var timestamp = ReadTime(reader); var moment = reader.ReadInt64();
-                if (moment <= previous) throw new InvalidDataException("History is not chronological.");
-                previous = moment;
-                var cpu = ReadNumber(reader);
-                if (cpu > 100) throw new InvalidDataException("Invalid machine CPU.");
-                var unavailable = Count(reader, 1_000_000); var compacted = Count(reader, 1_000_000);
-                var gap = reader.ReadBoolean(); var independent = reader.ReadBoolean();
-                var seconds = reader.ReadDouble(); var capacity = reader.ReadInt64();
-                if (!double.IsFinite(seconds) || seconds is < 0 or > 5 || capacity < 0) throw new InvalidDataException("Invalid sample interval.");
-                var resources = ReadResources(reader, Text, version);
-                double?[]? processors = null;
-                if (version >= 4 && reader.ReadBoolean())
-                {
-                    var count = Count(reader, 256);
-                    if (count == 0) throw new InvalidDataException("Invalid processor count.");
-                    processors = new double?[count];
-                    for (var core = 0; core < count; core++)
-                    {
-                        processors[core] = ReadNumber(reader);
-                        if (processors[core] > 100) throw new InvalidDataException("Invalid processor utilization.");
-                    }
-                }
-                var processes = new ProcessUsage[Count(reader, remainingProcesses)];
-                remainingProcesses -= processes.Length;
-                var identities = new HashSet<ProcessLifetimeIdentity>();
-                for (var j = 0; j < processes.Length; j++)
-                {
-                    var pid = reader.ReadInt32(); var token = reader.ReadInt64();
-                    DateTimeOffset? start = reader.ReadBoolean() ? ReadTime(reader) : null;
-                    var name = Text(); var image = Text(); var parent = reader.ReadInt32();
-                    var available = reader.ReadBoolean(); var processCpu = ReadNumber(reader);
-                    var resident = ReadUnsigned(reader); var io = ReadNumber(reader);
-                    long? threads = reader.ReadBoolean() ? reader.ReadInt64() : null;
-                    if (pid <= 0 || token <= 0 || parent < 0 || processCpu > 100 || available != (processCpu is not null) || threads < 0)
-                        throw new InvalidDataException("Invalid process observation.");
-                    var process = new ProcessUsage(pid, token, name, processCpu ?? 0, resident, io)
-                    {
-                        LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, StartedAtUtc = start,
-                        ImagePath = image, ParentProcessId = parent, CpuAvailable = available, ThreadCount = threads
-                    };
-                    if (!identities.Add(process.Identity)) throw new InvalidDataException("Duplicate process lifetime.");
-                    processes[j] = process;
-                }
-                entries.Add(new(new(timestamp, cpu, processes, unavailable, gap, moment)
-                {
-                    IndependentProcessReadings = independent, CompactedProcesses = compacted,
-                    LogicalProcessorPercents = processors, IntervalSeconds = seconds, IntervalCpuTicks = capacity, Resources = resources
-                }, boot.Length == 0 ? null : boot));
-            }
-            if (reader.ReadInt32() != End || bounded.ReadByte() != -1) throw new InvalidDataException("Invalid history footer.");
-            if (entries.Count == 0) return new([]);
-            var last = entries[^1].Sample;
-            var sinceLast = (now - last.Timestamp).TotalSeconds;
-            if (sinceLast < -5) return new([], Error: "Saved history is ahead of the current clock and was ignored.");
-            sinceLast = Math.Max(0, sinceLast);
-            var ages = entries.Select(entry => (Entry: entry, Age: sinceLast +
-                (last.MonotonicTimestamp - entry.Sample.MonotonicTimestamp) / (double)savedFrequency))
-                .Where(item => item.Age < retentionSeconds).ToArray();
-            if (ages.Length == 0) return new([]);
-            // After reboot, old history may predate this boot's uptime. Use a positive virtual clock for both
-            // restored samples and future live frames rather than mixing negative ticks with wall-time fallbacks.
-            var offset = Math.Max(0, checked((long)Math.Ceiling(ages[0].Age * frequency) + frequency - monotonicNow));
-            var restored = new List<MacHistoryEntry>();
-            var keys = new Dictionary<SampleKey, SampleKey>();
-            foreach (var (entry, age) in ages)
-            {
-                var sample = entry.Sample with { MonotonicTimestamp = checked(monotonicNow + offset - (long)Math.Round(age * frequency)) };
-                if (restored.Count > 0 && sample.MonotonicTimestamp <= restored[^1].Sample.MonotonicTimestamp)
-                    throw new InvalidDataException("Saved intervals cannot be represented on this clock.");
-                restored.Add(entry with { Sample = sample }); keys.Add(SampleKey.Of(entry.Sample), SampleKey.Of(sample));
-            }
-            return new(restored, offset, keys);
-        }
+        try { return ReadHistoryFile(path, retentionSeconds, now, monotonicNow, frequency); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or OverflowException)
+        { return PreserveInvalidHistory(path, ex); }
+    }
+
+    private static HistoryLoadResult ReadHistoryFile(string path, int retentionSeconds, DateTimeOffset now, long monotonicNow, long frequency)
+    {
+        if (new FileInfo(path).Length > MaxFileBytes) throw new InvalidDataException("History exceeds the file size limit.");
+        using var file = File.OpenRead(path);
+        using var zip = new GZipStream(file, CompressionMode.Decompress);
+        using var bounded = new BudgetStream(zip, MaxExpandedBytes);
+        using var reader = new BinaryReader(bounded, Encoding.UTF8);
+        if (reader.ReadInt32() != Magic) throw new InvalidDataException("Not a MacMon history file.");
+        var version = reader.ReadInt32();
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
+        var savedFrequency = reader.ReadInt64();
+        if (savedFrequency <= 0) throw new InvalidDataException("Invalid saved clock frequency.");
+        var strings = ReadStrings(reader);
+        string Text() { var index = Count(reader, strings.Length - 1); return strings[index]; }
+        var entries = ReadEntries(reader, Text, version);
+        if (reader.ReadInt32() != End || bounded.ReadByte() != -1) throw new InvalidDataException("Invalid history footer.");
+        return RestoreEntries(entries, savedFrequency, retentionSeconds, now, monotonicNow, frequency);
+    }
+
+    private static string[] ReadStrings(BinaryReader reader)
+    {
+        var strings = new string[Count(reader, 65_536)];
+        var stringBytes = 0;
+        for (var i = 0; i < strings.Length; i++)
         {
-            var invalid = path + $".invalid-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
-            try { File.Move(path, invalid); }
-            catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
-            { return new([], Error: $"Could not read or preserve history: {ex.Message}", CanSave: false); }
-            return new([], Error: $"Saved history was invalid and preserved at {invalid}");
+            var length = Count(reader, 16384);
+            stringBytes = checked(stringBytes + length);
+            if (stringBytes > 16 << 20) throw new InvalidDataException("History strings exceed the size limit.");
+            var bytes = reader.ReadBytes(length);
+            if (bytes.Length != length) throw new EndOfStreamException();
+            strings[i] = new UTF8Encoding(false, true).GetString(bytes);
         }
+        return strings;
+    }
+
+    private static List<MacHistoryEntry> ReadEntries(BinaryReader reader, Func<string> text, int version)
+    {
+        var entries = new List<MacHistoryEntry>();
+        var samples = Count(reader, MaxSamples);
+        var remainingProcesses = MaxProcesses;
+        long previous = 0;
+        for (var i = 0; i < samples; i++)
+        {
+            var boot = text(); var timestamp = ReadTime(reader); var moment = reader.ReadInt64();
+            if (moment <= previous) throw new InvalidDataException("History is not chronological.");
+            previous = moment;
+            var sample = ReadSample(reader, text, version, timestamp, moment, ref remainingProcesses);
+            entries.Add(new(sample, boot.Length == 0 ? null : boot));
+        }
+        return entries;
+    }
+
+    private static MonitorSample ReadSample(BinaryReader reader, Func<string> text, int version,
+        DateTimeOffset timestamp, long moment, ref int remainingProcesses)
+    {
+        var cpu = ReadNumber(reader);
+        if (cpu > 100) throw new InvalidDataException("Invalid machine CPU.");
+        var unavailable = Count(reader, 1_000_000); var compacted = Count(reader, 1_000_000);
+        var gap = reader.ReadBoolean(); var independent = reader.ReadBoolean();
+        var seconds = reader.ReadDouble(); var capacity = reader.ReadInt64();
+        if (!double.IsFinite(seconds) || seconds is < 0 or > 5 || capacity < 0) throw new InvalidDataException("Invalid sample interval.");
+        var resources = ReadResources(reader, text, version);
+        var processors = ReadProcessorPercents(reader, version);
+        var processes = ReadProcesses(reader, text, ref remainingProcesses);
+        return new(timestamp, cpu, processes, unavailable, gap, moment)
+        {
+            IndependentProcessReadings = independent, CompactedProcesses = compacted,
+            LogicalProcessorPercents = processors, IntervalSeconds = seconds, IntervalCpuTicks = capacity, Resources = resources
+        };
+    }
+
+    private static double?[]? ReadProcessorPercents(BinaryReader reader, int version)
+    {
+        if (version < 4 || !reader.ReadBoolean()) return null;
+        var count = Count(reader, 256);
+        if (count == 0) throw new InvalidDataException("Invalid processor count.");
+        var processors = new double?[count];
+        for (var core = 0; core < count; core++)
+        {
+            processors[core] = ReadNumber(reader);
+            if (processors[core] > 100) throw new InvalidDataException("Invalid processor utilization.");
+        }
+        return processors;
+    }
+
+    private static ProcessUsage[] ReadProcesses(BinaryReader reader, Func<string> text, ref int remainingProcesses)
+    {
+        var processes = new ProcessUsage[Count(reader, remainingProcesses)];
+        remainingProcesses -= processes.Length;
+        var identities = new HashSet<ProcessLifetimeIdentity>();
+        for (var i = 0; i < processes.Length; i++)
+        {
+            var process = ReadProcess(reader, text);
+            if (!identities.Add(process.Identity)) throw new InvalidDataException("Duplicate process lifetime.");
+            processes[i] = process;
+        }
+        return processes;
+    }
+
+    private static ProcessUsage ReadProcess(BinaryReader reader, Func<string> text)
+    {
+        var pid = reader.ReadInt32(); var token = reader.ReadInt64();
+        DateTimeOffset? start = reader.ReadBoolean() ? ReadTime(reader) : null;
+        var name = text(); var image = text(); var parent = reader.ReadInt32();
+        var available = reader.ReadBoolean(); var cpu = ReadNumber(reader);
+        var resident = ReadUnsigned(reader); var io = ReadNumber(reader);
+        long? threads = reader.ReadBoolean() ? reader.ReadInt64() : null;
+        if (pid <= 0 || token <= 0 || parent < 0 || cpu > 100 || available != (cpu is not null) || threads < 0)
+            throw new InvalidDataException("Invalid process observation.");
+        return new(pid, token, name, cpu ?? 0, resident, io)
+        {
+            LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, StartedAtUtc = start,
+            ImagePath = image, ParentProcessId = parent, CpuAvailable = available, ThreadCount = threads
+        };
+    }
+
+    private static HistoryLoadResult RestoreEntries(List<MacHistoryEntry> entries, long savedFrequency,
+        int retentionSeconds, DateTimeOffset now, long monotonicNow, long frequency)
+    {
+        if (entries.Count == 0) return new([]);
+        var last = entries[^1].Sample;
+        var sinceLast = (now - last.Timestamp).TotalSeconds;
+        if (sinceLast < -5) return new([], Error: "Saved history is ahead of the current clock and was ignored.");
+        sinceLast = Math.Max(0, sinceLast);
+        var ages = entries.Select(entry => (Entry: entry, Age: sinceLast +
+            (last.MonotonicTimestamp - entry.Sample.MonotonicTimestamp) / (double)savedFrequency))
+            .Where(item => item.Age < retentionSeconds).ToArray();
+        if (ages.Length == 0) return new([]);
+        // After reboot, old history may predate this boot's uptime. Use a positive virtual clock for both
+        // restored samples and future live frames rather than mixing negative ticks with wall-time fallbacks.
+        var offset = Math.Max(0, checked((long)Math.Ceiling(ages[0].Age * frequency) + frequency - monotonicNow));
+        var restored = new List<MacHistoryEntry>();
+        var keys = new Dictionary<SampleKey, SampleKey>();
+        foreach (var (entry, age) in ages)
+        {
+            var sample = entry.Sample with { MonotonicTimestamp = checked(monotonicNow + offset - (long)Math.Round(age * frequency)) };
+            if (restored.Count > 0 && sample.MonotonicTimestamp <= restored[^1].Sample.MonotonicTimestamp)
+                throw new InvalidDataException("Saved intervals cannot be represented on this clock.");
+            restored.Add(entry with { Sample = sample }); keys.Add(SampleKey.Of(entry.Sample), SampleKey.Of(sample));
+        }
+        return new(restored, offset, keys);
+    }
+
+    private static HistoryLoadResult PreserveInvalidHistory(string path, Exception ex)
+    {
+        var invalid = path + $".invalid-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
+        try { File.Move(path, invalid); }
+        catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
+        { return new([], Error: $"Could not read or preserve history: {ex.Message}", CanSave: false); }
+        return new([], Error: $"Saved history was invalid and preserved at {invalid}");
     }
 
     private static void WriteResources(BinaryWriter w, ResourceSample r, Dictionary<string, int> text)
@@ -252,20 +236,8 @@ public static class MacHistoryStore
         WriteNumber(w, r.DiskReadBytesPerSecond); WriteNumber(w, r.DiskWriteBytesPerSecond);
         WriteUnsigned(w, r.SecondaryDiskTotalBytes);
         WriteNumber(w, r.DiskActivePercent); WriteNumber(w, r.SecondaryDiskActivePercent);
-        w.Write(r.NetworkProbe is not null);
-        if (r.NetworkProbe is { } probe)
-        {
-            ValidateProbe(probe); w.Write(text[probe.Target]); w.Write((byte)probe.Outcome);
-            w.Write(probe.RoundTripMilliseconds is not null); if (probe.RoundTripMilliseconds is { } latency) w.Write(latency);
-        }
-        if (r.CpuTemperature is null && r.GpuThermals.Count == 0 && r.ThermalZones.Count == 0 && r.DiskTemperatureCelsius is null &&
-            r.SecondaryDiskTemperatureCelsius is null && r.DiskTemperature is null && r.SecondaryDiskTemperature is null && r.CpuPerformanceLimitPercent is null && r.CpuPerformanceLimitFlags is null && r.GpuGraphicsClockMhz is null)
-        { w.Write(0); return; }
-        var thermal = ThermalHistory.From(r);
-        if (!thermal.Valid()) throw new InvalidDataException("Invalid historical sensors.");
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(thermal);
-        if (bytes.Length > 65536) throw new InvalidDataException("Historical sensors exceed size limit.");
-        w.Write(bytes.Length); w.Write(bytes);
+        WriteNetworkProbe(w, r.NetworkProbe, text);
+        WriteThermalHistory(w, r);
     }
     private static ResourceSample ReadResources(BinaryReader r, Func<string> text, int version)
     {
@@ -341,5 +313,110 @@ public static class MacHistoryStore
         public override void Flush() => inner.Flush();
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
+    }
+
+    private static Dictionary<string, int> BuildStringTable(IReadOnlyList<MacHistoryEntry> entries)
+    {
+        var strings = new Dictionary<string, int>(StringComparer.Ordinal) { [""] = 0 };
+        void Add(string? text) { if (text is not null && !strings.ContainsKey(text)) strings.Add(text, strings.Count); }
+        foreach (var entry in entries)
+        {
+            Add(entry.BootId);
+            var resource = entry.Sample.Resources;
+            Add(resource.DiskName); Add(resource.NetworkName); Add(resource.NetworkId); Add(resource.SecondaryDiskName);
+            Add(resource.NetworkProbe?.Target);
+            Add(resource.GpuId); Add(resource.GpuName); Add(resource.GpuEngine);
+            foreach (var process in entry.Sample.Processes) { Add(process.Name); Add(process.ImagePath); }
+        }
+        if (strings.Count > 65_536) throw new InvalidDataException("Too many history strings.");
+        return strings;
+    }
+
+    private static void WriteStrings(BinaryWriter writer, Dictionary<string, int> strings)
+    {
+        writer.Write(strings.Count);
+        var stringBytes = 0;
+        foreach (var text in strings.Keys)
+        {
+            var bytes = Encoding.UTF8.GetBytes(text);
+            stringBytes = checked(stringBytes + bytes.Length);
+            if (bytes.Length > 16384 || stringBytes > 16 << 20) throw new InvalidDataException("History strings exceed their bounds.");
+            writer.Write(bytes.Length); writer.Write(bytes);
+        }
+    }
+
+    private static void WriteProcessors(BinaryWriter writer, IReadOnlyList<double?>? processors)
+    {
+        writer.Write(processors is not null);
+        if (processors is not null)
+        {
+            if (processors.Count is 0 or > 256) throw new InvalidDataException("Invalid processor count.");
+            writer.Write(processors.Count);
+            foreach (var value in processors)
+            {
+                if (value is { } number && (!double.IsFinite(number) || number is < 0 or > 100))
+                    throw new InvalidDataException("Invalid processor utilization.");
+                WriteNumber(writer, value);
+            }
+        }
+    }
+
+    private static void WriteProcess(BinaryWriter writer, ProcessUsage process, Dictionary<string, int> strings)
+    {
+        if (process.LifetimeDomain != ProcessLifetimeDomain.UnixMicroseconds)
+            throw new InvalidDataException("Only Mac Unix-microsecond process identities can be saved.");
+        writer.Write(process.ProcessId); writer.Write(process.CreationTicks);
+        writer.Write(process.StartedAtUtc is not null);
+        if (process.StartedAtUtc is { } start) WriteTime(writer, start);
+        writer.Write(strings[process.Name]); writer.Write(strings[process.ImagePath]);
+        writer.Write(process.ParentProcessId); writer.Write(process.CpuAvailable);
+        WriteNumber(writer, process.ObservedCpuPercent);
+        WriteUnsigned(writer, process.WorkingSetBytes); WriteNumber(writer, process.IoBytesPerSecond);
+        writer.Write(process.ThreadCount is not null);
+        if (process.ThreadCount is { } threads) writer.Write(threads);
+    }
+
+    private static void WriteEntries(BinaryWriter writer, IReadOnlyList<MacHistoryEntry> entries, Dictionary<string, int> strings)
+    {
+        writer.Write(entries.Count);
+        long previous = 0;
+        foreach (var entry in entries)
+        {
+            var sample = entry.Sample;
+            if (sample.MonotonicTimestamp <= previous) throw new InvalidDataException("History is not chronological.");
+            previous = sample.MonotonicTimestamp;
+            writer.Write(strings[entry.BootId ?? ""]);
+            WriteTime(writer, sample.Timestamp); writer.Write(sample.MonotonicTimestamp);
+            WriteNumber(writer, sample.TotalCpuPercent);
+            writer.Write(sample.UnavailableProcesses); writer.Write(sample.CompactedProcesses);
+            writer.Write(sample.IsGap); writer.Write(sample.IndependentProcessReadings);
+            writer.Write(sample.IntervalSeconds); writer.Write(sample.IntervalCpuTicks);
+            WriteResources(writer, sample.Resources, strings);
+            WriteProcessors(writer, sample.LogicalProcessorPercents);
+            writer.Write(sample.Processes.Count);
+            foreach (var process in sample.Processes) WriteProcess(writer, process, strings);
+        }
+    }
+
+    private static void WriteNetworkProbe(BinaryWriter w, NetworkProbeReading? probe, Dictionary<string, int> text)
+    {
+        w.Write(probe is not null);
+        if (probe is not null)
+        {
+            ValidateProbe(probe); w.Write(text[probe.Target]); w.Write((byte)probe.Outcome);
+            w.Write(probe.RoundTripMilliseconds is not null); if (probe.RoundTripMilliseconds is { } latency) w.Write(latency);
+        }
+    }
+
+    private static void WriteThermalHistory(BinaryWriter w, ResourceSample r)
+    {
+        if (r.CpuTemperature is null && r.GpuThermals.Count == 0 && r.ThermalZones.Count == 0 && r.DiskTemperatureCelsius is null &&
+            r.SecondaryDiskTemperatureCelsius is null && r.DiskTemperature is null && r.SecondaryDiskTemperature is null && r.CpuPerformanceLimitPercent is null && r.CpuPerformanceLimitFlags is null && r.GpuGraphicsClockMhz is null)
+        { w.Write(0); return; }
+        var thermal = ThermalHistory.From(r);
+        if (!thermal.Valid()) throw new InvalidDataException("Invalid historical sensors.");
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(thermal);
+        if (bytes.Length > 65536) throw new InvalidDataException("Historical sensors exceed size limit.");
+        w.Write(bytes.Length); w.Write(bytes);
     }
 }

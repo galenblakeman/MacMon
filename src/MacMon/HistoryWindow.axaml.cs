@@ -87,40 +87,9 @@ public sealed partial class HistoryWindow : Window
         _refreshing = true;
         try
         {
-            MetricChoice.SelectedIndex = Math.Max(0, Array.IndexOf(Metrics, _workspace.Metric));
-            var metric = ChartMetrics[MetricChoice.SelectedIndex];
-            Timeline.Mode = ThermalMetrics.IsTemperature(_workspace.Metric) ? ResourceChartMode.Temperatures : ResourceChartMode.Focus;
-            Timeline.SensorsEnabled = true; Timeline.Fahrenheit = _fahrenheit;
-            Timeline.ShowHistoryProbeTimeouts = _workspace.Metric == CaptureMetric.Network;
-            SelectedProbeDetails.IsVisible = Timeline.ShowHistoryProbeTimeouts;
-            SelectedProbeDetails.Text = Timeline.ShowHistoryProbeTimeouts ? NetworkInvestigation.Probe(_workspace.Samples, _workspace.Index) : "";
-            Timeline.FocusMetric = metric; Timeline.VisibleMetrics = 1 << metric;
-            Timeline.RangeSeconds = Math.Max(120, (int)Math.Ceiling(_workspace.Samples.Count == 0 ? 0 :
-                (_workspace.Samples[^1].Timestamp - _workspace.Samples[0].Timestamp).TotalSeconds));
-            Timeline.SelectedTimestamp = _workspace.Selected?.MonotonicTimestamp;
-            Timeline.Update(_workspace.Samples);
-            ObservationSlider.Maximum = Math.Max(1, _workspace.Samples.Count - 1); ObservationSlider.Value = _workspace.Index;
-            ObservationSlider.IsEnabled = _workspace.Samples.Count > 1;
-            Previous.IsEnabled = _workspace.Index > 0; Next.IsEnabled = _workspace.Index + 1 < _workspace.Samples.Count;
-            SaveIncident.IsEnabled = ExportIncident.IsEnabled = CopyIncident.IsEnabled = _workspace.Selected is not null && !_busy;
-            Coverage.Text = _workspace.Coverage;
-            if (_workspace.Recording.Trigger is { } trigger)
-            {
-                var rule = new CaptureRuleSetting(trigger.Metric, true, trigger.Threshold, trigger.HoldSeconds) { Target = trigger.Target };
-                var value = rule.IsNetwork ? trigger.Value / 8 : trigger.Value;
-                var unit = rule.IsNetwork ? "MB/s" : rule.IsMemory ? "MiB" : rule.IsProcessCpu ? "% of one core" : "%";
-                Coverage.Text += "\n" + UiText.Format("Rule: {0} · Peak: {1} · Target: {2}", MacCaptureReports.MetricLabel(trigger.Metric),
-                    $"{value:F1} {UiText.Get(unit)}", trigger.Target.Length > 0 ? trigger.Target : UiText.Get("System"));
-            }
-            if (_workspace.Selected is { } sensorSample)
-            {
-                Coverage.Text += "\n" + string.Join(" · ", new[] { 0, 4, 3, 5 }.Select(m => UiText.Get(ResourceCharts.Names[m]) + " " + SensorPresentation.Temperature(SensorPresentation.Value(sensorSample, m), _fahrenheit)));
-                if (sensorSample.Resources.CpuTemperature is { } cpu)
-                    Coverage.Text += "\n" + UiText.Get(cpu.SensorName) + " · " + cpu.Source;
-            }
-            ToolTip.SetTip(Coverage, Coverage.Text);
-            SelectedTime.Text = _workspace.Selected?.Timestamp.ToLocalTime().ToString("F", CultureInfo.CurrentCulture) ?? UiText.Get("No retained observations");
-            Source.Text = UiText.Get(_openedRecording ? "Saved incident · read only" : "Retained history");
+            RefreshTimeline();
+            RefreshObservationNavigation();
+            RefreshObservationSummary();
             if (_workspace.Compare() is not { } comparison)
             {
                 ComparisonSummary.Text = TrafficDetails.Text = LifecycleDetails.Text = "";
@@ -128,37 +97,9 @@ public sealed partial class HistoryWindow : Window
                 MomentProcesses.ItemsSource = _momentRows = [];
                 return;
             }
-            ComparisonSummary.Text = UiText.Format("Before: {0} · During: {1} · After: {2}",
-                Reading(comparison.Before), Reading(comparison.During), Reading(comparison.After));
-            _comparisonRows = comparison.Processes.Select(row => new HistoryComparisonRow(row.Process.Name,
-                row.Process.ProcessId, row.Process.ImagePath, Reading(row.Before, true), Reading(row.During, true),
-                Reading(row.After, true), row.Change is { } delta
-                    ? (delta > 0 ? "+" : delta < 0 ? "−" : "") + Value(Math.Abs(delta), true) : "—")).ToArray();
-            ProcessComparison.ItemsSource = _comparisonRows;
-            var selected = _workspace.Selected!;
-            var capture = _workspace.Traffic.GetValueOrDefault(SampleKey.Of(selected));
-            var rates = IncidentTimeline.ProcessReadings(selected, CaptureMetric.Network, capture)
-                .ToDictionary(row => (row.Process.Identity, row.Process.ImagePath), row => row.Value);
-            _momentRows = IncidentTimeline.Contributors(selected, _workspace.Metric, capture).Select(process =>
-                new HistoryMomentRow(process.Name, process.ProcessId, process.ImagePath,
-                    Percent(process.ObservedCpuPercent), TableUnits.Memory(process.WorkingSetBytes),
-                    TableUnits.IoRate(process.IoBytesPerSecond), Percent(process.GpuPercent),
-                    TableUnits.IoRate(rates.GetValueOrDefault((process.Identity, process.ImagePath)))) { Process = process }).ToArray();
-            if (_eventMappings.FirstOrDefault(row => row.Event == _selectedEvent)?.LinkedProcess is { } linked &&
-                !_momentRows.Any(row => row.Process?.Identity == linked.Identity && row.Path == linked.ImagePath))
-                _momentRows = [.. _momentRows, new HistoryMomentRow(linked.Name, linked.ProcessId, linked.ImagePath,
-                    "—", "—", "—", "—", "—") { Process = linked }];
-            MomentProcesses.ItemsSource = _momentRows;
-            TrafficDetails.Text = _workspace.Selected is { } sample && _workspace.Traffic.TryGetValue(SampleKey.Of(sample), out var traffic)
-                ? TrafficText(traffic) : UiText.Get("No retained traffic observation");
-            if (_workspace.Selected is { } networkSample)
-                TrafficDetails.Text = NetworkInvestigation.Summary(networkSample) + "\n" + NetworkInvestigation.Probe(_workspace.Samples, _workspace.Index) +
-                    "\n\n" + TrafficDetails.Text;
-            var observation = _workspace.Recording.Observations[_workspace.Index];
-            LifecycleDetails.Text = observation.Started is null || observation.Stopped is null
-                ? UiText.Get("Process starts and stops are unknown for incomplete or compacted observations.")
-                : UiText.Format("Started: {0}\nStopped: {1}", string.Join(", ", observation.Started.Select(p => p.Name)),
-                    string.Join(", ", observation.Stopped.Select(p => p.Name)));
+            RefreshComparison(comparison);
+            RefreshMomentProcesses();
+            RefreshTrafficAndLifecycle();
         }
         finally { _refreshing = false; RefreshDiskIo(); RefreshNetworkIo(); RefreshEvents(); RefreshHistoryShortcuts(); }
     }
@@ -288,6 +229,99 @@ public sealed partial class HistoryWindow : Window
         { OperationStatus.Text = UiText.Format("Could not open or save incident: {0}", ex.Message); }
         finally { _busy = false; SaveIncident.IsEnabled = ExportIncident.IsEnabled = CopyIncident.IsEnabled = _workspace.Selected is not null; OpenIncident.IsEnabled = true; OpenSaved.IsEnabled = SavedIncidents.SelectedItem is SavedIncident;
             RefreshHistory.IsEnabled = SavedSurface.IsVisible || _reload is not null; UpdateTrendAction(); RefreshHistoryShortcuts(); }
+    }
+    private void RefreshTimeline()
+    {
+        MetricChoice.SelectedIndex = Math.Max(0, Array.IndexOf(Metrics, _workspace.Metric));
+        var metric = ChartMetrics[MetricChoice.SelectedIndex];
+        Timeline.Mode = ThermalMetrics.IsTemperature(_workspace.Metric) ? ResourceChartMode.Temperatures : ResourceChartMode.Focus;
+        Timeline.SensorsEnabled = true; Timeline.Fahrenheit = _fahrenheit;
+        Timeline.ShowHistoryProbeTimeouts = _workspace.Metric == CaptureMetric.Network;
+        SelectedProbeDetails.IsVisible = Timeline.ShowHistoryProbeTimeouts;
+        SelectedProbeDetails.Text = Timeline.ShowHistoryProbeTimeouts ? NetworkInvestigation.Probe(_workspace.Samples, _workspace.Index) : "";
+        Timeline.FocusMetric = metric; Timeline.VisibleMetrics = 1 << metric;
+        Timeline.RangeSeconds = Math.Max(120, (int)Math.Ceiling(_workspace.Samples.Count == 0 ? 0 :
+            (_workspace.Samples[^1].Timestamp - _workspace.Samples[0].Timestamp).TotalSeconds));
+        Timeline.SelectedTimestamp = _workspace.Selected?.MonotonicTimestamp;
+        Timeline.Update(_workspace.Samples);
+    }
+
+    private void RefreshObservationNavigation()
+    {
+        ObservationSlider.Maximum = Math.Max(1, _workspace.Samples.Count - 1); ObservationSlider.Value = _workspace.Index;
+        ObservationSlider.IsEnabled = _workspace.Samples.Count > 1;
+        Previous.IsEnabled = _workspace.Index > 0; Next.IsEnabled = _workspace.Index + 1 < _workspace.Samples.Count;
+        SaveIncident.IsEnabled = ExportIncident.IsEnabled = CopyIncident.IsEnabled = _workspace.Selected is not null && !_busy;
+    }
+
+    private void RefreshObservationSummary()
+    {
+        Coverage.Text = _workspace.Coverage;
+        AppendTriggerSummary();
+        if (_workspace.Selected is { } sensorSample)
+        {
+            Coverage.Text += "\n" + string.Join(" · ", new[] { 0, 4, 3, 5 }.Select(m => UiText.Get(ResourceCharts.Names[m]) + " " + SensorPresentation.Temperature(SensorPresentation.Value(sensorSample, m), _fahrenheit)));
+            if (sensorSample.Resources.CpuTemperature is { } cpu)
+                Coverage.Text += "\n" + UiText.Get(cpu.SensorName) + " · " + cpu.Source;
+        }
+        ToolTip.SetTip(Coverage, Coverage.Text);
+        SelectedTime.Text = _workspace.Selected?.Timestamp.ToLocalTime().ToString("F", CultureInfo.CurrentCulture) ?? UiText.Get("No retained observations");
+        Source.Text = UiText.Get(_openedRecording ? "Saved incident · read only" : "Retained history");
+    }
+
+    private void AppendTriggerSummary()
+    {
+        if (_workspace.Recording.Trigger is { } trigger)
+        {
+            var rule = new CaptureRuleSetting(trigger.Metric, true, trigger.Threshold, trigger.HoldSeconds) { Target = trigger.Target };
+            var value = rule.IsNetwork ? trigger.Value / 8 : trigger.Value;
+            var unit = rule.IsNetwork ? "MB/s" : rule.IsMemory ? "MiB" : rule.IsProcessCpu ? "% of one core" : "%";
+            Coverage.Text += "\n" + UiText.Format("Rule: {0} · Peak: {1} · Target: {2}", MacCaptureReports.MetricLabel(trigger.Metric),
+                $"{value:F1} {UiText.Get(unit)}", trigger.Target.Length > 0 ? trigger.Target : UiText.Get("System"));
+        }
+    }
+
+    private void RefreshComparison(IncidentTimeline.Comparison comparison)
+    {
+        ComparisonSummary.Text = UiText.Format("Before: {0} · During: {1} · After: {2}",
+            Reading(comparison.Before), Reading(comparison.During), Reading(comparison.After));
+        _comparisonRows = comparison.Processes.Select(row => new HistoryComparisonRow(row.Process.Name,
+            row.Process.ProcessId, row.Process.ImagePath, Reading(row.Before, true), Reading(row.During, true),
+            Reading(row.After, true), row.Change is { } delta
+                ? (delta > 0 ? "+" : delta < 0 ? "−" : "") + Value(Math.Abs(delta), true) : "—")).ToArray();
+        ProcessComparison.ItemsSource = _comparisonRows;
+    }
+
+    private void RefreshMomentProcesses()
+    {
+        var selected = _workspace.Selected!;
+        var capture = _workspace.Traffic.GetValueOrDefault(SampleKey.Of(selected));
+        var rates = IncidentTimeline.ProcessReadings(selected, CaptureMetric.Network, capture)
+            .ToDictionary(row => (row.Process.Identity, row.Process.ImagePath), row => row.Value);
+        _momentRows = IncidentTimeline.Contributors(selected, _workspace.Metric, capture).Select(process =>
+            new HistoryMomentRow(process.Name, process.ProcessId, process.ImagePath,
+                Percent(process.ObservedCpuPercent), TableUnits.Memory(process.WorkingSetBytes),
+                TableUnits.IoRate(process.IoBytesPerSecond), Percent(process.GpuPercent),
+                TableUnits.IoRate(rates.GetValueOrDefault((process.Identity, process.ImagePath)))) { Process = process }).ToArray();
+        if (_eventMappings.FirstOrDefault(row => row.Event == _selectedEvent)?.LinkedProcess is { } linked &&
+            !_momentRows.Any(row => row.Process?.Identity == linked.Identity && row.Path == linked.ImagePath))
+            _momentRows = [.. _momentRows, new HistoryMomentRow(linked.Name, linked.ProcessId, linked.ImagePath,
+                "—", "—", "—", "—", "—") { Process = linked }];
+        MomentProcesses.ItemsSource = _momentRows;
+    }
+
+    private void RefreshTrafficAndLifecycle()
+    {
+        TrafficDetails.Text = _workspace.Selected is { } sample && _workspace.Traffic.TryGetValue(SampleKey.Of(sample), out var traffic)
+            ? TrafficText(traffic) : UiText.Get("No retained traffic observation");
+        if (_workspace.Selected is { } networkSample)
+            TrafficDetails.Text = NetworkInvestigation.Summary(networkSample) + "\n" + NetworkInvestigation.Probe(_workspace.Samples, _workspace.Index) +
+                "\n\n" + TrafficDetails.Text;
+        var observation = _workspace.Recording.Observations[_workspace.Index];
+        LifecycleDetails.Text = observation.Started is null || observation.Stopped is null
+            ? UiText.Get("Process starts and stops are unknown for incomplete or compacted observations.")
+            : UiText.Format("Started: {0}\nStopped: {1}", string.Join(", ", observation.Started.Select(p => p.Name)),
+                string.Join(", ", observation.Stopped.Select(p => p.Name)));
     }
 }
 

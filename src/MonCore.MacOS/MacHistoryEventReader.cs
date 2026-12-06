@@ -89,34 +89,14 @@ public sealed class MacHistoryEventReader
     }
     private async Task<(List<IncidentEvent>, IncidentEventCoverageStatus, bool)> ReadLogs(DateTimeOffset start, DateTimeOffset end, CancellationToken token)
     {
-        var rows = new List<IncidentEvent>(); var status = IncidentEventCoverageStatus.Complete;
+        var rows = new List<IncidentEvent>();
         Task<string>? query = null;
         try
         {
             query = _logs(start, end, token);
             var text = await query.WaitAsync(token).ConfigureAwait(false);
             if (text.Length > 1024 * 1024) throw new LogLimitException();
-            var limited = false;
-            using var lines = new StringReader(text); string? line;
-            while ((line = lines.ReadLine()) is not null)
-            {
-                token.ThrowIfCancellationRequested(); if (string.IsNullOrWhiteSpace(line)) continue;
-                if (rows.Count >= 250) { limited = true; break; }
-                try
-                {
-                    using var json = JsonDocument.Parse(line); var root = json.RootElement;
-                    if (!root.TryGetProperty("timestamp", out var stamp) || !MacDiagnosticReports.TryTime(stamp.GetString(), out var time) || time < start || time > end) continue;
-                    var kind = root.TryGetProperty("messageType", out var type) ? type.ToString() : "";
-                    if (!kind.Equals("Error", StringComparison.OrdinalIgnoreCase) && !kind.Equals("Fault", StringComparison.OrdinalIgnoreCase) && kind is not ("16" or "17")) continue;
-                    var message = root.TryGetProperty("eventMessage", out var value) ? value.GetString() : null;
-                    if (string.IsNullOrWhiteSpace(message)) continue;
-                    var producer = root.TryGetProperty("processImagePath", out var path) && path.ValueKind == JsonValueKind.String
-                        ? MacDiagnosticReports.Clean(Path.GetFileName(path.GetString()), 64) : "";
-                    rows.Add(new(time, "macOS Unified log", kind.Equals("Fault", StringComparison.OrdinalIgnoreCase) || kind == "17" ? 17 : 16,
-                        IncidentEventLevel.Error, MacDiagnosticReports.Clean((producer.Length > 0 ? producer + " · " : "") + message, 300)));
-                }
-                catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException) { status = IncidentEventCoverageStatus.Unreadable; }
-            }
+            var (status, limited) = ParseLogLines(text, rows, start, end, token);
             return (rows, status, limited);
         }
         catch (LogLimitException) { return (rows, IncidentEventCoverageStatus.Unreadable, true); }
@@ -157,5 +137,43 @@ public sealed class MacHistoryEventReader
         while ((count = await reader.ReadAsync(buffer.AsMemory(), token)) > 0)
         { if (text.Length + count > limit) throw new LogLimitException(); text.Append(buffer, 0, count); }
         return text.ToString();
+    }
+
+    private static (IncidentEventCoverageStatus, bool) ParseLogLines(string text, List<IncidentEvent> rows,
+        DateTimeOffset start, DateTimeOffset end, CancellationToken token)
+    {
+        var status = IncidentEventCoverageStatus.Complete;
+        var limited = false;
+        using var lines = new StringReader(text); string? line;
+        while ((line = lines.ReadLine()) is not null)
+        {
+            token.ThrowIfCancellationRequested(); if (string.IsNullOrWhiteSpace(line)) continue;
+            if (rows.Count >= 250) { limited = true; break; }
+            try
+            {
+                if (ParseLogLine(line, start, end) is { } item) rows.Add(item);
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException) { status = IncidentEventCoverageStatus.Unreadable; }
+        }
+        return (status, limited);
+    }
+
+    private static IncidentEvent? ParseLogLine(string line, DateTimeOffset start, DateTimeOffset end)
+    {
+        using var json = JsonDocument.Parse(line); var root = json.RootElement;
+        if (!root.TryGetProperty("timestamp", out var stamp) || !MacDiagnosticReports.TryTime(stamp.GetString(), out var time) || time < start || time > end) return null;
+        var kind = root.TryGetProperty("messageType", out var type) ? type.ToString() : "";
+        if (!kind.Equals("Error", StringComparison.OrdinalIgnoreCase) && !kind.Equals("Fault", StringComparison.OrdinalIgnoreCase) && kind is not ("16" or "17")) return null;
+        return LogEvent(root, time, kind);
+    }
+
+    private static IncidentEvent? LogEvent(JsonElement root, DateTimeOffset time, string kind)
+    {
+        var message = root.TryGetProperty("eventMessage", out var value) ? value.GetString() : null;
+        if (string.IsNullOrWhiteSpace(message)) return null;
+        var producer = root.TryGetProperty("processImagePath", out var path) && path.ValueKind == JsonValueKind.String
+            ? MacDiagnosticReports.Clean(Path.GetFileName(path.GetString()), 64) : "";
+        return new(time, "macOS Unified log", kind.Equals("Fault", StringComparison.OrdinalIgnoreCase) || kind == "17" ? 17 : 16,
+            IncidentEventLevel.Error, MacDiagnosticReports.Clean((producer.Length > 0 ? producer + " · " : "") + message, 300));
     }
 }

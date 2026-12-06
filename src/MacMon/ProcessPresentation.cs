@@ -36,16 +36,32 @@ public static class ProcessPresentation
         if (grouped && sort == ProcessSort.Memory)
             live = live.OrderByDescending(process => process.WorkingSetBytes).ThenBy(process => process.ProcessId);
         var pinned = pins.Resolve(latest, ranking.Processes, grouped, historical);
-        var matching = pinned.Select(pin => new ProcessRow(pin.Usage, true, pin.State, grouped) { CanPin = canPin })
-            .Concat(pinnedOnly ? [] : live.Where(process => !pins.Contains(process, grouped))
-                .Select(process => new ProcessRow(process, false, PinnedProcessState.Present, grouped) { CanPin = canPin }))
-            .Where(row => (!appsOnly || TablePresentation.ApplicationBundle(row.Process.ImagePath) is not null) &&
-                (string.IsNullOrWhiteSpace(search) || TableInteractions.Matches(row.Process, search)));
+        var matching = MatchingRows(pinned, live, pins, grouped, pinnedOnly, canPin, appsOnly, search);
         var ordered = TablePresentation.Sort(matching, sort, order, ascending).ToArray();
         var maximum = TablePresentation.NormalizeLimit(limit);
         var rows = maximum == 0 ? ordered : ordered.Where(row => row.Pinned)
             .Concat(ordered.Where(row => !row.Pinned).Take(maximum)).ToArray();
-        var end = latest.MonotonicTimestamp;
+        AttachTrails(rows, history, latest, sort, KeyOf);
+        return rows;
+    }
+
+    private static void AttachTrails(ProcessRow[] rows, IReadOnlyList<MonitorSample> history, MonitorSample latest, ProcessSort sort, Func<ProcessUsage, Key> keyOf)
+    {
+        var timeline = TrailTimeline(history, latest.MonotonicTimestamp);
+        var indexes = new Dictionary<Key, int>(rows.Length);
+        var trails = new double?[rows.Length][];
+        for (var i = 0; i < rows.Length; i++)
+        {
+            indexes.Add(keyOf(rows[i].Process), i);
+            trails[i] = new double?[timeline.Count];
+        }
+        FillTrails(timeline, indexes, trails, sort, keyOf);
+        var maximumTrail = sort == ProcessSort.Cpu ? 100 : Math.Max(1, trails.SelectMany(values => values).Max() ?? 1);
+        for (var i = 0; i < rows.Length; i++) rows[i] = rows[i] with { Trail = new(trails[i], maximumTrail) };
+    }
+
+    private static List<MonitorSample?> TrailTimeline(IReadOnlyList<MonitorSample> history, long end)
+    {
         var timeline = new List<MonitorSample?>();
         long previousTime = 0;
         foreach (var sample in history)
@@ -56,21 +72,19 @@ public static class ProcessPresentation
             previousTime = sample.MonotonicTimestamp;
             timeline.Add(sample);
         }
-        var indexes = new Dictionary<Key, int>(rows.Length);
-        var trails = new double?[rows.Length][];
-        for (var i = 0; i < rows.Length; i++)
-        {
-            indexes.Add(KeyOf(rows[i].Process), i);
-            trails[i] = new double?[timeline.Count];
-        }
-        var observed = new bool[rows.Length];
+        return timeline;
+    }
+
+    private static void FillTrails(List<MonitorSample?> timeline, Dictionary<Key, int> indexes, double?[][] trails, ProcessSort sort, Func<ProcessUsage, Key> keyOf)
+    {
+        var observed = new bool[trails.Length];
         for (var instant = 0; instant < timeline.Count; instant++)
         {
             if (timeline[instant] is not { } sample) continue;
             Array.Clear(observed);
             foreach (var process in sample.Processes)
             {
-                if (!indexes.TryGetValue(KeyOf(process), out var row)) continue;
+                if (!indexes.TryGetValue(keyOf(process), out var row)) continue;
                 double? value = sort switch
                 {
                     ProcessSort.Memory => process.WorkingSetBytes,
@@ -82,9 +96,15 @@ public static class ProcessPresentation
                 observed[row] = true;
             }
         }
-        var maximumTrail = sort == ProcessSort.Cpu ? 100 : Math.Max(1, trails.SelectMany(values => values).Max() ?? 1);
-        for (var i = 0; i < rows.Length; i++) rows[i] = rows[i] with { Trail = new(trails[i], maximumTrail) };
-        return rows;
+    }
+
+    private static IEnumerable<ProcessRow> MatchingRows(IReadOnlyList<PinnedProcess> pinned, IEnumerable<ProcessUsage> live, ProcessPins pins, bool grouped, bool pinnedOnly, bool canPin, bool appsOnly, string search)
+    {
+        return pinned.Select(pin => new ProcessRow(pin.Usage, true, pin.State, grouped) { CanPin = canPin })
+            .Concat(pinnedOnly ? [] : live.Where(process => !pins.Contains(process, grouped))
+                .Select(process => new ProcessRow(process, false, PinnedProcessState.Present, grouped) { CanPin = canPin }))
+            .Where(row => (!appsOnly || TablePresentation.ApplicationBundle(row.Process.ImagePath) is not null) &&
+                (string.IsNullOrWhiteSpace(search) || TableInteractions.Matches(row.Process, search)));
     }
 }
 

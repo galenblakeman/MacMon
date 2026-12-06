@@ -26,21 +26,12 @@ public static class MacDiagnosticReports
     {
         if (content.Length > 4 * 1024 * 1024) return null;
         content = content.TrimStart('\ufeff');
-        if (extension.Equals(".ips", StringComparison.OrdinalIgnoreCase))
-        {
-            var newline = content.IndexOf('\n');
-            if (newline < 0) return null;
-            using var header = JsonDocument.Parse(content[..newline]);
-            if (Text(header.RootElement, "bug_type") != "309") return null; // Stackshots (288) do not establish a crash or hang.
-            using var report = JsonDocument.Parse(content[(newline + 1)..]); var root = report.RootElement;
-            if (!TryTime(Text(root, "captureTime"), out var time)) return null;
-            var exception = Object(root, "exception"); var termination = Object(root, "termination");
-            var reason = string.Join(" · ", new[] { Text(exception, "type"), Text(exception, "signal"), Text(termination, "namespace"), Text(termination, "code") }.Where(v => v.Length > 0));
-            var kind = Text(root, "isNonFatal").Equals("true", StringComparison.OrdinalIgnoreCase) ||
-                       Text(root, "isSimulated").Equals("true", StringComparison.OrdinalIgnoreCase) ? "Diagnostic" : "Crash";
-            return Event(time, Text(root, "procName"), Text(Object(root, "bundleInfo"), "CFBundleShortVersionString"), reason, kind,
-                Text(root, "incident"));
-        }
+        if (extension.Equals(".ips", StringComparison.OrdinalIgnoreCase)) return ParseIps(content);
+        return ParseText(content, extension);
+    }
+
+    private static IncidentEvent? ParseText(string content, string extension)
+    {
         if (!new[] { ".crash", ".hang", ".spin" }.Contains(extension, StringComparer.OrdinalIgnoreCase)) return null;
         var fields = content.Split('\n').Take(300).Select(line => line.TrimEnd('\r')).Where(line => line.IndexOf(':') is > 0 and < 40)
             .GroupBy(line => line[..line.IndexOf(':')].Trim(), StringComparer.OrdinalIgnoreCase)
@@ -50,8 +41,7 @@ public static class MacDiagnosticReports
         if (app.LastIndexOf(" [", StringComparison.Ordinal) is var pid && pid >= 0) app = app[..pid];
         var hang = extension.Equals(".hang", StringComparison.OrdinalIgnoreCase) || fields.GetValueOrDefault("Event")?.Equals("hang", StringComparison.OrdinalIgnoreCase) == true;
         if (extension.Equals(".spin", StringComparison.OrdinalIgnoreCase) && !hang) return null;
-        return Event(stamp, app, fields.GetValueOrDefault("Version") ?? "", hang ? "Not responding" :
-            fields.GetValueOrDefault("Exception Type") ?? fields.GetValueOrDefault("Termination Reason") ?? "Unknown exception",
+        return Event(stamp, app, fields.GetValueOrDefault("Version") ?? "", TextReason(fields, hang),
             hang ? "Hang" : "Crash", fields.GetValueOrDefault("Incident Identifier") ?? "");
     }
 
@@ -80,4 +70,23 @@ public static class MacDiagnosticReports
         }
         catch (JsonException) { return null; }
     }
+
+    private static IncidentEvent? ParseIps(string content)
+    {
+        var newline = content.IndexOf('\n');
+        if (newline < 0) return null;
+        using var header = JsonDocument.Parse(content[..newline]);
+        if (Text(header.RootElement, "bug_type") != "309") return null; // Stackshots (288) do not establish a crash or hang.
+        using var report = JsonDocument.Parse(content[(newline + 1)..]); var root = report.RootElement;
+        if (!TryTime(Text(root, "captureTime"), out var time)) return null;
+        var exception = Object(root, "exception"); var termination = Object(root, "termination");
+        var reason = string.Join(" · ", new[] { Text(exception, "type"), Text(exception, "signal"), Text(termination, "namespace"), Text(termination, "code") }.Where(v => v.Length > 0));
+        var kind = Text(root, "isNonFatal").Equals("true", StringComparison.OrdinalIgnoreCase) ||
+                   Text(root, "isSimulated").Equals("true", StringComparison.OrdinalIgnoreCase) ? "Diagnostic" : "Crash";
+        return Event(time, Text(root, "procName"), Text(Object(root, "bundleInfo"), "CFBundleShortVersionString"), reason, kind,
+            Text(root, "incident"));
+    }
+
+    private static string TextReason(Dictionary<string, string> fields, bool hang) => hang ? "Not responding" :
+        fields.GetValueOrDefault("Exception Type") ?? fields.GetValueOrDefault("Termination Reason") ?? "Unknown exception";
 }

@@ -47,45 +47,43 @@ internal static class DarwinTrafficProtocol
         while (!bytes.IsEmpty)
         {
             if (bytes.Length < 16) throw new InvalidDataException("Truncated nstat header.");
-            var context = BinaryPrimitives.ReadUInt64LittleEndian(bytes);
-            var type = BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..]);
             var length = BinaryPrimitives.ReadUInt16LittleEndian(bytes[12..]);
-            var flags = BinaryPrimitives.ReadUInt16LittleEndian(bytes[14..]);
             if (length < 16 || length > bytes.Length) throw new InvalidDataException("Invalid nstat message length.");
-            var message = bytes[..length];
-            switch (type)
-            {
-                case 0 when length == 16:
-                    messages.Add(new(context, type, flags)); break;
-                case 1 when length >= 24:
-                    messages.Add(new(context, type, flags, BinaryPrimitives.ReadUInt32LittleEndian(message[16..]))); break;
-                case 10002 when length == 24:
-                    messages.Add(new(context, type, flags, Source: BinaryPrimitives.ReadUInt64LittleEndian(message[16..]))); break;
-                case 10006 when length >= 152:
-                {
-                    var provider = BinaryPrimitives.ReadUInt32LittleEndian(message[144..]);
-                    var tcp = provider is 2 or 3 or 8;
-                    if (!Providers.Contains(provider) || length != 152 + (tcp ? 344 : 280))
-                        throw new InvalidDataException("Unsupported nstat provider/descriptor layout.");
-                    var descriptor = message[152..];
-                    var source = BinaryPrimitives.ReadUInt64LittleEndian(message[16..]);
-                    var pid = BinaryPrimitives.ReadUInt32LittleEndian(descriptor[(tcp ? 116 : 128)..]);
-                    var update = new MacTrafficUpdate(source, provider, pid <= int.MaxValue ? (int)pid : 0,
-                        BinaryPrimitives.ReadUInt64LittleEndian(descriptor),
-                        new Guid(descriptor.Slice(tcp ? 260 : 200, 16)),
-                        BinaryPrimitives.ReadUInt64LittleEndian(descriptor[16..]),
-                        BinaryPrimitives.ReadUInt64LittleEndian(descriptor[24..]),
-                        BinaryPrimitives.ReadUInt64LittleEndian(message[40..]),
-                        BinaryPrimitives.ReadUInt64LittleEndian(message[56..]),
-                        (flags & 4) != 0,
-                        (flags & 8) != 0 || (BinaryPrimitives.ReadUInt64LittleEndian(message[24..]) & 0x80000000) != 0);
-                    messages.Add(new(context, type, flags, Source: source, Update: update));
-                    break;
-                }
-                default: throw new InvalidDataException("Unsupported nstat message layout.");
-            }
+            messages.Add(ReadMessage(bytes[..length]));
             bytes = bytes[length..];
         }
         return messages;
+    }
+
+    private static MacTrafficMessage ReadMessage(ReadOnlySpan<byte> message)
+    {
+        var context = BinaryPrimitives.ReadUInt64LittleEndian(message);
+        var type = BinaryPrimitives.ReadUInt32LittleEndian(message[8..]);
+        var flags = BinaryPrimitives.ReadUInt16LittleEndian(message[14..]);
+        return type switch
+        {
+            0 when message.Length == 16 => new(context, type, flags),
+            1 when message.Length >= 24 => new(context, type, flags, BinaryPrimitives.ReadUInt32LittleEndian(message[16..])),
+            10002 when message.Length == 24 => new(context, type, flags, Source: BinaryPrimitives.ReadUInt64LittleEndian(message[16..])),
+            10006 when message.Length >= 152 => UpdateMessage(message, context, type, flags),
+            _ => throw new InvalidDataException("Unsupported nstat message layout.")
+        };
+    }
+
+    private static MacTrafficMessage UpdateMessage(ReadOnlySpan<byte> message, ulong context, uint type, ushort flags)
+    {
+        var provider = BinaryPrimitives.ReadUInt32LittleEndian(message[144..]);
+        var tcp = provider is 2 or 3 or 8;
+        if (!Providers.Contains(provider) || message.Length != 152 + (tcp ? 344 : 280))
+            throw new InvalidDataException("Unsupported nstat provider/descriptor layout.");
+        var descriptor = message[152..];
+        var source = BinaryPrimitives.ReadUInt64LittleEndian(message[16..]);
+        var pid = BinaryPrimitives.ReadUInt32LittleEndian(descriptor[(tcp ? 116 : 128)..]);
+        var update = new MacTrafficUpdate(source, provider, pid <= int.MaxValue ? (int)pid : 0,
+            BinaryPrimitives.ReadUInt64LittleEndian(descriptor), new Guid(descriptor.Slice(tcp ? 260 : 200, 16)),
+            BinaryPrimitives.ReadUInt64LittleEndian(descriptor[16..]), BinaryPrimitives.ReadUInt64LittleEndian(descriptor[24..]),
+            BinaryPrimitives.ReadUInt64LittleEndian(message[40..]), BinaryPrimitives.ReadUInt64LittleEndian(message[56..]),
+            (flags & 4) != 0, (flags & 8) != 0 || (BinaryPrimitives.ReadUInt64LittleEndian(message[24..]) & 0x80000000) != 0);
+        return new(context, type, flags, Source: source, Update: update);
     }
 }

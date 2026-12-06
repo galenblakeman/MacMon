@@ -45,23 +45,31 @@ public static class CustomShortcut
     {
         var parts = id?.Split(':');
         if (parts is null || parts.Length is < 3 or > 4 || parts[0] != "Custom") return null;
-        var codeText = parts[1]; var flagsText = parts[2];
-        if (
-            !uint.TryParse(codeText, NumberStyles.None, CultureInfo.InvariantCulture, out var code) ||
-            !uint.TryParse(flagsText, NumberStyles.None, CultureInfo.InvariantCulture, out var flags) ||
-            (flags & ~(4096u | 2048u | 512u | 256u)) != 0 || (flags & (4096u | 256u)) == 0) return null;
+        if (!TryNative(parts, out var code, out var flags)) return null;
         var key = Keys.FirstOrDefault(k => k.Code == code);
         if (key.Label is null) return null;
-        var keyLabel = key.Label;
-        if (parts.Length == 4)
-        {
-            if (parts[3].Length > 48) return null;
-            try { keyLabel = new UTF8Encoding(false, true).GetString(Convert.FromBase64String(parts[3])); }
-            catch (Exception error) when (error is FormatException or DecoderFallbackException) { return null; }
-            if (keyLabel.Length is 0 or > 8 || keyLabel.Any(char.IsControl) || string.IsNullOrWhiteSpace(keyLabel)) return null;
-        }
-        var label = ((flags & 4096) != 0 ? "⌃" : "") + ((flags & 2048) != 0 ? "⌥" : "") +
-            ((flags & 512) != 0 ? "⇧" : "") + ((flags & 256) != 0 ? "⌘" : "") + keyLabel;
+        var keyLabel = parts.Length == 4 ? DecodeLabel(parts[3]) : key.Label;
+        if (keyLabel is null) return null;
+        var label = ModifierLabel(flags) + keyLabel;
         return new($"Custom:{code}:{flags}" + (parts.Length == 4 ? ":" + Convert.ToBase64String(Encoding.UTF8.GetBytes(keyLabel)) : ""), label, code, flags);
     }
+
+    private static bool TryNative(string[] parts, out uint code, out uint flags)
+    {
+        flags = 0;
+        return uint.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out code) &&
+            uint.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out flags) &&
+            (flags & ~(4096u | 2048u | 512u | 256u)) == 0 && (flags & (4096u | 256u)) != 0;
+    }
+    private static string? DecodeLabel(string encoded)
+    {
+        if (encoded.Length > 48) return null;
+        string label;
+        try { label = new UTF8Encoding(false, true).GetString(Convert.FromBase64String(encoded)); }
+        catch (Exception error) when (error is FormatException or DecoderFallbackException) { return null; }
+        return label.Length is 0 or > 8 || label.Any(char.IsControl) || string.IsNullOrWhiteSpace(label) ? null : label;
+    }
+    private static string ModifierLabel(uint flags) =>
+        ((flags & 4096) != 0 ? "⌃" : "") + ((flags & 2048) != 0 ? "⌥" : "") +
+        ((flags & 512) != 0 ? "⇧" : "") + ((flags & 256) != 0 ? "⌘" : "");
 }

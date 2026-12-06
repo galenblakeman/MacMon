@@ -46,62 +46,75 @@ internal static class ConnectionTrafficPresentation
     {
         var result = new Dictionary<string, ConnectionTrafficGroup>(StringComparer.Ordinal);
         if (capture?.Network is not { } network) return result;
+        var (first, incomplete) = WindowBaseline(capture, history, network, seconds);
+        var baseline = first is null ? [] : Entries(first).GroupBy(entry => Identity(entry.Reading, entry.Owner))
+            .ToDictionary(group => group.Key, group => group.First().Reading);
+        foreach (var group in Entries(capture).GroupBy(entry => ConnectionsPresentation.Key(entry.Owner), StringComparer.Ordinal))
+            result.Add(group.Key, BuildGroup(group, baseline, network, capture, first, seconds, incomplete));
+        return result;
+    }
+
+    private static (ConnectionCapture? First, bool Incomplete) WindowBaseline(ConnectionCapture capture,
+        IReadOnlyList<ConnectionCapture> history, ProcessNetworkFrame network, int seconds)
+    {
         var incomplete = network.Quality != ProcessNetworkQuality.None;
         ConnectionCapture? first = null;
         if (seconds > 0)
         {
             var finish = Moment(capture);
             var window = history.Where(item => Moment(item) <= finish && Moment(item) >= finish - seconds).ToArray();
-            first = window.FirstOrDefault(item => item.Network?.ObservationSessionId == network.ObservationSessionId &&
-                item.Network is { } frame && !frame.Quality.HasFlag(ProcessNetworkQuality.Unavailable));
-            incomplete |= first is null || finish - Moment(first) < seconds - 1 || window.Any(item =>
-                item.Network is null || item.Network.ObservationSessionId != network.ObservationSessionId ||
-                item.Network.Quality.HasFlag(ProcessNetworkQuality.Unavailable));
+            first = window.FirstOrDefault(item => UsableInSession(item, network.ObservationSessionId));
+            incomplete |= first is null || finish - Moment(first) < seconds - 1 ||
+                window.Any(item => !UsableInSession(item, network.ObservationSessionId));
             if (first is not null && Moment(first) >= finish) first = null;
         }
-        var baseline = first is null ? [] : Entries(first).GroupBy(entry => Identity(entry.Reading, entry.Owner))
-            .ToDictionary(group => group.Key, group => group.First().Reading);
-        var availableRates = (network.Quality & (ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp)) == 0;
-        foreach (var group in Entries(capture).GroupBy(entry => ConnectionsPresentation.Key(entry.Owner), StringComparer.Ordinal))
-        {
-            long received = 0, sent = 0;
-            var valid = seconds <= 0 || first is not null;
-            var partial = incomplete;
-            foreach (var entry in group)
-            {
-                baseline.TryGetValue(Identity(entry.Reading, entry.Owner), out var before);
-                var rx = seconds > 0 ? (entry.Reading.IntervalReceivedBytes ?? entry.Reading.ReceivedBytes) -
-                    (before?.IntervalReceivedBytes ?? before?.ReceivedBytes ?? 0) : entry.Reading.ReceivedBytes;
-                var tx = seconds > 0 ? (entry.Reading.IntervalSentBytes ?? entry.Reading.SentBytes) -
-                    (before?.IntervalSentBytes ?? before?.SentBytes ?? 0) : entry.Reading.SentBytes;
-                if (rx < 0 || tx < 0) { partial = true; valid = false; continue; }
-                received = Add(received, rx); sent = Add(sent, tx);
-            }
-            result.Add(group.Key, new(group.Select(entry => entry.Owner).DistinctBy(owner => owner.Identity).ToArray(),
-                availableRates ? Rate(network, group.Select(entry => entry.Reading), false) : null,
-                availableRates ? Rate(network, group.Select(entry => entry.Reading), true) : null,
-                valid ? received : null, valid ? sent : null, partial,
-                seconds > 0 ? first is null ? 0 : Math.Max(0, Moment(capture) - Moment(first)) : null));
-        }
-        return result;
+        return (first, incomplete);
     }
+
+    private static bool UsableInSession(ConnectionCapture capture, Guid session) => capture.Network is { } network &&
+        network.ObservationSessionId == session && !network.Quality.HasFlag(ProcessNetworkQuality.Unavailable);
+
+    private static ConnectionTrafficGroup BuildGroup(IEnumerable<(ProcessNetworkReading Reading, ProcessUsage Owner)> entries,
+        IReadOnlyDictionary<Segment, ProcessNetworkReading> baseline, ProcessNetworkFrame network,
+        ConnectionCapture capture, ConnectionCapture? first, int seconds, bool incomplete)
+    {
+        var (received, sent, partial) = GroupTotals(entries, baseline, seconds, first is not null, incomplete);
+        var availableRates = (network.Quality & (ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp)) == 0;
+        return new(entries.Select(entry => entry.Owner).DistinctBy(owner => owner.Identity).ToArray(),
+            availableRates ? Rate(network, entries.Select(entry => entry.Reading), false) : null,
+            availableRates ? Rate(network, entries.Select(entry => entry.Reading), true) : null,
+            received, sent, partial, RetainedSeconds(capture, first, seconds));
+    }
+
+    private static (long? Received, long? Sent, bool Partial) GroupTotals(IEnumerable<(ProcessNetworkReading Reading, ProcessUsage Owner)> entries,
+        IReadOnlyDictionary<Segment, ProcessNetworkReading> baseline, int seconds, bool hasBaseline, bool partial)
+    {
+        long received = 0, sent = 0;
+        var valid = seconds <= 0 || hasBaseline;
+        foreach (var entry in entries)
+        {
+            baseline.TryGetValue(Identity(entry.Reading, entry.Owner), out var before);
+            var rx = ReceivedDelta(entry.Reading, before, seconds > 0);
+            var tx = SentDelta(entry.Reading, before, seconds > 0);
+            if (rx < 0 || tx < 0) { partial = true; valid = false; continue; }
+            received = Add(received, rx); sent = Add(sent, tx);
+        }
+        return (valid ? received : null, valid ? sent : null, partial);
+    }
+
+    private static long ReceivedDelta(ProcessNetworkReading reading, ProcessNetworkReading? before, bool window) =>
+        window ? (reading.IntervalReceivedBytes ?? reading.ReceivedBytes) - (before?.IntervalReceivedBytes ?? before?.ReceivedBytes ?? 0) : reading.ReceivedBytes;
+    private static long SentDelta(ProcessNetworkReading reading, ProcessNetworkReading? before, bool window) =>
+        window ? (reading.IntervalSentBytes ?? reading.SentBytes) - (before?.IntervalSentBytes ?? before?.SentBytes ?? 0) : reading.SentBytes;
+    private static double? RetainedSeconds(ConnectionCapture capture, ConnectionCapture? first, int seconds) =>
+        seconds > 0 ? first is null ? 0 : Math.Max(0, Moment(capture) - Moment(first)) : null;
 
     internal static ConnectionRow[] Trails(ConnectionRow[] rows, IReadOnlyList<ConnectionCapture> history,
         ConnectionCapture? end, bool send, bool combined = false)
     {
         if (end?.Network is null || rows.Length == 0) return rows;
         var moments = new List<double?[]>();
-        var exact = new Dictionary<(ProcessLifetimeIdentity, string), int>();
-        var legacy = new Dictionary<ProcessLifetimeIdentity, int>();
-        var ambiguous = new HashSet<ProcessLifetimeIdentity>();
-        for (var i = 0; i < rows.Length; i++)
-            foreach (var owner in rows[i].Members)
-            {
-                exact.TryAdd((owner.Identity, owner.ImagePath), i);
-                if (legacy.TryGetValue(owner.Identity, out var existing) && existing != i) ambiguous.Add(owner.Identity);
-                else legacy.TryAdd(owner.Identity, i);
-            }
-        foreach (var identity in ambiguous) legacy.Remove(identity);
+        var owners = new TrailOwners(rows);
         double previous = 0;
         foreach (var capture in history.Where(item => Moment(item) <= Moment(end) && Moment(item) >= Moment(end) - 30).TakeLast(31))
         {
@@ -113,22 +126,46 @@ internal static class ConnectionTrafficPresentation
             moments.Add(values);
             if (capture.Network is not { } network || network.ObservationSessionId != end.Network.ObservationSessionId ||
                 (network.Quality & (ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp)) != 0) continue;
-            // Index only displayed owners, and scan readings once. Native readings carry the attribution path,
-            // so trails need neither full owner dictionaries nor per-frame executable grouping.
-            foreach (var reading in network.Processes)
-            {
-                if (!Current(network, reading)) continue;
-                var found = reading.ImagePath is { } path ? exact.TryGetValue((reading.Identity, path), out var index)
-                    : legacy.TryGetValue(reading.Identity, out index);
-                var rate = combined ? reading.ReceiveBytesPerSecond + reading.SendBytesPerSecond :
-                    send ? reading.SendBytesPerSecond : reading.ReceiveBytesPerSecond;
-                if (!found) continue;
-                if (rate is >= 0 && double.IsFinite(rate.Value)) values[index] = (values[index] ?? 0) + rate;
-                else unknown[index] = true;
-            }
+            ReadTrailRates(network, owners, values, unknown, send, combined);
             for (var i = 0; i < unknown.Length; i++) if (unknown[i]) values[i] = null;
         }
         var maximum = Math.Max(1, moments.SelectMany(values => values).Max() ?? 1);
         return rows.Select((row, index) => row with { TrafficTrail = new(moments.Select(values => values[index]).ToArray(), maximum) }).ToArray();
+    }
+
+    private sealed class TrailOwners
+    {
+        private readonly Dictionary<(ProcessLifetimeIdentity, string), int> exact = [];
+        private readonly Dictionary<ProcessLifetimeIdentity, int> legacy = [];
+        internal TrailOwners(ConnectionRow[] rows)
+        {
+            var ambiguous = new HashSet<ProcessLifetimeIdentity>();
+            for (var i = 0; i < rows.Length; i++)
+                foreach (var owner in rows[i].Members)
+                {
+                    exact.TryAdd((owner.Identity, owner.ImagePath), i);
+                    if (legacy.TryGetValue(owner.Identity, out var existing) && existing != i) ambiguous.Add(owner.Identity);
+                    else legacy.TryAdd(owner.Identity, i);
+                }
+            foreach (var identity in ambiguous) legacy.Remove(identity);
+        }
+        internal bool TryIndex(ProcessNetworkReading reading, out int index) => reading.ImagePath is { } path
+            ? exact.TryGetValue((reading.Identity, path), out index) : legacy.TryGetValue(reading.Identity, out index);
+    }
+
+    private static void ReadTrailRates(ProcessNetworkFrame network, TrailOwners owners, double?[] values, bool[] unknown, bool send, bool combined)
+    {
+        // Index only displayed owners, and scan readings once. Native readings carry the attribution path,
+        // so trails need neither full owner dictionaries nor per-frame executable grouping.
+        foreach (var reading in network.Processes)
+        {
+            if (!Current(network, reading)) continue;
+            var found = owners.TryIndex(reading, out var index);
+            var rate = combined ? reading.ReceiveBytesPerSecond + reading.SendBytesPerSecond :
+                send ? reading.SendBytesPerSecond : reading.ReceiveBytesPerSecond;
+            if (!found) continue;
+            if (rate is >= 0 && double.IsFinite(rate.Value)) values[index] = (values[index] ?? 0) + rate;
+            else unknown[index] = true;
+        }
     }
 }

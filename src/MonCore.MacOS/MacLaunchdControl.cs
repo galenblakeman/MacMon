@@ -36,39 +36,47 @@ public sealed partial class MacLaunchdReader
         {
             var snapshot = await Read(cancellationToken);
             if (!snapshot.Available) return new(LaunchdControlStatus.Unavailable, snapshot.Error);
-            var current = snapshot.Jobs.SingleOrDefault(job => job.Id == expected.Id);
-            if (snapshot.Context != expected.Id.Context || current is null ||
-                current.ReportedPid != expected.ReportedPid || current.ObservedIdentity != expected.ObservedIdentity)
-                return new(LaunchdControlStatus.Changed);
+            if (!MatchesExpected(snapshot, expected)) return new(LaunchdControlStatus.Changed);
             var command = action == LaunchdAction.Start ? "start" : "stop";
             var result = await _runner.RunJob(command, expected.Id.Label, cancellationToken);
             if (result.ExitCode != 0) return new(LaunchdControlStatus.Failed, $"launchctl {command}: exit {result.ExitCode}");
             if (action != LaunchdAction.Restart) return new(LaunchdControlStatus.Requested);
             stopped = true;
-            // stop is asynchronous. Do not mistake a start of the old instance for a restart.
-            var began = Stopwatch.GetTimestamp();
-            while (Stopwatch.GetElapsedTime(began).TotalSeconds < 5)
-            {
-                snapshot = await Read(cancellationToken);
-                current = snapshot.Jobs.SingleOrDefault(job => job.Id == expected.Id);
-                if (!snapshot.Available || snapshot.Context != expected.Id.Context || current is null)
-                    return new(LaunchdControlStatus.RestartIncomplete, snapshot.Error);
-                if (current.ReportedPid is null)
-                {
-                    result = await _runner.RunJob("start", expected.Id.Label, cancellationToken);
-                    return result.ExitCode == 0 ? new(LaunchdControlStatus.Requested) :
-                        new(LaunchdControlStatus.RestartIncomplete, $"launchctl start: exit {result.ExitCode}");
-                }
-                if (current.ObservedIdentity is { } observed && observed != expected.ObservedIdentity)
-                    return new(LaunchdControlStatus.RestartedByPolicy);
-                await Task.Delay(100, cancellationToken);
-            }
-            return new(LaunchdControlStatus.RestartIncomplete);
+            return await RestartAfterStop(expected, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
             System.ComponentModel.Win32Exception or TimeoutException or PlatformNotSupportedException or NotSupportedException)
         { return new(stopped ? LaunchdControlStatus.RestartIncomplete : LaunchdControlStatus.Failed, ex.Message); }
         finally { _control.Release(); }
+    }
+    private static bool MatchesExpected(LaunchdSnapshot snapshot, LaunchdJob expected)
+    {
+        var current = snapshot.Jobs.SingleOrDefault(job => job.Id == expected.Id);
+        return snapshot.Context == expected.Id.Context && current is not null &&
+            current.ReportedPid == expected.ReportedPid && current.ObservedIdentity == expected.ObservedIdentity;
+    }
+
+    private async Task<LaunchdControlResult> RestartAfterStop(LaunchdJob expected, CancellationToken cancellationToken)
+    {
+        // stop is asynchronous. Do not mistake a start of the old instance for a restart.
+        var began = Stopwatch.GetTimestamp();
+        while (Stopwatch.GetElapsedTime(began).TotalSeconds < 5)
+        {
+            var snapshot = await Read(cancellationToken);
+            var current = snapshot.Jobs.SingleOrDefault(job => job.Id == expected.Id);
+            if (!snapshot.Available || snapshot.Context != expected.Id.Context || current is null)
+                return new(LaunchdControlStatus.RestartIncomplete, snapshot.Error);
+            if (current.ReportedPid is null)
+            {
+                var result = await _runner.RunJob("start", expected.Id.Label, cancellationToken);
+                return result.ExitCode == 0 ? new(LaunchdControlStatus.Requested) :
+                    new(LaunchdControlStatus.RestartIncomplete, $"launchctl start: exit {result.ExitCode}");
+            }
+            if (current.ObservedIdentity is { } observed && observed != expected.ObservedIdentity)
+                return new(LaunchdControlStatus.RestartedByPolicy);
+            await Task.Delay(100, cancellationToken);
+        }
+        return new(LaunchdControlStatus.RestartIncomplete);
     }
 }

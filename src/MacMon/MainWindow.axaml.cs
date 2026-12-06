@@ -80,15 +80,8 @@ public sealed partial class MainWindow : Window
                 IsVisible && WindowState != WindowState.Minimized) Update();
             if (change.Property == WindowStateProperty && WindowState == WindowState.Minimized) HideResourceDetails();
         };
-        _reportWriter = new CaptureReportWriter((record, error) => Dispatcher.UIThread.Post(() =>
-        {
-            if (_closing) return;
-            var index = _captures.FindIndex(capture => capture.Id == record.Id);
-            if (index >= 0) _captures[index] = record with { State = error is null ? "Saved" : "Failed" };
-            if (error is not null) { LocalDiagnostics.Current?.Write(DiagnosticEvent.CaptureFailed); _operationStatus = UiText.Interpolate($"Capture report failed: {error}"); }
-            else if (_captureOptions.Notify && !_closing) MacDesktopIntegration.Notify(UiText.Get("Automatic capture saved"), record.Label);
-            RefreshCaptures();
-        }));
+        _reportWriter = new CaptureReportWriter((record, error) =>
+            Dispatcher.UIThread.Post(() => CompleteCaptureReport(record, error)));
         _session.LiveSampleRecorded += _gaugeHistory.Observe;
         ResourceCards.Columns = 5;
         _session.LiveSampleRecorded += ObserveCaptures;
@@ -181,46 +174,63 @@ public sealed partial class MainWindow : Window
 
     private void Update()
     {
-        StatusLabel.IsVisible = _operationStatus.Length > 0;
-        if (StatusLabel.IsVisible) StatusLabel.Text = _operationStatus;
+        UpdateOperationStatus();
         if (_session is null || !IsVisible || WindowState == WindowState.Minimized) return;
         UpdateFullMinimumHeight();
+        SelectDefaultPrimaryDisk();
+        var sample = _session.Latest;
+        UpdateGaugeDetails();
+        if (CompactMode) { UpdateCompactReadings(sample); return; }
+        if (sample is null) { ShowReadingsUnavailable(); return; }
+        UpdateFullReadings(sample);
+    }
+
+    private void UpdateOperationStatus()
+    {
+        StatusLabel.IsVisible = _operationStatus.Length > 0;
+        if (StatusLabel.IsVisible) StatusLabel.Text = _operationStatus;
+    }
+
+    private void SelectDefaultPrimaryDisk()
+    {
         if (_defaultPrimaryDisk && _source.DiskChoices.Count > 0)
         {
             _defaultPrimaryDisk = false;
             _preferences = _preferences with { PrimaryDiskId = MacPreferences.DefaultDisk(_source.DiskChoices) };
             _source.PrimaryDiskId = _preferences.PrimaryDiskId;
         }
-        var sample = _session.Latest;
-        UpdateGaugeDetails();
-        if (CompactMode)
-        {
-            if (sample is not null && _session.HasLiveSample) UpdateResourceGauges(sample);
-            else ClearGauges();
-            CompactPanel.Status = _operationStatus.Length > 0 ? _operationStatus : sample is null ? UiText.Get("Readings unavailable · retrying…") : !_session.HasLiveSample
-                ? UiText.Get("Restored history · waiting for live readings…") : _session.Error is not null
-                ? UiText.Get("Some readings are unavailable · retrying…") : UiText.Format("Live · updated {0} · peak markers show the last {1} minutes", sample.Timestamp.ToString("HH:mm:ss"), _preferences.GaugePeakWindowSeconds / 60);
-            return;
-        }
-        if (sample is null)
-        {
-            ClearGauges();
-            if (_operationStatus.Length == 0) StatusLabel.Text = UiText.Get("Readings unavailable · retrying…");
-            _refreshingRows = true;
-            ProcessList.ItemsSource = Array.Empty<ProcessRow>();
-            _refreshingRows = false;
-            EmptyProcessLabel.IsVisible = true;
-            EmptyProcessLabel.Text = UiText.Get("Process readings unavailable · retrying…");
-            SelectionLabel.Text = UiText.Get("Selected process readings unavailable.");
-            return;
-        }
+    }
 
+    private void UpdateCompactReadings(MonitorSample? sample)
+    {
+        if (sample is not null && _session.HasLiveSample) UpdateResourceGauges(sample);
+        else ClearGauges();
+        CompactPanel.Status = CompactStatus(sample);
+    }
+
+    private string CompactStatus(MonitorSample? sample)
+    {
+        return _operationStatus.Length > 0 ? _operationStatus : sample is null ? UiText.Get("Readings unavailable · retrying…") : !_session.HasLiveSample
+            ? UiText.Get("Restored history · waiting for live readings…") : _session.Error is not null
+            ? UiText.Get("Some readings are unavailable · retrying…") : UiText.Format("Live · updated {0} · peak markers show the last {1} minutes", sample.Timestamp.ToString("HH:mm:ss"), _preferences.GaugePeakWindowSeconds / 60);
+    }
+
+    private void ShowReadingsUnavailable()
+    {
+        ClearGauges();
+        if (_operationStatus.Length == 0) StatusLabel.Text = UiText.Get("Readings unavailable · retrying…");
+        _refreshingRows = true;
+        ProcessList.ItemsSource = Array.Empty<ProcessRow>();
+        _refreshingRows = false;
+        EmptyProcessLabel.IsVisible = true;
+        EmptyProcessLabel.Text = UiText.Get("Process readings unavailable · retrying…");
+        SelectionLabel.Text = UiText.Get("Selected process readings unavailable.");
+    }
+
+    private void UpdateFullReadings(MonitorSample sample)
+    {
         UpdateResourceGauges(sample);
-        var display = TrailHistory();
-        var captured = display.LastOrDefault();
-        JobsView.SetInspection(_inspection.IsHistorical ? captured : null, _inspection.IsHistorical);
-        Chart.SelectedTimestamp = _inspection.IsHistorical ? captured?.MonotonicTimestamp ?? _inspection.SelectedKey?.MonotonicTimestamp : null;
-
+        UpdateChartInspection();
         if (!_preferences.ChartPanelCollapsed) Chart.Update(_inspection.ChartHistory(_session.History.Samples));
         UpdateChartLabels();
         if (_captureCard.IsOpen) UpdateCaptureCard();
@@ -236,26 +246,21 @@ public sealed partial class MainWindow : Window
             ClearGauges();
             StatusLabel.Text = UiText.Get("Restored history · waiting for live readings…");
         }
-        StatusLabel.IsVisible = _operationStatus.Length > 0;
-        if (StatusLabel.IsVisible) StatusLabel.Text = _operationStatus;
+        UpdateOperationStatus();
+    }
+
+    private void UpdateChartInspection()
+    {
+        var display = TrailHistory();
+        var captured = display.LastOrDefault();
+        JobsView.SetInspection(_inspection.IsHistorical ? captured : null, _inspection.IsHistorical);
+        Chart.SelectedTimestamp = _inspection.IsHistorical ? captured?.MonotonicTimestamp ?? _inspection.SelectedKey?.MonotonicTimestamp : null;
     }
 
     private ResourceGauge[] VisibleGauges => CompactMode ? CompactPanel.Gauges : [CpuGauge, MemoryGauge, NetworkGauge, StorageGauge, GpuGauge, SecondDiskGauge];
     private void UpdateResourceGauges(MonitorSample sample)
     {
-        var r = sample.Resources;
-        var usedMemory = (r.UsedMemoryBytes / 1073741824d)?.ToString("F1") ?? "—";
-        string[] descriptions = [
-            SensorPresentation.CpuSubtitle(sample, _preferences.HardwareSensorsEnabled, _preferences.Fahrenheit),
-            UiText.Interpolate($"{usedMemory} / {GiB(r.TotalMemoryBytes)}\nPressure: {UiText.Get(_source.Memory.Pressure)} · compressed {TableUnits.Memory(_source.Memory.CompressedBytes)}"),
-            UiText.Interpolate($"{r.NetworkName} · download\n↑ {ResourceGaugeHistory.NetworkRate(r.SendBytesPerSecond)}"),
-            UiText.Interpolate($"{UiText.Get(r.DiskName)} · read + write\n{Rate(ResourceCharts.DiskRate(r, false))}"),
-            SensorPresentation.Temperature(_preferences.HardwareSensorsEnabled ? SensorPresentation.Value(sample, 4) : null, _preferences.Fahrenheit),
-            UiText.Interpolate($"{UiText.Get(r.SecondaryDiskName)} · read + write\n{Rate(ResourceCharts.DiskRate(r, true))}")];
-        if (_preferences.HardwareSensorsEnabled)
-            foreach (var metric in new[] { 3, 5 })
-                if (SensorPresentation.Value(sample, metric) is { } temperature)
-                    descriptions[metric] += " · " + SensorPresentation.Temperature(temperature, _preferences.Fahrenheit);
+        var descriptions = ResourceGaugeDescriptions.Create(sample, _source.Memory, _preferences);
         var gauges = VisibleGauges;
         for (var index = 0; index < gauges.Length; index++) gauges[index].Update(_gaugeHistory.Readings[index], descriptions[index]);
     }
@@ -313,23 +318,9 @@ public sealed partial class MainWindow : Window
     {
         var selected = ResolveSelection();
         SuspendProcess.IsEnabled = CanSuspendSelected; ResumeProcess.IsEnabled = CanResumeSelected;
-        ProcessActionsPanel.IsVisible = selected is not null && ShowProcessActions.IsChecked == true;
-        ProcessSelectionName.Text = selected?.Usage.Name ?? UiText.Get("Select a process");
-        ToolTip.SetTip(ProcessSelectionName,selected?.Usage.Name);
-        SelectionIcon.IsVisible = selected is not null;
-        SelectionIcon.Source = selected is null ? null : ApplicationIcons.For(selected.Usage.ImagePath);
-        ButtonIcon.SetKind(ShowProcessActions, ShowProcessActions.IsChecked == true ? "ChevronDown" : "ChevronUp");
-        RevealExecutable.IsEnabled = selected is not null && selected.Usage.ImagePath.Length > 0;
-        EndProcess.Content = Grouped ? UiText.Get("End group…") : UiText.Get("End process…");
-        EndProcess.IsEnabled = !_processActionPending && !_inspection.IsHistorical && selected?.State == PinnedProcessState.Present &&
-            selected.Usage.ProcessId > 1 && (Grouped
-                ? selected.Usage.MemberIds.Count > 0 && selected.Usage.MemberIds.All(pid => pid > 1 && pid != Environment.ProcessId)
-                : selected.Usage.ProcessId != Environment.ProcessId);
-        ToolTip.SetTip(SelectionLabel,selected?.Usage.ImagePath);
-        PinSelection.IsEnabled = selected is not null && _historyOrigins.CanPin(TrailHistory().LastOrDefault(), Grouped, _inspection.IsHistorical);
-        ShowProcessConnections.IsEnabled = selected is not null && CanShowConnections(selected.Usage);
-        ShowProcessUsage.IsEnabled = selected is not null && UsageForProcess(selected.Usage) is not null;
-        PinSelection.Content = selected is not null && _pins.Contains(selected.Usage, Grouped) ? UiText.Get("Unpin selected") : UiText.Get("Pin selected");
+        RefreshSelectionHeading(selected);
+        RefreshEndProcess(selected);
+        RefreshSelectionActions(selected);
         SelectionLabel.Text = selected is null ? "" : Grouped
             ? UiText.Format("{0} processes", selected.Usage.MemberCount.ToString("N0"))
             : UiText.Interpolate($"PID {selected.Usage.ProcessId}");
@@ -359,38 +350,25 @@ public sealed partial class MainWindow : Window
 
     private async Task Export(CsvExportKind kind, bool chartRange = true)
     {
+        var snapshot = CaptureExportSnapshot(kind, chartRange);
+        var status = await snapshot.Save(ChooseExportDestination);
+        if (status is not null) _operationStatus = status;
+    }
+
+    private async Task<ExportDestination?> ChooseExportDestination(FilePickerSaveOptions options)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(options);
+        return file is null ? null : new ExportDestination(file.TryGetLocalPath());
+    }
+
+    private ExportSnapshot CaptureExportSnapshot(CsvExportKind kind, bool chartRange)
+    {
         var samples = (chartRange ? HistoryInspection.VisibleSamples(_session.History.Samples, RangeSeconds) : _session.History.Samples).ToArray();
         var sampleKeys = samples.Select(sample => sample.MonotonicTimestamp).ToHashSet();
         var connections = _session.Connections.Captures.Where(capture => !chartRange || sampleKeys.Contains(capture.Sample.MonotonicTimestamp)).ToArray();
         var jobs = JobsView.ExportSnapshots(chartRange && samples.Length > 0 ? samples[^1].Timestamp - TimeSpan.FromSeconds(RangeSeconds) : null);
-        var period = SelectedUsagePeriod();
-        if (kind == CsvExportKind.UsageTotals && period is null) { _operationStatus = UiText.Get("Usage unavailable for this historical range."); return; }
-        var apps = period?.Apps.ToArray() ?? [];
-        var since = period?.Since ?? _session.Usage.Since;
-        var machine = period?.MachineBusyTicks ?? 0;
-        var notAttributed = period?.NotAttributedTicks ?? 0;
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = UiText.Get(kind switch { CsvExportKind.ResourceHistory => "Export resource history", CsvExportKind.UsageTotals => "Export usage totals", CsvExportKind.Connections => "Export connection observations", CsvExportKind.Services => "Export job observations", _ => "Export retained process samples" }),
-            SuggestedFileName = $"MacMon-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.csv",
-            DefaultExtension = "csv",
-            FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }]
-        });
-        if (file is null) return;
-        var path = file.TryGetLocalPath();
-        if (path is null) { _operationStatus = UiText.Get("Choose a local file for export."); return; }
-        try
-        {
-            await Task.Run(() => { if (kind == CsvExportKind.Services) LaunchdCsv.Write(path, jobs);
-                else if (kind == CsvExportKind.ResourceHistory) MacResourceCsv.Write(path, samples);
-                else CsvExport.Write(path, kind, samples, apps, since, machine, notAttributed, connections: connections, usagePeriod: period); });
-            _operationStatus = kind == CsvExportKind.Services ? UiText.Interpolate($"Exported {jobs.Length} job observations to {path}") : kind == CsvExportKind.UsageTotals ? UiText.Interpolate($"Exported usage to {path}") : UiText.Interpolate($"Exported {samples.Length} retained samples to {path}");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { _operationStatus = UiText.Interpolate($"Export failed: {ex.Message}"); }
+        return new(kind, samples, connections, jobs, SelectedUsagePeriod(), _session.Usage.Since);
     }
-
-    private static string GiB(ulong? bytes) => bytes is { } value ? $"{value / 1073741824d:F1} GiB" : "—";
 
     private void UpdateUsage()
     {
@@ -431,19 +409,24 @@ public sealed partial class MainWindow : Window
         if (firedCaptures.Count == 0) return;
         foreach (var fired in firedCaptures)
         {
-            var record = MacCaptureReports.Create(fired, _captureOptions.ReportFolder);
-            _incidentRecorder ??= new(FinishAutomaticIncident);
-            if (!_incidentRecorder.Arm(record, fired, _session.History.Samples, _session.Connections.Captures))
-                _operationStatus = UiText.Get("Automatic incident limit reached");
-            if (!_reportWriter.Enqueue(record, MacCaptureReports.AutomaticText(fired)))
-            {
-                record = record with { State = "Failed" };
-                _operationStatus = UiText.Get("Capture report queue is full; report could not be saved.");
-            }
-            _captures.Add(record);
-            if (_captures.Count > 200) _captures.RemoveAt(0);
+            RecordAutomaticCapture(fired);
         }
         RefreshCaptures();
+    }
+
+    private void RecordAutomaticCapture(CaptureFired fired)
+    {
+        var record = MacCaptureReports.Create(fired, _captureOptions.ReportFolder);
+        _incidentRecorder ??= new(FinishAutomaticIncident);
+        if (!_incidentRecorder.Arm(record, fired, _session.History.Samples, _session.Connections.Captures))
+            _operationStatus = UiText.Get("Automatic incident limit reached");
+        if (!_reportWriter.Enqueue(record, MacCaptureReports.AutomaticText(fired)))
+        {
+            record = record with { State = "Failed" };
+            _operationStatus = UiText.Get("Capture report queue is full; report could not be saved.");
+        }
+        _captures.Add(record);
+        if (_captures.Count > 200) _captures.RemoveAt(0);
     }
 
     private void RefreshCaptures()
@@ -525,36 +508,55 @@ public sealed partial class MainWindow : Window
         { _operationStatus = UiText.Interpolate($"Could not reveal executable: {ex.Message}"); }
     }
 
+    internal MacProcessActions ProcessActions { get; set; } = new();
+
     private async Task EndSelectedProcesses()
     {
         var (selected, _) = SelectedProcess();
         if (_processActionPending || _inspection.IsHistorical || selected?.State != PinnedProcessState.Present || _session.LatestFull is not { } latest) return;
-        var usage = selected.Usage;
-        var policy = MacFrameSource.IdentityPolicy;
-        var members = latest.Processes.Where(process => Grouped
-            ? policy.Comparer.Equals(policy.ExecutableKey(process), policy.ExecutableKey(usage))
-            : process.Identity == usage.Identity).ToArray();
+        var members = SelectedProcessMembers(selected.Usage, latest);
         if (members.Length == 0) { _operationStatus = UiText.Get("The selected process is no longer observed."); return; }
-        var actions = new MacProcessActions();
+        var actions = ProcessActions;
         var targets = members.Select(actions.Prepare).ToArray();
         if (targets.Any(target => target is null))
         { _operationStatus = UiText.Get("Could not prepare every target. System, other-user, MacMon, changed or inaccessible processes are protected."); return; }
-        var details = UiText.Get("Request SIGTERM for exactly these observed process lifetimes? Unsaved work can be lost.\nProcesses started after this dialog opens are excluded. macOS may deny the request, and a process may ignore SIGTERM.\n\n") +
-            string.Join("\n", targets.Select(target => $"{target!.Process.Name} · PID {target.Process.ProcessId}\n{target.Process.ImagePath}"));
         _processActionPending = true;
         try
         {
-            if (!await new ProcessDialog(Grouped ? "End executable group?" : "End process?", details, true).ShowDialog<bool>(this)) return;
-            foreach (var member in members)
-                if (_suspensions.Owns(member) && _suspensions.Resume(member) is { } resumeError)
-                { _operationStatus = UiText.Get(resumeError); return; }
+            if (!await new ProcessDialog(Grouped ? "End executable group?" : "End process?", TerminationDetails(targets), true).ShowDialog<bool>(this)) return;
+            if (ResumeTerminationTargets(members) is { } resumeError)
+            { _operationStatus = UiText.Get(resumeError); return; }
             _termination = Task.Run(() => targets.Select(target => actions.Terminate(target!)).ToArray());
             var results = await _termination;
-            var errors = results.Where(error => error is not null).ToArray();
-            _operationStatus = UiText.Interpolate($"Termination requested for {results.Length - errors.Length} of {results.Length} captured targets.") +
-                (errors.Length > 0 ? $" {errors[0]}" : "");
+            _operationStatus = TerminationStatus(results);
         }
         finally { _processActionPending = false; if (!_closing) UpdateSelection(); }
+    }
+
+    private ProcessUsage[] SelectedProcessMembers(ProcessUsage usage, MonitorSample latest)
+    {
+        var policy = MacFrameSource.IdentityPolicy;
+        return latest.Processes.Where(process => Grouped
+            ? policy.Comparer.Equals(policy.ExecutableKey(process), policy.ExecutableKey(usage))
+            : process.Identity == usage.Identity).ToArray();
+    }
+
+    private static string TerminationDetails(MacProcessActionTarget?[] targets) =>
+        UiText.Get("Request SIGTERM for exactly these observed process lifetimes? Unsaved work can be lost.\nProcesses started after this dialog opens are excluded. macOS may deny the request, and a process may ignore SIGTERM.\n\n") +
+        string.Join("\n", targets.Select(target => $"{target!.Process.Name} · PID {target.Process.ProcessId}\n{target.Process.ImagePath}"));
+
+    private string? ResumeTerminationTargets(ProcessUsage[] members)
+    {
+        foreach (var member in members)
+            if (_suspensions.Owns(member) && _suspensions.Resume(member) is { } error) return error;
+        return null;
+    }
+
+    internal static string TerminationStatus(string?[] results)
+    {
+        var errors = results.Where(error => error is not null).ToArray();
+        return UiText.Interpolate($"Termination requested for {results.Length - errors.Length} of {results.Length} captured targets.") +
+            (errors.Length > 0 ? $" {errors[0]}" : "");
     }
 
     private async Task ShowSettings(int? section = null, CaptureRuleTarget? captureTarget = null)
@@ -562,16 +564,21 @@ public sealed partial class MainWindow : Window
         if (_settingsOpen || _closing) return;
         HideResourceDetails();
         _settingsOpen = true;
-        var networks = new[] { new MacNetworkChoice("", "Automatic · active Ethernet/Wi-Fi") }
-            .Concat(_source.NetworkInterfaces).ToList();
-        if (_source.NetworkInterfaceId is { Length: > 0 } id && networks.All(choice => choice.Id != id))
-            networks.Add(new(id, UiText.Interpolate($"{id} · disconnected")));
-        var window = new SettingsWindow(PreferencesSnapshot(), networks, section ?? _settingsSection,
+        var window = new SettingsWindow(PreferencesSnapshot(), SettingsNetworks(), section ?? _settingsSection,
             _preferencesWritable, SaveSettings, _source.DiskChoices, sensors: () => _source.Sensors, retrySensors: _source.RetrySensors, clearResourceTrends: _archives.ClearResourceTrends, gpus: _source.GpuChoices, activeGpuId: _session.Latest?.Resources.GpuId, diskSensors: () => _source.DiskSensors);
         if (captureTarget is { Valid: true }) window.PrepareCaptureRule(captureTarget);
         if (CompactMode) window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         try { await window.ShowDialog(this); }
         finally { _settingsSection = window.Section; _settingsOpen = false; }
+    }
+
+    private IReadOnlyList<MacNetworkChoice> SettingsNetworks()
+    {
+        var networks = new[] { new MacNetworkChoice("", "Automatic · active Ethernet/Wi-Fi") }
+            .Concat(_source.NetworkInterfaces).ToList();
+        if (_source.NetworkInterfaceId is { Length: > 0 } id && networks.All(choice => choice.Id != id))
+            networks.Add(new(id, UiText.Interpolate($"{id} · disconnected")));
+        return networks;
     }
 
     private Task<string?> SaveSettings(SettingsValues values) => _settingsSave = SaveSettingsCore(values);
@@ -583,6 +590,12 @@ public sealed partial class MainWindow : Window
         var nativeError = await SettingsEffects.Save(_preferences, snapshot, new NativeDesktopSettingsServices(),
             () => Task.Run(() => MacPreferenceStore.Save(_preferencesPath, snapshot)));
         if (nativeError is not null) return UiText.Get(nativeError);
+        await ApplySavedPreferences(snapshot);
+        return null;
+    }
+
+    private async Task ApplySavedPreferences(MacPreferences snapshot)
+    {
         var previousFolder = _captureOptions.ReportFolder;
         _defaultPrimaryDisk = false;
         _preferences = snapshot;
@@ -602,6 +615,12 @@ public sealed partial class MainWindow : Window
         _source.PrimaryDiskId = snapshot.PrimaryDiskId; _source.SecondaryDiskId = snapshot.SecondaryDiskId;
         UpdateDiskLayout();
         RestoreCharts();
+        await ApplyCapturePreferences(snapshot, previousFolder);
+        ApplySavedAppearance(snapshot);
+    }
+
+    private async Task ApplyCapturePreferences(MacPreferences snapshot, string previousFolder)
+    {
         if (_captureOptions.Enabled != snapshot.Captures.Enabled ||
             _captureOptions.CooldownSeconds != snapshot.Captures.CooldownSeconds ||
             !_captureOptions.Rules.SequenceEqual(snapshot.Captures.Rules))
@@ -619,22 +638,30 @@ public sealed partial class MainWindow : Window
         }
         if (previousFolder != _captureOptions.ReportFolder)
         {
-            var reports = await Task.Run(() => MacCaptureReports.LoadRecords(_captureOptions.ReportFolder));
-            if (!_closing)
-            {
-                var known = _captures.Select(r => r.Id).ToHashSet(); _captures.AddRange(reports.Where(r => !known.Contains(r.Id)));
-                _captures.Sort((a, b) => a.Peak.Timestamp.CompareTo(b.Peak.Timestamp));
-                if (_captures.Count > 200) _captures.RemoveRange(0, _captures.Count - 200);
-                RefreshCaptures();
-            }
+            await ReloadCaptureReports();
         }
+    }
+
+    private async Task ReloadCaptureReports()
+    {
+        var reports = await Task.Run(() => MacCaptureReports.LoadRecords(_captureOptions.ReportFolder));
+        if (!_closing)
+        {
+            var known = _captures.Select(r => r.Id).ToHashSet(); _captures.AddRange(reports.Where(r => !known.Contains(r.Id)));
+            _captures.Sort((a, b) => a.Peak.Timestamp.CompareTo(b.Peak.Timestamp));
+            if (_captures.Count > 200) _captures.RemoveRange(0, _captures.Count - 200);
+            RefreshCaptures();
+        }
+    }
+
+    private void ApplySavedAppearance(MacPreferences snapshot)
+    {
         UiText.Apply(snapshot.Language);
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);
         (Application.Current as App)?.ApplyAppearance(snapshot.Theme, snapshot.Palette, snapshot.GaugeStyle, snapshot.CustomPalettes);
         _operationStatus = UiText.Get(_preferences.MenuBarEnabled && _menuBar?.Available != true
             ? "The menu bar is unavailable. Closing the window will quit MacMon." : "Preferences saved");
         Update();
-        return null;
     }
 
     private void ApplyPreferences()
@@ -837,5 +864,44 @@ public sealed partial class MainWindow : Window
         _shutdownComplete = true;
         MacUpdater.CompleteShutdown();
         Close();
+    }
+
+    private void RefreshSelectionHeading(PinnedProcess? selected)
+    {
+        ProcessActionsPanel.IsVisible = selected is not null && ShowProcessActions.IsChecked == true;
+        ProcessSelectionName.Text = selected?.Usage.Name ?? UiText.Get("Select a process");
+        ToolTip.SetTip(ProcessSelectionName,selected?.Usage.Name);
+        SelectionIcon.IsVisible = selected is not null;
+        SelectionIcon.Source = selected is null ? null : ApplicationIcons.For(selected.Usage.ImagePath);
+        ButtonIcon.SetKind(ShowProcessActions, ShowProcessActions.IsChecked == true ? "ChevronDown" : "ChevronUp");
+        RevealExecutable.IsEnabled = selected is not null && selected.Usage.ImagePath.Length > 0;
+    }
+
+    private void RefreshEndProcess(PinnedProcess? selected)
+    {
+        EndProcess.Content = Grouped ? UiText.Get("End group…") : UiText.Get("End process…");
+        EndProcess.IsEnabled = !_processActionPending && !_inspection.IsHistorical && selected?.State == PinnedProcessState.Present &&
+            selected.Usage.ProcessId > 1 && (Grouped
+                ? selected.Usage.MemberIds.Count > 0 && selected.Usage.MemberIds.All(pid => pid > 1 && pid != Environment.ProcessId)
+                : selected.Usage.ProcessId != Environment.ProcessId);
+    }
+
+    private void RefreshSelectionActions(PinnedProcess? selected)
+    {
+        ToolTip.SetTip(SelectionLabel,selected?.Usage.ImagePath);
+        PinSelection.IsEnabled = selected is not null && _historyOrigins.CanPin(TrailHistory().LastOrDefault(), Grouped, _inspection.IsHistorical);
+        ShowProcessConnections.IsEnabled = selected is not null && CanShowConnections(selected.Usage);
+        ShowProcessUsage.IsEnabled = selected is not null && UsageForProcess(selected.Usage) is not null;
+        PinSelection.Content = selected is not null && _pins.Contains(selected.Usage, Grouped) ? UiText.Get("Unpin selected") : UiText.Get("Pin selected");
+    }
+
+    private void CompleteCaptureReport(MacCaptureRecord record, string? error)
+    {
+        if (_closing) return;
+        var index = _captures.FindIndex(capture => capture.Id == record.Id);
+        if (index >= 0) _captures[index] = record with { State = error is null ? "Saved" : "Failed" };
+        if (error is not null) { LocalDiagnostics.Current?.Write(DiagnosticEvent.CaptureFailed); _operationStatus = UiText.Interpolate($"Capture report failed: {error}"); }
+        else if (_captureOptions.Notify && !_closing) MacDesktopIntegration.Notify(UiText.Get("Automatic capture saved"), record.Label);
+        RefreshCaptures();
     }
 }

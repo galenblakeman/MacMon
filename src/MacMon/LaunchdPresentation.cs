@@ -90,33 +90,85 @@ public static class LaunchdPresentation
         string? search, int filter, int sort, int limit = 0, IReadOnlyList<MonitorSample>? history = null, bool? ascending = null, IReadOnlyCollection<SavedLaunchdPin>? pins = null, bool pinnedOnly = false, bool includeWorkers = false, Func<long, LaunchdSnapshot?>? inventoryAt = null)
     {
         var query = search?.Trim() ?? "";
-        var current = fresh && live is not null ? live.Processes.ToDictionary(p => p.Identity) : [];
-        var workers = includeWorkers && fresh && snapshot is not null && live is not null ? new LaunchdWorkers.Index(snapshot, live) : null;
-        var rows = (snapshot?.Jobs ?? []).Where(job => filter switch
-        { 1 => job.ReportedPid is not null, 2 => job.ReportedPid is null, _ => true })
-            .Select(job => new LaunchdRow(job, job.Id.Label, UiText.Get(job.ReportedPid is null ? "Not running" : "Running"),
-                job.ReportedPid?.ToString(CultureInfo.InvariantCulture) ?? "—", ExitText(job.LastExitStatus),
-                job.ObservedIdentity is { } identity && current.TryGetValue(identity, out var process) ? process.Name : "—")
-            { WorkerMetrics = includeWorkers ? workers is null ? new(null, null, null, 0, false) : LaunchdMetrics.Sum(workers.Build(job)) : null,
-                Pinned = pins?.Contains(SavedLaunchdPin.From(job.Id)) == true, Process = job.ObservedIdentity is { } key && current.TryGetValue(key, out var matched) ? matched : null })
-            .Where(row => (!pinnedOnly || row.Pinned) && (query.StartsWith("path:", StringComparison.OrdinalIgnoreCase) ? row.Process?.ImagePath == query[5..] : query.Length == 0 || row.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                row.Pid.Contains(query, StringComparison.Ordinal) || row.ProcessName.Contains(query, StringComparison.OrdinalIgnoreCase)));
-        var direction = ascending ?? sort < 3;
-        double? Value(LaunchdRow row) => sort switch
-        { 1 => row.Job.ReportedPid is not null ? 0 : 1, 2 => row.Job.ReportedPid, 3 => row.CpuValue,
-          4 => row.ResidentValue, 5 => row.IoValue, _ => 0 };
-        var sorted = rows.OrderBy(row => Value(row) is null).ThenBy(row => row,
-            Comparer<LaunchdRow>.Create((a, b) => direction
-                ? sort == 0 ? StringComparer.Ordinal.Compare(a.Label, b.Label) : Nullable.Compare(Value(a), Value(b))
-                : sort == 0 ? StringComparer.Ordinal.Compare(b.Label, a.Label) : Nullable.Compare(Value(b), Value(a))))
+        var current = CurrentProcesses(live, fresh);
+        var workers = CurrentWorkers(snapshot, live, fresh, includeWorkers);
+        var rows = (snapshot?.Jobs ?? []).Where(job => MatchesFilter(job, filter))
+            .Select(job => CreateRow(job, current, workers, includeWorkers, pins))
+            .Where(row => MatchesSearch(row, query, pinnedOnly));
+        var shown = LimitRows(SortRows(rows, sort, ascending ?? sort < 3), limit);
+        AddTrails(shown, history, live, snapshot, sort, includeWorkers, inventoryAt);
+        return shown;
+    }
+
+    private static Dictionary<ProcessLifetimeIdentity, ProcessUsage> CurrentProcesses(MonitorSample? live, bool fresh) =>
+        fresh && live is not null ? live.Processes.ToDictionary(process => process.Identity) : [];
+
+    private static LaunchdWorkers.Index? CurrentWorkers(LaunchdSnapshot? snapshot, MonitorSample? live, bool fresh, bool includeWorkers) =>
+        includeWorkers && fresh && snapshot is not null && live is not null ? new(snapshot, live) : null;
+
+    private static bool MatchesFilter(LaunchdJob job, int filter) => filter switch
+    { 1 => job.ReportedPid is not null, 2 => job.ReportedPid is null, _ => true };
+
+    private static LaunchdRow CreateRow(LaunchdJob job, IReadOnlyDictionary<ProcessLifetimeIdentity, ProcessUsage> current,
+        LaunchdWorkers.Index? workers, bool includeWorkers, IReadOnlyCollection<SavedLaunchdPin>? pins)
+    {
+        var process = job.ObservedIdentity is { } identity && current.TryGetValue(identity, out var matched) ? matched : null;
+        return new(job, job.Id.Label, UiText.Get(job.ReportedPid is null ? "Not running" : "Running"),
+            job.ReportedPid?.ToString(CultureInfo.InvariantCulture) ?? "—", ExitText(job.LastExitStatus),
+            process is null ? "—" : process.Name)
+        {
+            WorkerMetrics = RowWorkerMetrics(job, workers, includeWorkers),
+            Pinned = pins?.Contains(SavedLaunchdPin.From(job.Id)) == true, Process = process
+        };
+    }
+
+    private static LaunchdMetrics? RowWorkerMetrics(LaunchdJob job, LaunchdWorkers.Index? workers, bool includeWorkers) =>
+        !includeWorkers ? null : workers is null ? new(null, null, null, 0, false) : LaunchdMetrics.Sum(workers.Build(job));
+
+    private static bool MatchesSearch(LaunchdRow row, string query, bool pinnedOnly) =>
+        (!pinnedOnly || row.Pinned) && (query.StartsWith("path:", StringComparison.OrdinalIgnoreCase)
+            ? row.Process?.ImagePath == query[5..]
+            : query.Length == 0 || row.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+              row.Pid.Contains(query, StringComparison.Ordinal) || row.ProcessName.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+    private static double? SortValue(LaunchdRow row, int sort) => sort switch
+    { 1 => row.Job.ReportedPid is not null ? 0 : 1, 2 => row.Job.ReportedPid, 3 => row.CpuValue,
+      4 => row.ResidentValue, 5 => row.IoValue, _ => 0 };
+
+    private static int CompareRows(LaunchdRow a, LaunchdRow b, int sort) => sort == 0
+        ? StringComparer.Ordinal.Compare(a.Label, b.Label) : Nullable.Compare(SortValue(a, sort), SortValue(b, sort));
+
+    private static IOrderedEnumerable<LaunchdRow> SortRows(IEnumerable<LaunchdRow> rows, int sort, bool ascending) =>
+        rows.OrderBy(row => SortValue(row, sort) is null).ThenBy(row => row,
+            Comparer<LaunchdRow>.Create((a, b) => ascending ? CompareRows(a, b, sort) : CompareRows(b, a, sort)))
             .ThenBy(row => row.Label, StringComparer.Ordinal);
+
+    private static LaunchdRow[] LimitRows(IEnumerable<LaunchdRow> sorted, int limit)
+    {
         var maximum = TablePresentation.NormalizeLimit(limit);
         var pinned = sorted.Where(row => row.Pinned);
         var unpinned = sorted.Where(row => !row.Pinned);
-        var shown = pinned.Concat(maximum == 0 ? unpinned : unpinned.Take(maximum)).ToArray();
-        if (history is null || history.Count == 0 || shown.Length == 0) return shown;
+        return pinned.Concat(maximum == 0 ? unpinned : unpinned.Take(maximum)).ToArray();
+    }
+
+    private static void AddTrails(LaunchdRow[] shown, IReadOnlyList<MonitorSample>? history, MonitorSample? live,
+        LaunchdSnapshot? snapshot, int sort, bool includeWorkers, Func<long, LaunchdSnapshot?>? inventoryAt)
+    {
+        if (history is null || history.Count == 0 || shown.Length == 0) return;
+        var instants = TrailInstants(history);
         // Only index visible, verified lifetimes. Several jobs may refer to the same process.
         var trails = new Dictionary<ProcessLifetimeIdentity, double?[]>();
+        foreach (var row in shown)
+            if (row.Process is { } process && !trails.ContainsKey(process.Identity))
+                trails.Add(process.Identity, new double?[instants.Count]);
+        PopulateTrails(trails, instants, live, snapshot, sort, includeWorkers, inventoryAt);
+        var maximumTrail = sort is 4 or 5 ? Math.Max(1, trails.Values.SelectMany(values => values).Max() ?? 1) : 100;
+        foreach (var row in shown)
+            row.Trail = new(row.Process is { } process ? trails[process.Identity] : [], maximumTrail);
+    }
+
+    private static List<MonitorSample?> TrailInstants(IReadOnlyList<MonitorSample> history)
+    {
         var instants = new List<MonitorSample?>();
         long previous = 0;
         foreach (var sample in history)
@@ -126,43 +178,50 @@ public static class LaunchdPresentation
             instants.Add(sample);
             previous = sample.MonotonicTimestamp;
         }
-        foreach (var row in shown)
-            if (row.Process is { } process && !trails.ContainsKey(process.Identity))
-                trails.Add(process.Identity, new double?[instants.Count]);
-        // A small row limit should not hash full lifetime keys for every unrelated process.
+        return instants;
+    }
+
+    private static void PopulateTrails(Dictionary<ProcessLifetimeIdentity, double?[]> trails, IReadOnlyList<MonitorSample?> instants,
+        MonitorSample? live, LaunchdSnapshot? snapshot, int sort, bool includeWorkers, Func<long, LaunchdSnapshot?>? inventoryAt)
+    {
         // PID is only a prefilter: association still requires the complete lifetime below.
         var visiblePids = live is not null && trails.Count < live.Processes.Count / 4
             ? trails.Keys.Select(identity => identity.ProcessId).ToHashSet() : null;
         var requestedRoots = includeWorkers ? trails.Keys.ToHashSet() : null;
-        if (trails.Count > 0)
-            for (var instant = 0; instant < instants.Count; instant++)
+        if (trails.Count == 0) return;
+        for (var instant = 0; instant < instants.Count; instant++)
+        {
+            if (instants[instant] is not { } sample || (sample.IsGap && sort != 4)) continue;
+            if (includeWorkers)
+                PopulateWorkerTrail(trails, sample, snapshot, live, requestedRoots, sort, instant, inventoryAt);
+            else PopulateProcessTrail(trails, sample, visiblePids, sort, instant);
+        }
+    }
+
+    private static void PopulateWorkerTrail(Dictionary<ProcessLifetimeIdentity, double?[]> trails, MonitorSample sample,
+        LaunchdSnapshot? snapshot, MonitorSample? live, IReadOnlySet<ProcessLifetimeIdentity>? requestedRoots,
+        int sort, int instant, Func<long, LaunchdSnapshot?>? inventoryAt)
+    {
+        // Use inventory observed at this instant, never today's roots projected into older samples.
+        var observed = inventoryAt?.Invoke(sample.MonotonicTimestamp) ??
+            (sample.MonotonicTimestamp == live?.MonotonicTimestamp ? snapshot : null);
+        if (observed is null || observed.Context != snapshot?.Context) return;
+        var index = new LaunchdWorkers.Index(observed, sample, requestedRoots);
+        foreach (var job in observed.Jobs)
+            if (job.ObservedIdentity is { } identity && trails.TryGetValue(identity, out var values))
             {
-                if (instants[instant] is not { } sample || (sample.IsGap && sort != 4)) continue;
-                if (includeWorkers)
-                {
-                    // Worker membership needs inventory observed at this instant, not today's roots
-                    // projected into older samples. Retained inventory already enforces age/context.
-                    var observed = inventoryAt?.Invoke(sample.MonotonicTimestamp) ??
-                        (sample.MonotonicTimestamp == live?.MonotonicTimestamp ? snapshot : null);
-                    if (observed is null || observed.Context != snapshot?.Context) continue;
-                    var index = new LaunchdWorkers.Index(observed, sample, requestedRoots);
-                    foreach (var job in observed.Jobs)
-                        if (job.ObservedIdentity is { } identity && trails.TryGetValue(identity, out var values))
-                        {
-                            var metrics = LaunchdMetrics.Sum(index.Build(job));
-                            values[instant] = sort switch { 4 => metrics.Resident, 5 => metrics.Io, _ => metrics.Cpu };
-                        }
-                }
-                else foreach (var process in sample.Processes)
-                    if ((visiblePids is null || visiblePids.Contains(process.ProcessId)) &&
-                        trails.TryGetValue(process.Identity, out var values))
-                        values[instant] = sort switch
-                        { 4 => process.WorkingSetBytes, 5 => process.IoBytesPerSecond, _ => process.ObservedCpuPercent };
+                var metrics = LaunchdMetrics.Sum(index.Build(job));
+                values[instant] = sort switch { 4 => metrics.Resident, 5 => metrics.Io, _ => metrics.Cpu };
             }
-        var maximumTrail = sort is 4 or 5 ? Math.Max(1, trails.Values.SelectMany(values => values).Max() ?? 1) : 100;
-        for (var i = 0; i < shown.Length; i++)
-            shown[i].Trail = new(shown[i].Process is { } process ? trails[process.Identity] : [], maximumTrail);
-        return shown;
+    }
+
+    private static void PopulateProcessTrail(Dictionary<ProcessLifetimeIdentity, double?[]> trails, MonitorSample sample,
+        IReadOnlySet<int>? visiblePids, int sort, int instant)
+    {
+        foreach (var process in sample.Processes)
+            if ((visiblePids is null || visiblePids.Contains(process.ProcessId)) && trails.TryGetValue(process.Identity, out var values))
+                values[instant] = sort switch
+                { 4 => process.WorkingSetBytes, 5 => process.IoBytesPerSecond, _ => process.ObservedCpuPercent };
     }
 
     public static string Details(LaunchdJob job, DateTimeOffset observedAt, MonitorSample? live, bool fresh, bool stale)

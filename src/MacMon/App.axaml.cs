@@ -31,19 +31,18 @@ public sealed partial class App : Application
         ActualThemeVariantChanged += (_, _) => RefreshPalette();
         ApplyAppearance("Dark", "Classic");
     }
+    private static readonly IReadOnlyDictionary<string, string> NativeSystemMenuKeys = new Dictionary<string, string>
+    {
+        ["Settings"] = "Preferences…", ["Settings..."] = "Preferences…", ["Settings…"] = "Preferences…",
+        ["Services"] = "Services", ["Hide MacMon"] = "Hide MacMon", ["Hide Others"] = "Hide Others",
+        ["Show All"] = "Show All", ["Quit"] = "Quit MacMon"
+    };
     internal static void LocalizeNativeSystemMenu(NativeMenu menu)
     {
         // Avalonia appends these standard commands after loading App.axaml. Keep their native actions.
         foreach (var item in menu.Items.OfType<NativeMenuItem>())
-        {
-            var key = item.Header switch
-            {
-                "Settings" or "Settings..." or "Settings…" => "Preferences…",
-                "Services" => "Services", "Hide MacMon" => "Hide MacMon", "Hide Others" => "Hide Others",
-                "Show All" => "Show All", "Quit" => "Quit MacMon", _ => null
-            };
-            if (key is not null) item.Bind(NativeMenuItem.HeaderProperty, UiText.Bind(key));
-        }
+            if (item.Header is { } header && NativeSystemMenuKeys.TryGetValue(header, out var key))
+                item.Bind(NativeMenuItem.HeaderProperty, UiText.Bind(key));
     }
     public void ApplyAppearance(string theme, string palette, string gaugeStyle = "Bowl", IReadOnlyList<NamedChartPalette>? customPalettes = null)
     {
@@ -74,21 +73,42 @@ public sealed partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            desktop.MainWindow = new MainWindow();
-            if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activation)
-                activation.Activated += (_, args) =>
-                { if (args.Kind == ActivationKind.Reopen && desktop.MainWindow is MainWindow main) main.RevealFromDesktop(); };
-            var firstOpen = true;
-            desktop.MainWindow.Opened += (_, _) =>
-            {
-                if (!firstOpen) return;
-                firstOpen = false;
-                if (DiagnosticSession.Active) DiagnosticSession.Attach((MainWindow)desktop.MainWindow);
-                else MacUpdater.Start(desktop.MainWindow);
-            };
-        }
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) InitializeDesktopLifetime(desktop);
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private void InitializeDesktopLifetime(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        desktop.MainWindow = new MainWindow();
+        AttachReopen(desktop);
+        AttachWindowStartup(desktop);
+    }
+
+    private void AttachReopen(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activation)
+            activation.Activated += (_, args) => RevealOnReopen(desktop, args);
+    }
+
+    private static void RevealOnReopen(IClassicDesktopStyleApplicationLifetime desktop, ActivatedEventArgs args)
+    {
+        if (args.Kind == ActivationKind.Reopen && desktop.MainWindow is MainWindow main) main.RevealFromDesktop();
+    }
+
+    private static void AttachWindowStartup(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        var firstOpen = true;
+        desktop.MainWindow!.Opened += (_, _) =>
+        {
+            if (!firstOpen) return;
+            firstOpen = false;
+            StartWindow(desktop.MainWindow!);
+        };
+    }
+
+    private static void StartWindow(Window window)
+    {
+        if (DiagnosticSession.Active) DiagnosticSession.Attach((MainWindow)window);
+        else MacUpdater.Start(window);
     }
 }

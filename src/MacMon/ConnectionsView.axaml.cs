@@ -135,60 +135,18 @@ public sealed partial class ConnectionsView : UserControl
     private void Rebuild()
     {
         if (_restoring || ConnectionList is null) return;
-        _updatingSort = true;
-        try
-        {
-            ConnectionSort.SelectedIndex = EffectiveSortIndex;
-            for (var i = 0; i < ConnectionSort.Items.Count; i++)
-                if (ConnectionSort.ContainerFromIndex(i) is { } item) item.IsEnabled = i < 3 || TrafficSortingAvailable;
-        }
-        finally { _updatingSort = false; }
-        ToolTip.SetTip(ConnectionSort, TrafficSortingAvailable ? null : UiText.Get("Traffic monitoring is off"));
+        RefreshSortChoices();
         _all = ConnectionsPresentation.All(_capture, _pins, _trafficHistory, TrafficSeconds);
         var rows = ConnectionsPresentation.Rows(_all, _pins, ConnectionSearch.Text ?? "", AppsOnly, PinnedOnly, EffectiveSortIndex, _ascending, RowLimit);
         rows = ConnectionTrafficPresentation.Trails(rows, _trafficHistory, _capture, false, combined: true);
-        _rebuilding = true;
-        try
-        {
-            ConnectionList.ItemsSource = rows;
-            ConnectionList.SelectedItem = rows.FirstOrDefault(row => row.Key == _selected);
-        }
-        finally { _rebuilding = false; }
+        BindRows(rows);
         var frame = _capture?.Connections;
         var available = frame?.Available == true;
-        var prefix = frame?.PartiallyAvailable == true ? "≈ " : "";
-        var summary = available ? UiText.Format("{0}TCP {1} · UDP {2}", prefix,
-            frame!.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Tcp).ToString("N0"),
-            frame.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Udp).ToString("N0")) : "TCP — · UDP —";
-        var traffic = ConnectionTrafficPresentation.Groups(_capture, _trafficHistory, TrafficSeconds);
-        if (traffic.Count > 0)
-        {
-            var partial = traffic.Values.Any(group => group.Incomplete) ? "≈ " : "";
-            string Total(bool sent) => traffic.Values.Any(group => (sent ? group.Sent : group.Received) is null) ? "—" :
-                partial + TableUnits.IoTotal(traffic.Values.Sum(group => (double)(sent ? group.Sent!.Value : group.Received!.Value)));
-            summary += " · " + UiText.Get("History") + ": ↓ " + Total(false) + " | ↑ " + Total(true);
-        }
+        var summary = Summary(frame, available);
         SummaryChanged?.Invoke(summary);
         UpdateTrafficPrompt();
-        ShowStatus(!available ? UiText.Get(_historical ? "No connection observation is retained for this moment." : "Connection enumeration unavailable; retrying…")
-            : !_historical && !Fresh ? UiText.Get("Connection readings are stale; waiting for a fresh sample.")
-            : frame!.PartiallyAvailable ? UiText.Get("Partial coverage: some process descriptors or sockets could not be read.") : "");
-        ToolTip.SetTip(ConnectionStatus, SummaryDetails);
-        ToolTip.SetTip(ConnectionList, SummaryDetails);
-        ConnectionEmpty.IsVisible = rows.Length == 0;
-        ConnectionEmpty.Text = UiText.Get(!available ? "Connection observations unavailable" : _all.Length == 0 ? "No observed TCP/UDP endpoints" : "No matching connections");
-        foreach (var (header, label, index) in new[] { (ConnectionNameHeader, "App / process", 2), (ConnectionTcpHeader, "TCP", 0), (ConnectionUdpHeader, "UDP", 1),
-            (ConnectionReceiveHeader, "Receive/s", 3), (ConnectionSendHeader, "Send/s", 4),
-            (ConnectionReceivedHeader, "Received", 5), (ConnectionSentHeader, "Sent", 6) })
-        {
-            header.Content = UiText.Get(label) + (EffectiveSortIndex == index ? _ascending ? " ▴" : " ▾" : "");
-            header.Classes.Set("sorted", EffectiveSortIndex == index);
-            header.IsEnabled = index < 3 || TrafficSortingAvailable;
-            Avalonia.Automation.AutomationProperties.SetName(header, UiText.Get("Sort connections") + ": " + header.Content);
-            ToolTip.SetTip(header, TablePresentation.SortHelp(index == 2));
-        }
-        ConnectionHistoryHeader.Text = UiText.Get("Traffic history");
-        ToolTip.SetTip(ConnectionHistoryHeader, UiText.Get("Last 30 seconds of observed traffic rates. Missing intervals remain gaps."));
+        RefreshConnectionStatus(frame, available, rows.Length);
+        RefreshHeaders();
         UpdateSelection();
     }
     private void UpdateSelection()
@@ -251,5 +209,73 @@ public sealed partial class ConnectionsView : UserControl
             TableInteractions.Item("Show in Processes", "Process", () => { Navigate(row); return Task.CompletedTask; }, (_historical || Fresh) && ConnectionsPresentation.NavigationTarget(row, _live) is not null)
         } };
         target.ContextMenu = menu; menu.Open(target); args.Handled = true;
+    }
+
+    private void RefreshSortChoices()
+    {
+        _updatingSort = true;
+        try
+        {
+            ConnectionSort.SelectedIndex = EffectiveSortIndex;
+            for (var i = 0; i < ConnectionSort.Items.Count; i++)
+                if (ConnectionSort.ContainerFromIndex(i) is { } item) item.IsEnabled = i < 3 || TrafficSortingAvailable;
+        }
+        finally { _updatingSort = false; }
+        ToolTip.SetTip(ConnectionSort, TrafficSortingAvailable ? null : UiText.Get("Traffic monitoring is off"));
+    }
+
+    private void BindRows(ConnectionRow[] rows)
+    {
+        _rebuilding = true;
+        try
+        {
+            ConnectionList.ItemsSource = rows;
+            ConnectionList.SelectedItem = rows.FirstOrDefault(row => row.Key == _selected);
+        }
+        finally { _rebuilding = false; }
+    }
+
+    private string Summary(NetworkConnectionsFrame? frame, bool available)
+    {
+        var prefix = frame?.PartiallyAvailable == true ? "≈ " : "";
+        var summary = available ? UiText.Format("{0}TCP {1} · UDP {2}", prefix,
+            frame!.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Tcp).ToString("N0"),
+            frame.Connections.Count(endpoint => endpoint.Protocol == TransportProtocol.Udp).ToString("N0")) : "TCP — · UDP —";
+        var traffic = ConnectionTrafficPresentation.Groups(_capture, _trafficHistory, TrafficSeconds);
+        if (traffic.Count > 0)
+        {
+            var partial = traffic.Values.Any(group => group.Incomplete) ? "≈ " : "";
+            string Total(bool sent) => traffic.Values.Any(group => (sent ? group.Sent : group.Received) is null) ? "—" :
+                partial + TableUnits.IoTotal(traffic.Values.Sum(group => (double)(sent ? group.Sent!.Value : group.Received!.Value)));
+            summary += " · " + UiText.Get("History") + ": ↓ " + Total(false) + " | ↑ " + Total(true);
+        }
+        return summary;
+    }
+
+    private void RefreshConnectionStatus(NetworkConnectionsFrame? frame, bool available, int count)
+    {
+        ShowStatus(!available ? UiText.Get(_historical ? "No connection observation is retained for this moment." : "Connection enumeration unavailable; retrying…")
+            : !_historical && !Fresh ? UiText.Get("Connection readings are stale; waiting for a fresh sample.")
+            : frame!.PartiallyAvailable ? UiText.Get("Partial coverage: some process descriptors or sockets could not be read.") : "");
+        ToolTip.SetTip(ConnectionStatus, SummaryDetails);
+        ToolTip.SetTip(ConnectionList, SummaryDetails);
+        ConnectionEmpty.IsVisible = count == 0;
+        ConnectionEmpty.Text = UiText.Get(!available ? "Connection observations unavailable" : _all.Length == 0 ? "No observed TCP/UDP endpoints" : "No matching connections");
+    }
+
+    private void RefreshHeaders()
+    {
+        foreach (var (header, label, index) in new[] { (ConnectionNameHeader, "App / process", 2), (ConnectionTcpHeader, "TCP", 0), (ConnectionUdpHeader, "UDP", 1),
+            (ConnectionReceiveHeader, "Receive/s", 3), (ConnectionSendHeader, "Send/s", 4),
+            (ConnectionReceivedHeader, "Received", 5), (ConnectionSentHeader, "Sent", 6) })
+        {
+            header.Content = UiText.Get(label) + (EffectiveSortIndex == index ? _ascending ? " ▴" : " ▾" : "");
+            header.Classes.Set("sorted", EffectiveSortIndex == index);
+            header.IsEnabled = index < 3 || TrafficSortingAvailable;
+            Avalonia.Automation.AutomationProperties.SetName(header, UiText.Get("Sort connections") + ": " + header.Content);
+            ToolTip.SetTip(header, TablePresentation.SortHelp(index == 2));
+        }
+        ConnectionHistoryHeader.Text = UiText.Get("Traffic history");
+        ToolTip.SetTip(ConnectionHistoryHeader, UiText.Get("Last 30 seconds of observed traffic rates. Missing intervals remain gaps."));
     }
 }

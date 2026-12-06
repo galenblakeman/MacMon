@@ -43,6 +43,24 @@ public static class LaunchdInlineWorkers
             .Select(row => row.Process!.Identity).ToHashSet();
         if (roots.Count == 0) return rows.ToArray();
         var index = new LaunchdWorkers.Index(snapshot, sample, roots);
+        var desired = ExpandedTrees(rows, expanded, index);
+        var instants = TrailInstants(history);
+        var trails = desired.Values.SelectMany(value => value.Nodes).Select(node => node.Process.Identity).Distinct()
+            .ToDictionary(identity => identity, _ => new double?[instants.Count]);
+        FillTrails(instants, trails, sort);
+        var maximum = sort is 4 or 5 && trails.Count > 0 ? Math.Max(1, trails.Values.SelectMany(values => values).DefaultIfEmpty().Max() ?? 1) : 100;
+        return rows.Select(row =>
+        {
+            if (!desired.TryGetValue(row.Job.Id, out var value)) return row;
+            var result = row.Copy(); result.Expanded = true; result.WorkersTruncated = value.Truncated;
+            result.InlineWorkers = new ObservableCollection<InlineJobWorker>(value.Nodes.Select(node =>
+                new InlineJobWorker(node.Process, node.Depth, node.Depth == 0, new(trails[node.Process.Identity], maximum))));
+            return result;
+        }).ToArray();
+    }
+
+    private static Dictionary<LaunchdJobId, (List<(ProcessUsage Process, int Depth)> Nodes, bool Truncated)> ExpandedTrees(IReadOnlyList<LaunchdRow> rows, IReadOnlySet<LaunchdJobId> expanded, LaunchdWorkers.Index index)
+    {
         var desired = new Dictionary<LaunchdJobId, (List<(ProcessUsage Process, int Depth)> Nodes, bool Truncated)>();
         var remaining = MaximumVisibleWorkers;
         foreach (var row in rows.Where(row => expanded.Contains(row.Job.Id) && row.Process is not null))
@@ -58,14 +76,22 @@ public static class LaunchdInlineWorkers
             if (tree.Root is { } root) Add(root, 0);
             desired[row.Job.Id] = (nodes, limited);
         }
+        return desired;
+    }
+
+    private static List<MonitorSample?> TrailInstants(IReadOnlyList<MonitorSample> history)
+    {
         var instants = new List<MonitorSample?>(); long previous = 0;
         foreach (var instant in history)
         {
             if (previous != 0 && (instant.MonotonicTimestamp - previous) / (double)Stopwatch.Frequency > 2.5) instants.Add(null);
             instants.Add(instant); previous = instant.MonotonicTimestamp;
         }
-        var trails = desired.Values.SelectMany(value => value.Nodes).Select(node => node.Process.Identity).Distinct()
-            .ToDictionary(identity => identity, _ => new double?[instants.Count]);
+        return instants;
+    }
+
+    private static void FillTrails(List<MonitorSample?> instants, Dictionary<ProcessLifetimeIdentity, double?[]> trails, int sort)
+    {
         var pids = trails.Keys.Select(identity => identity.ProcessId).ToHashSet();
         for (var i = 0; i < instants.Count; i++)
         {
@@ -74,14 +100,5 @@ public static class LaunchdInlineWorkers
                 if (pids.Contains(process.ProcessId) && trails.TryGetValue(process.Identity, out var values))
                     values[i] = sort switch { 4 => process.WorkingSetBytes, 5 => process.IoBytesPerSecond, _ => process.ObservedCpuPercent };
         }
-        var maximum = sort is 4 or 5 && trails.Count > 0 ? Math.Max(1, trails.Values.SelectMany(values => values).DefaultIfEmpty().Max() ?? 1) : 100;
-        return rows.Select(row =>
-        {
-            if (!desired.TryGetValue(row.Job.Id, out var value)) return row;
-            var result = row.Copy(); result.Expanded = true; result.WorkersTruncated = value.Truncated;
-            result.InlineWorkers = new ObservableCollection<InlineJobWorker>(value.Nodes.Select(node =>
-                new InlineJobWorker(node.Process, node.Depth, node.Depth == 0, new(trails[node.Process.Identity], maximum))));
-            return result;
-        }).ToArray();
     }
 }

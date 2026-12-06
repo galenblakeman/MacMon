@@ -139,8 +139,15 @@ internal sealed class MacTrafficReader : IMacTrafficReader
         _sources.TryGetValue(update.Source, out var previous);
         if (previous is null && _sources.Count >= _maximumSources)
         { Capacity(); return; }
-        OwnerKey? key = null;
-        MacTrafficOwner? metadata = null;
+        var key = ResolveOwner(update, previous, out var metadata);
+        if (key is null) _reasons |= ProcessNetworkIncompleteReason.OwnershipUnavailable;
+        if (FindTotal(ref key, metadata) is { } total) ApplyCounters(total, previous, update, key);
+        _sources[update.Source] = new(update, key, update.Closing);
+    }
+
+    private OwnerKey? ResolveOwner(MacTrafficUpdate update, Source? previous, out MacTrafficOwner? metadata)
+    {
+        OwnerKey? key = null; metadata = null;
         if (_owners.TryGetValue(update.ProcessId, out var owner))
         {
             if (!owner.Attempted)
@@ -159,33 +166,39 @@ internal sealed class MacTrafficReader : IMacTrafficReader
         }
         // A final update can outlive its process. Only a previously verified source can keep that attribution.
         else if (previous is not null && SameOwner(previous.Update, update)) key = previous.Owner;
-        if (key is null) _reasons |= ProcessNetworkIncompleteReason.OwnershipUnavailable;
-        if (key is { } ownerKey)
+        return key;
+    }
+
+    private Total? FindTotal(ref OwnerKey? key, MacTrafficOwner? metadata)
+    {
+        if (key is not { } ownerKey) return null;
+        if (!_totals.TryGetValue(ownerKey, out var total))
         {
-            if (!_totals.TryGetValue(ownerKey, out var total))
-            {
-                if (_totals.Count >= _maximumOwners) { Capacity(); key = null; }
-                else if (metadata is not null) _totals.Add(ownerKey, total = new(metadata));
-            }
-            if (total is not null)
-            {
-                ulong received = 0, sent = 0;
-                if (previous is not null && previous.Owner == key && SameOwner(previous.Update, update))
-                {
-                    if (update.Received >= previous.Update.Received && update.Sent >= previous.Update.Sent)
-                    { received = update.Received - previous.Update.Received; sent = update.Sent - previous.Update.Sent; }
-                    else { _reasons |= ProcessNetworkIncompleteReason.InvalidEvent; _interrupted = true; }
-                }
-                else if (previous is null && update.Started >= _started)
-                { received = update.Received; sent = update.Sent; }
-                if (previous is null ? update.Started < _previousContinuous : previous.Owner != key || !SameOwner(previous.Update, update))
-                    total.RateUnknown = true;
-                // Ownership changes always start a baseline, even for a flow created in this session.
-                Add(total, received, sent, previous is not null && previous.Owner == key && SameOwner(previous.Update, update) ||
-                    previous is null && update.Started >= _previousContinuous);
-            }
+            if (_totals.Count >= _maximumOwners) { Capacity(); key = null; }
+            else if (metadata is not null) _totals.Add(ownerKey, total = new(metadata));
         }
-        _sources[update.Source] = new(update, key, update.Closing);
+        return total;
+    }
+
+    private void ApplyCounters(Total total, Source? previous, MacTrafficUpdate update, OwnerKey? key)
+    {
+        var sameOwner = previous is not null && previous.Owner == key && SameOwner(previous.Update, update);
+        var (received, sent) = CounterDelta(previous, update, sameOwner);
+        if (previous is null ? update.Started < _previousContinuous : !sameOwner) total.RateUnknown = true;
+        // Ownership changes always start a baseline, even for a flow created in this session.
+        Add(total, received, sent, sameOwner || previous is null && update.Started >= _previousContinuous);
+    }
+
+    private (ulong Received, ulong Sent) CounterDelta(Source? previous, MacTrafficUpdate update, bool sameOwner)
+    {
+        if (sameOwner)
+        {
+            if (update.Received >= previous!.Update.Received && update.Sent >= previous.Update.Sent)
+                return (update.Received - previous.Update.Received, update.Sent - previous.Update.Sent);
+            _reasons |= ProcessNetworkIncompleteReason.InvalidEvent; _interrupted = true;
+        }
+        else if (previous is null && update.Started >= _started) return (update.Received, update.Sent);
+        return (0, 0);
     }
 
     private static bool SameOwner(MacTrafficUpdate a, MacTrafficUpdate b) => a.Provider == b.Provider &&
@@ -210,37 +223,11 @@ internal sealed class MacTrafficReader : IMacTrafficReader
         var wallElapsed = _hasPrevious ? (wall - _previousWall).TotalSeconds : 0;
         var interval = _hasPrevious && elapsed is > 0 and <= 2.5 && wallElapsed is > 0 and <= 2.5;
         if (_hasPrevious && !interval) _reasons |= ProcessNetworkIncompleteReason.ClockDiscontinuity;
-        var quality = ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete;
-        if (!valid) quality |= ProcessNetworkQuality.Unavailable;
-        if (!_hasPrevious) quality |= ProcessNetworkQuality.WarmingUp;
-        if (_capacityExceeded) quality |= ProcessNetworkQuality.CapacityExceeded;
+        var quality = SnapshotQuality(valid);
         var rates = valid && _lastValid && interval && !_interrupted;
-        if (rates)
-            foreach (var total in _totals.Values)
-            {
-                long Sum(long before, long delta)
-                { if (delta > long.MaxValue - before) { Capacity(); return long.MaxValue; } return before + delta; }
-                total.IntervalReceived = Sum(total.IntervalReceived, total.ReceivedDelta);
-                total.IntervalSent = Sum(total.IntervalSent, total.SentDelta);
-            }
-        // Previously observed, still-verified executables with no active flow have measured zero deltas.
-        if (valid)
-            foreach (var pair in _totals)
-                if (_owners.TryGetValue(pair.Key.Identity.ProcessId, out var owner) &&
-                    owner.Process.Identity == pair.Key.Identity && owner.Process.ImagePath == pair.Key.Path)
-                {
-                    if (!owner.Attempted)
-                    {
-                        owner.Native = _ownership.Verify(owner.Process); owner.Attempted = true;
-                        _owners[pair.Key.Identity.ProcessId] = owner;
-                    }
-                    if (owner.Native?.ExecutableUuid == pair.Key.Uuid) _current.Add(pair.Key);
-                }
-        var readings = _totals.Select(pair => new MacTrafficReading(pair.Value.Owner,
-            pair.Value.Received, pair.Value.Sent,
-            rates && _current.Contains(pair.Key) && !pair.Value.RateUnknown ? pair.Value.ReceivedDelta / elapsed : null,
-            rates && _current.Contains(pair.Key) && !pair.Value.RateUnknown ? pair.Value.SentDelta / elapsed : null,
-            _current.Contains(pair.Key), pair.Value.IntervalReceived, pair.Value.IntervalSent)).ToArray();
+        if (rates) AccumulateIntervals();
+        if (valid) VerifyCurrentOwners();
+        var readings = _totals.Select(pair => SnapshotReading(pair.Key, pair.Value, rates, elapsed)).ToArray();
         _previousContinuous = _transport?.ContinuousTimestamp ?? 0;
         _previousAt = now; _previousWall = wall; _hasPrevious = true; _lastValid = valid && !_interrupted;
         return new(now, _clock.TimestampFrequency, quality, _reasons, readings, error);
@@ -263,5 +250,50 @@ internal sealed class MacTrafficReader : IMacTrafficReader
         internal readonly MacTrafficOwner Owner = owner;
         internal long Received, Sent, ReceivedDelta, SentDelta, IntervalReceived, IntervalSent;
         internal bool RateUnknown;
+    }
+
+    private ProcessNetworkQuality SnapshotQuality(bool valid)
+    {
+        var quality = ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete;
+        if (!valid) quality |= ProcessNetworkQuality.Unavailable;
+        if (!_hasPrevious) quality |= ProcessNetworkQuality.WarmingUp;
+        if (_capacityExceeded) quality |= ProcessNetworkQuality.CapacityExceeded;
+        return quality;
+    }
+
+    private void AccumulateIntervals()
+    {
+        foreach (var total in _totals.Values)
+        {
+            long Sum(long before, long delta)
+            { if (delta > long.MaxValue - before) { Capacity(); return long.MaxValue; } return before + delta; }
+            total.IntervalReceived = Sum(total.IntervalReceived, total.ReceivedDelta);
+            total.IntervalSent = Sum(total.IntervalSent, total.SentDelta);
+        }
+    }
+
+    private void VerifyCurrentOwners()
+    {
+        // Previously observed, still-verified executables with no active flow have measured zero deltas.
+        foreach (var pair in _totals)
+            if (_owners.TryGetValue(pair.Key.Identity.ProcessId, out var owner) &&
+                owner.Process.Identity == pair.Key.Identity && owner.Process.ImagePath == pair.Key.Path)
+            {
+                if (!owner.Attempted)
+                {
+                    owner.Native = _ownership.Verify(owner.Process); owner.Attempted = true;
+                    _owners[pair.Key.Identity.ProcessId] = owner;
+                }
+                if (owner.Native?.ExecutableUuid == pair.Key.Uuid) _current.Add(pair.Key);
+            }
+    }
+
+    private MacTrafficReading SnapshotReading(OwnerKey key, Total total, bool rates, double elapsed)
+    {
+        var current = _current.Contains(key);
+        var measured = rates && current && !total.RateUnknown;
+        return new(total.Owner, total.Received, total.Sent,
+            measured ? total.ReceivedDelta / elapsed : null, measured ? total.SentDelta / elapsed : null,
+            current, total.IntervalReceived, total.IntervalSent);
     }
 }
