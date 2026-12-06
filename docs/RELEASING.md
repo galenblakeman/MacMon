@@ -68,7 +68,7 @@ See [Sparkle setup](https://sparkle-project.org/documentation/),
 
 ## Publish a version
 
-1. Increase **both** `Version` and `MacMonBundleBuild` in
+1. Increase **both** `Version` in `Directory.Build.props` and `MacMonBundleBuild` in
    `src/MacMon/MacMon.csproj`. Use a stable `MAJOR.MINOR.PATCH` version and a
    monotonically increasing positive integer build number.
 2. Commit and push the reviewed changes, including the workflow and release tools.

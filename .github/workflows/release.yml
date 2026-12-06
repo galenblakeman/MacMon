@@ -45,8 +45,8 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import os, re, xml.etree.ElementTree as ET
-          version = ET.parse('src/MacMon/MacMon.csproj').findtext('PropertyGroup/Version')
+          import os, re, subprocess
+          version = subprocess.check_output(['dotnet', 'msbuild', 'src/MacMon/MacMon.csproj', '-getProperty:Version', '-nologo'], text=True).strip()
           assert re.fullmatch(r'v\d+\.\d+\.\d+', os.environ['MACMON_RELEASE_TAG']), 'Use a stable vMAJOR.MINOR.PATCH tag'
           assert os.environ['MACMON_RELEASE_TAG'] == 'v' + version, 'Tag must match project Version'
           assert os.environ['SPARKLE_PUBLIC_ED_KEY'], 'Configure SPARKLE_PUBLIC_ED_KEY'
