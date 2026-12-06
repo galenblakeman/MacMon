@@ -23,13 +23,20 @@ public sealed record MacSystem(double? CpuPercent, ulong? MemoryUsedBytes, ulong
     double? DiskReadBytesPerSecond, double? DiskWriteBytesPerSecond, string NetworkName,
     double? ReceiveBytesPerSecond, double? SendBytesPerSecond)
 {
+    public MacMonitorOptions? Selection { get; init; }
+    public string SecondaryDiskName { get; init; } = "";
+    public double? SecondaryDiskEstimatedActivityPercent { get; init; }
+    public double? SecondaryDiskReadBytesPerSecond { get; init; }
+    public double? SecondaryDiskWriteBytesPerSecond { get; init; }
     public static MacSystem From(MonitorSample sample)
     {
         var r = sample.Resources;
         return new(sample.TotalCpuPercent, r.UsedMemoryBytes, r.TotalMemoryBytes, r.GpuPercent,
             MacText.Safe(r.GpuName), MacText.Safe(r.DiskName), r.DiskActivePercent,
             r.DiskReadBytesPerSecond, r.DiskWriteBytesPerSecond, MacText.Safe(r.NetworkName),
-            r.ReceiveBytesPerSecond, r.SendBytesPerSecond);
+            r.ReceiveBytesPerSecond, r.SendBytesPerSecond)
+        { SecondaryDiskName = MacText.Safe(r.SecondaryDiskName), SecondaryDiskEstimatedActivityPercent = r.SecondaryDiskActivePercent,
+            SecondaryDiskReadBytesPerSecond = r.SecondaryDiskReadBytesPerSecond, SecondaryDiskWriteBytesPerSecond = r.SecondaryDiskWriteBytesPerSecond };
     }
 }
 

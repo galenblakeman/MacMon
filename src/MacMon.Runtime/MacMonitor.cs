@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using MonCore.Headless;
 using MonCore.MacOS;
 using MonCore.Monitoring;
@@ -6,8 +7,13 @@ using MonCore.Monitoring;
 namespace MacMon.Runtime;
 
 /// <summary>Read-only Mac composition. No GUI, archive writers, or external traffic probes.</summary>
-public sealed class MacMonitor : IAsyncDisposable
+public sealed partial class MacMonitor : IAsyncDisposable
 {
+    private readonly Lock _configuration = new();
+    private bool _created;
+    private MacMonitorOptions _options = new();
+    private readonly ConditionalWeakTable<CapturedFrame, MacCollectorMetadata> _metadata = new();
+    public MacMonitorOptions Options => Volatile.Read(ref _options);
     public HeadlessRuntime Runtime { get; }
     public MacArchives Archives { get; }
     private readonly Func<CancellationToken, Task<MacHardwareInventory>> _hardware;
@@ -16,14 +22,31 @@ public sealed class MacMonitor : IAsyncDisposable
 
     public MacMonitor() : this(() => new MacFrameSource(), new MacHardwareInventoryReader().Read,
         new MacLaunchdReader().Read) { }
+    public MacMonitor(MacMonitorOptions options) : this() => Configure(options);
 
     public MacMonitor(Func<IFrameSource> source,
         Func<CancellationToken, Task<MacHardwareInventory>> hardware,
-        Func<CancellationToken, Task<LaunchdSnapshot>> jobs, TimeSpan? interval = null, MacArchives? archives = null)
+        Func<CancellationToken, Task<LaunchdSnapshot>> jobs, TimeSpan? interval = null, MacArchives? archives = null,
+        TimeSpan? idleTimeout = null)
     {
-        Runtime = new(source, ProcessIdentityPolicy.ExactPaths, interval: interval);
+        Runtime = new(() =>
+        {
+            MacMonitorOptions options;
+            lock (_configuration) { _created = true; options = Options; }
+            return new MacConfiguredSource(source(), options, (frame, metadata) => _metadata.Add(frame, metadata));
+        }, ProcessIdentityPolicy.ExactPaths, interval: interval, idleTimeout: idleTimeout);
         Archives = archives ?? new MacArchives();
         _hardware = hardware; _jobs = jobs;
+    }
+
+    public void Configure(MacMonitorOptions options)
+    {
+        var validated = options.Validated();
+        lock (_configuration)
+        {
+            if (_created) throw new InvalidOperationException("Monitoring configuration is fixed after sampling starts.");
+            Volatile.Write(ref _options, validated);
+        }
     }
 
     public async Task<MacResult> SnapshotAsync(string sort, string filter, int limit, CancellationToken token)
@@ -34,7 +57,7 @@ public sealed class MacMonitor : IAsyncDisposable
         if (current is null || !Runtime.IsFresh(current)) return new(current, null, "unavailable");
         var query = HeadlessQueries.ListProcesses([current.Frame.Full], ParseSort(sort), filter, limit,
             ProcessIdentityPolicy.ExactPaths);
-        return new(current, new MacSnapshot(MacSystem.From(current.Frame.Full),
+        return new(current, new MacSnapshot(MacSystem.From(current.Frame.Full) with { Selection = Options },
             query.Processes.Select(MacProcess.From).ToArray()), Count: query.Processes.Count, Truncated: query.Truncated);
     }
 

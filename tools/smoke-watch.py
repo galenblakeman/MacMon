@@ -17,7 +17,7 @@ def run(executable, interrupt=False):
     if pid == 0:
         os.environ['TERM'] = 'xterm-256color'
         os.environ['NO_COLOR'] = '1'
-        os.execv(str(executable), [str(executable), 'watch', '--top', '50', '--no-color'])
+        os.execv(str(executable), [str(executable), 'watch', '--top', '50', '--no-color', '--sensors', '--traffic'])
     transcript = bytearray()
     reaped = False
 
@@ -56,6 +56,7 @@ def run(executable, interrupt=False):
             key(b' ', 'LIVE')
             key(b'3', 'Socket observations')
             key(b'4', 'Observed by this watch session')
+            key(b'6', 'Session ')
             key(b'2', "Caller's bootstrap context")
             key(b'5', 'Specification')
             key(b'?', 'keyboard help')

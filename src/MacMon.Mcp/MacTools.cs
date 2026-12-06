@@ -104,12 +104,17 @@ public sealed partial class MacTools(MacMonitor monitor)
             MacResourceTrends t when t.Points.Count > 1 => TrimTrends(t),
             MacIncidentList l when l.Files.Count > 0 => l with { Files = l.Files.Take(l.Files.Count / 2).ToArray() },
             MacIncident i when i.Points.Count > 0 => TrimIncident(i),
+            MacTraffic t when t.Processes.Count > 0 => t with { Processes = t.Processes.Take(t.Processes.Count / 2).ToArray() },
+            MacDevices d when d.Disks.Count + d.Interfaces.Count + d.Gpus.Count > 0 => d with
+            { Disks = d.Disks.Take(d.Disks.Count / 2).ToArray(), Interfaces = d.Interfaces.Take(d.Interfaces.Count / 2).ToArray(),
+                Gpus = d.Gpus.Take(d.Gpus.Count / 2).ToArray(), Truncated = true },
             _ => null
         };
         var count = data switch
         { IReadOnlyList<MacProcess> p => p.Count, MacConnections c => c.Connections.Count, MacJobs j => j.Jobs.Count,
             MacUsage u => u.Apps.Count, MacPerformance p => p.Trend.Length, MacArchivedUsage u => u.Apps.Count,
-            MacResourceTrends t => t.Points.Count, MacIncidentList l => l.Files.Count, MacIncident i => i.Points.Count, _ => 0 };
+            MacResourceTrends t => t.Points.Count, MacIncidentList l => l.Files.Count, MacIncident i => i.Points.Count,
+            MacTraffic t => t.Processes.Count, MacDevices d => d.Disks.Count + d.Interfaces.Count + d.Gpus.Count, _ => 0 };
         return data is null ? null : response with { Data = data, Truncated = true, ReturnedCount = count };
     }
 

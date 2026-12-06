@@ -1,5 +1,6 @@
 """Exercise read-only native CLI and MCP hosts from a directory outside the checkout."""
 import argparse
+import asyncio
 import json
 import queue
 import subprocess
@@ -15,7 +16,8 @@ def main():
     args = parser.parse_args()
     cli, mcp = args.cli.resolve(), args.mcp.resolve()
     with tempfile.TemporaryDirectory(prefix='MacMon host smoke ') as directory:
-        for command in ['snapshot', 'processes', 'connections', 'jobs', 'hardware', 'usage', 'sample']:
+        inventory = None
+        for command in ['snapshot', 'processes', 'connections', 'jobs', 'hardware', 'usage', 'sample', 'devices']:
             command_args = [str(cli), command, '--format', 'json']
             if command in ('usage', 'sample'):
                 command_args += ['--duration', '1']
@@ -29,7 +31,29 @@ def main():
             if command == 'connections':
                 assert not report['data']['endpointsIncluded']
                 assert all(c['localAddress'] is None and c['localPort'] is None for c in report['data']['connections'])
+            if command == 'devices':
+                inventory = report['data']
             print(f'CLI {command}: passed')
+
+        missing_selection = subprocess.run([str(cli), 'snapshot', '--disk', 'missing-smoke-disk', '--interface', 'missing-smoke-interface',
+                                            '--gpu', 'missing-smoke-gpu', '--format', 'json'], cwd=directory,
+                                           capture_output=True, text=True, timeout=30)
+        selected = json.loads(missing_selection.stdout)['data']['system']
+        assert selected['diskEstimatedActivityPercent'] is None and selected['receiveBytesPerSecond'] is None and selected['gpuDevicePercent'] is None
+        assert selected['selection']['diskId'] == 'missing-smoke-disk'
+        print('CLI missing manual selections do not fall back: passed')
+
+        for command, extra in [('sensors', ['--wait', '3']), ('traffic', ['--duration', '1'])]:
+            completed = subprocess.run([str(cli), command, '--format', 'json'] + extra, cwd=directory,
+                                       capture_output=True, text=True, timeout=30)
+            observed = json.loads(completed.stdout)
+            assert observed['status'] in ('ok', 'warmingUp', 'unavailable'), command
+            if observed['data'] is not None:
+                if command == 'sensors':
+                    assert observed['data'].get('status') is not None
+                else:
+                    assert observed['data']['sessionId'] != '00000000-0000-0000-0000-000000000000'
+            print(f'CLI {command} native availability contract: passed ({observed["status"]})')
 
         process = subprocess.Popen([str(mcp)], cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, text=True, bufsize=1)
@@ -69,7 +93,8 @@ def main():
             tools = request(2, 'tools/list', {})['tools']
             expected = {'get_system_snapshot', 'list_processes', 'get_process_details', 'get_network_connections',
                         'get_hardware_info', 'get_usage', 'list_jobs', 'sample_performance', 'get_usage_history',
-                        'get_resource_trends', 'list_incident_bundles', 'read_incident_bundle'}
+                        'get_resource_trends', 'list_incident_bundles', 'read_incident_bundle', 'get_monitored_devices',
+                        'get_hardware_sensors', 'get_process_network_traffic'}
             assert {tool['name'] for tool in tools} == expected
             assert all(tool['annotations']['readOnlyHint'] and tool['outputSchema'] for tool in tools)
             for identifier, name in enumerate(['get_system_snapshot', 'list_processes', 'get_network_connections',
@@ -105,6 +130,12 @@ def main():
                 assert saved['data'] is None and saved['isGap'], name
                 print(f'MCP {name} missing evidence: passed')
             assert not list(Path(directory).glob('absent*')), 'Historical reads created files'
+            devices = request(17, 'tools/call', dict(name='get_monitored_devices', arguments={}))
+            assert devices['structuredContent']['status'] == 'ok'
+            for identifier, name in enumerate(['get_hardware_sensors', 'get_process_network_traffic'], 18):
+                disabled = request(identifier, 'tools/call', dict(name=name, arguments={}))['structuredContent']
+                assert disabled['status'] == 'disabled' and disabled['freshness'] == 'notRequested'
+            print('MCP devices and disabled opt-in contracts: passed')
             process.stdin.close()
             assert process.wait(timeout=10) == 0
             while not lines.empty():
@@ -116,6 +147,63 @@ def main():
             if process.poll() is None:
                 process.kill()
                 process.wait(timeout=5)
+        asyncio.run(check_enabled_mcp(mcp, directory, inventory))
+
+
+async def check_enabled_mcp(executable, directory, inventory):
+    arguments = [str(executable), '--sensors', '--traffic']
+    physical = next((disk['id'] for disk in inventory['disks'] if 'APPLE SSD' in disk['name']), None)
+    if physical:
+        arguments += ['--disk', physical]
+    for option, key in [('--interface', 'observedInterfaceId'), ('--gpu', 'observedGpuId')]:
+        if inventory[key]:
+            arguments += [option, inventory[key]]
+    process = await asyncio.create_subprocess_exec(*arguments, cwd=directory, stdin=asyncio.subprocess.PIPE,
+                                                   stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+    errors = asyncio.create_task(process.stderr.read())
+
+    async def request(identifier, method, params):
+        process.stdin.write((json.dumps(dict(jsonrpc='2.0', id=identifier, method=method, params=params)) + '\n').encode())
+        await process.stdin.drain()
+        while True:
+            line = await asyncio.wait_for(process.stdout.readline(), timeout=25)
+            assert line, 'Enabled MCP closed stdout'
+            message = json.loads(line)
+            if 'id' not in message:
+                continue
+            assert message['id'] == identifier and 'error' not in message, message
+            return message['result']
+
+    try:
+        await request(1, 'initialize', dict(protocolVersion='2025-06-18', capabilities={},
+                      clientInfo=dict(name='MacMon enabled features smoke', version='1')))
+        process.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
+        await process.stdin.drain()
+        devices = (await request(2, 'tools/call', dict(name='get_monitored_devices', arguments={})))['structuredContent']
+        assert devices['status'] == 'ok'
+        assert devices['data']['requested']['sensors'] and devices['data']['requested']['traffic']
+        if physical:
+            assert devices['data']['requested']['diskId'] == physical
+        sensors = (await request(3, 'tools/call', dict(name='get_hardware_sensors', arguments={'waitSeconds': 3})))['structuredContent']
+        assert sensors['status'] in ('ok', 'warmingUp', 'unavailable') and sensors['data'] is not None
+        if physical:
+            assert sensors['data']['primaryDisk']['deviceId'] == physical
+        traffic = (await request(4, 'tools/call', dict(name='get_process_network_traffic', arguments={'durationSeconds': 1})))['structuredContent']
+        assert traffic['status'] in ('ok', 'warmingUp', 'unavailable') and traffic['data'] is not None
+        assert traffic['data']['sessionId'] != '00000000-0000-0000-0000-000000000000'
+        assert 'all interfaces' in traffic['data']['scope']
+        for entry in traffic['data']['processes']:
+            assert entry['identity']['domain'] == 'UnixMicroseconds'
+            assert 'imagePath' not in entry and 'localAddress' not in entry
+        process.stdin.close()
+        assert await asyncio.wait_for(process.wait(), timeout=10) == 0
+        await errors
+        print(f'Enabled MCP selections, sensors and source-owned traffic: passed ({sensors["status"]}, {traffic["status"]})')
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+        await errors
 
 
 if __name__ == '__main__':

@@ -16,9 +16,10 @@ public static class InteractiveWatch
         Func<WatchOptions, CancellationToken, Task<int>>? runWatch)
     {
         var command = new Command("watch", "Interactive read-only monitor; requires a terminal. Press ? for keys.");
+        var monitoring = new MonitoringOptions(command);
         var top = TerminalCommandSupport.Count("--top", "Maximum rows per tab", 20, 1, 200);
         var sort = new Option<string>("--sort") { DefaultValueFactory = _ => "auto", Description = "Initial sort for Processes or Usage" };
-        sort.AcceptOnlyFromAmong("auto", "cpu", "memory", "io", "threads", "cpu-time", "processes", "last-active");
+        sort.AcceptOnlyFromAmong("auto", "cpu", "memory", "io", "threads", "cpu-time", "processes", "last-active", "receive", "send", "received", "sent");
         var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Initial public name/PID filter" };
         var tab = new Option<string>("--tab") { DefaultValueFactory = _ => "processes" };
         tab.AcceptOnlyFromAmong(WatchState.Tabs);
@@ -27,8 +28,10 @@ public static class InteractiveWatch
         command.Add(top); command.Add(sort); command.Add(filter); command.Add(tab); command.Add(noColor); command.Add(endpoints);
         TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>
         {
+            var configuration = monitoring.Read(parsed);
+            if (parsed.GetValue(tab) == "traffic") configuration = configuration with { Traffic = true };
             var options = new WatchOptions(parsed.GetValue(top), parsed.GetValue(sort)!, parsed.GetValue(filter)!,
-                parsed.GetValue(tab)!, parsed.GetValue(noColor), parsed.GetValue(endpoints));
+                parsed.GetValue(tab)!, parsed.GetValue(noColor), parsed.GetValue(endpoints), configuration == new MacMonitorOptions() ? null : configuration);
             _ = new WatchState(options);
             return runWatch is not null ? await runWatch(options, token) : await RunAsync(options, createMonitor, output, error, token);
         }, _ => "MacMon watch failed. Check --help and the selected tab's sort options.");
@@ -59,6 +62,7 @@ public static class InteractiveWatch
             return 1;
         }
         await using var monitor = createMonitor();
+        monitor.Configure(options.Monitoring ?? new());
         await using var lease = await monitor.Runtime.AcquireAsync(token);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
         var state = new WatchState(options);
@@ -79,7 +83,7 @@ public static class InteractiveWatch
         return 0;
     }
 
-    internal static int PageSize(int height) => Math.Max(1, height - 12);
+    internal static int PageSize(int height) => Math.Max(1, height - 13);
 
     internal static MacProcess[] Processes(IReadOnlyList<PublishedFrame> history, PublishedFrame current,
         string sort, string filter, int top)
@@ -172,8 +176,8 @@ public static class InteractiveWatch
         internal IRenderable Render(int width, int height)
         {
             width = Math.Max(1, width);
-            if (width < 48 || height < 12)
-                return new Text(TerminalText.Fit("MacMon · enlarge terminal to 48×12 · Q quit", width));
+            if (width < 48 || height < 13)
+                return new Text(TerminalText.Fit("MacMon · enlarge terminal to 48×13 · Q quit", width));
             var current = _current;
             var live = current is not null && monitor.Runtime.IsFresh(current);
             _notice = state.Paused ? "DISPLAY PAUSED · sampling continues" : current is null ? "Warming up" :
@@ -195,12 +199,18 @@ public static class InteractiveWatch
                 $"CPU {Number(resources.CpuPercent)}% · RAM {Bytes(resources.MemoryUsedBytes)} · GPU {Number(resources.GpuDevicePercent)}% device · Disk {Number(resources.DiskEstimatedActivityPercent)}% est I/O";
             var network = resources is null ? "" : $"Network RX {Number(resources.ReceiveBytesPerSecond)} B/s · TX {Number(resources.SendBytesPerSecond)} B/s · {resources.NetworkName}";
             var tabs = string.Join("  ", WatchState.Tabs.Select((tab, i) => $"{i + 1}:{(tab == state.Tab ? "[" + tab + "]" : tab)}"));
-            var sort = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : "fixed";
+            var sort = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "traffic" ? state.TrafficSort : "fixed";
+            var sensors = current is null || !monitor.Options.Sensors ? null : monitor.SensorReading(current);
+            var sensorLine = !monitor.Options.Sensors ? "Sensors off" : sensors is null ? "Sensors unavailable" :
+                $"Sensors {sensors.Status} · CPU {Number(sensors.Cpu?.Celsius)}°C · GPU {Number(sensors.Gpu?.Celsius)}°C · " +
+                (sensors.Fanless == true ? "Fanless" : $"fan {Number(sensors.Fans.Count > 0 ? sensors.Fans.Max(fan => fan.Rpm) : null)} RPM");
+            var features = $"{sensorLine} · traffic {(monitor.Options.Traffic ? "on (all interfaces)" : "off")}";
             var filter = state.Editing ? $"Search: /{state.Draft} (Enter apply · Esc cancel)" : $"Sort {sort} · Filter {state.Filter} · {report.Rows.Count} rows · top {state.Top}";
             return new Rows(new IRenderable[]
             {
                 new Text(TerminalText.Fit(header, width)), new Text(TerminalText.Fit(summary, width)),
                 new Text(TerminalText.Fit(network, width)), new Text(TerminalText.Fit(tabs, width)),
+                new Text(TerminalText.Fit(features, width)),
                 new Text(TerminalText.Fit(filter, width)), table,
                 new Text(TerminalText.Fit(report.Note, width)),
                 new Text(TerminalText.Fit("Tab views · / search · S sort · ↑↓ PgUp/PgDn · Space pause · R refresh · ? help · Q quit", width))
@@ -221,6 +231,12 @@ public static class InteractiveWatch
                     { Note = $"Caller's bootstrap context only · {(stale ? "STALE" : "observed " + jobs.ObservedAtUtc.ToLocalTime().ToString("T"))} · {(jobs.Truncated ? "more matches than row limit" : "no job controls")}" };
             }
             if (current is null || !live && !state.Paused) return CliCommand.Table(null, current is null ? "Warming up…" : "Live readings unavailable (stale)");
+            if (state.Tab == "traffic")
+            {
+                if (!monitor.Options.Traffic) return CliCommand.Table(null, "Traffic disabled · start watch --traffic or --tab traffic");
+                var traffic = monitor.ProjectTraffic(current, state.TrafficSort, state.Filter, state.Top);
+                return CliCommand.Table(traffic.Data, traffic.Status);
+            }
             if (state.Tab == "processes")
             {
                 var processes = Processes(_history, current, state.ProcessSort, state.Filter, state.Top);
@@ -257,7 +273,7 @@ public static class InteractiveWatch
             var count = state.Tab switch
             { "processes" when width < 85 => 4, "processes" when width < 120 => 6,
                 "connections" when width < 100 => 4, "jobs" when width < 100 => 3,
-                "usage" when width < 100 => 3, _ => table.Columns.Length };
+                "usage" when width < 100 => 3, "traffic" when width < 100 => 4, _ => table.Columns.Length };
             count = Math.Min(count, table.Columns.Length);
             var columns = table.Columns.Take(count).Select(column => column switch
             { "CPU % machine" => "CPU %", "Resident bytes" => "RSS B", "I/O bytes/s" => "I/O B/s",
@@ -267,10 +283,10 @@ public static class InteractiveWatch
 
         private static IRenderable Help(int width) => new Rows(new[]
         {
-            "MacMon watch · keyboard help", "Tab / Shift+Tab or 1–5: switch views", "↑/↓, Page Up/Down, Home/End: select and scroll",
+            "MacMon watch · keyboard help", "Tab / Shift+Tab or 1–6: switch views", "↑/↓, Page Up/Down, Home/End: select and scroll",
             "/: edit public-name/PID search; Enter applies; Escape cancels", "S: cycle Processes or Usage sort", "Space: pause the display; collection and Usage continue",
             "R: refresh jobs/hardware", "Q or Escape: quit (close this help first)", "?: close help", "CPU is machine capacity; memory is resident bytes; disk is estimated I/O activity.",
-            "No settings/history are written. Connection endpoints require --include-endpoints."
+            "No settings/history are written. Use --sensors and --traffic to opt in. Endpoints require --include-endpoints."
         }.Select(line => (IRenderable)new Text(TerminalText.Fit(line, width))));
 
         private static string Number(double? number) => number?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";

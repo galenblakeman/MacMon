@@ -15,34 +15,39 @@ public static class CliCommand
         createMonitor ??= () => new MacMonitor();
         var root = new RootCommand("MacMon read-only macOS monitoring. Null readings are unavailable; CPU uses total machine capacity.");
         root.Add(InteractiveWatch.CreateCommand(createMonitor, output, error, runWatch));
-        foreach (var name in new[] { "snapshot", "processes", "process", "connections", "usage", "jobs", "hardware", "sample" })
+        foreach (var name in new[] { "snapshot", "processes", "process", "connections", "usage", "jobs", "hardware", "sample", "devices", "sensors", "traffic" })
         {
             var command = new Command(name, Description(name));
+            var monitoring = new MonitoringOptions(command, sensors: name == "sensors", traffic: name == "traffic");
             var format = TerminalCommandSupport.Format("table or json");
             var noColor = new Option<bool>("--no-color") { Description = "Disable terminal colors" };
             command.Add(format); command.Add(noColor);
             var top = TerminalCommandSupport.Count("--top", "Maximum rows", name == "connections" || name == "jobs" ? 50 : 20, 1, 200);
             var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Public name or PID filter (up to 256 characters)" };
-            var sort = new Option<string>("--sort") { DefaultValueFactory = _ => name == "usage" ? "cpu-time" : "cpu" };
-            sort.AcceptOnlyFromAmong(name == "usage" ? ["cpu-time", "io", "processes", "last-active"] : ["cpu", "memory", "io", "threads"]);
+            var sort = new Option<string>("--sort") { DefaultValueFactory = _ => name == "usage" ? "cpu-time" : name == "traffic" ? "receive" : "cpu" };
+            sort.AcceptOnlyFromAmong(name == "usage" ? ["cpu-time", "io", "processes", "last-active"] :
+                name == "traffic" ? ["receive", "send", "received", "sent"] : ["cpu", "memory", "io", "threads"]);
             var pid = new Option<int?>("--pid") { Description = "Positive process ID" };
             var start = new Option<string?>("--expected-start-token") { Description = "Opaque token from a prior process result" };
             var domain = new Option<string?>("--expected-domain") { Description = "UnixMicroseconds, paired with expected start token" };
             var endpoints = new Option<bool>("--include-endpoints") { Description = "Disclose connection addresses and ports" };
             var duration = TerminalCommandSupport.Count("--duration", "Observation duration in seconds", 5, 1, 60);
             var interval = TerminalCommandSupport.Count("--interval", "Output interval dividing duration", 1, 1, 10);
-            if (name is "snapshot" or "processes" or "connections" or "usage" or "jobs") command.Add(top);
-            if (name is "snapshot" or "processes" or "usage" or "jobs") command.Add(filter);
-            if (name is "snapshot" or "processes" or "usage") command.Add(sort);
-            if (name is "process" or "connections" or "sample")
+            var wait = TerminalCommandSupport.Count("--wait", "Seconds to allow native sensor acquisition", 3, 0, 10);
+            if (name is "snapshot" or "processes" or "connections" or "usage" or "jobs" or "traffic") command.Add(top);
+            if (name is "snapshot" or "processes" or "usage" or "jobs" or "traffic") command.Add(filter);
+            if (name is "snapshot" or "processes" or "usage" or "traffic") command.Add(sort);
+            if (name is "process" or "connections" or "sample" or "traffic")
             { command.Add(pid); command.Add(start); command.Add(domain); }
             if (name == "process") pid.Required = true;
             if (name == "connections") command.Add(endpoints);
-            if (name is "usage" or "sample") command.Add(duration);
+            if (name is "usage" or "sample" or "traffic") command.Add(duration);
+            if (name == "sensors") command.Add(wait);
             if (name == "sample") command.Add(interval);
             TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>
             {
                 await using var monitor = createMonitor();
+                monitor.Configure(monitoring.Read(parsed));
                 var result = name switch
                 {
                     "snapshot" or "processes" => await monitor.SnapshotAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), token),
@@ -51,6 +56,10 @@ public static class CliCommand
                     "usage" => await monitor.UsageAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), parsed.GetValue(duration), token),
                     "jobs" => await monitor.JobsAsync(parsed.GetValue(filter)!, parsed.GetValue(top), token),
                     "hardware" => await monitor.HardwareAsync(token),
+                    "devices" => await monitor.DevicesAsync(token),
+                    "sensors" => await monitor.SensorsAsync(parsed.GetValue(wait), token),
+                    "traffic" => await monitor.TrafficAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top),
+                        parsed.GetValue(duration), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token),
                     _ => await monitor.PerformanceAsync(parsed.GetValue(duration), parsed.GetValue(interval), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token)
                 };
                 if (name == "processes") result = result with { Data = (result.Data as MacSnapshot)?.Processes };
@@ -94,11 +103,30 @@ public static class CliCommand
         "usage" => "Observe host-local CPU time and I/O; not GUI or lifetime totals",
         "jobs" => "Launchd jobs in the caller's bootstrap context only",
         "hardware" => "Mac hardware specifications without volume labels, paths or addresses",
+        "devices" => "Discover stable disk, network and GPU selection IDs; unavailable manual choices do not fall back",
+        "sensors" => "Read native hardware temperatures and fan RPM; starts read-only helpers for this command",
+        "traffic" => "Observe native per-app TCP/UDP bytes across all interfaces; not lifetime or selected-adapter totals",
         _ => "Bounded performance observation with weighted coverage"
     };
 
     internal static TerminalTable Table(object? data, string status)
     {
+        if (data is MacDevices devices) return new(["Kind", "ID", "Name"],
+            devices.Disks.Select(device => (Kind: "Disk", Device: device)).Concat(devices.Interfaces.Select(device => (Kind: "Interface", Device: device)))
+                .Concat(devices.Gpus.Select(device => (Kind: "GPU", Device: device))).Select(pair => new TerminalRow(pair.Device.Id,
+                    [pair.Kind, pair.Device.Id, pair.Device.Name], "")).ToArray(),
+            $"Primary {devices.PrimaryMode}; second {devices.SecondaryMode}; interface {devices.ObservedInterfaceId ?? "unavailable"}; GPU {devices.ObservedGpuId ?? "unavailable"}");
+        if (data is MacSensors sensors) return new(["Sensor", "Reading", "State"],
+            new[] { new TerminalRow("cpu", ["CPU °C", Number(sensors.Cpu?.Celsius), sensors.Status], ""),
+                new TerminalRow("gpu", ["GPU °C", Number(sensors.Gpu?.Celsius), sensors.GpuAssociation], ""),
+                new TerminalRow("disk", ["Disk °C", Number(sensors.PrimaryDisk.Celsius), sensors.PrimaryDisk.Status], ""),
+                new TerminalRow("disk2", ["Disk 2 °C", Number(sensors.SecondaryDisk.Celsius), sensors.SecondaryDisk.Status], "") }
+                .Concat(sensors.Fans.Select(fan => new TerminalRow(fan.Id, [fan.Name + " RPM", Number(fan.Rpm), "observed"], ""))).ToArray(),
+            $"Sensor state {sensors.Status}; fresh {sensors.Fresh}; fanless {(sensors.Fanless.HasValue ? sensors.Fanless.Value.ToString() : "unknown")}; acquired {sensors.ObservedAtUtc:O}");
+        if (data is MacTraffic traffic) return new(["PID", "Name", "Current", "Received B", "Sent B", "RX B/s", "TX B/s"],
+            traffic.Processes.Select(entry => new TerminalRow(entry.SegmentId, [entry.Identity.Pid.ToString(), entry.Name,
+                entry.IsCurrent.ToString(), entry.ReceivedBytes.ToString(), entry.SentBytes.ToString(), Number(entry.ReceiveBytesPerSecond), Number(entry.SendBytesPerSecond)], "")).ToArray(),
+            $"Session {traffic.SessionId}; fresh {traffic.Fresh}; {traffic.Quality}; gaps {traffic.IncompleteReasons}. {traffic.Scope}");
         if (data is MacArchivedUsage archived) return new(["Name", "CPU ticks (100 ns)", "I/O bytes", "Daily lifetimes"],
             archived.Apps.Select((app, i) => new TerminalRow(i.ToString(), [app.Name, app.CpuTicks.ToString(), app.IoBytes.ToString(), app.DailyLifetimeObservations.ToString()], "")).ToArray(),
             $"Historical {archived.StartDate}–{archived.EndDate} ({archived.TimeZone}) · observed {archived.ObservedSeconds:0.#} s · coverage {archived.Coverage:P1}");

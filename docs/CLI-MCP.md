@@ -32,8 +32,8 @@ None of these projects references the Avalonia application.
 The hosts are read-only and independent of the GUI. They do not open GUI settings,
 write restart history, reset GUI Usage, or install helpers/services. Each running
 host observes its own Usage while sampling; MCP stops collection after the shared
-30-second idle timeout and warms up when a new request arrives. Process traffic,
-active network probes and sensor polling are not enabled in this slice.
+30-second idle timeout and warms up when a new request arrives. Hardware sensors
+and source-owned per-process traffic are opt-in. Active network probes remain off.
 
 CPU is percent of machine capacity. Process memory is resident bytes; process
 I/O is bytes/s across devices. GPU is device-wide utilization. Disk percent is
@@ -73,6 +73,9 @@ messages in server mode. EOF on stdin shuts down the server.
 | `jobs` | `--top 1..200`, `--filter TEXT` |
 | `hardware` | No further options |
 | `sample` | `--duration 1..60`, `--interval 1..10` dividing duration; optional PID/expected identity |
+| `devices` | Discover disk, interface and GPU IDs plus the requested and observed selections |
+| `sensors` | `--wait 0..10` (default 3); enables sensors for this command |
+| `traffic` | `--duration 1..60` (default 5), `--top 1..200`, `--sort receive\|send\|received\|sent`, `--filter`, optional PID/expected identity; enables native traffic |
 
 Usage and sample default to five seconds. Process lists default to 20 rows;
 connections/jobs default to 50. Filters are limited to 256 characters. Expected
@@ -86,6 +89,72 @@ CLI JSON uses schema 1, observation metadata, status, row count, truncation and
 means `ok`; unavailable/mismatched/failed queries exit nonzero, parser errors
 follow System.CommandLine, and cancellation returns 130. Grouping, pins, saved
 preferences and exports are not yet exposed.
+
+## Device selection, sensors and process traffic
+
+Live CLI commands and `watch` accept these host-local startup options:
+
+| Option | Meaning |
+| --- | --- |
+| `--disk ID` | Select one primary disk ID from `devices`; `auto` or omission uses aggregate block-storage counters |
+| `--disk2 ID` | Select a distinct second disk; `none` or omission disables it |
+| `--interface ID` | Select one network interface; `auto` or omission uses native active-adapter selection |
+| `--gpu ID` | Select one GPU; `auto` or omission uses the busiest readable native adapter |
+| `--sensors` | Enable the read-only sensor helpers |
+| `--traffic` | Enable source-owned native per-process TCP/UDP observations |
+
+IDs are opaque, exact, case-sensitive strings. Copy them verbatim from discovery.
+Duplicate primary/secondary disk selections and invalid/oversized IDs are rejected.
+Disconnected, ambiguous or unreadable manual choices remain selected and unavailable;
+they never fall back to a different device. System snapshot JSON includes the
+requested configuration and second-disk fields. Discovery also reports observed
+interface/GPU IDs; the corresponding presence flags require a resolved selection,
+not merely an adapter listed by the OS. Device catalogs are capped and mark truncation.
+
+```sh
+dotnet run --project src/MacMon.Cli -c Release -- devices --format json
+dotnet run --project src/MacMon.Cli -c Release -- snapshot --disk 'DISK-ID-FROM-DISCOVERY' --interface 'INTERFACE-ID' --format json
+dotnet run --project src/MacMon.Cli -c Release -- sensors --disk 'PHYSICAL-DISK-ID' --wait 3 --format json
+dotnet run --project src/MacMon.Cli -c Release -- traffic --duration 5 --sort received --format json
+dotnet run --project src/MacMon.Cli -c Release -- watch --sensors --traffic --tab traffic
+```
+
+The MCP executable accepts the same startup options. For example, launch the
+published `MacMon.Mcp` with `--sensors --traffic`, optionally followed by the
+selection flags above. Configuration is frozen when its first collector starts;
+restart the host to change it. The three monitoring tools do not mutate GUI
+preferences or reconfigure another concurrent request. The default server leaves
+both optional providers disabled; their tools return `disabled` / `notRequested`
+without starting collection. Device discovery itself does not require either feature.
+
+Sensor readings retain provider/channel names, acquisition time and generation.
+CPU core-sensor averages remain labeled averages. CPU/fan readings expire after
+five seconds; disk readings expire after thirty. Missing/expired values remain null.
+Zero RPM is valid; `fanless` is true only for a confirmed zero fan count and remains
+null when the count is unknown. GPU temperature requires the native adapter and
+sensor generation/channel association. Disk temperature requires a selected,
+readable physical device; aggregate disk selection is not a temperature source.
+Unsupported/denied channels are explicit. No fan control, service installation,
+administrator prompt, or sensor-setting write is performed.
+
+Traffic uses `MacFrameSource.ObservedNetwork` directly. There is no second counter
+baseline or substitution of Windows service snapshots. Counters are observed bytes
+since the native collector subscribed, across all interfaces, including loopback
+where native accounting observes it. They are not process-lifetime totals, GUI
+totals, Internet throughput or totals for the selected interface. The source
+session ID, quality flags, incomplete reasons, freshness and observation age are
+returned. Native coverage can remain `Provisional, Incomplete` even when useful
+readings exist. Loss, warm-up, discontinuity, unavailable and capacity states cannot
+produce fabricated zero rates. Observed totals remain distinct from rate availability.
+
+Full lifetime identity and executable attribution are preserved. Exec segments get
+separate opaque, host/session-local IDs without revealing executable paths or
+image UUIDs. Retained old segments keep totals but have null live rates. Names
+are joined using native lifetime and exact attribution path, and search matches
+only public names/PID text. PID-only bounded observations pin the initial lifetime;
+expected tokens reject reuse. After idle shutdown, a new collector gets a new
+traffic session ID and fresh rate baseline. No endpoint addresses are returned by
+the traffic tools, and no traffic is generated to test the connection.
 
 ## Saved archives and incidents
 
@@ -168,9 +237,12 @@ dotnet run --project src/MacMon.Cli -c Release -- watch --tab usage --sort io --
 `watch` requires an ANSI terminal with interactive stdin and stdout. Redirected
 output is rejected before creating a collector; use `snapshot --format json`
 for scripts. Options are `--top 1..200`, `--tab processes|jobs|connections|usage|hardware`,
-`--filter TEXT`, `--sort auto|cpu|memory|io|threads|cpu-time|processes|last-active`,
-`--no-color`, and `--include-endpoints`. A non-auto initial sort must be valid for
-Processes or Usage; Jobs, Connections and Hardware use fixed ordering.
+`--filter TEXT`, `--sort auto|cpu|memory|io|threads|cpu-time|processes|last-active|receive|send|received|sent`,
+`--no-color`, `--include-endpoints` and the startup monitoring options above. A
+non-auto initial sort must be valid for Processes, Usage or Traffic; Jobs,
+Connections and Hardware use fixed ordering. The sixth tab is Traffic.
+`--tab traffic` opts in to traffic collection; opening that tab with key 6 in a
+default watch shows a disabled notice rather than silently enabling collection.
 
 The watch session holds one lease on the existing shared headless runtime and
 uses `MonCore.Terminal.TerminalLiveLoop` for bounded input, resize handling,
@@ -191,15 +263,18 @@ Jobs refresh every five seconds while visible, in the caller's bootstrap context
 Search is applied before their row limit; observations older than 15 seconds are
 labeled stale. Hardware reads on first opening its tab and on explicit refresh.
 These reads run asynchronously, so native discovery does not block terminal input.
-Hardware is an unfiltered specification view. Narrow terminals show fewer columns;
-below 48 columns or 12 rows a resize notice replaces the view.
+Hardware is an unfiltered specification view. An extra feature line shows sensor
+status/temperatures/fan RPM and whether all-interface traffic is enabled. Native
+sensor and traffic freshness rules still apply when a paused view is redrawn.
+Narrow terminals show fewer columns; below 48 columns or 13 rows a resize notice
+replaces the view.
 
 | Key | Action |
 | --- | --- |
-| Tab / Shift+Tab, 1–5 | Switch tabs |
+| Tab / Shift+Tab, 1–6 | Switch tabs |
 | Up / Down, Page Up / Down, Home / End | Select rows and scroll |
 | `/`, Enter, Escape | Edit search, apply, or discard the draft |
-| S | Cycle the Processes or Usage sort independently |
+| S | Cycle the Processes, Usage or Traffic sort independently |
 | Space | Pause/resume displayed observations; collection continues |
 | R | Refresh jobs/hardware |
 | ? | Toggle keyboard help |
@@ -216,12 +291,21 @@ The eight initial tools are `get_system_snapshot`, `list_processes`,
 `get_process_details`, `get_network_connections`, `get_hardware_info`,
 `get_usage`, `list_jobs`, and `sample_performance`.
 
-Four read-only saved-evidence tools extend the catalog to twelve:
+Four read-only saved-evidence tools extend the catalog:
 `get_usage_history`, `get_resource_trends`, `list_incident_bundles`, and
 `read_incident_bundle`. They share the archive readers and semantics above with
 the CLI. Query parameter descriptions are included in discovery. Incident reads
 accept an absolute file path or a filename from the default library. Historical
 reading works even when no live collector has ever been created.
+
+Three further tools bring the catalog to fifteen: `get_monitored_devices`,
+`get_hardware_sensors`, and `get_process_network_traffic`. Sensors accept an
+optional acquisition wait of 0–10 seconds. Traffic accepts public name/PID filtering,
+the four traffic sorts, 1–200 rows, an optional 0–60 second observation and expected
+lifetime identity. Both optional features require the corresponding server startup
+flag; they share that server's one collector and its idle/shutdown lifecycle.
+Traffic observations share the four bounded sampling slots with performance
+observations and return `busy` when all slots are occupied.
 
 All are annotated read-only and return schema-1 diagnostic envelopes. Supported
 sorts, bounds, measurement semantics and identity parameters are described in tool
@@ -250,12 +334,16 @@ for cross-publishing; executing Intel builds still requires Intel hardware.
 Official signing, notarization, installers and release distribution remain later
 work. Generated artifacts are ignored by git.
 
-The native smoke runs seven live CLI commands and all twelve MCP tools, validates
+The native smoke exercises the live CLI commands and all fifteen MCP tools, validates
 discovery schemas/read-only hints, protocol-only stdout, endpoint omission, response
 budgets, native lifetime matching/mismatch and EOF shutdown, all from a temporary directory outside the checkout.
 The four archive protocol calls verify unavailable historical evidence without
 creating missing files; positive saved-data queries, redaction, read/write
 coexistence and paging are exercised by the host fixture tests.
+It also checks missing manual selections, native sensor/traffic availability,
+default-disabled tools, and an explicitly enabled MCP process with discovered
+interface/GPU IDs and a physical SSD selection where present. The watch PTY smoke
+enables both features and exercises the sixth tab as well as terminal restoration.
 Run it in the normal user's context: sandbox restrictions can make launchd
 discovery unavailable. It does not modify jobs or process state.
 
@@ -325,9 +413,33 @@ four historical protocol calls returned unavailable historical evidence for
 explicit missing paths and created no files. Positive saved-evidence CLI and MCP
 queries are covered by the committed-format fixture tests above.
 
+### Device, sensor and traffic acceptance — December 5, 2026
+
+The archive/incident slice was committed and pushed as `9339f30` before this work.
+The new monitoring tests cover startup validation and opt-in defaults, immutable
+configuration, unavailable manual selections, CLI option forwarding, expired CPU/
+fan/disk readings, zero RPM, confirmed fanless state, GPU association, full process
+identity, private-path omission, exec segments, retained totals versus rate quality,
+native traffic session reset after idle shutdown, independent watch traffic sorting,
+and bounded concurrent observations.
+
+`bash tools/verify.sh` passed with a zero-warning Release solution build, 987 Mac
+tests passed (one skipped), 50 host tests passed, 15 tooling tests passed, native
+syntax checks passed and a zero-error localization audit. The final focused suite
+passed all 51 host tests after tightening unavailable-device metadata and adding
+the traffic concurrency bound.
+
+Published self-contained arm64 hosts passed the expanded native smoke: device
+discovery; missing manual disk/interface/GPU selection without fallback; native
+CPU/GPU/fan readings; source-owned traffic; all 15 MCP tools; default-disabled
+sensor/traffic responses; and a separate enabled MCP process using discovered
+interface/GPU IDs and an internal physical SSD selection. Enabled sensor and traffic
+queries returned `ok` on this Mac. The real PTY watch smoke passed all six tabs,
+search, sort, pause/resume, help, resize, Q exit zero and Ctrl+C exit 130, with screen
+and cursor restoration. Other hardware remains subject to native provider coverage;
+Intel, fanless-device and macOS 15 execution are not claimed by these runs.
+
 ## Next slices
 
-1. Add explicitly configured device selection, sensors and source-owned per-app
-   traffic with native coverage/session semantics.
-2. Add Mac-specific historical evidence and diagnosis, then distribution and
+1. Add Mac-specific historical evidence and diagnosis, then distribution and
    additional hardware/macOS acceptance. Do not copy Windows diagnosis advice.
