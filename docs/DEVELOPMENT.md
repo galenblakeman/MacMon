@@ -4485,3 +4485,19 @@ arm64 recording, watch PTY and CLI/MCP native smokes passed, including native in
 round trips, optional traffic/events, threshold windows, cancellation preservation,
 paused checkpoint growth and resumed history/trends across host processes. Tests used
 disposable explicit recording destinations. See [recording contracts and acceptance](CLI-MCP.md).
+
+
+## Shared package copy verification (December 6, 2026)
+
+Normalized local packages can have equal DLL sizes and timestamps across versions.
+MSBuild's copy optimization retained old MonCore.Headless/Terminal/Mcp assemblies
+in ordinary application/test outputs even after updated package locks restored.
+`Directory.Build.targets` now forces copy-local for MonCore and MonCore.*,
+including transitive shared hosts. `tools/verify.sh` runs
+`tools/verify-shared-packages.py` immediately after building: it checks the four
+archives against the provenance manifest, every consuming lock hash and all 14
+application/test DLL copies. Library projects need not copy package dependencies.
+A deliberately staged old host DLL is rejected; rebuilding replaces stale copies.
+Fresh self-contained publishes were verified separately against the same archives.
+The first full test pass with stale host DLLs was not accepted as package validation;
+the complete suite is being rerun after the copy fix.

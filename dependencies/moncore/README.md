@@ -40,3 +40,9 @@ or errors. Full native verification is in progress. The legacy
 `portable-network-identity.patch`, `bootstrap-moncore.sh` and
 `bootstrap-headless.sh` remain until that verification passes. They describe the
 prior 5.8.3 packages and must not be used to generate the current package versions.
+
+Verification also compares each shared DLL in application/test outputs with the
+corresponding staged package. Normalized equal timestamps must not let MSBuild
+retain a previous package's assembly. `Directory.Build.targets` forces all
+MonCore.* references to copy, and `tools/verify-shared-packages.py` rejects stale
+copies before tests run.

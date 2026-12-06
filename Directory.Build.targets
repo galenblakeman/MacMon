@@ -1,10 +1,11 @@
 <Project>
-  <!-- Local MonCore packages have normalized timestamps. Different versions can
+  <!-- Local shared packages have normalized timestamps. Different versions can
        have the same DLL size/date, so MSBuild's metadata-only copy check can
-       leave the previous binary beside a freshly compiled application. -->
+       leave the previous binary beside a freshly compiled application. Force
+       every shared library, including transitive host dependencies, to copy. -->
   <Target Name="CopyPinnedMonCore" AfterTargets="_CopyFilesMarkedCopyLocal">
     <ItemGroup>
-      <_PinnedMonCore Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Filename)' == 'MonCore'" />
+      <_PinnedMonCore Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Filename)' == 'MonCore' Or $([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').StartsWith('MonCore.'))" />
     </ItemGroup>
     <Copy SourceFiles="@(_PinnedMonCore)"
           DestinationFiles="@(_PinnedMonCore->'$(OutDir)%(DestinationSubDirectory)%(Filename)%(Extension)')"
