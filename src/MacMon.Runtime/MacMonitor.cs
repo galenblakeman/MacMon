@@ -16,6 +16,7 @@ public sealed partial class MacMonitor : IAsyncDisposable
     public MacMonitorOptions Options => Volatile.Read(ref _options);
     public HeadlessRuntime Runtime { get; }
     public MacArchives Archives { get; }
+    public MacEvidence Evidence { get; }
     private readonly Func<CancellationToken, Task<MacHardwareInventory>> _hardware;
     private readonly Func<CancellationToken, Task<LaunchdSnapshot>> _jobs;
     private readonly SemaphoreSlim _hardwareSlot = new(1, 1), _jobsSlot = new(1, 1), _samplingSlots = new(4, 4);
@@ -27,7 +28,7 @@ public sealed partial class MacMonitor : IAsyncDisposable
     public MacMonitor(Func<IFrameSource> source,
         Func<CancellationToken, Task<MacHardwareInventory>> hardware,
         Func<CancellationToken, Task<LaunchdSnapshot>> jobs, TimeSpan? interval = null, MacArchives? archives = null,
-        TimeSpan? idleTimeout = null)
+        TimeSpan? idleTimeout = null, MacEvidence? evidence = null)
     {
         Runtime = new(() =>
         {
@@ -36,6 +37,7 @@ public sealed partial class MacMonitor : IAsyncDisposable
             return new MacConfiguredSource(source(), options, (frame, metadata) => _metadata.Add(frame, metadata));
         }, ProcessIdentityPolicy.ExactPaths, interval: interval, idleTimeout: idleTimeout);
         Archives = archives ?? new MacArchives();
+        Evidence = evidence ?? new MacEvidence();
         _hardware = hardware; _jobs = jobs;
     }
 

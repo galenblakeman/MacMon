@@ -1,5 +1,6 @@
 """Exercise read-only native CLI and MCP hosts from a directory outside the checkout."""
 import argparse
+from datetime import datetime, timedelta, timezone
 import asyncio
 import json
 import queue
@@ -94,7 +95,8 @@ def main():
             expected = {'get_system_snapshot', 'list_processes', 'get_process_details', 'get_network_connections',
                         'get_hardware_info', 'get_usage', 'list_jobs', 'sample_performance', 'get_usage_history',
                         'get_resource_trends', 'list_incident_bundles', 'read_incident_bundle', 'get_monitored_devices',
-                        'get_hardware_sensors', 'get_process_network_traffic'}
+                        'get_hardware_sensors', 'get_process_network_traffic', 'get_detailed_history',
+                        'get_historical_events', 'diagnose_system'}
             assert {tool['name'] for tool in tools} == expected
             assert all(tool['annotations']['readOnlyHint'] and tool['outputSchema'] for tool in tools)
             for identifier, name in enumerate(['get_system_snapshot', 'list_processes', 'get_network_connections',
@@ -129,6 +131,41 @@ def main():
                 assert saved['status'] == 'unavailable' and saved['freshness'] == 'historical', name
                 assert saved['data'] is None and saved['isGap'], name
                 print(f'MCP {name} missing evidence: passed')
+            now = datetime.now(timezone.utc)
+            start, end = (now - timedelta(minutes=5)).isoformat(), now.isoformat()
+            for identifier, name, arguments in [
+                (40, 'get_detailed_history', dict(startUtc=start, endUtc=end, filePath=missing + '.mmh.gz')),
+                (41, 'diagnose_system', dict(incidentPath=missing + '.mmincident')),
+            ]:
+                result = request(identifier, 'tools/call', dict(name=name, arguments=arguments))['structuredContent']
+                assert result['status'] == 'unavailable' and result['freshness'] == 'historical' and result['isGap'], name
+                print(f'MCP {name} missing evidence: passed')
+            events = request(42, 'tools/call', dict(name='get_historical_events', arguments=dict(startUtc=start, endUtc=end)))['structuredContent']
+            assert events['status'] in ('ok', 'unavailable') and events['data'] is not None
+            assert {row['source'] for row in events['data']['coverage']} == {'diagnosticReports', 'unifiedLog'}
+            assert all('message' not in row and 'reason' not in row and 'path' not in row for row in events['data']['events'])
+            print('MCP native historical event coverage and text omission: passed')
+            diagnosis_result = request(43, 'tools/call', dict(name='diagnose_system', arguments=dict(includeNames=False)))
+            diagnosis = diagnosis_result['structuredContent']
+            assert diagnosis['status'] == 'ok' and diagnosis['freshness'] == 'recentObservation'
+            assert diagnosis['data']['source'] == 'liveSampling' and diagnosis['data']['measurements']
+            assert all(row['name'] == '' for row in diagnosis['data']['processes'])
+            assert len(json.dumps(diagnosis_result).encode()) <= 256 * 1024
+            print('MCP live Mac diagnosis and name omission: passed')
+            for command, extra in [
+                ('history', ['--start-utc', start, '--end-utc', end, '--file', missing + '.mmh.gz']),
+                ('events', ['--start-utc', start, '--end-utc', end, '--hide-names']),
+                ('diagnose', ['--incident-file', missing + '.mmincident']),
+            ]:
+                completed = subprocess.run([str(cli), command, '--format', 'json'] + extra, cwd=directory,
+                                           capture_output=True, text=True, timeout=30)
+                report = json.loads(completed.stdout)
+                assert report['freshness'] == 'historical' and report['status'] in ('ok', 'unavailable'), command
+                if command == 'events':
+                    assert all(row['application'] is None for row in report['data']['events'])
+                else:
+                    assert report['status'] == 'unavailable' and report['data'] is None
+                print(f'CLI {command} evidence contract: passed')
             assert not list(Path(directory).glob('absent*')), 'Historical reads created files'
             devices = request(17, 'tools/call', dict(name='get_monitored_devices', arguments={}))
             assert devices['structuredContent']['status'] == 'ok'

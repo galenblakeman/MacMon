@@ -6,7 +6,7 @@ using MonCore.Monitoring;
 namespace MacMon.Runtime;
 
 /// <summary>Committed GUI evidence only. No sampling, writer leases, directories, migrations or repairs.</summary>
-public sealed class MacArchives
+public sealed partial class MacArchives
 {
     public const int MaximumIncidentFiles = 5000;
     private readonly string _directory;
@@ -136,11 +136,7 @@ public sealed class MacArchives
             var recording = IncidentRecording.Load(path);
             token.ThrowIfCancellationRequested();
             // The format is shared, but Mac projections must not relabel Windows measurements.
-            if (recording.Observations.Any(frame => frame.Sample.Processes.Concat(frame.Owners).Any(process =>
-                    process.LifetimeDomain != ProcessLifetimeDomain.UnixMicroseconds) ||
-                    frame.Network?.Processes.Any(process => process.LifetimeDomain != ProcessLifetimeDomain.UnixMicroseconds) == true ||
-                    frame.Sample.Resources.GpuPercent is not null && frame.Sample.Resources.GpuEngine is not ("" or "Device")))
-                throw new InvalidDataException("This reader requires Mac observations.");
+            RequireMacRecording(recording);
             if (offset >= recording.Observations.Length && recording.Observations.Length > 0)
                 return Task.FromResult(Historical("notObserved", gap: true));
             var points = recording.Observations.Skip(offset).Take(limit).Select((frame, index) =>
@@ -165,6 +161,15 @@ public sealed class MacArchives
         }, token);
     }
 
+    internal static void RequireMacRecording(IncidentRecording recording)
+    {
+        if (recording.Observations.Any(frame => frame.Sample.Processes.Concat(frame.Owners).Any(process =>
+                    process.LifetimeDomain != ProcessLifetimeDomain.UnixMicroseconds) ||
+                    frame.Network?.Processes.Any(process => process.LifetimeDomain != ProcessLifetimeDomain.UnixMicroseconds) == true ||
+                    frame.Sample.Resources.GpuPercent is not null && frame.Sample.Resources.GpuEngine is not ("" or "Device")))
+            throw new InvalidDataException("This reader requires Mac observations.");
+    }
+
     internal async Task<MacResult> ReadAsync(Func<Task<MacResult>> read, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -174,7 +179,7 @@ public sealed class MacArchives
         {
             try { token.ThrowIfCancellationRequested(); return await read(); }
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or
-                ArgumentException or OverflowException or TimeZoneNotFoundException or InvalidTimeZoneException)
+                ArgumentException or OverflowException or NotSupportedException or TimeZoneNotFoundException or InvalidTimeZoneException)
             { return Historical("unavailable", gap: true); }
         });
         _ = worker.ContinueWith(completed => { _ = completed.Exception; _reads.Release(); },

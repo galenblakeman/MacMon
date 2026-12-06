@@ -227,6 +227,79 @@ diagnostic reports and unified-log evidence. Raw probe targets from trend archiv
 are not returned. Restart checkpoints, text capture reports, writes, deletes,
 exports and incident recording are outside these commands.
 
+## Mac historical evidence and diagnosis
+
+The shared `MacMon.Runtime` query layer backs three further CLI commands and MCP
+tools, bringing discovery to eighteen tools:
+
+| CLI | MCP tool | Query bounds |
+| --- | --- | --- |
+| `history` | `get_detailed_history` | Required inclusive `--start-utc` and exclusive `--end-utc`, at most one hour; `--sort cpu\|memory\|io\|threads`, `--offset 0..3600`, `--limit 1..30`, `--top 1..5`, optional absolute `--file` |
+| `events` | `get_historical_events` | Required start/end, at most 24 hours; public report `--application` filter, `--offset 0..500`, `--limit 1..100`, `--hide-names` |
+| `diagnose` | `diagnose_system` | `--symptom slow\|freeze\|crash`, optional `--incident-utc`, `--application`, `--hide-names`, absolute `--history-file` or `--incident-file` |
+
+All support `--format table|json` and `--no-color`. MCP uses corresponding camel-case
+parameters and `includeNames` (default true). History uses `filePath`; diagnosis
+uses `historyPath` and `incidentPath`. A history path requires an incident time and
+cannot be combined with an incident path.
+
+```sh
+dotnet run --project src/MacMon.Cli -c Release -- history --start-utc 2026-12-05T12:00:00Z --end-utc 2026-12-05T12:01:00Z --format json
+dotnet run --project src/MacMon.Cli -c Release -- events --start-utc 2026-12-05T12:00:00Z --end-utc 2026-12-05T13:00:00Z --hide-names --format json
+dotnet run --project src/MacMon.Cli -c Release -- diagnose --symptom slow --format json
+dotnet run --project src/MacMon.Cli -c Release -- diagnose --symptom crash --incident-file /absolute/example.mmincident --format json
+```
+
+`history` reads the GUI's committed `history.mmh.gz`, preserving original timestamps,
+intervals, lifetime identities, gaps and compaction counts. It never calls the GUI
+restart/repair path, rebases clocks, takes a writer lease, creates directories or
+renames invalid evidence. The versioned codec now lives in `MacMon.Runtime` and is
+also used by the GUI; its existing `MacMon` namespace and GUI restoration behavior
+are retained. File limits remain 64 MiB compressed, 192 MiB decoded, 3600 samples
+and 500,000 retained process rows. Read cancellation is checked during decoding.
+The optional investigation sidecar is validated against a SHA-256 of the same open
+resource file. Missing, mismatched and invalid sidecars are explicit and do not
+prevent reading valid resources. Raw sidecar data and boot identifiers are omitted.
+Process rankings use retained individual observations; missing rows are not invented.
+
+`events` uses the existing bounded unprivileged Mac reader: DiagnosticReports and
+unified error/fault log entries, with a five-second overall deadline and a shorter
+log deadline. It returns timestamps, kinds, public application/version fields for
+structured reports, whole-query counts and per-source coverage. Counts cover only
+bounded observed evidence and are lower bounds when sources are incomplete or
+limited. Raw messages, report reasons, paths, identifiers and process-action targets
+are omitted. Application filters use only projected public report names; log text
+and unverified producer labels are not searchable. `includeNames=false` removes
+application/version labels after filtering. Paging reruns discovery, so changing
+native files may change later pages. A complete empty query differs from unreadable,
+unknown or timed-out evidence. No absent result proves that no failure occurred.
+
+`diagnose` defaults to a five-second shared-runtime observation for slow/freeze.
+Crash, or freeze with an application filter, summarizes native events from the
+last 24 hours without starting sampling. An incident time reads a 30-second window
+around it from saved history and native evidence; missing/corrupt history remains
+preserved and native evidence can still supply context. An explicit incident file
+uses frozen resource/process/event evidence only, with its saved selection when
+no time is supplied. No current logs are substituted for saved incident coverage.
+Repeated wall-clock timelines are ambiguous unless a saved selection identifies
+one contiguous segment; boot/clock discontinuities never merge into one diagnosis.
+
+Diagnosis returns `observedSignals`, `contextOnly` or `insufficientEvidence`, weighted
+resource coverage, gaps, public process evidence, event counts, findings and next
+checks. High observed machine CPU is a triage signal (90% average, at least two
+observed seconds and half-window coverage), not a causal conclusion. Native CPU
+performance limits are reported directly. Physical memory use does not establish
+memory pressure or swapping; estimated disk activity does not establish latency;
+no temperature-only overheating verdict is invented. Next checks use macOS Console
+and Activity Monitor, with no Windows tracing, commit/paging or per-process GPU
+assumptions. The hosts do not run active probes or change system settings.
+
+Historical readers remain serialized and keep their slot until decoding finishes.
+Native event queries and diagnosis each have one bounded slot; live diagnosis also
+uses the four shared observation slots. A cancelled request cannot stop another
+request's sampler or admit overlapping native work. MCP response trimming preserves
+history/event paging cursors and reports truncation; query-wide counts remain intact.
+
 ## Interactive watch
 
 ```sh
@@ -334,7 +407,7 @@ for cross-publishing; executing Intel builds still requires Intel hardware.
 Official signing, notarization, installers and release distribution remain later
 work. Generated artifacts are ignored by git.
 
-The native smoke exercises the live CLI commands and all fifteen MCP tools, validates
+The native smoke exercises the live CLI commands and all eighteen MCP tools, validates
 discovery schemas/read-only hints, protocol-only stdout, endpoint omission, response
 budgets, native lifetime matching/mismatch and EOF shutdown, all from a temporary directory outside the checkout.
 The four archive protocol calls verify unavailable historical evidence without
@@ -439,7 +512,37 @@ search, sort, pause/resume, help, resize, Q exit zero and Ctrl+C exit 130, with 
 and cursor restoration. Other hardware remains subject to native provider coverage;
 Intel, fanless-device and macOS 15 execution are not claimed by these runs.
 
+### Historical evidence and diagnosis acceptance — December 5, 2026
+
+The device/sensor/traffic slice was committed as `b134b71` before this work.
+Eighteen additional host test cases cover original clock/identity preservation,
+read/write coexistence, missing/invalid/future-format preservation, exact sidecar
+digest matching and corrupt-sidecar isolation, CLI/MCP agreement for all three
+interfaces, partial versus empty event coverage, hidden-text filtering, name
+omission, validation before collection, cancellation ownership, missing-checkpoint
+fallback, weighted/gapped observations, rollback/boot ambiguity, frozen incident
+selection/events, foreign-domain rejection, whole-query event counts beyond display
+pages, and response-budget history paging.
+
+`bash tools/verify.sh` passed: zero-warning Release solution build, 987 Mac tests
+passed (one skipped), all 69 host tests passed, 15 tooling tests passed, dual-architecture
+native syntax checks passed and localization reported zero errors. Existing GUI
+history restoration/checkpoint/sidecar regressions pass against the extracted codec.
+Only the GUI's new runtime reference and its transitive headless dependency were
+added to the existing GUI/test lockfiles; pinned package versions are unchanged.
+
+Published self-contained arm64 hosts passed the expanded source-free native smoke:
+all eighteen MCP tools, actual native event source-coverage metadata, private-text
+and name omission, five-second live Mac diagnosis, missing checkpoint/incident
+queries without file creation, existing monitoring/identity/budget contracts,
+protocol-only stdout and EOF shutdown. CLI `history`, `events` and `diagnose` passed
+the corresponding historical evidence contracts. Positive saved-data reads and
+saved diagnosis agreement are covered by committed-format fixtures in the host
+suite. Native report/log coverage remains dependent on caller access and retention;
+no physical Intel, macOS 15 or official signing/notarization acceptance is claimed.
+
 ## Next slices
 
-1. Add Mac-specific historical evidence and diagnosis, then distribution and
-   additional hardware/macOS acceptance. Do not copy Windows diagnosis advice.
+1. Complete distribution signing/notarization and additional physical Intel/macOS
+   acceptance. Broader grouping/pins/export and recording workflows remain separate
+   follow-ups; current history and diagnosis interfaces are read-only.

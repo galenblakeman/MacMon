@@ -182,6 +182,14 @@
         "resolved": "0.11.6",
         "contentHash": "NdNWGDiZ6eS/Mf/9+QHR91cj1K7Hy+PX9yrHI/zM7xFYuj9IWT2uxtB6sCHjrnxAeLV9fut1R6zHDUGKX6f9lQ=="
       },
+      "MonCore.Headless": {
+        "type": "Transitive",
+        "resolved": "0.1.0-preview.4-macos.2",
+        "contentHash": "Z64ULP4qkih0l5QPkyZhZ398TYTGAX+odJ/rJ5KwKlCZEyv2FGyohpkULjogFgLKyn01a7G1hb9wODI0X75+cA==",
+        "dependencies": {
+          "MonCore": "[5.8.3-macos.12]"
+        }
+      },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
         "resolved": "4.150.1",
@@ -201,6 +209,13 @@
         "type": "Transitive",
         "resolved": "0.94.1",
         "contentHash": "11YMr7FnAbL83bQmVxlhbIKHvSLxjO81D12Ej0QMSGXMDTxNA9MTOa4MQxx43nv5el/efuPHwzyrj6a5ha2gug=="
+      },
+      "macmon.runtime": {
+        "type": "Project",
+        "dependencies": {
+          "MonCore.Headless": "[0.1.0-preview.4-macos.2, 0.1.0-preview.4-macos.2]",
+          "MonCore.MacOS": "[1.0.0, )"
+        }
       },
       "moncore.macos": {
         "type": "Project",

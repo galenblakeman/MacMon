@@ -6,6 +6,8 @@ using MonCore.Monitoring;
 
 namespace MacMon;
 
+public sealed record MacHistoryArchive(long Frequency, IReadOnlyList<MacHistoryEntry> Entries);
+
 public sealed record MacHistoryEntry(MonitorSample Sample, string? BootId);
 public sealed record HistoryLoadResult(IReadOnlyList<MacHistoryEntry> Entries, long ClockOffset = 0,
     IReadOnlyDictionary<SampleKey, SampleKey>? RebasedKeys = null, string? Error = null, bool CanSave = true)
@@ -72,19 +74,33 @@ public static class MacHistoryStore
     {
         if (new FileInfo(path).Length > MaxFileBytes) throw new InvalidDataException("History exceeds the file size limit.");
         using var file = File.OpenRead(path);
-        using var zip = new GZipStream(file, CompressionMode.Decompress);
-        using var bounded = new BudgetStream(zip, MaxExpandedBytes);
+        try
+        {
+            var archive = ReadArchive(file);
+            return RestoreEntries(archive.Entries.ToList(), archive.Frequency, retentionSeconds, now, monotonicNow, frequency);
+        }
+        catch (NotSupportedException)
+        { return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false); }
+    }
+
+    /// <summary>Read the original committed clock and observations without restoration, retention, or repair.</summary>
+    public static MacHistoryArchive ReadArchive(Stream file, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        if (file.Length is <= 0 or > MaxFileBytes) throw new InvalidDataException("History exceeds the file size limit.");
+        using var zip = new GZipStream(file, CompressionMode.Decompress, leaveOpen: true);
+        using var bounded = new BudgetStream(zip, MaxExpandedBytes, token);
         using var reader = new BinaryReader(bounded, Encoding.UTF8);
         if (reader.ReadInt32() != Magic) throw new InvalidDataException("Not a MacMon history file.");
         var version = reader.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5 or 6)) return new([], Error: "History uses an unsupported version; the original file will be preserved.", CanSave: false);
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6)) throw new NotSupportedException("Unsupported Mac history version.");
         var savedFrequency = reader.ReadInt64();
         if (savedFrequency <= 0) throw new InvalidDataException("Invalid saved clock frequency.");
         var strings = ReadStrings(reader);
         string Text() { var index = Count(reader, strings.Length - 1); return strings[index]; }
         var entries = ReadEntries(reader, Text, version);
         if (reader.ReadInt32() != End || bounded.ReadByte() != -1) throw new InvalidDataException("Invalid history footer.");
-        return RestoreEntries(entries, savedFrequency, retentionSeconds, now, monotonicNow, frequency);
+        return new(savedFrequency, entries);
     }
 
     private static string[] ReadStrings(BinaryReader reader)
@@ -296,7 +312,7 @@ public static class MacHistoryStore
     private static int Count(BinaryReader reader, int maximum)
     { var count = reader.ReadInt32(); return count >= 0 && count <= maximum ? count : throw new InvalidDataException("History count exceeds its bounds."); }
 
-    private sealed class BudgetStream(Stream inner, long maximum) : Stream
+    private sealed class BudgetStream(Stream inner, long maximum, CancellationToken token = default) : Stream
     {
         private long _bytes;
         public override bool CanRead => inner.CanRead;
@@ -306,7 +322,7 @@ public static class MacHistoryStore
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
         public override int Read(Span<byte> buffer)
-        { var read = inner.Read(buffer); Account(read); return read; }
+        { token.ThrowIfCancellationRequested(); var read = inner.Read(buffer); Account(read); return read; }
         public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
         public override void Write(ReadOnlySpan<byte> buffer) { Account(buffer.Length); inner.Write(buffer); }
         private void Account(int count) { _bytes += count; if (_bytes > maximum) throw new InvalidDataException("Expanded history exceeds its size limit."); }

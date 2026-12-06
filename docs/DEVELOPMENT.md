@@ -4387,3 +4387,20 @@ break states, boundaries, frozen archive semantics, related-reading units and so
 separation, network annotations, and ten-language Light/Dark summary renders.
 
 Packaged live review confirmed the new capture rows and shortcut draft controls. The computer-use key sender reports the same letter for distinct synthetic key requests, so physical-keyboard shortcut recording remains a manual review check; no shortcut draft was saved. A final visual check corrected the primary disk-temperature swatch to the existing StorageText resource.
+
+
+## CLI/MCP Mac historical evidence and diagnosis — December 5, 2026
+
+After device/sensor/traffic commit `b134b71`, both read-only hosts add detailed
+checkpoint history, bounded DiagnosticReports/unified-log metadata, and Mac-specific
+slow/freeze/crash diagnosis. The existing versioned history codec now belongs to
+`MacMon.Runtime`; GUI restoration and repair remain GUI-owned call paths, while
+headless readers use the nonmutating archive API. Shared query/analysis code keeps
+CLI and MCP evidence, coverage, privacy and diagnosis semantics aligned.
+
+Full verification passed with zero build warnings, 987 Mac tests (one skipped),
+69 host tests, 15 tooling tests, native syntax checks and clean localization.
+Published arm64 native/protocol smoke passed all 18 MCP tools and the new CLI
+historical interfaces, including live diagnosis, source coverage, redaction,
+missing-file preservation and clean shutdown. See [CLI/MCP contracts and acceptance](CLI-MCP.md)
+for options, limits, evidence semantics and remaining platform/distribution gates.

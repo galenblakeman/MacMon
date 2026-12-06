@@ -68,6 +68,7 @@ public static class CliCommand
             root.Add(command);
         }
         ArchiveCommands.Add(root, createMonitor, output, error);
+        EvidenceCommands.Add(root, createMonitor, output, error);
         return root;
     }
 
@@ -111,6 +112,17 @@ public static class CliCommand
 
     internal static TerminalTable Table(object? data, string status)
     {
+        if (data is MacDetailedHistory history) return new(["Index", "UTC", "Gap", "CPU % machine", "Retained processes"],
+            history.Points.Select(point => new TerminalRow(point.Index.ToString(), [point.Index.ToString(), point.TimestampUtc.ToString("O"),
+                point.IsGap.ToString(), Number(point.System.CpuPercent), point.RetainedProcessCount.ToString()], "")).ToArray(),
+            $"Historical · next offset {history.NextOffset?.ToString() ?? "none"} · investigation {history.InvestigationStatus}. {history.OmittedData}");
+        if (data is MacHistoricalEvents events) return new(["UTC", "Source", "Kind", "Application"],
+            events.Events.Select((item, index) => new TerminalRow(index.ToString(), [item.TimestampUtc.ToString("O"), item.Source,
+                item.Kind, item.Application ?? "—"], "")).ToArray(),
+            $"Coverage {string.Join(", ", events.Coverage.Select(row => row.Source + ": " + row.Status))}; source limited {events.SourceLimited}; next offset {events.NextOffset?.ToString() ?? "none"}");
+        if (data is MacDiagnosis diagnosis) return new(["Finding", "Evidence", "Next check"],
+            diagnosis.Findings.Select(item => new TerminalRow(item.Code, [item.Code, item.Summary, item.NextCheck], "")).ToArray(),
+            $"{diagnosis.Verdict} · {diagnosis.Source} · {diagnosis.Observations} observations · {diagnosis.GapObservations} gaps. Coverage: {string.Join(", ", diagnosis.Coverage.Select(row => row.Source + ": " + row.Status))}. {diagnosis.Limitations}");
         if (data is MacDevices devices) return new(["Kind", "ID", "Name"],
             devices.Disks.Select(device => (Kind: "Disk", Device: device)).Concat(devices.Interfaces.Select(device => (Kind: "Interface", Device: device)))
                 .Concat(devices.Gpus.Select(device => (Kind: "GPU", Device: device))).Select(pair => new TerminalRow(pair.Device.Id,
