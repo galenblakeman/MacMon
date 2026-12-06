@@ -1,0 +1,34 @@
+{
+  "sdk": "10.0.401",
+  "repository": "https://github.com/galenblakeman/WinMon",
+  "packages": [
+    {
+      "id": "MonCore",
+      "version": "6.0.2-macos.2",
+      "sourceCommit": "dea6c2d32eabcd284420380e5224bbfe498e36fb",
+      "sha256": "18d0da304d7d8afcb5a61f4692691592dd0bc2e865ff6410e457b6fd3a975bf4",
+      "contentHash": "M67wynuwBS4hc/c7T41R4vpqDUvvwPSNuT8cesztvtSgwOy+lDgE1d6P6EMu0UU2HN9aotwIRk8qmDcnfiVGTA=="
+    },
+    {
+      "id": "MonCore.Headless",
+      "version": "0.1.0-preview.4-macos.5",
+      "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
+      "sha256": "4191be86c0930513f6e9f6016e868c53109baa96a32127c179e1e879ccb4f215",
+      "contentHash": "LXtwn/uB6MIeqRp19vqwzWQ+OsOXoR+MqGVv0qugUga2rboh/PggFaHjJFsw1RyYncUFLky6Hcn2dk2wtmfrYg=="
+    },
+    {
+      "id": "MonCore.Terminal",
+      "version": "0.1.0-preview.4-macos.5",
+      "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
+      "sha256": "0cc047b67a20447081c61e46a70cc681701ab1676398c8e43b4c236408e72f07",
+      "contentHash": "FQMQX+BP1bHe+Y0njOtNLrQP8JPpGXSOIX1hzfl9ova1Ow4HC1wRPkizKj/QtDyP+taPIpkpnuMFD6SS/FiG/Q=="
+    },
+    {
+      "id": "MonCore.Mcp",
+      "version": "0.1.0-preview.4-macos.5",
+      "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
+      "sha256": "52b57bd611910bdc4dae321c48ab26f1569ee80c19a6c17876c1ff935c45ea5d",
+      "contentHash": "tD5IYiy0HrGX+euxMM6mCKnYGeQzlkH402GlViplXQfYQaGAbBmJmRN11MuhwEglkVfEHCRaodEQup+8e2Qtow=="
+    }
+  ]
+}

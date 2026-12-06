@@ -438,7 +438,7 @@ The build uses SDK 10.0.401 and the patched .NET 10.0.14 runtime. Install that
 runtime alongside the SDK when it is not already available. Self-contained
 packages pin 10.0.14 and verify the bundled runtime before native smokes.
 
-MacMon now pins **MonCore 6.0.2-macos.1** from the current WinMon shared core and pinned-source shared host packages `0.1.0-preview.4-macos.4`. Stage those packages in the ignored `artifacts/local-feed` before running the locked restore. The [legacy patch and bootstrap](dependencies/moncore/README.md) remain until the new packages pass native macOS verification; the Windows build does not provide that validation.
+MacMon pins **MonCore 6.0.2-macos.2** and shared host packages `0.1.0-preview.4-macos.5`. Run `bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]` to build the pinned sources into the ignored `artifacts/local-feed`, then run the locked restore. [Package provenance and verification](dependencies/moncore/README.md) record the source revisions and checksums. The legacy patch and bootstrap remain until native macOS verification completes.
 
 To create a self-contained local application:
 

@@ -16,7 +16,7 @@
     <EmbeddedResource Include="Localization/*.json" LogicalName="MacMon.Cli.TerminalLocalization.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../MacMon/Localization/*.json" LogicalName="MacMon.Cli.Localization.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="MacMon.Hosts.Tests" />
-    <PackageReference Include="MonCore.Terminal" Version="[0.1.0-preview.4-macos.4]" />
+    <PackageReference Include="MonCore.Terminal" Version="[0.1.0-preview.4-macos.5]" />
     <ProjectReference Include="../MacMon.Runtime/MacMon.Runtime.csproj" />
   </ItemGroup>
 </Project>

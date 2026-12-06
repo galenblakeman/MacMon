@@ -26,7 +26,7 @@ do not leak into the Mac tool set.
 
 ## Current package handoff (December 6, 2026)
 
-MacMon now pins MonCore 6.0.2-macos.1 and shared host packages 0.1.0-preview.4-macos.4, rebuilt from the pinned shared host source. The earlier readiness review above describes the previous patched-core handoff. Native macOS verification remains pending; retain the legacy bootstrap scripts until it passes.
+MacMon now pins MonCore 6.0.2-macos.2 and shared host packages 0.1.0-preview.4-macos.5. `bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]` builds both from pinned sources; [the manifest](../dependencies/shared-packages.json) records package bytes and source revisions. The earlier readiness review above describes the previous patched-core handoff. Retain the legacy bootstrap scripts until native macOS verification passes.
 
 ## Implemented first slice
 
