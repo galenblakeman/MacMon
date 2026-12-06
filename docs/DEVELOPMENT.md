@@ -1,6 +1,7 @@
 # MacMon development
 
-The initial read-only CLI and MCP hosts now consume the shared WinMon libraries.
+The read-only CLI and MCP hosts consume the shared WinMon libraries and now include
+interactive watch plus saved Usage, resource-trend and incident queries.
 See [CLI and MCP development](CLI-MCP.md) for the readiness review, package bootstrap,
 commands, runtime boundaries and verification. Earlier dated notes below that defer
 CLI/MCP describe their original milestone.

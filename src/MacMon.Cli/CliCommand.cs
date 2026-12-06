@@ -54,29 +54,35 @@ public static class CliCommand
                     _ => await monitor.PerformanceAsync(parsed.GetValue(duration), parsed.GetValue(interval), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token)
                 };
                 if (name == "processes") result = result with { Data = (result.Data as MacSnapshot)?.Processes };
-                var fresh = result.Publication is { } p && monitor.Runtime.IsFresh(p);
-                var data = fresh || result.Historical ? result.Data : null;
-                var status = !fresh && !result.Historical && result.Status == "ok" ? "unavailable" : result.Status;
-                var observedAt = data switch
-                { MacHardware hardware => hardware.ObservedAtUtc, MacJobs jobs => jobs.ObservedAtUtc,
-                    _ => result.Publication?.Frame.Full.Timestamp ?? monitor.Runtime.UtcNow };
-                if (parsed.GetValue(format) == "json")
-                    await output.WriteLineAsync(JsonSerializer.Serialize(new
-                    {
-                        schemaVersion = 1, source = "MacMon.Cli", timestampUtc = observedAt.ToUniversalTime(),
-                        status, freshness = result.Historical && result.Publication is null ? "onDemand" : fresh ? "current" : result.Publication is null ? "unavailable" : "stale",
-                        collectionIntervalSeconds = result.Publication?.Frame.Full.IntervalSeconds ?? 0,
-                        isGap = result.Publication?.Frame.Full.IsGap ?? !result.Historical,
-                        unavailableProcesses = result.Publication?.Frame.Full.UnavailableProcesses ?? 0,
-                        collectionError = result.Publication?.Frame.Error?.ToString(),
-                        result.Truncated, returnedCount = data is null ? 0 : result.Count, data
-                    }, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }));
-                else TerminalTableRenderer.Render(Table(data, status), output, parsed.GetValue(noColor));
-                return status == "ok" ? 0 : 1;
+                return await WriteAsync(result, monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));
             }, _ => "MacMon: invalid input or collection failed. Use --help for supported options.");
             root.Add(command);
         }
+        ArchiveCommands.Add(root, createMonitor, output, error);
         return root;
+    }
+
+    internal static async Task<int> WriteAsync(MacResult result, MacMonitor monitor, TextWriter output, string format, bool noColor)
+    {
+        var fresh = result.Publication is { } p && monitor.Runtime.IsFresh(p);
+        var data = fresh || result.Historical ? result.Data : null;
+        var status = !fresh && !result.Historical && result.Status == "ok" ? "unavailable" : result.Status;
+        var observedAt = data switch
+        { MacHardware hardware => hardware.ObservedAtUtc, MacJobs jobs => jobs.ObservedAtUtc,
+            _ => result.Publication?.Frame.Full.Timestamp ?? monitor.Runtime.UtcNow };
+        if (format == "json")
+            await output.WriteLineAsync(JsonSerializer.Serialize(new
+            {
+                schemaVersion = 1, source = "MacMon.Cli", timestampUtc = observedAt.ToUniversalTime(),
+                status, freshness = result.Freshness ?? (result.Historical && result.Publication is null ? "onDemand" : fresh ? "current" : result.Publication is null ? "unavailable" : "stale"),
+                collectionIntervalSeconds = result.Publication?.Frame.Full.IntervalSeconds ?? 0,
+                isGap = result.IsGap ?? result.Publication?.Frame.Full.IsGap ?? !result.Historical,
+                unavailableProcesses = result.Publication?.Frame.Full.UnavailableProcesses ?? 0,
+                collectionError = result.Publication?.Frame.Error?.ToString(),
+                result.Truncated, returnedCount = data is null ? 0 : result.Count, data
+            }, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }));
+        else TerminalTableRenderer.Render(Table(data, status), output, noColor);
+        return status == "ok" ? 0 : 1;
     }
 
     private static string Description(string name) => name switch
@@ -93,6 +99,18 @@ public static class CliCommand
 
     internal static TerminalTable Table(object? data, string status)
     {
+        if (data is MacArchivedUsage archived) return new(["Name", "CPU ticks (100 ns)", "I/O bytes", "Daily lifetimes"],
+            archived.Apps.Select((app, i) => new TerminalRow(i.ToString(), [app.Name, app.CpuTicks.ToString(), app.IoBytes.ToString(), app.DailyLifetimeObservations.ToString()], "")).ToArray(),
+            $"Historical {archived.StartDate}–{archived.EndDate} ({archived.TimeZone}) · observed {archived.ObservedSeconds:0.#} s · coverage {archived.Coverage:P1}");
+        if (data is MacResourceTrends trends) return new(["UTC minute", "Average", "Peak", "Observed s", "Continuity"],
+            trends.Points.Select(point => new TerminalRow(point.MinuteUtc.ToString("O"), [point.MinuteUtc.ToString("O"), Number(point.Average), Number(point.Peak), Number(point.ObservedSeconds), point.Continuity], "")).ToArray(),
+            $"Historical {trends.Metric} · {trends.Unit} · {trends.Aggregation} · coverage {trends.Coverage:P1} · next before {trends.NextBeforeUtc:O}");
+        if (data is MacIncidentList library) return new(["Filename", "Modified UTC", "Bytes"],
+            library.Files.Select(file => new TerminalRow(file.FileName, [file.FileName, file.ModifiedAtUtc.ToString("O"), file.Bytes.ToString()], "")).ToArray(),
+            $"Historical incident library · scan limited: {library.ScanLimited} · omitted unsafe names: {library.OmittedNames}");
+        if (data is MacIncident incident) return new(["Index", "UTC", "Gap", "CPU % machine", "Process rows"],
+            incident.Points.Select(point => new TerminalRow(point.Index.ToString(), [point.Index.ToString(), point.TimestampUtc.ToString("O"), point.IsGap.ToString(), Number(point.System.CpuPercent), point.Processes.Count.ToString()], "")).ToArray(),
+            $"Historical {incident.TotalObservations} observations · saved selection {incident.SavedSelectedIndex} · next offset {incident.NextOffset?.ToString() ?? "none"}. Use JSON for process details. {incident.OmittedData}");
         if (data is MacSnapshot snapshot)
             return Processes(snapshot.Processes) with { Note = $"CPU {Number(snapshot.System.CpuPercent)}% · Memory {snapshot.System.MemoryUsedBytes} bytes · GPU {Number(snapshot.System.GpuDevicePercent)}% device · Disk {Number(snapshot.System.DiskEstimatedActivityPercent)}% estimated I/O activity" };
         if (data is IReadOnlyList<MacProcess> processes) return Processes(processes);

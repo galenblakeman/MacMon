@@ -17,7 +17,7 @@ do not leak into the Mac tool set.
 | Core compatibility | Upstream handoff uses an older core package identity. Rebuild the unchanged shared sources against MacMon's pinned patched core, with distinct package versions. Do not downgrade MonCore. |
 | Measurements | Shared performance GPU units describe busiest-engine utilization. Mac composition overrides device-GPU and estimated disk-activity units. Process memory is named resident bytes. |
 | Network coverage | Shared query models omit some native scan coverage fields. Mac projection preserves incomplete scans, failed processes/sockets and scan-limit state from the native frame. |
-| Archives | The generic committed Usage reader defaults to Windows identity policy. This slice does not expose archive readers; later Mac providers must explicitly use exact-path archive policy. |
+| Archives | The generic committed Usage reader defaults to Windows identity policy. `MacArchives` explicitly requires exact-path archive policy and reads committed files without writer ownership. |
 | Boundaries | Portable assemblies have no desktop/native-adapter references. The 39 upstream portable tests pass on this Mac against the retained core. |
 | Windows evidence | Upstream records full normal/Store checks and CLI/MCP package smokes. Clean-VM installer lifecycle acceptance remains outstanding; it does not block consuming the portable libraries here. Those Windows results were not rerun on macOS. |
 
@@ -85,7 +85,78 @@ CLI JSON uses schema 1, observation metadata, status, row count, truncation and
 `data`. On-demand jobs/hardware include their own acquisition time. Exit zero
 means `ok`; unavailable/mismatched/failed queries exit nonzero, parser errors
 follow System.CommandLine, and cancellation returns 130. Grouping, pins, saved
-preferences, exports and archive commands are not yet exposed.
+preferences and exports are not yet exposed.
+
+## Saved archives and incidents
+
+The read-only archive commands use committed GUI evidence. They do not start
+sampling, acquire writer leases, create directories, repair files, prune reports,
+or restore live process targets. The GUI may continue recording while they read.
+GUI checkpoint/history writer code remains in the application; the new readers
+live in `MacMon.Runtime` and reuse MonCore's format validation and identity policy.
+
+```sh
+dotnet run --project src/MacMon.Cli -c Release -- usage-history --start-date 2026-12-01 --end-date 2026-12-05 --format json
+dotnet run --project src/MacMon.Cli -c Release -- trends --metric Cpu --hours 24 --limit 120 --format json
+dotnet run --project src/MacMon.Cli -c Release -- incidents list --format json
+dotnet run --project src/MacMon.Cli -c Release -- incidents read --file MacMon-example.mmincident --offset 0 --limit 20 --top 10 --format json
+```
+
+| Command | Query options |
+| --- | --- |
+| `usage-history` | Required `--start-date` / `--end-date` (`yyyy-MM-dd`, inclusive, at most 35 days), `--sort cpu-time\|io\|processes\|last-active`, `--filter`, `--top 1..200`, optional absolute `--file` |
+| `trends` | Required `--metric`, `--hours 1..168`, optional `--end-utc`, `--before-utc`, `--limit 1..240`, absolute `--file` |
+| `incidents list` | Optional absolute `--folder`, `--limit 1..200` |
+| `incidents read` | Required `--file`, `--offset 0..3599`, `--limit 1..120`, `--top 1..100` |
+
+All four accept `--format table|json` and `--no-color`. Defaults read
+`~/Library/Application Support/MacMon/usage-history.json`, `resource-trends.json.gz`,
+and the manual `Incidents` library. Automatic incidents are also readable: pass
+`--folder` pointing to the capture folder's `Incidents` subfolder when listing,
+then an absolute incident path when reading. Custom locations are explicit inputs;
+the hosts do not open GUI preferences to discover them. An incident filename from
+the default library can be passed verbatim to `incidents read`; relative paths with
+directory components are rejected.
+
+Historical responses use `freshness: historical` and never substitute current
+session totals. Missing, invalid, incompatible or unreadable files return
+`unavailable` without modification. An existing archive with no observations in
+the requested period returns `notObserved`. A single archive-read slot per host
+bounds parsing work. Cancellation stops waiting promptly; an in-progress parser
+retains its slot until it actually finishes, so cancellation cannot bypass the bound.
+
+Usage dates use the saved archive's time zone, including daylight-saving day
+lengths. Coverage is observed seconds divided by the actual calendar interval;
+missing time is excluded. Exact executable paths remain distinct internally,
+including case differences, while returned applications expose public names only.
+Search never matches hidden paths. Daily lifetime counts are observations per day,
+not a deduplicated count across the requested dates.
+
+Trends preserve independent resource availability, continuity breaks and device
+changes. CPU, GPU and estimated disk-activity units match Mac semantics. Windows
+commit/paging metrics are rejected. Temperature and limit metrics use the
+archive's minute-peak semantics; their average is not invented. Disk latency
+retains weighted averages and observed peaks in milliseconds. Whole-window
+coverage and peak are independent of pagination. Reuse `untilUtc` as `--end-utc`
+and `nextBeforeUtc` as `--before-utc` to page backwards through older minutes.
+MCP response trimming updates the cursor so trimmed points remain reachable.
+
+Incident listing reads metadata only, without opening recordings. It skips symlink
+entries and unsafe display filenames, scans at most 5,000 matching entries, and
+reports omitted names, scan limits and truncation. Ordering is newest modification
+time first among the scanned entries. Incident reads retain the saved selection,
+recording range, original lifetime domains and per-observation gaps. `nextOffset`
+advances through observations; process rows are separately limited. Read limits
+remain MonCore's 64 MiB compressed / 256 MiB decoded bounds. Foreign Windows
+observations are rejected instead of receiving Mac measurement labels.
+
+Paths, executable keys, endpoints, event messages, trigger targets, raw traffic
+and disk traces are omitted from incident output. Presence flags and saved event
+coverage/counts identify omitted evidence. The event-coverage slots retain the
+format's `Application` / `System` identifiers; in Mac recordings these cover
+diagnostic reports and unified-log evidence. Raw probe targets from trend archives
+are not returned. Restart checkpoints, text capture reports, writes, deletes,
+exports and incident recording are outside these commands.
 
 ## Interactive watch
 
@@ -145,6 +216,13 @@ The eight initial tools are `get_system_snapshot`, `list_processes`,
 `get_process_details`, `get_network_connections`, `get_hardware_info`,
 `get_usage`, `list_jobs`, and `sample_performance`.
 
+Four read-only saved-evidence tools extend the catalog to twelve:
+`get_usage_history`, `get_resource_trends`, `list_incident_bundles`, and
+`read_incident_bundle`. They share the archive readers and semantics above with
+the CLI. Query parameter descriptions are included in discovery. Incident reads
+accept an absolute file path or a filename from the default library. Historical
+reading works even when no live collector has ever been created.
+
 All are annotated read-only and return schema-1 diagnostic envelopes. Supported
 sorts, bounds, measurement semantics and identity parameters are described in tool
 discovery. Invalid arguments, busy native readers and identity mismatch have
@@ -172,9 +250,12 @@ for cross-publishing; executing Intel builds still requires Intel hardware.
 Official signing, notarization, installers and release distribution remain later
 work. Generated artifacts are ignored by git.
 
-The native smoke runs seven CLI commands and all eight MCP tools, validates
+The native smoke runs seven live CLI commands and all twelve MCP tools, validates
 discovery schemas/read-only hints, protocol-only stdout, endpoint omission, response
 budgets, native lifetime matching/mismatch and EOF shutdown, all from a temporary directory outside the checkout.
+The four archive protocol calls verify unavailable historical evidence without
+creating missing files; positive saved-data queries, redaction, read/write
+coexistence and paging are exercised by the host fixture tests.
 Run it in the normal user's context: sandbox restrictions can make launchd
 discovery unavailable. It does not modify jobs or process state.
 
@@ -223,11 +304,30 @@ Q exit zero, and Ctrl+C exit 130. Both exit paths restored the cursor and altern
 screen. A direct development PTY run also displayed native resource/process data
 and restored the terminal after Q.
 
+### Archive and incident acceptance — December 5, 2026
+
+Interactive watch was committed and pushed as `895196e` before the archive work.
+The read-only archive/incident slice adds 18 tests to the existing 20 host/watch
+tests. Coverage includes exact-path identity, foreign-policy rejection, public-name
+filtering, DST calendar coverage, unavailable/invalid preservation, reading beside
+a GUI writer lease, atomic trend replacement, CLI/MCP agreement, incident metadata,
+default-library filename reads, cancellation ownership and budget-safe paging.
+
+`bash tools/verify.sh` passed with zero build warnings, 987 Mac tests passed
+(one skipped), all 38 host/watch/archive tests passed, 15 tooling tests passed,
+native syntax checks passed and the localization audit reported zero errors.
+The final focused host run also passed all 38 tests.
+
+Published self-contained arm64 hosts passed the source-free native smoke: seven
+live CLI commands, all twelve MCP tools, read-only annotations/schemas, expected
+process identity matching/mismatch, protocol-only stdout and EOF shutdown. The
+four historical protocol calls returned unavailable historical evidence for
+explicit missing paths and created no files. Positive saved-evidence CLI and MCP
+queries are covered by the committed-format fixture tests above.
+
 ## Next slices
 
-1. Extract Mac persistence and nonvisual launchd attribution from the GUI as needed;
-   add read-only consistent archive/incident providers with exact-path identity policy.
-2. Add explicitly configured device selection, sensors and source-owned per-app
+1. Add explicitly configured device selection, sensors and source-owned per-app
    traffic with native coverage/session semantics.
-3. Add Mac-specific historical evidence and diagnosis, then distribution and
+2. Add Mac-specific historical evidence and diagnosis, then distribution and
    additional hardware/macOS acceptance. Do not copy Windows diagnosis advice.

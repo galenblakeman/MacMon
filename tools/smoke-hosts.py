@@ -68,7 +68,8 @@ def main():
             process.stdin.flush()
             tools = request(2, 'tools/list', {})['tools']
             expected = {'get_system_snapshot', 'list_processes', 'get_process_details', 'get_network_connections',
-                        'get_hardware_info', 'get_usage', 'list_jobs', 'sample_performance'}
+                        'get_hardware_info', 'get_usage', 'list_jobs', 'sample_performance', 'get_usage_history',
+                        'get_resource_trends', 'list_incident_bundles', 'read_incident_bundle'}
             assert {tool['name'] for tool in tools} == expected
             assert all(tool['annotations']['readOnlyHint'] and tool['outputSchema'] for tool in tools)
             for identifier, name in enumerate(['get_system_snapshot', 'list_processes', 'get_network_connections',
@@ -90,6 +91,20 @@ def main():
             assert mismatch['isError'] and mismatch['structuredContent']['status'] == 'identityMismatch'
             assert mismatch['structuredContent']['data'] is None
             print('MCP get_process_details and lifetime mismatch: passed')
+            missing = str(Path(directory) / 'absent')
+            saved_queries = [
+                ('get_usage_history', dict(startDate='2026-12-05', endDate='2026-12-05', filePath=missing + '.json')),
+                ('get_resource_trends', dict(metric='Cpu', filePath=missing + '.json.gz')),
+                ('list_incident_bundles', dict(folder=missing)),
+                ('read_incident_bundle', dict(filePath=missing + '.mmincident')),
+            ]
+            for identifier, (name, arguments) in enumerate(saved_queries, 13):
+                result = request(identifier, 'tools/call', dict(name=name, arguments=arguments))
+                saved = result['structuredContent']
+                assert saved['status'] == 'unavailable' and saved['freshness'] == 'historical', name
+                assert saved['data'] is None and saved['isGap'], name
+                print(f'MCP {name} missing evidence: passed')
+            assert not list(Path(directory).glob('absent*')), 'Historical reads created files'
             process.stdin.close()
             assert process.wait(timeout=10) == 0
             while not lines.empty():

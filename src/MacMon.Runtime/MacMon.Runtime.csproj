@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="MacMon.Hosts.Tests" />
     <PackageReference Include="MonCore.Headless" Version="[0.1.0-preview.4-macos.2]" />
     <ProjectReference Include="../MonCore.MacOS/MonCore.MacOS.csproj" />
   </ItemGroup>

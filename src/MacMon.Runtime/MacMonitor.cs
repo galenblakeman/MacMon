@@ -9,6 +9,7 @@ namespace MacMon.Runtime;
 public sealed class MacMonitor : IAsyncDisposable
 {
     public HeadlessRuntime Runtime { get; }
+    public MacArchives Archives { get; }
     private readonly Func<CancellationToken, Task<MacHardwareInventory>> _hardware;
     private readonly Func<CancellationToken, Task<LaunchdSnapshot>> _jobs;
     private readonly SemaphoreSlim _hardwareSlot = new(1, 1), _jobsSlot = new(1, 1), _samplingSlots = new(4, 4);
@@ -18,9 +19,10 @@ public sealed class MacMonitor : IAsyncDisposable
 
     public MacMonitor(Func<IFrameSource> source,
         Func<CancellationToken, Task<MacHardwareInventory>> hardware,
-        Func<CancellationToken, Task<LaunchdSnapshot>> jobs, TimeSpan? interval = null)
+        Func<CancellationToken, Task<LaunchdSnapshot>> jobs, TimeSpan? interval = null, MacArchives? archives = null)
     {
         Runtime = new(source, ProcessIdentityPolicy.ExactPaths, interval: interval);
+        Archives = archives ?? new MacArchives();
         _hardware = hardware; _jobs = jobs;
     }
 

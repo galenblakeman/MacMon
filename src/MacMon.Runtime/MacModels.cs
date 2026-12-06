@@ -34,7 +34,8 @@ public sealed record MacSystem(double? CpuPercent, ulong? MemoryUsedBytes, ulong
 }
 
 public sealed record MacResult(PublishedFrame? Publication, object? Data, string Status = "ok",
-    int Count = 0, bool Truncated = false, bool Historical = false);
+    int Count = 0, bool Truncated = false, bool Historical = false, string? Freshness = null,
+    bool? IsGap = null);
 public sealed record MacSnapshot(MacSystem System, IReadOnlyList<MacProcess> Processes);
 public sealed record MacConnection(int Pid, MacIdentity? Identity, string? Name, string Protocol, string? State,
     string? LocalAddress, int? LocalPort, string? RemoteAddress, int? RemotePort);
