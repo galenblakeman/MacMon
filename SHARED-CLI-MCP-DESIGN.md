@@ -1,6 +1,7 @@
 # Shared CLI and MCP refactoring design for WinMon and MacMon
 
-Status: proposed; implementation has not started.
+Status: WinMon shared extraction reviewed; initial MacMon hosts implemented.
+See [the implementation and review record](docs/CLI-MCP.md) for current scope and remaining work.
 
 Date: December 5, 2026.
 

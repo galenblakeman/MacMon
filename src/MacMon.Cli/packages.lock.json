@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "MonCore.Terminal": {
+        "type": "Direct",
+        "requested": "[0.1.0-preview.4-macos.2, 0.1.0-preview.4-macos.2]",
+        "resolved": "0.1.0-preview.4-macos.2",
+        "contentHash": "sye9CBXOs+DFgm6yKozCeVYc/C5tH9OfXowiKwOYvvmvYdXCE1IPHdB3n4KMqABXqtIe/s42cWhKZSS2O2M0jQ==",
+        "dependencies": {
+          "MonCore.Headless": "0.1.0-preview.4-macos.2",
+          "Spectre.Console": "0.57.2",
+          "System.CommandLine": "2.0.15"
+        }
+      },
+      "MonCore": {
+        "type": "Transitive",
+        "resolved": "5.8.3-macos.12",
+        "contentHash": "w8ReZSyMOFncN/CAEl7eaVECyj6nBQlOp6vrHuoTkbBfCyHdk5iz/BkESYlJiQPJcYJEUUQbvX+t8KLSiGBVrQ=="
+      },
+      "MonCore.Headless": {
+        "type": "Transitive",
+        "resolved": "0.1.0-preview.4-macos.2",
+        "contentHash": "Z64ULP4qkih0l5QPkyZhZ398TYTGAX+odJ/rJ5KwKlCZEyv2FGyohpkULjogFgLKyn01a7G1hb9wODI0X75+cA==",
+        "dependencies": {
+          "MonCore": "[5.8.3-macos.12]"
+        }
+      },
+      "Spectre.Console": {
+        "type": "Transitive",
+        "resolved": "0.57.2",
+        "contentHash": "wzsB+P9i6F9G+cFOJxRotCiQWNSzZVAMxi8YMiHlGXXU1JLMXGp7zSSqBMmROZS2bzpK5jk+Saa7Evp8HwqhKg==",
+        "dependencies": {
+          "Spectre.Console.Ansi": "0.57.2"
+        }
+      },
+      "Spectre.Console.Ansi": {
+        "type": "Transitive",
+        "resolved": "0.57.2",
+        "contentHash": "Y1+u73shwP+JYHmrkdN6bSt2kaGBEAafhi2nrecczbXdFRey+k7J/WF9YPfcB0rqivv2S8fmif6FSBq9m/AFvw=="
+      },
+      "System.CommandLine": {
+        "type": "Transitive",
+        "resolved": "2.0.15",
+        "contentHash": "zsnY7Ex2dPmbS/Nrg5RUKJFCEMbHeP9TdzmTJrsNh59mgr8ulba1SHmE1SVgmVqivvr79kV1GAlInC44F4ggEg=="
+      },
+      "macmon.runtime": {
+        "type": "Project",
+        "dependencies": {
+          "MonCore.Headless": "[0.1.0-preview.4-macos.2, 0.1.0-preview.4-macos.2]",
+          "MonCore.MacOS": "[1.0.0, )"
+        }
+      },
+      "moncore.macos": {
+        "type": "Project",
+        "dependencies": {
+          "MonCore": "[5.8.3-macos.12, 5.8.3-macos.12]"
+        }
+      }
+    },
+    "net10.0/osx-arm64": {},
+    "net10.0/osx-x64": {}
+  }
+}

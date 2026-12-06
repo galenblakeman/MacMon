@@ -341,7 +341,7 @@ CSV columns and stored identifiers stay invariant when the UI language changes. 
 
 ## Menu bar and window recovery
 
-The native top menu provides **File → Open incident… (⌘O), Export CSV… (⌘E), Preferences… (⌘P)**; **View → Full view, Compact view, Keep on top, History (F7)**; **Tools → Hardware info (⌘⇧I)**; and **Help → MacMon Guide (F1), Keyboard shortcuts, About MacMon**. The shortcuts dialog groups actions and Mac key badges into Global, Main window, History and chart sections, with a scrolling list and a persistent Close footer. Preferences (⌘P) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. CLI, MCP and user-facing performance tools are planned after the initial release.
+The native top menu provides **File → Open incident… (⌘O), Export CSV… (⌘E), Preferences… (⌘P)**; **View → Full view, Compact view, Keep on top, History (F7)**; **Tools → Hardware info (⌘⇧I)**; and **Help → MacMon Guide (F1), Keyboard shortcuts, About MacMon**. The shortcuts dialog groups actions and Mac key badges into Global, Main window, History and chart sections, with a scrolling list and a persistent Close footer. Preferences (⌘P) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. Development CLI and MCP hosts provide read-only monitoring; see [CLI and MCP development](docs/CLI-MCP.md). Interactive watch and broader investigation tooling remain planned.
 
 In **Preferences → General**, enable the menu-bar icon to show/hide MacMon, switch Full/Compact views, open Hardware/Preferences or quit. Its menu and tooltip show the latest live CPU and memory readings. Optional minimize-to-menu and close-to-menu choices keep monitoring in the background only when a native menu is available. Quit saves and exits normally; the Dock and global shortcut can reveal the window.
 
@@ -411,6 +411,7 @@ Development requires macOS, Python 3 for local-package normalization and the .NE
 
 ```sh
 bash tools/bootstrap-moncore.sh
+bash tools/bootstrap-headless.sh
 bash tools/verify.sh --smoke
 dotnet run --project src/MacMon -c Release --no-build
 ```

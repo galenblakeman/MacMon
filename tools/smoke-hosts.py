@@ -1,0 +1,107 @@
+"""Exercise read-only native CLI and MCP hosts from a directory outside the checkout."""
+import argparse
+import json
+import queue
+import subprocess
+import tempfile
+import threading
+from pathlib import Path
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--cli', required=True, type=Path)
+    parser.add_argument('--mcp', required=True, type=Path)
+    args = parser.parse_args()
+    cli, mcp = args.cli.resolve(), args.mcp.resolve()
+    with tempfile.TemporaryDirectory(prefix='MacMon host smoke ') as directory:
+        for command in ['snapshot', 'processes', 'connections', 'jobs', 'hardware', 'usage', 'sample']:
+            command_args = [str(cli), command, '--format', 'json']
+            if command in ('usage', 'sample'):
+                command_args += ['--duration', '1']
+            completed = subprocess.run(command_args, cwd=directory, capture_output=True, text=True, timeout=30)
+            if completed.returncode:
+                raise RuntimeError(f'{command} failed: {completed.stderr}')
+            report = json.loads(completed.stdout)
+            assert report['schemaVersion'] == 1 and report['status'] == 'ok', command
+            if command == 'snapshot':
+                assert report['freshness'] == 'current' and report['data']['processes']
+            if command == 'connections':
+                assert not report['data']['endpointsIncluded']
+                assert all(c['localAddress'] is None and c['localPort'] is None for c in report['data']['connections'])
+            print(f'CLI {command}: passed')
+
+        process = subprocess.Popen([str(mcp)], cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, text=True, bufsize=1)
+        lines, errors = queue.Queue(), []
+
+        def read_stdout():
+            for line in process.stdout:
+                lines.put(line)
+            lines.put(None)
+
+        def read_stderr():
+            for line in process.stderr:
+                errors.append(line)
+
+        threading.Thread(target=read_stdout, daemon=True).start()
+        threading.Thread(target=read_stderr, daemon=True).start()
+
+        def request(identifier, method, params):
+            process.stdin.write(json.dumps(dict(jsonrpc='2.0', id=identifier, method=method, params=params)) + '\n')
+            process.stdin.flush()
+            while True:
+                line = lines.get(timeout=25)
+                if line is None:
+                    raise RuntimeError('MCP closed stdout: ' + ''.join(errors))
+                message = json.loads(line)  # Any non-protocol stdout fails this smoke.
+                if 'id' not in message:
+                    continue
+                assert message['id'] == identifier and 'error' not in message, message
+                return message['result']
+
+        try:
+            initialized = request(1, 'initialize', dict(protocolVersion='2025-06-18', capabilities={},
+                                  clientInfo=dict(name='MacMon native smoke', version='1')))
+            assert initialized['protocolVersion']
+            process.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
+            process.stdin.flush()
+            tools = request(2, 'tools/list', {})['tools']
+            expected = {'get_system_snapshot', 'list_processes', 'get_process_details', 'get_network_connections',
+                        'get_hardware_info', 'get_usage', 'list_jobs', 'sample_performance'}
+            assert {tool['name'] for tool in tools} == expected
+            assert all(tool['annotations']['readOnlyHint'] and tool['outputSchema'] for tool in tools)
+            for identifier, name in enumerate(['get_system_snapshot', 'list_processes', 'get_network_connections',
+                                               'get_hardware_info', 'get_usage', 'list_jobs', 'sample_performance'], 3):
+                arguments = {'durationSeconds': 1} if name == 'sample_performance' else {}
+                result = request(identifier, 'tools/call', dict(name=name, arguments=arguments))
+                assert not result.get('isError') and result['structuredContent']['status'] == 'ok', name
+                assert len(json.dumps(result).encode()) <= 256 * 1024
+                print(f'MCP {name}: passed')
+            detail = request(10, 'tools/call', dict(name='get_process_details', arguments={'pid': process.pid}))
+            identity = detail['structuredContent']['data']['identity']
+            assert identity['domain'] == 'UnixMicroseconds'
+            matched = request(11, 'tools/call', dict(name='get_process_details', arguments={
+                'pid': process.pid, 'expectedStartToken': identity['startToken'], 'expectedDomain': identity['domain']}))
+            assert matched['structuredContent']['status'] == 'ok'
+            mismatch = request(12, 'tools/call', dict(name='get_process_details', arguments={
+                'pid': process.pid, 'expectedStartToken': str(int(identity['startToken']) + 1),
+                'expectedDomain': identity['domain']}))
+            assert mismatch['isError'] and mismatch['structuredContent']['status'] == 'identityMismatch'
+            assert mismatch['structuredContent']['data'] is None
+            print('MCP get_process_details and lifetime mismatch: passed')
+            process.stdin.close()
+            assert process.wait(timeout=10) == 0
+            while not lines.empty():
+                line = lines.get_nowait()
+                if line is not None:
+                    json.loads(line)
+            print('MCP discovery, protocol-only stdout, and EOF shutdown: passed')
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+
+
+if __name__ == '__main__':
+    main()

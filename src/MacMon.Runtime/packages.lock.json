@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "MonCore.Headless": {
+        "type": "Direct",
+        "requested": "[0.1.0-preview.4-macos.2, 0.1.0-preview.4-macos.2]",
+        "resolved": "0.1.0-preview.4-macos.2",
+        "contentHash": "Z64ULP4qkih0l5QPkyZhZ398TYTGAX+odJ/rJ5KwKlCZEyv2FGyohpkULjogFgLKyn01a7G1hb9wODI0X75+cA==",
+        "dependencies": {
+          "MonCore": "[5.8.3-macos.12]"
+        }
+      },
+      "MonCore": {
+        "type": "Transitive",
+        "resolved": "5.8.3-macos.12",
+        "contentHash": "w8ReZSyMOFncN/CAEl7eaVECyj6nBQlOp6vrHuoTkbBfCyHdk5iz/BkESYlJiQPJcYJEUUQbvX+t8KLSiGBVrQ=="
+      },
+      "moncore.macos": {
+        "type": "Project",
+        "dependencies": {
+          "MonCore": "[5.8.3-macos.12, 5.8.3-macos.12]"
+        }
+      }
+    },
+    "net10.0/osx-arm64": {},
+    "net10.0/osx-x64": {}
+  }
+}

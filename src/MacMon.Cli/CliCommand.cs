@@ -1,0 +1,124 @@
+using System.CommandLine;
+using System.Globalization;
+using System.Text.Json;
+using MacMon.Runtime;
+using MonCore.Terminal;
+
+namespace MacMon.Cli;
+
+public static class CliCommand
+{
+    public static RootCommand Create(Func<MacMonitor>? createMonitor = null, TextWriter? output = null, TextWriter? error = null)
+    {
+        output ??= Console.Out; error ??= Console.Error;
+        createMonitor ??= () => new MacMonitor();
+        var root = new RootCommand("MacMon read-only macOS monitoring. Null readings are unavailable; CPU uses total machine capacity.");
+        foreach (var name in new[] { "snapshot", "processes", "process", "connections", "usage", "jobs", "hardware", "sample" })
+        {
+            var command = new Command(name, Description(name));
+            var format = TerminalCommandSupport.Format("table or json");
+            var noColor = new Option<bool>("--no-color") { Description = "Disable terminal colors" };
+            command.Add(format); command.Add(noColor);
+            var top = TerminalCommandSupport.Count("--top", "Maximum rows", name == "connections" || name == "jobs" ? 50 : 20, 1, 200);
+            var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Public name or PID filter (up to 256 characters)" };
+            var sort = new Option<string>("--sort") { DefaultValueFactory = _ => name == "usage" ? "cpu-time" : "cpu" };
+            sort.AcceptOnlyFromAmong(name == "usage" ? ["cpu-time", "io", "processes", "last-active"] : ["cpu", "memory", "io", "threads"]);
+            var pid = new Option<int?>("--pid") { Description = "Positive process ID" };
+            var start = new Option<string?>("--expected-start-token") { Description = "Opaque token from a prior process result" };
+            var domain = new Option<string?>("--expected-domain") { Description = "UnixMicroseconds, paired with expected start token" };
+            var endpoints = new Option<bool>("--include-endpoints") { Description = "Disclose connection addresses and ports" };
+            var duration = TerminalCommandSupport.Count("--duration", "Observation duration in seconds", 5, 1, 60);
+            var interval = TerminalCommandSupport.Count("--interval", "Output interval dividing duration", 1, 1, 10);
+            if (name is "snapshot" or "processes" or "connections" or "usage" or "jobs") command.Add(top);
+            if (name is "snapshot" or "processes" or "usage" or "jobs") command.Add(filter);
+            if (name is "snapshot" or "processes" or "usage") command.Add(sort);
+            if (name is "process" or "connections" or "sample")
+            { command.Add(pid); command.Add(start); command.Add(domain); }
+            if (name == "process") pid.Required = true;
+            if (name == "connections") command.Add(endpoints);
+            if (name is "usage" or "sample") command.Add(duration);
+            if (name == "sample") command.Add(interval);
+            TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>
+            {
+                await using var monitor = createMonitor();
+                var result = name switch
+                {
+                    "snapshot" or "processes" => await monitor.SnapshotAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), token),
+                    "process" => await monitor.ProcessAsync(parsed.GetValue(pid)!.Value, parsed.GetValue(start), parsed.GetValue(domain), token),
+                    "connections" => await monitor.ConnectionsAsync(parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), parsed.GetValue(top), parsed.GetValue(endpoints), token),
+                    "usage" => await monitor.UsageAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), parsed.GetValue(duration), token),
+                    "jobs" => await monitor.JobsAsync(parsed.GetValue(filter)!, parsed.GetValue(top), token),
+                    "hardware" => await monitor.HardwareAsync(token),
+                    _ => await monitor.PerformanceAsync(parsed.GetValue(duration), parsed.GetValue(interval), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token)
+                };
+                if (name == "processes") result = result with { Data = (result.Data as MacSnapshot)?.Processes };
+                var fresh = result.Publication is { } p && monitor.Runtime.IsFresh(p);
+                var data = fresh || result.Historical ? result.Data : null;
+                var status = !fresh && !result.Historical && result.Status == "ok" ? "unavailable" : result.Status;
+                var observedAt = data switch
+                { MacHardware hardware => hardware.ObservedAtUtc, MacJobs jobs => jobs.ObservedAtUtc,
+                    _ => result.Publication?.Frame.Full.Timestamp ?? monitor.Runtime.UtcNow };
+                if (parsed.GetValue(format) == "json")
+                    await output.WriteLineAsync(JsonSerializer.Serialize(new
+                    {
+                        schemaVersion = 1, source = "MacMon.Cli", timestampUtc = observedAt.ToUniversalTime(),
+                        status, freshness = result.Historical && result.Publication is null ? "onDemand" : fresh ? "current" : result.Publication is null ? "unavailable" : "stale",
+                        collectionIntervalSeconds = result.Publication?.Frame.Full.IntervalSeconds ?? 0,
+                        isGap = result.Publication?.Frame.Full.IsGap ?? !result.Historical,
+                        unavailableProcesses = result.Publication?.Frame.Full.UnavailableProcesses ?? 0,
+                        collectionError = result.Publication?.Frame.Error?.ToString(),
+                        result.Truncated, returnedCount = data is null ? 0 : result.Count, data
+                    }, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }));
+                else TerminalTableRenderer.Render(Table(data, status), output, parsed.GetValue(noColor));
+                return status == "ok" ? 0 : 1;
+            }, _ => "MacMon: invalid input or collection failed. Use --help for supported options.");
+            root.Add(command);
+        }
+        return root;
+    }
+
+    private static string Description(string name) => name switch
+    {
+        "snapshot" => "Current resources and processes; disk percent is estimated I/O activity, GPU is device-wide",
+        "processes" => "Current process lifetimes with resident memory and CPU as percent of machine capacity",
+        "process" => "One PID; expected identity rejects PID reuse",
+        "connections" => "Partial TCP/UDP inventory; endpoints omitted by default",
+        "usage" => "Observe host-local CPU time and I/O; not GUI or lifetime totals",
+        "jobs" => "Launchd jobs in the caller's bootstrap context only",
+        "hardware" => "Mac hardware specifications without volume labels, paths or addresses",
+        _ => "Bounded performance observation with weighted coverage"
+    };
+
+    private static TerminalTable Table(object? data, string status)
+    {
+        if (data is MacSnapshot snapshot)
+            return Processes(snapshot.Processes) with { Note = $"CPU {Number(snapshot.System.CpuPercent)}% · Memory {snapshot.System.MemoryUsedBytes} bytes · GPU {Number(snapshot.System.GpuDevicePercent)}% device · Disk {Number(snapshot.System.DiskEstimatedActivityPercent)}% estimated I/O activity" };
+        if (data is IReadOnlyList<MacProcess> processes) return Processes(processes);
+        if (data is MacProcess process) return Processes([process]);
+        if (data is MacJobs jobs) return new(["Label", "PID", "Last exit", "Start token"],
+            jobs.Jobs.Select(job => new TerminalRow(job.Label, [job.Label, job.Pid?.ToString() ?? "—", job.LastExitStatus.ToString(), job.Identity?.StartToken ?? "—"], "")).ToArray(), jobs.Scope);
+        if (data is MacConnections connections) return new(["PID", "Name", "Protocol", "State", "Local", "Remote"],
+            connections.Connections.Select((c, i) => new TerminalRow(i.ToString(), [c.Pid.ToString(), c.Name ?? "—", c.Protocol, c.State ?? "—", Endpoint(c.LocalAddress, c.LocalPort), Endpoint(c.RemoteAddress, c.RemotePort)], "")).ToArray(),
+            $"Incomplete: {connections.Incomplete}; scan limited: {connections.ScanLimitReached}; endpoints included: {connections.EndpointsIncluded}");
+        if (data is MacUsage usage) return new(["Name", "CPU ticks (100 ns)", "I/O bytes", "Lifetimes", "Running"],
+            usage.Apps.Select((app, i) => new TerminalRow(i.ToString(), [app.Name, app.CpuTicks.ToString(), app.IoBytes.ToString(), app.Lifetimes.ToString(), app.Running.ToString()], "")).ToArray(), usage.Scope);
+        if (data is MacPerformance performance) return new(["Metric", "Average", "Unit", "Coverage"], performance.Metrics.Select(pair => new TerminalRow(pair.Key,
+            [pair.Key, Number(pair.Value.Average), pair.Value.Unit, Number(pair.Value.Coverage)], "")).ToArray(), $"Observed {performance.ActualDurationSeconds:F1} seconds");
+        if (data is MacHardware hardware) return new(["Specification", "Value"],
+            new[] { ("Model", hardware.Model), ("Processor", hardware.Processor), ("Logical cores", hardware.LogicalCores?.ToString()),
+                ("Memory bytes", hardware.MemoryBytes?.ToString()), ("macOS", hardware.OsVersion) }
+                .Select(pair => new TerminalRow(pair.Item1, [pair.Item1, pair.Item2 ?? "—"], "")).ToArray(),
+            "Unavailable sections: " + string.Join(", ", hardware.UnavailableSections));
+        return new(["Status"], [new TerminalRow("status", [status], "")]);
+    }
+
+    private static TerminalTable Processes(IReadOnlyList<MacProcess> processes) => new(
+        ["PID", "Name", "CPU % machine", "Resident bytes", "I/O bytes/s", "Threads", "Start token"],
+        processes.Select(p => new TerminalRow(p.Identity.Pid.ToString(), [p.Identity.Pid.ToString(), p.Name,
+            Number(p.CpuPercent), p.ResidentBytes?.ToString() ?? "—", Number(p.IoBytesPerSecond), p.Threads?.ToString() ?? "—", p.Identity.StartToken], "")).ToArray(),
+        "Null/unavailable readings show —. Identity domain: UnixMicroseconds.");
+
+    private static string Number(double? value) => value?.ToString("0.##", CultureInfo.InvariantCulture) ?? "—";
+    private static string Endpoint(string? address, int? port) => address is null ? "—" :
+        address.Contains(':') ? $"[{address}]:{port}" : $"{address}:{port}";
+}

@@ -2,9 +2,13 @@
   <Folder Name="/src/">
     <Project Path="src/MacMon/MacMon.csproj" />
     <Project Path="src/MonCore.MacOS/MonCore.MacOS.csproj" />
+    <Project Path="src/MacMon.Runtime/MacMon.Runtime.csproj" />
+    <Project Path="src/MacMon.Cli/MacMon.Cli.csproj" />
+    <Project Path="src/MacMon.Mcp/MacMon.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MonCore.MacOS.Tests/MonCore.MacOS.Tests.csproj" />
+    <Project Path="tests/MacMon.Hosts.Tests/MacMon.Hosts.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/LocalizationAudit/LocalizationAudit.csproj" />

@@ -1,5 +1,10 @@
 # MacMon development
 
+The initial read-only CLI and MCP hosts now consume the shared WinMon libraries.
+See [CLI and MCP development](CLI-MCP.md) for the readiness review, package bootstrap,
+commands, runtime boundaries and verification. Earlier dated notes below that defer
+CLI/MCP describe their original milestone.
+
 Keyboard shortcuts uses a dedicated 640 × 680 window (minimum 420 × 320),
 matching WinMon’s grouped section headers, ruled action/key rows, key badges
 and fixed Preferences hint/Close footer. It retains Mac gestures and displays
