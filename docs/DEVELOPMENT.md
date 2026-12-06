@@ -25,6 +25,16 @@ See [CLI and MCP development](CLI-MCP.md) for the readiness review, package boot
 commands, runtime boundaries and verification. Earlier dated notes below that defer
 CLI/MCP describe their original milestone.
 
+CLI rendering now shares WinMon's neutral/titanium headings, bracketed key caps
+and persistent gold pin markers while retaining six native Mac views. Hardware
+formats public inventory fields and uses a wide value column. CLI localization
+uses product catalogs plus ten audited 208-key terminal catalogs; command help
+localizes display descriptions while parser identifiers and protocol data remain
+invariant. Saved investigation contributors use native units, recorded frequency,
+full process lifetime and exact executable boundaries, with redacted saved event
+mapping and no synthetic GPU attribution. The `history trends --cli` and
+`export --cli` shortcuts resolve explicit CLI-owned recording files without sampling.
+
 Keyboard shortcuts uses a dedicated 640 × 680 window (minimum 420 × 320),
 matching WinMon’s grouped section headers, ruled action/key rows, key badges
 and fixed Preferences hint/Close footer. It retains Mac gestures and displays

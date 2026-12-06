@@ -64,13 +64,13 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
         expect('LIVE')
         if restore:
             expect('Specification')
-            key(b'\x1bOP', 'Sort memory')
+            key(b'\x1bOP', 'Sort Memory')
             expect('Pins 1')
             key(b'g', 'grouped')
             expect('Pins 1')
             os.write(master, b'q')
         elif not interrupt:
-            key(b's', 'Sort memory')
+            key(b's', 'Sort Memory')
             key(b'p', 'Pins 1')
             key(b'n', 'pinned only on')
             key(b'n', 'pinned only off')
@@ -94,7 +94,7 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
                     time.sleep(.2)
             key(b' ', 'LIVE')
             key(b'\r', 'Name:')
-            key(b'\x1b', 'Sort memory')
+            key(b'\x1b', 'Sort Memory')
             key(b'[', 'HISTORY')
             key(b' ', 'LIVE')
             key(b't', 'Top All')
@@ -153,6 +153,21 @@ def main():
         recording = Path(directory) / 'recordings'
         run(args.cli.resolve(), settings=settings, recording=recording)
         assert (recording / 'cli-history.mmh.gz').is_file() and (recording / 'cli-resource-trends.json.gz').is_file()
+        def cli_json(*arguments):
+            result = subprocess.run([str(args.cli.resolve()), *arguments, '--format', 'json'], capture_output=True, text=True, timeout=20)
+            assert result.returncode == 0, (arguments, result.stderr, result.stdout)
+            return json.loads(result.stdout)
+        inspected = cli_json('history', 'investigate', '--cli', '--record-directory', str(recording), '--peak')
+        assert inspected['data']['contributors'] and inspected['data']['resourceUnit'] == 'percentOfMachineCapacity'
+        trends = cli_json('history', 'trends', '--cli', '--record-directory', str(recording), '--metric', 'Cpu')
+        assert trends['data']['observedSeconds'] > 0
+        exported = Path(directory) / 'cli-resources.csv'
+        cli_json('export', '--cli', '--record-directory', str(recording), '--kind', 'resources', '--output', str(exported))
+        assert exported.stat().st_size > 0
+        french = subprocess.run([str(args.cli.resolve()), '--language', 'fr', 'watch', '--help'], capture_output=True, text=True, timeout=10, check=True).stdout
+        assert 'Surveillance interactive' in french and 'Disque secondaire' in french
+        assert 'Distinct second physical disk' not in french
+        print('CLI recording shortcuts, contributor inspection and localized command help: passed')
         saved = json.loads(settings.read_text())
         assert saved['version'] == 1 and saved['identityPolicy'] == 'exact-paths'
         assert saved['tab'] == 'hardware' and saved['processSort'] == 'memory' and saved['views']['processes']['filter'] == 'dotnet'

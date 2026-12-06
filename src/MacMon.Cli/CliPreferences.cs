@@ -43,7 +43,7 @@ internal sealed record CliPreferences
     public int TrafficSeconds { get; init; } = 300;
     public string[] ConnectionPins { get; init; } = [];
     public bool AppsOnly { get; init; }
-    public bool IncludeWorkers { get; init; }
+    public bool IncludeWorkers { get; init; } = true;
     public int JobStatus { get; init; }
     public string ConnectionSort { get; init; } = "pid";
     public string JobSort { get; init; } = "cpu";

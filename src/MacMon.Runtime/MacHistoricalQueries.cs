@@ -155,7 +155,7 @@ public sealed partial class MacEvidence
             limited || next.HasValue, Historical: true, Freshness: "historical", IsGap: !complete);
     }
 
-    private static MacHistoricalEvent? Project(IncidentEvent item)
+    internal static MacHistoricalEvent? Project(IncidentEvent item)
     {
         if (item.Provider == MacDiagnosticReports.Provider && MacDiagnosticReports.Summary(item) is { } report)
             return new(item.Timestamp.ToUniversalTime(), "diagnosticReports", report.Kind, item.Level.ToString(),

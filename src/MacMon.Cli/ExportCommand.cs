@@ -23,15 +23,18 @@ internal static class ExportCommand
         var endpoints = new Option<bool>("--include-endpoints") { Description = "Disclose saved socket endpoints when they were recorded" }; command.Add(endpoints);
         var noColor = new Option<bool>("--no-color"); command.Add(noColor);
         var format = TerminalCommandSupport.Format("Summary as table or json; file is always CSV");
+        var cli = new Option<bool>("--cli"); var directory = new Option<string?>("--record-directory"); command.Add(cli); command.Add(directory);
         command.Add(source); command.Add(kind); command.Add(file); command.Add(destination); command.Add(start); command.Add(end); command.Add(format);
         TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>
         {
+            var selectedFile = InvestigationCommands.ResolveRecordingFile(parsed.GetValue(file), parsed.GetValue(cli), parsed.GetValue(directory), "cli-history.mmh.gz");
+            if (parsed.GetValue(cli) && parsed.GetValue(source) != "history") throw new ArgumentException("--cli requires a history source.");
             var path = ValidateDestination(parsed.GetValue(destination)!);
             await using var monitor = createMonitor();
-            var sourcePath = parsed.GetValue(source) == "incident" ? parsed.GetValue(file) : parsed.GetValue(file) ??
+            var sourcePath = parsed.GetValue(source) == "incident" ? selectedFile : selectedFile ??
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "MacMon", "history.mmh.gz");
             if (sourcePath is not null) GuardSource(path, sourcePath);
-            var result = await monitor.Archives.SavedSamplesAsync(parsed.GetValue(file), parsed.GetValue(source)!,
+            var result = await monitor.Archives.SavedSamplesAsync(selectedFile, parsed.GetValue(source)!,
                 parsed.GetValue(start), parsed.GetValue(end), token);
             if (result.Status != "ok" || result.Data is not MacSavedSamples saved)
                 return await CliCommand.WriteAsync(result with { Data = null, Count = 0 }, monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));

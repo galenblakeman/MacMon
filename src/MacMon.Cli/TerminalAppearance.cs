@@ -19,11 +19,14 @@ internal static class TerminalAppearance
     internal static readonly Style Error = new(new Color(0xFF, 0x7B, 0x72));
     internal static readonly string Version = typeof(TerminalAppearance).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "";
     internal static Text Line(string value, int width, Style? style = null) => new(TerminalText.Fit(CliText.Translate(value), Math.Max(1, width)), style);
+    internal static Text LiteralLine(string value, int width, Style? style = null) => new(TerminalText.Fit(value, Math.Max(1, width)), style);
     internal static IRenderable Keys(string text, int width)
     {
-        var value = TerminalText.Fit(CliText.Translate(text), width);
+        var translated = CliText.Translate(text);
+        var capped = Regex.Replace(translated, @"(?<![\w\[])(?:F1–F6|F[1-6]|1–6|Enter|Space|Esc|Tab|Shift\+Tab|Ctrl\+C|Alt\+←/→|PgUp/PgDn|[AGBNPQRSTWOU?/])(?=\s|:|$)", match => match.Value == "/" && translated[..match.Index].EndsWith("[ ", StringComparison.Ordinal) && translated[(match.Index + match.Length)..].StartsWith(" ]", StringComparison.Ordinal) ? match.Value : "[" + match.Value + "]");
+        var value = TerminalText.Fit(capped, width);
         var result = new Paragraph(); var offset = 0;
-        foreach (Match match in Regex.Matches(value, @"\[(?:✓|x| )\]|(?<![\w])(?:F[1-6](?:–F[1-6])?|1–[46]|Tab|Enter|Escape|Esc|Space|Ctrl\+C|Alt\+←/→|PgUp/PgDn|[AGBNPQRSTWOU?/]\b|[?/])"))
+        foreach (Match match in Regex.Matches(value, @"\[(?:✓|x| |F1–F6|F[1-6]|1–6|Enter|Space|Esc|Tab|Shift\+Tab|Ctrl\+C|Alt\+←/→|PgUp/PgDn|[AGBNPQRSTWOU?/])\]"))
         {
             result.Append(value[offset..match.Index]);
             result.Append(match.Value, match.Value is "[✓]" or "[x]" ? Live : Key);
@@ -31,6 +34,14 @@ internal static class TerminalAppearance
         }
         return result.Append(value[offset..]);
     }
+    internal static void AppendHeading(Paragraph paragraph, string label, int width, bool right, bool active)
+    {
+        var text = Fit(label, width, right); var key = Regex.Match(text, @"(?<!\w)[1-6](?= )");
+        var style = active ? Accent : Style.Plain;
+        if (!key.Success) { paragraph.Append(text, style); return; }
+        paragraph.Append(text[..key.Index], style).Append(key.Value, Key).Append(text[(key.Index + key.Length)..], style);
+    }
+
     internal static Style ReportStyle(string note) => Regex.IsMatch(note, @"(?i)failed|failure|corrupt") ? Error :
         Regex.IsMatch(note, @"(?i)\bstale\b|partial|incomplete: True|limited: True|unavailable(?!\s*—)|not observed|truncated|coverage.*partial") ? Warning : Style.Plain;
 
@@ -70,6 +81,7 @@ internal static class TerminalAppearance
     internal static string Rate(double? value) => value is null ? "—" : Bytes(value, false) + "/s";
     internal static string Value(string column, string value)
     {
+        if (column == "State") return CliText.Get(value);
         if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) return value;
         if (column.Contains("ticks", StringComparison.Ordinal)) return (number / TimeSpan.TicksPerSecond).ToString("0.#", CultureInfo.CurrentCulture) + " s";
         if (column.Contains("bytes/s", StringComparison.Ordinal) || column is "RX B/s" or "TX B/s") return Rate(number);

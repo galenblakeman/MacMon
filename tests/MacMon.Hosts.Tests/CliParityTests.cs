@@ -99,7 +99,7 @@ public sealed class CliParityTests
         var lines = text.TrimEnd('\r', '\n').Split('\n');
         Assert.That(lines.Length, Is.LessThanOrEqualTo(height));
         Assert.That(lines.Max(line => line.TrimEnd('\r').Length), Is.LessThanOrEqualTo(width));
-        Assert.That(text, Does.Contain("Q quit"));
+        Assert.That(text, Does.Contain("[Q] quit"));
         state.Handle(Special(ConsoleKey.Enter), 3);
         Assert.That(state.DetailLines, Has.Some.Contains("Start token: 100"));
         if (width >= 120) Assert.That(text, Does.Contain("60 seconds").And.Contain("1 CPU %"));

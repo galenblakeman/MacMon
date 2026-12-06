@@ -21,17 +21,25 @@ internal static class ArchiveCommands
             parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), parsed.GetValue(usageFile), token));
         root.Add(usage);
 
-        var trends = new Command("trends", "Read a page of saved UTC-minute resource trends with whole-window coverage and peak");
-        var metric = new Option<string>("--metric") { Required = true, Description = "Mac ResourceTrendMetric, e.g. Cpu, MemoryPercent, PrimaryDiskLatency or Gpu" };
-        var hours = TerminalCommandSupport.Count("--hours", "Elapsed window hours", 24, 1, 168);
-        var end = new Option<DateTimeOffset?>("--end-utc") { Description = "Fixed window end; defaults to current minute end" };
-        var before = new Option<DateTimeOffset?>("--before-utc") { Description = "Exclusive minute cursor from nextBeforeUtc; keep end fixed" };
-        var limit = TerminalCommandSupport.Count("--limit", "Minute points per page", 120, 1, 240);
-        var trendFile = new Option<string?>("--file") { Description = "Absolute archive path; defaults to MacMon GUI resource-trends.json.gz" };
-        trends.Add(metric); trends.Add(hours); trends.Add(end); trends.Add(before); trends.Add(limit); trends.Add(trendFile);
-        Bind(trends, (archives, parsed, token) => archives.TrendsAsync(parsed.GetValue(metric)!, parsed.GetValue(hours),
-            parsed.GetValue(end), parsed.GetValue(before), parsed.GetValue(limit), parsed.GetValue(trendFile), token));
-        root.Add(trends);
+        var trends = CreateTrends("trends"); root.Add(trends);
+
+        Command CreateTrends(string name)
+        {
+            var trends = new Command(name, "Read a page of saved UTC-minute resource trends with whole-window coverage and peak");
+            var metric = new Option<string>("--metric") { Required = true, Description = "Mac ResourceTrendMetric, e.g. Cpu, MemoryPercent, PrimaryDiskLatency or Gpu" };
+            var hours = TerminalCommandSupport.Count("--hours", "Elapsed window hours", 24, 1, 168);
+            var end = new Option<DateTimeOffset?>("--end-utc") { Description = "Fixed window end; defaults to current minute end" };
+            var before = new Option<DateTimeOffset?>("--before-utc") { Description = "Exclusive minute cursor from nextBeforeUtc; keep end fixed" };
+            var limit = TerminalCommandSupport.Count("--limit", "Minute points per page", 120, 1, 240);
+            var trendFile = new Option<string?>("--file") { Description = "Absolute archive path; defaults to MacMon GUI resource-trends.json.gz" };
+            var cli = new Option<bool>("--cli"); var directory = new Option<string?>("--record-directory"); trends.Add(cli); trends.Add(directory);
+            trends.Add(metric); trends.Add(hours); trends.Add(end); trends.Add(before); trends.Add(limit); trends.Add(trendFile);
+            Bind(trends, (archives, parsed, token) => archives.TrendsAsync(parsed.GetValue(metric)!, parsed.GetValue(hours),
+                parsed.GetValue(end), parsed.GetValue(before), parsed.GetValue(limit), InvestigationCommands.ResolveRecordingFile(parsed.GetValue(trendFile), parsed.GetValue(cli), parsed.GetValue(directory), "cli-resource-trends.json.gz"), token));
+            return trends;
+        }
+        // Added after the history parent is registered.
+        root.Subcommands.Single(c => c.Name == "history").Add(CreateTrends("trends"));
 
         var incidents = new Command("incidents", "Read saved Mac .mmincident investigations; never record, delete or restore a live session");
         var list = new Command("list", "List saved incident filenames and modification metadata without opening recordings");

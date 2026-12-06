@@ -38,8 +38,18 @@ internal static class CliText
         if (Language == "en") return text;
         var exact = Get(text);
         if (exact != text) return exact;
+        if (text.Contains(" · ", StringComparison.Ordinal)) return string.Join(" · ", text.Split(" · ").Select(Translate));
         // Only controlled UI labels are translated; row values and protocol identifiers bypass this path.
-        return Regex.Replace(text, @"\b(?:Processes|Connections|Hardware|Memory|Network|Traffic|History|Settings|Search|Filter|Sort|Top|All|CPU|GPU|Disk|Jobs|Usage|Name|State|Threads|Workers|Running|Paused|Live|Help|Details|Refresh|Unavailable|Enabled|Disabled|Individual|Grouped|Resident|Received|Sent)\b", match => Get(match.Value));
+        return Regex.Replace(text, @"\b(?:pinned only|more columns|full details|specification details|not observed|unavailable|incomplete|endpoints|included|omitted|Observed|Pins|Processes|Connections|Hardware|Memory|Network|Traffic|History|Settings|Search|Filter|Sort|Top|All|CPU|GPU|Disk|Jobs|Usage|Name|State|Threads|Workers|Running|Paused|Live|Help|Details|Refresh|Unavailable|Enabled|Disabled|Individual|Grouped|Resident|Received|Sent|rows|fixed|grouped|individual|pins|group|apps|workers|views|sort|search|top|help|quit|refresh|details|scroll|pan|back|apply|cancel|history|on|off)\b|live/pause", match => Get(match.Value));
+    }
+    internal static string SortLabel(string sort) => Get(sort switch { "cpu" => "CPU", "memory" => "Memory", "io" => "I/O", "threads" => "Threads", "name" => "Name", "pid" => "PID", "receive" => "Received", "send" => "Sent", "received" => "Received", "sent" => "Sent", "cpu-time" => "CPU time", "processes" => "Processes", "last-active" => "Last active", _ => sort });
+    internal static string DetailLine(string line)
+    {
+        // OS values, names and paths after a label are never translated as UI words.
+        var exact = Get(line); if (exact != line) return exact;
+        var colon = line.IndexOf(':');
+        return colon > 0 ? Get(line[..colon]) + line[colon..] : Get(line);
+
     }
     internal static string[] Initialize(string[] args)
     {

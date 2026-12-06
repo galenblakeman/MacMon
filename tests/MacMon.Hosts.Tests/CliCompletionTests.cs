@@ -51,7 +51,7 @@ public sealed class CliCompletionTests
         await using var monitor = Monitor(); await using var lease = await monitor.Runtime.AcquireAsync(default); await monitor.Runtime.CurrentAsync(default);
         var state = new WatchState(new(Filter: "demo")); var view = new InteractiveWatch.WatchView(monitor, state, false); view.Poll(default);
         var shortText = Render(view.Render(48, 13), 48, 13);
-        Assert.That(shortText, Does.Contain("F1").And.Contain("F6").And.Contain("Q quit"));
+        Assert.That(shortText, Does.Contain("F1").And.Contain("F6").And.Contain("[Q] quit"));
         state.Handle(Key('?'), 5); view.Render(80, 16); state.Handle(Special(ConsoleKey.End), 5);
         var last = Render(view.Render(80, 16), 80, 16);
         Assert.That(state.DetailOffset, Is.GreaterThan(0)); Assert.That(last, Does.Contain("separate from the GUI"));
@@ -115,7 +115,7 @@ public sealed class CliCompletionTests
         var quality = new MacTraffic(network.ObservationSessionId, true, 0, "Provisional", "", "all", []);
         var table = InteractiveWatch.BuildConnectionGroups(frame, quality, null, 0, false, false, false, "", "received");
         Assert.That(table.Rows, Has.Count.EqualTo(2)); var combined = table.Rows.Single(row => row.PinIdentity == "path:/App");
-        Assert.That(combined.Cells, Is.EqualTo(new[] { "demo", "1", "1", "4", "6", "300", "50" }));
+        Assert.That(combined.Cells, Is.EqualTo(new[] { "demo (42, 43)", "1", "1", "4", "6", "300", "50" }));
         Assert.That(combined.Details, Does.Not.Contain("127.0.0.1"));
         var limited = InteractiveWatch.BuildConnectionGroups(frame, quality, null, 60, true, false, false, "", "received");
         Assert.That(limited.Rows.Single(row => row.PinIdentity == "path:/App").Cells[2], Is.EqualTo("—"));

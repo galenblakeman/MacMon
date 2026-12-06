@@ -13,7 +13,7 @@ internal sealed partial class WatchState
         Top = view.Top; Filter = Draft = view.Filter; AppsOnly = view.AppsOnly; PinnedOnly = view.PinnedOnly;
     }
     internal bool AppsOnly { get; private set; }
-    internal bool IncludeWorkers { get; private set; }
+    internal bool IncludeWorkers { get; private set; } = true;
     internal int JobStatus { get; private set; }
     internal string ConnectionSort { get; private set; } = "pid";
     internal string JobSort { get; private set; } = "cpu";

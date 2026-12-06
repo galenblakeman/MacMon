@@ -16,7 +16,7 @@ internal static class JobsCommand
         var sort = new Option<string>("--sort") { DefaultValueFactory = _ => "cpu" }; sort.AcceptOnlyFromAmong("cpu", "memory", "io", "name");
         var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "" };
         var status = new Option<string>("--status") { DefaultValueFactory = _ => "all" }; status.AcceptOnlyFromAmong("all", "running", "stopped");
-        var workers = new Option<bool>("--workers") { Description = "Sum verified host and observed descendants; other job roots are boundaries" };
+        var workers = new Option<bool>("--workers") { DefaultValueFactory = _ => true, Description = "Sum verified host and observed descendants; other job roots are boundaries" };
         var format = CliCsv.Format(); var noColor = new Option<bool>("--no-color");
         command.Add(top); command.Add(duration); command.Add(sort); command.Add(filter); command.Add(status); command.Add(workers); command.Add(format); command.Add(noColor);
         TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>

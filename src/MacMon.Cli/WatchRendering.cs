@@ -22,7 +22,7 @@ public static partial class InteractiveWatch
                 current.Frame.Error is not null ? "FAILED · collection unavailable" : !live ? "STALE · waiting for a fresh observation" : current.Frame.Full.IsGap ? "Baseline/gap · rates may be unavailable" : "LIVE";
             var statusStyle = _notice.StartsWith("FAILED", StringComparison.Ordinal) ? TerminalAppearance.Error : _notice == "LIVE" ? TerminalAppearance.Live : TerminalAppearance.Warning;
             var header = new Paragraph().Append(TerminalText.Fit($"MacMon {TerminalAppearance.Version} · {MacText.Safe(Environment.MachineName)} · ", Math.Max(1, width - 18)), TerminalAppearance.Accent)
-                .Append(TerminalText.Fit(CliText.Translate(_notice), 17), statusStyle);
+                .Append(TerminalText.Fit((_notice.StartsWith("HISTORY ", StringComparison.Ordinal) ? CliText.Get("History").ToUpper(System.Globalization.CultureInfo.CurrentUICulture) + _notice[7..] : CliText.Get(_notice)), 17), statusStyle);
             if (recording is not null) header.Append(" · " + recording.Status, recording.Failure is null ? TerminalAppearance.Accent : TerminalAppearance.Error);
             var lines = new List<IRenderable> { header };
             var tabs = new Paragraph(); var tabWidth = width / WatchState.Tabs.Length;
@@ -41,7 +41,7 @@ public static partial class InteractiveWatch
                 state.SetDetailViewport(height - 5, fullContent.Length);
                 PageRows = Math.Max(1, height - 5);
                 var content = fullContent.Skip(state.DetailOffset).Select(line => TerminalAppearance.Pan(line, state.DetailPan));
-                lines.AddRange(content.Take(height - 5).Select(line => (IRenderable)TerminalAppearance.Line(line, width)));
+                lines.AddRange(content.Take(height - 5).Select(line => (IRenderable)(state.Help ? TerminalAppearance.Keys(line, width) : TerminalAppearance.LiteralLine(CliText.DetailLine(line), width))));
                 while (lines.Count < height - 2) lines.Add(new Text(""));
                 lines.Add(TerminalAppearance.Keys("↑↓ PgUp/PgDn scroll · ←→ pan · Esc back · Q quit", width));
                 return new Rows(lines);
@@ -55,13 +55,13 @@ public static partial class InteractiveWatch
             var sort = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "traffic" ? state.TrafficSort : state.Tab == "jobs" ? state.JobSort : state.Tab == "connections" ? state.ConnectionSort : "fixed";
             lines.Add(TerminalAppearance.Line($"{sensorText} · Traffic {(monitor.Options.Traffic ? "on" : "off")}", width));
             var controls = state.Tab == "hardware" ? "R refresh · Enter specification details" :
-                $"Sort {sort} · Top {(state.Top == 0 ? "All" : state.Top)}" + (state.Tab == "processes" ?
+                $"Sort {CliText.SortLabel(sort)} · Top {(state.Top == 0 ? "All" : state.Top)}" + (state.Tab == "processes" ?
                     $" · {(state.Grouped ? "grouped" : "individual")} · G group [{(state.Grouped ? "✓" : " ")}]" : "") +
                 (state.Tab is "processes" or "connections" or "usage" or "traffic" ? $" · A apps [{(state.AppsOnly ? "✓" : " ")}]" : "") +
                 (state.Tab is "processes" or "jobs" ? $" · N pins [{(state.PinnedOnly ? "✓" : " ")}]" : "") +
                 (state.Tab == "jobs" ? $" · S {(state.JobStatus == 0 ? "All" : state.JobStatus == 1 ? "Running" : "Not running")} · W workers [{(state.IncludeWorkers ? "✓" : " ")}]" : "");
             lines.Add(TerminalAppearance.Keys(unicode ? controls : controls.Replace("✓", "x", StringComparison.Ordinal), width));
-            if (state.Editing || state.Filter.Length > 0) lines.Add(TerminalAppearance.Line(state.Editing ? $"Search: /{state.Draft} · Enter apply · Esc cancel" : "Filter: " + state.Filter, width));
+            if (state.Editing || state.Filter.Length > 0) lines.Add(TerminalAppearance.LiteralLine(state.Editing ? CliText.Get("Search") + ": /" + state.Draft + " · [Enter] " + CliText.Get("apply") + " · [Esc] " + CliText.Get("cancel") : CliText.Get("Filter") + ": " + state.Filter, width));
             // Keep the footer visible even at the minimum size while editing a filter.
             if (height - lines.Count < 7 && lines.Count > 4) lines.RemoveAt(2 + TerminalAppearance.SummaryHeight(width, height));
             var pageSize = Math.Max(1, height - lines.Count - 6);
@@ -73,7 +73,7 @@ public static partial class InteractiveWatch
             while (lines.Count < height - 4) lines.Add(new Text(""));
             lines.Add(TerminalAppearance.Line($"{(SettingsSaveFailed ? "Settings save failed; retrying · " : "")}{report.Rows.Count} rows · {state.Tab} · {report.Note}", width, state.PinNotice is null && !SettingsSaveFailed ? TerminalAppearance.ReportStyle(report.Note) : TerminalAppearance.Warning));
             lines.Add(TerminalAppearance.Keys(hidden ? "←/→ more columns · Enter full details · [ / ] history · Space live/pause" : "Enter details · [ / ] history · Alt+←/→ 60 samples · Space live/pause", width));
-            lines.Add(TerminalAppearance.Keys((width >= 100 ? "F1–F6 views · 1–6 sort · / search · T top · G group · P pin · ? help · Q quit" : width >= 80 ? "F1–F6 views · 1–6 sort · / search · Enter details · ? help · Q quit" : "Tab views · / search · ? help · Q quit"), width));
+            lines.Add(TerminalAppearance.Keys((width >= 130 ? "F1–F6 views · 1–6 sort · / search · T top · G group · P pin · ? help · Q quit" : width >= 90 ? "F1–F6 views · / search · Enter details · ? help · Q quit" : "Tab views · ? help · Q quit"), width));
             return new Rows(lines.Take(height - 1));
         }
 
@@ -95,24 +95,29 @@ public static partial class InteractiveWatch
             }
             var indices = new[] { nameIndex }.Concat(others.Skip(Math.Min(state.ColumnOffset, Math.Max(0, others.Length - 1))).Take(slots)).ToArray();
             hidden = indices.Length < report.Columns.Length;
-            var numericWidth = Math.Min(16, Math.Max(9, (width - 24) / Math.Max(1, indices.Length - 1)));
-            var nameWidth = width - 2 - (indices.Length - 1) * (numericWidth + 1);
-            var heading = new Paragraph().Append("  ");
+            var hardware = state.Tab == "hardware";
+            var nameWidth = hardware ? Math.Min(25, width / 3) : width - 3 - (indices.Length - 1) * 17;
+            var numericWidth = hardware ? width - nameWidth - 4 : 16;
+            var heading = new Paragraph().Append("   ");
             for (var i = 0; i < indices.Length; i++)
             {
                 var label = DisplayHeading(report.Columns[indices[i]]);
-                heading.Append(TerminalAppearance.Fit(CliText.Translate(label), i == 0 ? nameWidth : numericWidth, i != 0 && IsNumericColumn(report.Columns[indices[i]])) + (i + 1 < indices.Length ? " " : ""), TerminalAppearance.Key);
+                TerminalAppearance.AppendHeading(heading, CliText.Translate(label), i == 0 ? nameWidth : numericWidth, i != 0 && IsNumericColumn(report.Columns[indices[i]]), ColumnSort(report.Columns[indices[i]]) == activeSort && activeSort.Length > 0);
+                if (i + 1 < indices.Length) heading.Append(" ");
             }
             result.Add(heading);
             result.Add(TerminalAppearance.Line(new string('─', width), width));
             foreach (var row in report.Rows.Skip(state.Offset).Take(pageSize))
             {
                 var selected = row.Key == state.SelectedKey;
-                var style = selected ? TerminalAppearance.Selected : state.IsPinned(row) ? TerminalAppearance.Warning : Style.Plain;
-                var line = new Paragraph().Append(selected ? "> " : "  ", style);
+                var pinned = state.IsPinned(row);
+                var style = selected ? TerminalAppearance.Selected : Style.Plain;
+                var line = new Paragraph().Append(selected ? ">" : " ", style)
+                    .Append(pinned ? "*" : " ", pinned ? new Style(TerminalAppearance.Warning.Foreground, style.Background, style.Decoration) : style).Append(" ", style);
                 for (var i = 0; i < indices.Length; i++)
                 {
                     var column = indices[i]; var value = TerminalAppearance.Value(report.Columns[column], row.Cells[column]);
+                    if (i == 0 && pinned && value.StartsWith("* ", StringComparison.Ordinal)) value = value[2..];
                     line.Append(TerminalAppearance.Fit(value, i == 0 ? nameWidth : numericWidth, i != 0 && IsNumericColumn(report.Columns[indices[i]])) + (i + 1 < indices.Length ? " " : ""), style);
                 }
                 result.Add(line);

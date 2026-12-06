@@ -40,8 +40,8 @@ public static partial class InteractiveWatch
         if (process is null) return "Current native metadata unavailable; no PID-only lookup was used.";
         return $"Observed: {observed:O}\nName: {MacText.Safe(process.Name)}\nApplication: {MacText.Safe(process.AppName)}\n" +
             $"Started: {process.StartedAtUtc?.ToString("O") ?? "—"}\nIdentity: {process.LifetimeDomain}:{process.ProcessId}:{process.CreationTicks}\n" +
-            $"Executable: {(paths ? MacText.Safe(process.ImagePath) : "omitted; use --include-paths")}\n" +
+            $"Executable: {(paths ? MacText.Safe(process.ImagePath) : CliText.Get("omitted; use --include-paths"))}\n" +
             $"Parent PID: {process.ParentProcessId}\nProduct: {MacText.Safe(process.ProductName)}\nVersion: {MacText.Safe(process.FileVersion)}\n" +
-            "CPU uses total machine capacity; memory is resident memory. GPU is device-wide, not attributed to this process.";
+            CliText.Get("CPU uses machine capacity; memory is resident bytes.") + "\n" + CliText.Get("Disk is estimated I/O activity; GPU is device-wide.");
     }
 }

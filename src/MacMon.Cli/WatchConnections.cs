@@ -83,7 +83,7 @@ public static partial class InteractiveWatch
                     (endpoints ? string.Join('\n', group.Sockets.Select(s => $"PID {s.ProcessId} · {s.Protocol} · {s.LocalEndpoint} → {s.RemoteEndpoint} · {s.State}")) : "Endpoints omitted; use --include-endpoints.") +
                     "\nTraffic: observed native TCP/UDP, all interfaces; executable groups sum exact paths. Missing baselines remain unavailable.";
                 var cells = trafficOnly ? new[] { group.Name, string.Join(",", group.Pids.Order()), received?.ToString(CultureInfo.InvariantCulture) ?? "—", sent?.ToString(CultureInfo.InvariantCulture) ?? "—", TerminalAppearance.Raw(rx), TerminalAppearance.Raw(tx) } :
-                    [group.Name, tcp.ToString(CultureInfo.InvariantCulture), udp.ToString(CultureInfo.InvariantCulture), TerminalAppearance.Raw(rx), TerminalAppearance.Raw(tx), received?.ToString(CultureInfo.InvariantCulture) ?? "—", sent?.ToString(CultureInfo.InvariantCulture) ?? "—"];
+                    [$"{group.Name} ({string.Join(", ", group.Pids.Order())})", tcp.ToString(CultureInfo.InvariantCulture), udp.ToString(CultureInfo.InvariantCulture), TerminalAppearance.Raw(rx), TerminalAppearance.Raw(tx), received?.ToString(CultureInfo.InvariantCulture) ?? "—", sent?.ToString(CultureInfo.InvariantCulture) ?? "—"];
                 var row = new TerminalRow(group.Key, cells, details) { PinIdentity = group.Key.StartsWith("path:", StringComparison.Ordinal) ? group.Key : null, PinName = group.Name };
                 return (Row: row, Rx: rx, Tx: tx, Received: received, Sent: sent, Tcp: tcp, Udp: udp, Pid: group.Pids.Min());
             });

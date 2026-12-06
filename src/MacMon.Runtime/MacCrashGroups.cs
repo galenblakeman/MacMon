@@ -13,7 +13,7 @@ public sealed partial class MacEvidence
 {
     public async Task<MacResult> CrashesAsync(int days, string filter, CancellationToken token)
     {
-        if (days is < 1 or > 30 || filter is null || filter.Length > 256) throw new ArgumentException("Use 1–30 days and a public application filter.");
+        if (days is < 1 or > 90 || filter is null || filter.Length > 256) throw new ArgumentException("Use 1–90 days and a public application filter.");
         if (!await _slot.WaitAsync(0, token)) return new(null, null, "busy", Historical: true);
         try
         {

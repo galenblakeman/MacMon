@@ -38,15 +38,20 @@ internal static class InvestigationCommands
             command.Add(at); command.Add(index); command.Add(peak); command.Add(metric); command.Add(cli); command.Add(directory); command.Add(format); command.Add(noColor);
             TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>
             {
-                var selectedFile = parsed.GetValue(file) ?? (source == "incident" ? parsed.GetValue(positional) : null);
+                var selectedFile = ResolveRecordingFile(parsed.GetValue(file) ?? (source == "incident" ? parsed.GetValue(positional) : null), parsed.GetValue(cli), parsed.GetValue(directory), "cli-history.mmh.gz");
                 if (selectedFile is not null) selectedFile = Path.GetFullPath(selectedFile);
-                if (source == "history" && selectedFile is null && parsed.GetValue(cli)) selectedFile = Path.Combine(RecordingDirectory(parsed.GetValue(directory)), "cli-history.mmh.gz");
+                if (source != "history" && parsed.GetValue(cli)) throw new ArgumentException("--cli requires history.");
                 await using var monitor = create();
                 return await CliCommand.WriteAsync(await monitor.Archives.InvestigateAsync(selectedFile, source, parsed.GetValue(metric), parsed.GetValue(at), parsed.GetValue(index), parsed.GetValue(peak), token),
                     monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));
             }, _ => "Investigation failed; select retained evidence and one timestamp, index or peak.");
             return command;
         }
+    }
+    internal static string? ResolveRecordingFile(string? file, bool cli, string? directory, string name)
+    {
+        if (file is not null && cli || directory is not null && !cli) throw new ArgumentException("Choose --file or --cli; --record-directory requires --cli.");
+        return cli ? Path.Combine(RecordingDirectory(directory), name) : file is null ? null : Path.GetFullPath(file);
     }
     internal static string RecordingDirectory(string? directory = null) => Path.GetFullPath(directory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "MacMon", "Cli", "Recordings"));
 }

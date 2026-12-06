@@ -27,7 +27,7 @@ public static class CliCommand
             group.Aliases.Add("--grouped");
             var noColor = new Option<bool>("--no-color") { Description = "Disable terminal colors" };
             command.Add(format); command.Add(noColor);
-            var top = TerminalCommandSupport.Count("--top", "Maximum rows", name == "connections" || name == "jobs" ? 50 : 20, 0, 1000);
+            var top = TerminalCommandSupport.Count("--top", "Maximum rows", name == "connections" ? 20 : name == "snapshot" ? 10 : 20, 0, 1000);
             var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Public name or PID filter (up to 256 characters)" };
             var sort = new Option<string>("--sort") { DefaultValueFactory = _ => name == "usage" ? "cpu-time" : name == "traffic" ? "receive" : name == "connections" ? "pid" : "cpu" };
             sort.AcceptOnlyFromAmong(name == "usage" ? ["cpu-time", "io", "processes", "last-active"] :
@@ -74,8 +74,8 @@ public static class CliCommand
             }, _ => "MacMon: invalid input or collection failed. Use --help for supported options.");
             root.Add(command);
         }
-        ArchiveCommands.Add(root, createMonitor, output, error);
         EvidenceCommands.Add(root, createMonitor, output, error);
+        ArchiveCommands.Add(root, createMonitor, output, error);
         ExportCommand.Add(root, createMonitor, output, error);
         SettingsCommand.Add(root, output, error);
         JobsCommand.Add(root, createMonitor, output, error);
@@ -83,6 +83,8 @@ public static class CliCommand
         UpdateCommand.Add(root, output, error);
         CrashCommand.Add(root, createMonitor, output, error);
         InvestigationCommands.Add(root, createMonitor, output, error);
+        root.Add(new Option<string?>("--language") { Recursive = true, Description = "Display language; command names and stored identifiers remain invariant" });
+        CliCommandLocalization.Apply(root);
         return root;
     }
 
@@ -119,6 +121,7 @@ public static class CliCommand
                 foreach (var line in row.Details.Split('\n')) await output.WriteLineAsync(TerminalText.SafeText(line));
             }
         }
+        else if (data is MacInvestigation investigation) InvestigationReport.Render(investigation, output, noColor);
         else TerminalAppearance.RenderReport(Table(data, status), output, noColor);
         return status == "ok" ? 0 : 1;
     }

@@ -80,8 +80,8 @@ messages in server mode. EOF on stdin shuts down the server.
 | `sensors` | `--wait 0..10` (default 3); enables sensors for this command |
 | `traffic` | `--duration 1..60` (default 5), `--top 0..1000` (0 is All), `--sort receive\|send\|received\|sent`, `--filter`, optional PID/expected identity; enables native traffic |
 
-Usage and sample default to five seconds. Process lists default to 20 rows;
-connections default to 50; jobs default to 20. Watch defaults to Top 10. CLI live lists accept All (0) or 1–1000 rows;
+Usage and sample default to five seconds. Process lists default to 20 rows; snapshot defaults to 10.
+Connections and Jobs default to 20. Watch defaults to Top 10. CLI live lists accept All (0) or 1–1000 rows;
 MCP retains its separate 1–200 response bounds. Snapshot/process, Connections,
 Usage and Traffic queries also accept `--apps-only`. Filters are limited to 256 characters. Expected
 tokens are opaque canonical positive decimal strings, never converted from
@@ -1054,6 +1054,8 @@ Additional commands:
 MacMon.Cli jobs --duration 5 --workers --status running --sort cpu --format json
 MacMon.Cli settings set --top 10 --network true --traffic-seconds 300
 MacMon.Cli history investigate --cli --peak --metric Cpu --format json
+MacMon.Cli history trends --cli --metric Cpu --hours 24 --format json
+MacMon.Cli export --cli --kind resources --output /absolute/resources.csv --format json
 MacMon.Cli incident inspect /absolute/capture.mmincident --peak --format json
 MacMon.Cli incident compare /absolute/first.mmincident /absolute/second.mmincident --format json
 MacMon.Cli incident record --output /absolute/app.mmincident --metric ApplicationCpu --target Safari --threshold 25 --duration 60
@@ -1070,7 +1072,7 @@ Inspection accepts `--at UTC` (nearest retained sample within two seconds), `--i
 
 All six saved export kinds use retained evidence. CLI recordings write bounded, private digest-correlated `.cli-evidence.json.gz` companions for Jobs, Connections and Traffic. Keep the companion beside its recording. Standard GUI investigation companions also supply retained connection/traffic observations when available. An absent kind returns unavailable and preserves an existing export; valid empty observed kinds emit metadata. Missing counters stay unavailable. Endpoints require explicit recording and export opt-in. Usage is derived only from saved intervals and retains incomplete coverage.
 
-`--language` selects localized watch labels and keyboard help from all ten product languages; command/option identifiers stay English. Human numeric output uses the selected culture, while JSON, CSV and stored identifiers remain invariant. `settings set` changes CLI preferences without collection; `--no-settings` is the isolation option for scripts.
+`--language` selects localized command descriptions, option help, watch controls, status and metadata labels from all ten product languages; command/option identifiers stay English. Human numeric output uses the selected culture, while JSON, CSV and stored identifiers remain invariant. `settings set` changes CLI preferences without collection; `--no-settings` is the isolation option for scripts.
 
 Official CLI archives carry a build-time trusted update key. Checks verify signed, bounded metadata and installs download a length/checksum-verified portable ZIP; close sessions and extract it to complete installation. Development builds without a trusted key return unavailable. `tools/package-cli-release.sh` signs and notarizes CLI assets before publication; official credentials and physical Intel/macOS 15 acceptance remain release gates.
 
@@ -1122,6 +1124,56 @@ watch EOF shutdown and enabled sensor/traffic behavior all passed. Temporary
 explicit destinations were used; no job control or GUI configuration changes were
 performed. Physical Intel/macOS 15 and official distribution acceptance remain
 separate gates.
+
+## Final CLI parity refinements — December 6, 2026
+
+Hardware allocates most of the row to the specification value and formats native
+inventory fields as labels and readable capacities/link rates. Connections display
+all member PIDs beside executable names. Headings use neutral text, titanium for
+the active sort and cyan shortcut numbers. Pin markers stay gold during selection;
+row values retain ordinary/selected colors. Help and footers use bracketed key caps,
+with shorter footers at narrow widths so Quit remains visible.
+
+Command and option descriptions now use the product language, alongside localized
+watch actions, status, metadata labels and invariant command/option identifiers.
+Ten CLI catalogs contain 208 audited keys; the verifier checks all catalogs and
+format placeholders. Display localization preserves process names, executable paths,
+search values and machine-readable JSON/CSV fields. Existing English descriptions
+retain detailed measurement and privacy guidance.
+
+`history trends --cli --metric Cpu` and `export --cli --output /absolute/output.csv`
+resolve the CLI checkpoint/trend paths directly. Both accept `--record-directory`
+for explicit recording folders. `--file` and `--cli` are mutually exclusive;
+`--record-directory` requires `--cli`. Existing `trends` remains available.
+
+Incident inspection/investigation now reports metric-specific contributors,
+per-process before/during/after sample means and changes, started/stopped lifetimes,
+saved trigger units and mapped native event metadata with coverage. Text output
+includes each section. Historical timer frequency is used for comparison windows
+and event positioning. Missing values are not zeros; different lifetimes and
+executable paths do not share process means. System memory contributors are resident
+bytes; scoped memory is resident MiB. Disk contributors are observed process I/O
+across devices, not measured per-process disk activity/latency. Device GPU and
+thermal metrics have no fabricated process contributors. Events without verified
+native lifetime-domain attribution remain unlinked; raw event text and target paths
+are omitted. Scoped saved CPU trigger metadata retains its explicit one-core unit,
+while live/resource/contributor CPU readings use machine capacity.
+
+Fresh Jobs views and `jobs` include observed workers by default; `--workers false`
+selects direct-host metrics. Saved explicit choices remain unchanged. Snapshot uses
+Top 10; process and connection commands default to 20. Crash recurrence accepts
+1–90 days, subject to native report retention, read budgets and explicit coverage.
+
+Verification passed a zero-warning solution build, 987 macOS tests (one reported
+skip), 192 host tests, 17 tooling tests, dual-architecture native syntax checks
+and the expanded localization audit. Published arm64 hosts passed real-PTY
+navigation, selected views/pins/settings, recording through pause and shutdown,
+all six saved export kinds, incident inspection/comparison and signature checks.
+The PTY additionally exercised CLI trend/export path shortcuts and contributor
+inspection on its own recorded data. Published command help passed in all nine
+translated languages, and the final color preview was inspected. Temporary,
+explicit settings and evidence destinations were used throughout. Physical Intel/
+macOS 15 and official distribution signing/notarization remain release gates.
 
 ## Next slices
 

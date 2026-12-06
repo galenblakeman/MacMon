@@ -77,6 +77,27 @@ foreach (var path in Directory.GetFiles(Path.Combine(directory, "Localization"),
     }
     foreach (var key in translated.Keys) if (!english.ContainsKey(key)) errors.Add($"English catalog missing translated key: {key}");
 }
+// CLI catalogs share product labels but own their command descriptions and keyboard text.
+var cliCatalog = Path.Combine(root, "src", "MacMon.Cli", "Localization");
+if (Directory.Exists(cliCatalog))
+{
+    var cliEnglish = Read(Path.Combine(cliCatalog, "en.json"));
+    foreach (var pair in cliEnglish) if (pair.Key != pair.Value) errors.Add($"CLI English catalog must preserve its key: {pair.Key}");
+    foreach (var language in Directory.GetFiles(Path.Combine(directory, "Localization"), "*.json").Select(Path.GetFileName))
+    {
+        var path = Path.Combine(cliCatalog, language!);
+        if (!File.Exists(path)) { errors.Add($"Missing CLI catalog: {language}"); continue; }
+        var translated = Read(path);
+        foreach (var key in cliEnglish.Keys)
+        {
+            if (!translated.TryGetValue(key, out var value) || string.IsNullOrWhiteSpace(value)) { errors.Add($"CLI {language} missing: {key}"); continue; }
+            if (!Placeholders(key).SequenceEqual(Placeholders(value))) errors.Add($"CLI {language} changed placeholders: {key}");
+            try { _ = System.Text.CompositeFormat.Parse(value); } catch (FormatException) { errors.Add($"CLI {language} invalid format: {key}"); }
+        }
+        foreach (var key in translated.Keys) if (!cliEnglish.ContainsKey(key)) errors.Add($"CLI English catalog missing translated key: {key}");
+    }
+    Console.WriteLine($"CLI localization: {cliEnglish.Count} keys.");
+}
 foreach (var error in errors) Console.Error.WriteLine(error);
 Console.WriteLine($"Localization audit: {keys.Count} source keys, {english.Count} catalog keys, {errors.Count} errors.");
 return errors.Count > 0 ? 1 : 0;
