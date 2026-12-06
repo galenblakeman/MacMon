@@ -200,6 +200,15 @@ public static class MacHistoryStore
         };
     }
 
+    public static HistoryLoadResult RestoreArchive(MacHistoryArchive archive, int retentionSeconds, DateTimeOffset now,
+        long monotonicNow, long frequency = 0)
+    {
+        frequency = frequency == 0 ? Stopwatch.Frequency : frequency;
+        if (retentionSeconds is < 1 or > MaxSamples || frequency <= 0 || monotonicNow < 0)
+            throw new ArgumentOutOfRangeException(nameof(retentionSeconds));
+        return RestoreEntries(archive.Entries.ToList(), archive.Frequency, retentionSeconds, now, monotonicNow, frequency);
+    }
+
     private static HistoryLoadResult RestoreEntries(List<MacHistoryEntry> entries, long savedFrequency,
         int retentionSeconds, DateTimeOffset now, long monotonicNow, long frequency)
     {

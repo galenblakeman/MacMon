@@ -1,6 +1,7 @@
 """Exercise watch navigation, resize, Q and Ctrl+C in a real macOS PTY."""
 import argparse
 import json
+from datetime import datetime, timedelta, timezone
 import subprocess
 import tempfile
 import errno
@@ -16,13 +17,15 @@ import time
 from pathlib import Path
 
 
-def run(executable, interrupt=False, settings=None, restore=False):
+def run(executable, interrupt=False, settings=None, restore=False, recording=None):
     pid, master = pty.fork()
     if pid == 0:
         os.environ['TERM'] = 'xterm-256color'
         os.environ['NO_COLOR'] = '1'
         args = [str(executable), 'watch', '--no-color', '--sensors', '--traffic']
         args += ['--settings', str(settings)] if settings is not None else ['--no-save']
+        if recording is not None:
+            args += ['--record-directory', str(recording), '--checkpoint-interval', '1']
         if not restore:
             args += ['--top', '50']
         os.execv(str(executable), args)
@@ -76,6 +79,19 @@ def run(executable, interrupt=False, settings=None, restore=False):
             key(b'g', 'individual')
             key(b'/dotnet\r', 'Filter dotnet')
             key(b' ', 'DISPLAY PAUSED')
+            if recording is not None:
+                def observations():
+                    now = datetime.now(timezone.utc)
+                    result = subprocess.run([str(executable), 'history', '--file', str(recording / 'cli-history.mmh.gz'),
+                                             '--start-utc', (now - timedelta(minutes=5)).isoformat(),
+                                             '--end-utc', (now + timedelta(seconds=1)).isoformat(), '--limit', '1', '--format', 'json'],
+                                            capture_output=True, text=True, timeout=10, check=True)
+                    return json.loads(result.stdout)['data']['matchingObservations']
+                before = observations()
+                deadline = time.monotonic() + 10
+                while observations() <= before:
+                    assert time.monotonic() < deadline, 'Recording stopped while display was paused'
+                    time.sleep(.2)
             key(b' ', 'LIVE')
             key(b'3', 'Socket observations')
             key(b'4', 'Observed by this watch session')
@@ -125,16 +141,21 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='MacMon CLI preferences smoke ') as directory:
         settings = Path(directory) / 'preferences.json'
-        run(args.cli.resolve(), settings=settings)
+        recording = Path(directory) / 'recordings'
+        run(args.cli.resolve(), settings=settings, recording=recording)
+        assert (recording / 'cli-history.mmh.gz').is_file() and (recording / 'cli-resource-trends.json.gz').is_file()
         saved = json.loads(settings.read_text())
         assert saved['version'] == 1 and saved['identityPolicy'] == 'exact-paths'
         assert saved['tab'] == 'hardware' and saved['processSort'] == 'memory' and saved['filter'] == 'dotnet'
         assert len(saved['pins']) == 2 and {pin['grouped'] for pin in saved['pins']} == {False, True}
         assert settings.stat().st_mode & 0o777 == 0o600
-        run(args.cli.resolve(), settings=settings, restore=True)
+        run(args.cli.resolve(), settings=settings, restore=True, recording=recording)
         cancellation = Path(directory) / 'cancel.json'
-        run(args.cli.resolve(), interrupt=True, settings=cancellation)
+        run(args.cli.resolve(), interrupt=True, settings=cancellation, recording=recording)
         assert json.loads(cancellation.read_text())['top'] == 50
+        assert 'recording' not in json.loads(settings.read_text())
+        assert (recording / 'cli-history.mmh.gz').stat().st_mode & 0o777 == 0o600
+        print('Watch checkpoint/trend recording continues through pause, restart and Ctrl+C: passed')
         show = subprocess.run([str(args.cli.resolve()), 'settings', 'show', '--settings', str(settings), '--format', 'json'],
                               capture_output=True, text=True, timeout=10, check=True)
         public = json.loads(show.stdout)

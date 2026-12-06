@@ -75,6 +75,7 @@ public static class CliCommand
         EvidenceCommands.Add(root, createMonitor, output, error);
         ExportCommand.Add(root, createMonitor, output, error);
         SettingsCommand.Add(root, output, error);
+        RecordCommand.Add(root, createMonitor, output, error);
         return root;
     }
 
@@ -122,6 +123,9 @@ public static class CliCommand
 
     internal static TerminalTable Table(object? data, string status)
     {
+        if (data is MacRecordingSummary recording) return new(["Output", "Mode", "Metric", "Observations", "Limited"],
+            [new("recording", [recording.OutputPath, recording.Mode, recording.Metric, recording.Observations.ToString(CultureInfo.InvariantCulture),
+                recording.Limited.ToString()], "")], recording.Scope);
         if (data is CsvExportSummary export) return new(["Output", "Kind", "Observations", "Rows"],
             [new TerminalRow("export", [export.OutputPath, export.Kind, export.Observations.ToString(CultureInfo.InvariantCulture),
                 export.Rows.ToString(CultureInfo.InvariantCulture)], "")], "CSV committed atomically; source evidence preserved.");

@@ -27,6 +27,10 @@ public static class InteractiveWatch
         var noSave = new Option<bool>("--no-save") { Description = "Use defaults plus explicit flags without reading or writing preferences" };
         var pinnedOnly = new Option<bool>("--pinned-only") { Description = "Show only process/group pins" };
         command.Add(settingsPath); command.Add(noSave); command.Add(pinnedOnly);
+        var recordDirectory = new Option<string?>("--record-directory") { Description = "Explicit CLI-owned folder for resumable resource/process checkpoints and resource trends" };
+        var recordRetention = TerminalCommandSupport.Count("--record-retention", "Detailed recording seconds (also bounded by rows/bytes)", 3600, 1, 3600);
+        var checkpoint = TerminalCommandSupport.Count("--checkpoint-interval", "Recording checkpoint interval in seconds", 30, 1, 300);
+        command.Add(recordDirectory); command.Add(recordRetention); command.Add(checkpoint);
         var group = new Option<bool>("--group") { Description = "Initially group the Processes view by exact executable path" };
         command.Add(group);
         var noColor = new Option<bool>("--no-color");
@@ -34,6 +38,10 @@ public static class InteractiveWatch
         command.Add(top); command.Add(sort); command.Add(filter); command.Add(tab); command.Add(noColor); command.Add(endpoints);
         TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>
         {
+            if (parsed.GetValue(recordDirectory) is null && new Option[] { recordRetention, checkpoint }.Any(option => parsed.GetResult(option) is { Implicit: false }))
+                throw new ArgumentException("Recording options require --record-directory.");
+            var recordingOptions = parsed.GetValue(recordDirectory) is { } folder ?
+                new MacWatchRecordingOptions(folder, parsed.GetValue(recordRetention), parsed.GetValue(checkpoint)).Validated() : null;
             var store = parsed.GetValue(noSave) ? null : new CliSettingsStore(parsed.GetValue(settingsPath));
             var loaded = store?.Load(); var saved = loaded?.Preferences ?? new CliPreferences();
             if (loaded is { Writable: false }) await error.WriteLineAsync("CLI preferences unavailable or invalid; original preserved and saving disabled. Use settings reset to replace them with a backup.");
@@ -49,11 +57,11 @@ public static class InteractiveWatch
             if (Explicit(tab) && activeTab == "traffic") configuration = configuration with { Traffic = true };
             var options = new WatchOptions(Pick(top, saved.Top), initialSort, Pick(filter, saved.Filter),
                 activeTab, Pick(noColor, saved.NoColor), parsed.GetValue(endpoints), configuration == new MacMonitorOptions() ? null : configuration,
-                Pick(group, saved.Grouped), Pick(pinnedOnly, saved.PinnedOnly));
+                Pick(group, saved.Grouped), Pick(pinnedOnly, saved.PinnedOnly), recordingOptions);
             _ = new WatchState(options, saved);
             return runWatch is not null ? await runWatch(options, token) :
                 await RunConfiguredAsync(options, createMonitor, output, error, token, store, loaded);
-        }, _ => "MacMon watch failed. Check --help and the selected tab's sort options.");
+        }, _ => "MacMon watch failed. Check --help, tab sorts and recording-directory ownership; existing evidence is preserved.");
         return command;
     }
 
@@ -85,10 +93,12 @@ public static class InteractiveWatch
         }
         await using var monitor = createMonitor();
         monitor.Configure(options.Monitoring ?? new());
+        await using var recording = options.Recording is { } capture ? await MacWatchRecorder.OpenAsync(monitor, capture, token) : null;
         await using var lease = await monitor.Runtime.AcquireAsync(token);
+        recording?.Start();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
         var state = new WatchState(options, loaded?.Preferences);
-        var view = new WatchView(monitor, state, options.IncludeEndpoints);
+        var view = new WatchView(monitor, state, options.IncludeEndpoints, recording);
         try
         {
             TerminalLiveLoop.Run(console, new Text("MacMon · warming up…"), token, () => state.Quit,
@@ -101,6 +111,11 @@ public static class InteractiveWatch
             try { await stop.CancelAsync(); await view.FinishAsync(); }
             finally
             {
+                if (recording is not null)
+                {
+                    await recording.DisposeAsync();
+                    if (recording.Failure is not null) await error.WriteLineAsync("CLI recording failed; committed evidence was preserved.");
+                }
                 if (store is not null && loaded is { Writable: true })
                 {
                     try { var saved = state.CapturePreferences(); await Task.Run(() => store.Save(saved, loaded)); }
@@ -110,7 +125,7 @@ public static class InteractiveWatch
             }
         }
         token.ThrowIfCancellationRequested();
-        return 0;
+        return recording?.Failure is null ? 0 : 1;
     }
 
     internal static int PageSize(int height) => Math.Max(1, height - 13);
@@ -140,7 +155,7 @@ public static class InteractiveWatch
         return HeadlessQueries.GetConnections(frame, null, null, top);
     }
 
-    internal sealed class WatchView(MacMonitor monitor, WatchState state, bool includeEndpoints)
+    internal sealed class WatchView(MacMonitor monitor, WatchState state, bool includeEndpoints, MacWatchRecorder? recording = null)
     {
         private PublishedFrame? _current;
         private PublishedUsage? _usage;
@@ -225,7 +240,7 @@ public static class InteractiveWatch
                     .Concat(row.Cells.Select(cell => (IRenderable)new Text(TerminalText.Fit(cell, Math.Max(1, (width - 6 - 3 * report.Columns.Length) / report.Columns.Length))))).ToArray());
             if (report.Rows.Count == 0) table.AddRow(Enumerable.Repeat<IRenderable>(new Text("—"), report.Columns.Length + 1).ToArray());
             var resources = current is null ? null : MacSystem.From(current.Frame.Full);
-            var header = $"MacMon watch · {_notice}";
+            var header = $"MacMon watch · {_notice}" + (recording is null ? "" : " · " + recording.Status);
             var summary = resources is null ? "Resources unavailable" :
                 $"CPU {Number(resources.CpuPercent)}% · RAM {Bytes(resources.MemoryUsedBytes)} · GPU {Number(resources.GpuDevicePercent)}% device · Disk {Number(resources.DiskEstimatedActivityPercent)}% est I/O";
             var network = resources is null ? "" : $"Network RX {Number(resources.ReceiveBytesPerSecond)} B/s · TX {Number(resources.SendBytesPerSecond)} B/s · {resources.NetworkName}";
@@ -343,7 +358,8 @@ public static class InteractiveWatch
             "/: edit public-name/PID search; Enter applies; Escape cancels", "S: cycle Processes or Usage sort", "Space: pause the display; collection and Usage continue",
             "G: toggle executable grouping in Processes", "P: pin/unpin selected process/group; N: pinned only", "R: refresh jobs/hardware", "Q or Escape: quit (close this help first)", "?: close help", "CPU is machine capacity; memory is resident bytes; disk is estimated I/O activity.",
             "CLI pins/views save on exit; --no-save ignores preferences. GUI history is not written.",
-            "Sensors/traffic and endpoint disclosure require explicit startup choices."
+            "Sensors/traffic and endpoint disclosure require explicit startup choices.",
+            "--record-directory checkpoints independently of display pause; recordings are not saved preferences."
         }.Select(line => (IRenderable)new Text(TerminalText.Fit(line, width))));
 
         private static string Number(double? number) => number?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";

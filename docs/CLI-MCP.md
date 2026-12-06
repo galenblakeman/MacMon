@@ -30,7 +30,7 @@ complete-result 256 KiB budget. Native code remains in `MonCore.MacOS`.
 None of these projects references the Avalonia application.
 
 Monitoring and saved-evidence queries are read-only and independent of the GUI.
-CLI CSV export writes its explicitly chosen destination; watch/settings write only CLI-specific preferences. These commands do not open GUI settings,
+CLI export/record writes explicitly chosen files; watch/settings write CLI-specific preferences, with separate opt-in CLI recording directories. These commands do not open GUI settings,
 write restart history, reset GUI Usage, or install helpers/services. Each running
 host observes its own Usage while sampling; MCP stops collection after the shared
 30-second idle timeout and warms up when a new request arrives. Hardware sensors
@@ -389,7 +389,8 @@ default watch shows a disabled notice rather than silently enabling collection.
 The watch session holds one lease on the existing shared headless runtime and
 uses `MonCore.Terminal.TerminalLiveLoop` for bounded input, resize handling,
 alternate-screen rendering and restoration. It does not create a second sampler
-or write GUI preferences/history. CLI preferences save on exit as described below.
+or write GUI preferences/history. CLI preferences save on exit; explicit
+`--record-directory` uses separate CLI files as described below.
 The retained publication window remains bounded at
 120 frames. Display pause freezes observations while collection and Usage continue.
 Resuming reads the latest publication rather than replaying missed frames.
@@ -431,6 +432,99 @@ The cursor and previous terminal screen are restored on quit, cancellation or
 render failure. `NO_COLOR` and `--no-color` suppress colors; ANSI cursor controls
 are still needed for interactive rendering.
 
+## CLI incident and watch recording
+
+`record --output FILE.mmincident --duration 1..3600` writes a bounded frozen Mac
+incident (default 30 seconds). `--metric` selects `Cpu`, `Memory`, `PrimaryDisk`,
+`SecondaryDisk`, `Network`, `Gpu`, `CpuTemperature`, `GpuTemperature`,
+`PrimaryDiskTemperature`, `SecondaryDiskTemperature`, `CpuPerformanceLimited`,
+`GpuThermalLimited`, `PrimaryDiskLatency` or `SecondaryDiskLatency`. It records
+resources and retained process observations regardless of the view metric; it does
+not apply table filters, grouping, pins or row limits. Completion output supports
+`--format table|json` and `--no-color`; the recording file is always `.mmincident`.
+Duration captures select their last retained observation. The parent folder must
+exist. An existing destination is refused unless
+`--overwrite` is explicit, and even then a changed destination is preserved.
+
+With `--threshold VALUE`, duration becomes the maximum wait for the first sustained
+trigger. `--for 1..300` requires that many consecutive observed seconds (default 3),
+`--before 0..120` retains pre-trigger context (default 30), and `--after 0..120`
+collects post-trigger context (default 30). These three options require a threshold
+when explicitly supplied. Values must be at least the threshold; unknown readings,
+collection errors, gaps, lost publications and changed device/sensor identity break the run. Observed
+intervals and monotonic elapsed time determine the hold, not sample counts. The
+exact peak from the sustained run is saved and selected even if it precedes the
+bounded pre-window; trigger metadata separately retains the firing time in the
+completion summary. Missing cold-start pre-context is not invented.
+
+Threshold units are percent of machine capacity for CPU, physical-memory used
+percent for Memory, estimated I/O activity percent for disks, device utilization
+percent for GPU, the busier RX/TX direction in Mbps for Network, absolute Celsius
+for temperatures, milliseconds for disk latency, and 0/1 for performance/thermal
+limit indicators. Percent thresholds are 0–100, Mbps 0–100000, latency 0–60000 ms,
+temperatures -100–250 °C, and indicators 0–1. Temperature thresholds require
+`--sensors` and useful disk temperatures require an explicit readable physical disk.
+Unavailable channels cannot trigger. No active latency probe, process control or
+Windows-specific threshold interpretation is introduced.
+
+The usual `--disk`, `--disk2`, `--interface`, `--gpu`, `--sensors` and `--traffic`
+startup choices apply. Optional native per-process traffic retains source session,
+full lifetime/executable attribution, observed totals, null rates and quality/gap
+flags without a second baseline. Structured socket endpoints/flows are omitted.
+`--events` additionally saves available bounded native report/log text and its
+coverage locally; raw event text and executable attribution can contain private
+data. They remain omitted by the public saved-evidence readers. Without this flag,
+event coverage is unknown, not a claim that no events occurred.
+
+```sh
+dotnet run --project src/MacMon.Cli -c Release -- record --duration 30 --output /absolute/manual.mmincident --format json
+dotnet run --project src/MacMon.Cli -c Release -- record --metric Cpu --threshold 85 --for 5 --duration 120 --before 30 --after 15 --output /absolute/slow.mmincident
+dotnet run --project src/MacMon.Cli -c Release -- watch --no-save --record-directory /absolute/cli-recordings --checkpoint-interval 30
+dotnet run --project src/MacMon.Cli -c Release -- history --file /absolute/cli-recordings/cli-history.mmh.gz --start-utc 2026-12-06T12:00:00Z --end-utc 2026-12-06T12:05:00Z --format json
+dotnet run --project src/MacMon.Cli -c Release -- trends --file /absolute/cli-recordings/cli-resource-trends.json.gz --metric Cpu --hours 24 --format json
+```
+
+`watch --record-directory DIR` explicitly enables resumable resource/process
+checkpoints (`cli-history.mmh.gz`) and seven-day minute resource trends
+(`cli-resource-trends.json.gz`). `--record-retention 1..3600` chooses the detailed
+window (default 3600 seconds), and `--checkpoint-interval 1..300` sets its checkpoint
+interval (default 30 seconds). These options are not saved preferences and require
+a recording directory on each invocation. `--no-save` only disables view/pin
+preferences; it does not cancel an explicit recording choice. A `REC` header shows
+recording state; `REC ERROR` reports a recording failure while monitoring remains
+usable. A normal exit after recording failure returns nonzero; Ctrl+C keeps 130.
+
+The directory is separate from GUI evidence. A private ownership marker and an
+exclusive writer lock distinguish a new empty directory from an owned resumable
+one. Unowned nonempty directories, busy writers, unsupported markers, invalid files,
+future checkpoint clocks and symbolic-link destinations are refused before sampling,
+without repairs or migrations. Normal restarts validate and rebase only the
+recorder's retained clock; they do not restore live process targets or GUI state.
+Old boot provenance remains intact, the first new interval is a gap, and trends
+mark collection restart. Source/device/clock continuity rules remain those of the
+shared trend archive. No GUI writer lease or pruning policy is acquired.
+
+A recorder has its own serialized reader/writer task over the host's existing
+sampler. Display pause does not stop checkpointing or trends. It drains and saves
+on Q/Escape or Ctrl+C. Detailed history is bounded by 3600 observations, 500000
+process rows and the existing Mac compressed/decoded limits; budget/retention
+rollover removes complete old observations. Resource trends consume full observed
+samples before that eviction. Optional per-process traffic is available in explicit
+incident recordings, not in the resource/process checkpoint format. The recorder
+uses the two existing readers and CSV export with explicit file paths.
+
+Incident buffers are bounded at 3600 observations and 500000 retained process/
+traffic/owner entries (plus an in-flight mandatory peak); response metadata reports
+budget truncation and gaps. Cancelled bounded captures, no-trigger timeouts and
+encoding failures do not publish a partial incident or replace existing evidence.
+Recording files are encoded in private staging directories, flushed and published
+atomically with mode 0600. Only complete validated formats reach their destination;
+staging is cleaned on ordinary failure/cancellation. Persistent writer locks and
+content revisions prevent overlapping writers or replacing independently changed
+files. Watch history/trend commits are individually atomic, rather than a single
+transaction across both files; failure can leave one newer valid file alongside the
+previous version of the other. Invalid existing evidence is not silently overwritten.
+
 ## CLI pins and saved watch preferences
 
 In watch's Processes tab, `P` pins/unpins the selected individual lifetime or
@@ -466,7 +560,7 @@ settings are not persisted. Restoring a saved Traffic tab shows its disabled sta
 unless this invocation explicitly requests traffic collection.
 
 Preferences save after terminal restoration on Q/Escape, Ctrl+C (exit 130), or a
-rendering failure after the session starts. They are not autosaved mid-session;
+rendering failure after the session starts. View preferences are not autosaved mid-session;
 an abrupt process kill can lose this session's changes. `--no-save` skips both
 loading and writing and uses built-in defaults plus explicit flags. Noninteractive
 queries and MCP do not load this file, so scripts keep explicit query behavior.
@@ -543,6 +637,7 @@ bash tools/verify.sh
 bash tools/publish-hosts.sh osx-arm64
 python3 tools/smoke-hosts.py --cli /absolute/published/MacMon.Cli --mcp /absolute/published/MacMon.Mcp
 python3 tools/smoke-watch.py --cli /absolute/published/MacMon.Cli
+python3 tools/smoke-recording.py --cli /absolute/published/MacMon.Cli
 ```
 
 Publishing writes fresh self-contained development directories under
@@ -740,8 +835,36 @@ omitted private bindings and reset preserved the exact previous file in a backup
 Native files had mode 0600. All persistence acceptance used disposable explicit
 CLI settings paths; no GUI or personal default preferences were changed.
 
+### CLI recording acceptance — December 6, 2026
+
+Pins/preferences commit `ada71f0` was pushed before this slice. Fourteen new host
+cases cover CLI-created incident round trips and CSV, private file permissions,
+validation/no-clobber/locked-output rejection before sampling, no-trigger and
+cancellation preservation, destination revisions, observed-time holds and peak
+retention, missing/gap/device changes, native traffic session/totals/quality without
+endpoints or rebaselining, observation/process budgets, optional event coverage,
+explicit watch flags, directory ownership, corrupt/future file/clock preservation,
+checkpoint resume, display pause, single-sampler ownership and changed-file failure.
+
+`bash tools/verify.sh` passed with zero build warnings, 987 Mac tests (one skipped),
+all 119 host tests, 15 tooling tests, dual-architecture native syntax checks and
+zero localization errors. Both recording smoke scripts also pass Python syntax
+checks. Existing GUI history restoration and read-only host contracts still pass.
+
+Published self-contained arm64 hosts passed all three native smokes. The new
+`tools/smoke-recording.py` created private native incidents with traffic/events,
+read them through `incidents read`, diagnosed frozen evidence, exported CSV,
+recorded a threshold/pre/post capture and preserved an existing destination on
+no-trigger and Ctrl+C exit 130. The expanded PTY verified that committed history
+grows while display pause is active, resumes history/trends across new watch
+processes, saves on Ctrl+C, and preserves pins/preferences and terminal restoration.
+The CLI/MCP regression smoke passed all eighteen existing MCP tools and their
+monitoring/history/diagnosis/CSV/privacy contracts. All recording acceptance used
+disposable explicit files/directories; no GUI recording locations were changed.
+Physical Intel/macOS 15 and official distribution acceptance remain external gates.
+
 ## Next slices
 
 1. Complete distribution signing/notarization and additional physical Intel/macOS
-   acceptance. Recording workflows remain a separate follow-up; current history
-   and diagnosis interfaces are read-only.
+   acceptance. CLI collection, recording and saved-evidence workflows are implemented;
+   historical query and MCP interfaces remain read-only.

@@ -5,7 +5,7 @@ using MonCore.MacOS;
 namespace MacMon.Cli;
 
 public sealed record WatchOptions(int Top = 20, string Sort = "auto", string Filter = "", string Tab = "processes",
-    bool NoColor = false, bool IncludeEndpoints = false, MacMonitorOptions? Monitoring = null, bool Grouped = false, bool PinnedOnly = false);
+    bool NoColor = false, bool IncludeEndpoints = false, MacMonitorOptions? Monitoring = null, bool Grouped = false, bool PinnedOnly = false, MacWatchRecordingOptions? Recording = null);
 
 /// <summary>Terminal-owner state. Selecting a row follows its full identity across refreshes.</summary>
 internal sealed partial class WatchState

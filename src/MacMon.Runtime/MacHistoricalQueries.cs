@@ -112,6 +112,21 @@ public sealed class MacEvidence
         return await worker.WaitAsync(token);
     }
 
+    internal async Task<IncidentEventResult> CaptureForRecordingAsync(DateTimeOffset start, DateTimeOffset end, CancellationToken token)
+    {
+        if (!await _slot.WaitAsync(0, token)) return IncidentEventResult.Unknown;
+        var worker = Task.Run(async () =>
+        {
+            try { token.ThrowIfCancellationRequested(); return await _read(start, end, token); }
+            catch (OperationCanceledException) { throw; }
+            catch { return new IncidentEventResult([], [new("Application", IncidentEventCoverageStatus.Unreadable),
+                new("System", IncidentEventCoverageStatus.Unreadable)], false); }
+        });
+        _ = worker.ContinueWith(completed => { _ = completed.Exception; _slot.Release(); },
+            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return await worker.WaitAsync(token);
+    }
+
     internal static void ValidateApplication(string application)
     {
         if (application is null || application.Length > 256) throw new ArgumentException("Application filter is limited to 256 characters.");

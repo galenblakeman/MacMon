@@ -4441,3 +4441,22 @@ selection. Native arm64 CLI/MCP smoke passed all existing contracts; the real PT
 accepted visible pins, saved view/pin restoration across host processes, Ctrl+C
 saving, private permissions, reset backups and terminal restoration. Persistence
 checks used disposable explicit files. See [CLI contracts and acceptance](CLI-MCP.md).
+
+
+## CLI recording workflows — December 6, 2026
+
+After pushing `ada71f0`, CLI adds bounded/threshold `.mmincident` recording and
+opt-in resumable watch process/resource checkpoints plus seven-day resource trends.
+All collection uses the existing host sampler. Incident buffers preserve gaps,
+exact trigger peaks and source-owned traffic metadata; recording writers use private
+atomic publication, ownership locks and content revisions. Watch recording drains
+independently of display pause, retains original boot provenance across clock
+rebasing, and saves on orderly/cancelled terminal shutdown. Existing readers,
+diagnosis and CSV export consume the saved formats without GUI mutations.
+
+Full verification passed: zero-warning Release, 987 Mac tests (one skipped), 119
+host tests, 15 tooling tests, native syntax checks and clean localization. Published
+arm64 recording, watch PTY and CLI/MCP native smokes passed, including native incident
+round trips, optional traffic/events, threshold windows, cancellation preservation,
+paused checkpoint growth and resumed history/trends across host processes. Tests used
+disposable explicit recording destinations. See [recording contracts and acceptance](CLI-MCP.md).
