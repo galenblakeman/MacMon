@@ -13,9 +13,9 @@ public static class CliCommand
     {
         output ??= Console.Out; error ??= Console.Error;
         createMonitor ??= () => new MacMonitor();
-        var root = new RootCommand("MacMon macOS monitoring. Null readings are unavailable; CPU uses total machine capacity. Watch preferences are CLI-only.");
+        var root = new RootCommand("MacMon macOS monitoring. Null readings are unavailable; CPU uses total machine capacity. Watch preferences are CLI-only. Global --language LANG selects terminal labels/help (en, es, de, fr, ja, ko, pl, pt-BR, ru, zh-Hans).");
         root.Add(InteractiveWatch.CreateCommand(createMonitor, output, error, runWatch));
-        foreach (var name in new[] { "snapshot", "processes", "process", "connections", "usage", "jobs", "hardware", "sample", "devices", "sensors", "traffic" })
+        foreach (var name in new[] { "snapshot", "processes", "process", "connections", "usage", "hardware", "sample", "devices", "sensors", "traffic" })
         {
             var command = new Command(name, Description(name));
             var monitoring = new MonitoringOptions(command, sensors: name == "sensors", traffic: name == "traffic");
@@ -78,7 +78,11 @@ public static class CliCommand
         EvidenceCommands.Add(root, createMonitor, output, error);
         ExportCommand.Add(root, createMonitor, output, error);
         SettingsCommand.Add(root, output, error);
+        JobsCommand.Add(root, createMonitor, output, error);
         RecordCommand.Add(root, createMonitor, output, error);
+        UpdateCommand.Add(root, output, error);
+        CrashCommand.Add(root, createMonitor, output, error);
+        InvestigationCommands.Add(root, createMonitor, output, error);
         return root;
     }
 
@@ -88,7 +92,7 @@ public static class CliCommand
         var data = fresh || result.Historical ? result.Data : null;
         var status = !fresh && !result.Historical && result.Status == "ok" ? "unavailable" : result.Status;
         var observedAt = data switch
-        { MacHardware hardware => hardware.ObservedAtUtc, MacJobs jobs => jobs.ObservedAtUtc,
+        { MacHardware hardware => hardware.ObservedAtUtc, MacJobs jobs => jobs.ObservedAtUtc, MacJobMetricsReport jobs => jobs.ObservedAtUtc,
             _ => result.Publication?.Frame.Full.Timestamp ?? monitor.Runtime.UtcNow };
         var freshness = result.Freshness ?? (result.Historical && result.Publication is null ? "onDemand" :
             fresh ? "current" : result.Publication is null ? "unavailable" : "stale");
@@ -139,6 +143,14 @@ public static class CliCommand
         if (data is MacRecordingSummary recording) return new(["Output", "Mode", "Metric", "Observations", "Limited"],
             [new("recording", [recording.OutputPath, recording.Mode, recording.Metric, recording.Observations.ToString(CultureInfo.InvariantCulture),
                 recording.Limited.ToString()], "")], recording.Scope);
+        if (data is MacCrashReport crashes) return new(["Application", "Kind", "Category", "Count", "First UTC", "Last UTC"],
+            crashes.Groups.Select(group => new TerminalRow(group.Signature, [group.Application, group.Kind, group.Category, group.Count.ToString(), group.FirstUtc.ToString("O"), group.LastUtc.ToString("O")], "")).ToArray(),
+            $"Native diagnostic reports · limited: {crashes.Limited} · coverage: {string.Join(", ", crashes.Coverage.Select(c => c.Source + " " + c.Status))}");
+        if (data is MacInvestigation investigation) return new(["Metric", "Selected UTC", "Value", "Peak", "Observations", "Gaps"],
+            [new("selection", [investigation.Metric, investigation.SelectedUtc.ToString("O"), Number(investigation.SelectedValue), Number(investigation.Peak), investigation.Observations.ToString(), investigation.Gaps.ToString()], "")],
+            "Historical before/during/after and process changes are available in JSON/CSV.");
+        if (data is MacIncidentComparison comparison) return new(["Metric", "First average", "Second average", "Average change", "Peak change"],
+            [new("comparison", [comparison.Metric, Number(comparison.First.Average), Number(comparison.Second.Average), Number(comparison.AverageChange), Number(comparison.PeakChange)], "")]);
         if (data is CsvExportSummary export) return new(["Output", "Kind", "Observations", "Rows"],
             [new TerminalRow("export", [export.OutputPath, export.Kind, export.Observations.ToString(CultureInfo.InvariantCulture),
                 export.Rows.ToString(CultureInfo.InvariantCulture)], "")], "CSV committed atomically; source evidence preserved.");

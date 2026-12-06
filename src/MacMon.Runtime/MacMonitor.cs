@@ -162,13 +162,19 @@ public sealed partial class MacMonitor : IAsyncDisposable
         try
         {
             var snapshot = await _jobs(token);
-            var entries = snapshot.Jobs.Where(job => MacText.Safe(job.Id.Label).Contains(filter, StringComparison.OrdinalIgnoreCase))
+            var uniqueHosts = snapshot.Jobs.Where(job => job.ReportedPid is > 0).GroupBy(job => job.ReportedPid!.Value)
+                .Where(group => group.Count() == 1).Select(group => group.Key).ToHashSet();
+            var entries = snapshot.Jobs.Where(job => job.Id.Context == snapshot.Context && MacText.Safe(job.Id.Label).Contains(filter, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(job => job.Id.Label, StringComparer.Ordinal).Take(includeAll ? int.MaxValue : limit + 1).ToArray();
             return new(null, new MacJobs(snapshot.ObservedAt.ToUniversalTime(), "Caller's bootstrap context only",
                 snapshot.Context?.UserId, MacText.Safe(snapshot.Context?.Manager), snapshot.Available,
                 entries.Take(includeAll ? int.MaxValue : limit).Select(job => new MacJob(MacText.Safe(job.Id.Label), job.ReportedPid,
-                    job.LastExitStatus, job.ObservedIdentity is { } identity ? MacIdentity.From(identity) : null)).ToArray(),
-                !includeAll && entries.Length > limit), snapshot.Available ? "ok" : "unavailable",
+                    job.LastExitStatus, MacText.Safe(job.Id.Label) == job.Id.Label && job.ObservedIdentity is { Domain: ProcessLifetimeDomain.UnixMicroseconds, StartToken: > 0 } identity &&
+                        job.ReportedPid == identity.ProcessId && uniqueHosts.Contains(identity.ProcessId)
+                        ? MacIdentity.From(identity) : null)).ToArray(),
+                !includeAll && entries.Length > limit) { ContextToken = snapshot.Context is { } context
+                    ? new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+                        $"{context.ContextId:N}:{context.UserId}:{context.Manager}")).AsSpan(0, 16)) : null }, snapshot.Available ? "ok" : "unavailable",
                 includeAll ? entries.Length : Math.Min(entries.Length, limit), !includeAll && entries.Length > limit, Historical: true);
         }
         finally { _jobsSlot.Release(); }

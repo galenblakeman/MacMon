@@ -4,8 +4,8 @@ using MonCore.MacOS;
 
 namespace MacMon.Cli;
 
-public sealed record WatchOptions(int Top = 20, string Sort = "auto", string Filter = "", string Tab = "processes",
-    bool NoColor = false, bool IncludeEndpoints = false, MacMonitorOptions? Monitoring = null, bool Grouped = false, bool PinnedOnly = false, MacWatchRecordingOptions? Recording = null, bool AppsOnly = false);
+public sealed record WatchOptions(int Top = 10, string Sort = "auto", string Filter = "", string Tab = "processes",
+    bool NoColor = false, bool IncludeEndpoints = false, MacMonitorOptions? Monitoring = null, bool Grouped = false, bool PinnedOnly = false, MacWatchRecordingOptions? Recording = null, bool AppsOnly = false, bool IncludePaths = false);
 
 /// <summary>Terminal-owner state. Selecting a row follows its full identity across refreshes.</summary>
 internal sealed partial class WatchState
@@ -21,9 +21,9 @@ internal sealed partial class WatchState
             !Tabs.Contains(options.Tab)) throw new ArgumentException("Invalid watch options.");
         preferences = preferences?.Validated();
         BootScope = bootScope ?? MacBootIdentity.Read() ?? "session:" + Guid.NewGuid().ToString("D");
-        _pins.AddRange(preferences?.Pins ?? []); _jobPins.AddRange(preferences?.JobPins ?? []);
+        _pins.AddRange(preferences?.Pins ?? []); _jobPins.AddRange(preferences?.JobPins ?? []); _connectionPins.AddRange(preferences?.ConnectionPins ?? []);
         ProcessSort = preferences?.ProcessSort ?? "cpu"; UsageSort = preferences?.UsageSort ?? "cpu-time";
-        TrafficSort = preferences?.TrafficSort ?? "receive";
+        TrafficSort = preferences?.TrafficSort ?? "receive"; TrafficSeconds = preferences?.TrafficSeconds ?? 300; TrafficEnabled = options.Monitoring?.Traffic ?? false;
         PinnedOnly = options.PinnedOnly; NoColor = options.NoColor;
         if (preferences is not null)
         {
@@ -31,7 +31,7 @@ internal sealed partial class WatchState
             IncludeWorkers = preferences.IncludeWorkers; JobStatus = preferences.JobStatus; JobSort = preferences.JobSort; ConnectionSort = preferences.ConnectionSort;
         }
         AppsOnly = options.AppsOnly; Grouped = options.Grouped; Top = options.Top; Filter = Draft = options.Filter; Tab = options.Tab;
-        var choices = Tab == "usage" ? UsageSorts : Tab == "traffic" ? TrafficSorts : Tab == "jobs" ? ["cpu", "memory", "io", "name"] : Tab == "connections" ? ["pid", "name"] : ProcessSorts;
+        var choices = Tab == "usage" ? UsageSorts : Tab == "traffic" ? TrafficSorts : Tab == "jobs" ? ["cpu", "memory", "io", "name"] : Tab == "connections" ? ["receive", "send", "received", "sent", "tcp", "udp", "pid", "name"] : ProcessSorts;
         if (options.Sort != "auto" && (!choices.Contains(options.Sort) || Tab == "hardware"))
             throw new ArgumentException("Sort is not supported for this watch tab.");
         if (options.Sort != "auto")
@@ -84,8 +84,8 @@ internal sealed partial class WatchState
         }
         if (key.KeyChar is 'q' or 'Q') { Quit = true; return true; }
         if (key.Key == ConsoleKey.Escape) { if (Help) Help = false; else if (Details) Details = false; else Quit = true; return true; }
-        if (key.KeyChar == '?') { Help = !Help; return true; }
-        if (Help) return false;
+        if (key.KeyChar == '?') { Help = !Help; ResetDetailScroll(); return true; }
+        if (Help) return HandleHelp(key, pageSize);
         if (Details) return HandleDetails(key, pageSize);
         if (key.Key == ConsoleKey.Enter) { OpenDetails(); return true; }
         if (key.KeyChar is '[' or ']' || key.Modifiers.HasFlag(ConsoleModifiers.Alt) && key.Key is ConsoleKey.LeftArrow or ConsoleKey.RightArrow)
@@ -106,19 +106,20 @@ internal sealed partial class WatchState
         if (key.KeyChar is >= '1' and <= '6')
         {
             var index = key.KeyChar - '1';
-            var sorts = Tab == "usage" ? UsageSorts : Tab == "traffic" ? TrafficSorts : Tab == "jobs" ? new[] { "cpu", "memory", "io", "name" } : Tab == "connections" ? new[] { "pid", "name" } : ProcessSorts;
+            var sorts = Tab == "usage" ? UsageSorts : Tab == "traffic" ? TrafficSorts : Tab == "jobs" ? new[] { "cpu", "memory", "io", "name" } : Tab == "connections" ? new[] { "receive", "send", "received", "sent", "tcp", "udp" } : ProcessSorts;
             if (index < sorts.Length)
             { if (Tab == "usage") UsageSort = sorts[index]; else if (Tab == "traffic") TrafficSort = sorts[index]; else if (Tab == "jobs") JobSort = sorts[index]; else if (Tab == "connections") ConnectionSort = sorts[index]; else if (Tab == "processes") ProcessSort = sorts[index]; ColumnOffset = Math.Max(0, index); }
             return true;
         }
         if (key.KeyChar == '/') { Editing = true; Draft = Filter; return true; }
         if (key.Key == ConsoleKey.Spacebar) { if (HistoricalSequence is not null) { HistoricalSequence = null; Paused = false; } else Paused = !Paused; return true; }
-        if (key.KeyChar is 'b' or 'B') { TrafficToggleRequested = true; return true; }
+        if (key.KeyChar is 'b' or 'B') { TrafficEnabled = !TrafficEnabled; TrafficToggleRequested = true; return true; }
         if (key.KeyChar is 'r' or 'R')
-        { if (Tab == "traffic") TrafficSeconds = TrafficSeconds == 0 ? 60 : TrafficSeconds == 60 ? 300 : TrafficSeconds == 300 ? 1800 : 0; else RefreshRequested = true; return true; }
+        { if (Tab is "traffic" or "connections") TrafficSeconds = TrafficSeconds == 0 ? 60 : TrafficSeconds == 60 ? 300 : TrafficSeconds == 300 ? 1800 : 0; else RefreshRequested = true; return true; }
+        if (Tab is "connections" or "traffic" && key.KeyChar is 'p' or 'P') { ToggleConnectionPin(); return true; }
         if (Tab == "jobs" && key.KeyChar is 'p' or 'P') { ToggleJobPin(); return true; }
         if (Tab == "processes" && key.KeyChar is 'p' or 'P') { TogglePin(); return true; }
-        if (Tab is "processes" or "jobs" && key.KeyChar is 'n' or 'N')
+        if (Tab is "processes" or "jobs" or "connections" or "traffic" && key.KeyChar is 'n' or 'N')
         { PinnedOnly = !PinnedOnly; _selection.Remove(Tab); return true; }
         if (key.KeyChar is 'g' or 'G' && Tab == "processes")
         {

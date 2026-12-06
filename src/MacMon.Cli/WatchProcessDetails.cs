@@ -1,0 +1,47 @@
+using MacMon.Runtime;
+using MonCore.Monitoring;
+
+namespace MacMon.Cli;
+
+public static partial class InteractiveWatch
+{
+    internal sealed partial class WatchView
+    {
+        private int _nativeDetailGeneration;
+        private Task<(int Generation, string[] Lines)>? _nativeDetails;
+        private bool PollNativeDetails()
+        {
+            var changed = false;
+            if (_nativeDetails is { IsCompleted: true })
+            {
+                var result = _nativeDetails.GetAwaiter().GetResult(); _nativeDetails = null;
+                if (state.Details && state.DetailGeneration == result.Generation) { state.AppendNativeDetails(result.Lines); changed = true; }
+            }
+            if (!state.Details || state.DetailProcess is not { } process || _nativeDetails is not null || _nativeDetailGeneration == state.DetailGeneration) return changed;
+            _nativeDetailGeneration = state.DetailGeneration;
+            if (state.HistoricalSequence is not null) { state.AppendNativeDetails(["Historical observation: current native details are not projected onto this sample."]); return true; }
+            var generation = state.DetailGeneration;
+            _nativeDetails = Task.Run(() =>
+            {
+                try
+                {
+                    var read = OperatingSystem.IsMacOS() ? new MonCore.MacOS.MacProcessInspector().Read(process) : null;
+                    return (generation, read is null ? new[] { "Current native details unavailable; lifetime/path verification did not match or access was denied." } :
+                        new[] { $"Current native acquisition: {read.ObservedAt:O}", $"Physical footprint: {TerminalAppearance.Bytes(read.PhysicalFootprintBytes)}", $"Open files: {read.OpenFileCount?.ToString() ?? "—"}", $"Unix nice: {read.Nice?.ToString() ?? "—"}" });
+                }
+                catch { return (generation, new[] { "Current native details unavailable." }); }
+            });
+            return changed;
+        }
+    }
+
+    internal static string ProcessDetails(ProcessUsage? process, DateTimeOffset observed, bool paths)
+    {
+        if (process is null) return "Current native metadata unavailable; no PID-only lookup was used.";
+        return $"Observed: {observed:O}\nName: {MacText.Safe(process.Name)}\nApplication: {MacText.Safe(process.AppName)}\n" +
+            $"Started: {process.StartedAtUtc?.ToString("O") ?? "—"}\nIdentity: {process.LifetimeDomain}:{process.ProcessId}:{process.CreationTicks}\n" +
+            $"Executable: {(paths ? MacText.Safe(process.ImagePath) : "omitted; use --include-paths")}\n" +
+            $"Parent PID: {process.ParentProcessId}\nProduct: {MacText.Safe(process.ProductName)}\nVersion: {MacText.Safe(process.FileVersion)}\n" +
+            "CPU uses total machine capacity; memory is resident memory. GPU is device-wide, not attributed to this process.";
+    }
+}

@@ -1,4 +1,5 @@
 using MonCore.Monitoring;
+using MonCore.Headless;
 
 namespace MacMon.Runtime;
 
@@ -9,6 +10,8 @@ public sealed partial class MacMonitor
         var options = request.Validated();
         if (options.Threshold.HasValue && ThermalMetrics.IsTemperature(options.SelectedMetric()) && !Options.Sensors)
             throw new ArgumentException("Temperature thresholds require --sensors and a readable selected channel.");
+        if (MacIncidentMetric.IsNetwork(options.SelectedMetric()) && !Options.Traffic)
+            throw new ArgumentException("Targeted network capture requires explicit host traffic opt-in.");
         if (!await _samplingSlots.WaitAsync(0, token)) return new(null, null, "busy", Historical: true);
         try
         {
@@ -18,7 +21,27 @@ public sealed partial class MacMonitor
             await using var lease = await Runtime.AcquireAsync(token);
             var initial = await Runtime.CurrentAsync(token);
             if (initial is null || !Runtime.IsFresh(initial)) return new(null, null, "unavailable", Historical: true);
-            var buffer = new MacIncidentBuffer(options); buffer.Observe(initial);
+            var buffer = new MacIncidentBuffer(options); var target = new MacCaptureTarget(options); var evidence = new MacCliEvidenceBuffer();
+            MacJobs? jobs = null; var lastJobs = 0L;
+            async Task Observe(PublishedFrame frame)
+            {
+                // A completed poll can be newer than the frame that caused it. Keep the
+                // previous fresh inventory for that frame rather than introducing a gap
+                // at every refresh (which would make holds longer than five seconds impossible).
+                var previousJobs = jobs;
+                if (lastJobs == 0 || System.Diagnostics.Stopwatch.GetElapsedTime(lastJobs).TotalSeconds >= 5)
+                {
+                    lastJobs = System.Diagnostics.Stopwatch.GetTimestamp();
+                    try { if ((await JobsAsync("", 200, token, includeAll: true)).Data is MacJobs snapshot) { jobs = snapshot; evidence.Add(snapshot); } }
+                    catch (Exception) when (!token.IsCancellationRequested) { jobs = null; }
+                }
+                evidence.Add(this, frame, options.IncludeEndpoints);
+                var observationJobs = jobs is not null && jobs.ObservedAtUtc <= frame.Frame.Full.Timestamp ? jobs : previousJobs;
+                var reading = target.Evaluate(frame, observationJobs);
+                buffer.Observe(frame, reading.Value, target.Targeted ? reading.Identity : null, target.SelectedProcess, target.CapturedTarget);
+            }
+            await Observe(initial);
+            if (target.Status is { } targetStatus) return new(null, null, targetStatus, Historical: true);
             var started = Runtime.Now;
             long? triggeredAt = buffer.Triggered ? Runtime.Now : null;
             while (true)
@@ -38,7 +61,7 @@ public sealed partial class MacMonitor
                 {
                     if (options.Threshold.HasValue && !buffer.Triggered && Runtime.Seconds(initial.ObservedAt, frame.ObservedAt) > options.DurationSeconds)
                     { finished = true; break; }
-                    buffer.Observe(frame);
+                    await Observe(frame);
                     if (buffer.Triggered) triggeredAt ??= Runtime.Now;
                     if (buffer.Triggered && buffer.LastMoment - buffer.TriggerMoment!.Value >= options.AfterSeconds)
                     { finished = true; break; }
@@ -52,9 +75,15 @@ public sealed partial class MacMonitor
             if (options.IncludeEvents)
                 recording = recording with { WindowsEvents = await Evidence.CaptureForRecordingAsync(
                     recording.Observations.Min(frame => frame.Sample.Timestamp), recording.Observations.Max(frame => frame.Sample.Timestamp), token) };
+            if (!options.Threshold.HasValue)
+            {
+                var samples = recording.Observations.Select(frame => frame.Sample).ToArray();
+                var peak = IncidentTimeline.Peak(samples, options.SelectedMetric());
+                if (peak is null) return new(null, null, "notObserved", Historical: true);
+                recording = recording with { SelectedIndex = Array.FindIndex(samples, sample => ReferenceEquals(sample, peak)) };
+            }
             MacArchives.RequireMacRecording(recording);
-            await MacRecordingFiles.CommitAsync(options.OutputPath, options.Overwrite,
-                path => Task.Run(() => recording.Save(path, overwrite: false), token), token, revision, checkRevision: true);
+            await MacRecordingFiles.CommitIncidentAsync(options.OutputPath, recording, evidence, options.Overwrite, revision, token);
             return new(null, new MacRecordingSummary(options.OutputPath, options.Threshold.HasValue ? "threshold" : "duration",
                 options.Metric, recording.Observations.Length, recording.Observations[0].Sample.Timestamp.ToUniversalTime(),
                 recording.Observations[^1].Sample.Timestamp.ToUniversalTime(), buffer.TriggerUtc,

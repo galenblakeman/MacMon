@@ -17,14 +17,18 @@ public static partial class InteractiveWatch
     {
         var command = new Command("watch", "Interactive monitor with CLI-only saved views and pins; requires a terminal. Press ? for keys.");
         var monitoring = new MonitoringOptions(command);
-        var top = TerminalCommandSupport.Count("--top", "Maximum unpinned process rows; other tabs use a total row limit", 20, 0, 1000);
+        var top = TerminalCommandSupport.Count("--top", "Maximum unpinned process rows; other tabs use a total row limit", 10, 0, 1000);
         var sort = new Option<string>("--sort") { DefaultValueFactory = _ => "auto", Description = "Initial sort for Processes, Jobs, Connections, Usage or Traffic" };
-        sort.AcceptOnlyFromAmong("auto", "cpu", "memory", "io", "threads", "cpu-time", "processes", "last-active", "receive", "send", "received", "sent", "pid", "name");
+        sort.AcceptOnlyFromAmong("auto", "cpu", "memory", "io", "threads", "cpu-time", "processes", "last-active", "receive", "send", "received", "sent", "pid", "name", "tcp", "udp");
         var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Initial public name/PID filter" };
         var tab = new Option<string>("--tab") { DefaultValueFactory = _ => "processes" };
         tab.AcceptOnlyFromAmong(WatchState.Tabs);
         var settingsPath = new Option<string?>("--settings") { Description = "CLI-only preferences .json path; defaults to MacMon/Cli/preferences.json" };
-        var noSave = new Option<bool>("--no-save") { Description = "Use defaults plus explicit flags without reading or writing preferences" };
+        var noSave = new Option<bool>("--no-save") { Description = "Load saved preferences without saving interactive changes" };
+        var defaults = new Option<bool>("--no-settings") { Description = "Use defaults and explicit flags without reading or writing preferences" };
+        command.Add(defaults);
+        var includePaths = new Option<bool>("--include-paths") { Description = "Include executable paths in local process details" };
+        command.Add(includePaths);
         var pinnedOnly = new Option<bool>("--pinned-only") { Description = "Show only process/group pins" };
         command.Add(settingsPath); command.Add(noSave); command.Add(pinnedOnly);
         var recordDirectory = new Option<string?>("--record-directory") { Description = "Explicit CLI-owned folder for resumable resource/process checkpoints and resource trends" };
@@ -43,8 +47,8 @@ public static partial class InteractiveWatch
             if (parsed.GetValue(recordDirectory) is null && new Option[] { recordRetention, checkpoint }.Any(option => parsed.GetResult(option) is { Implicit: false }))
                 throw new ArgumentException("Recording options require --record-directory.");
             var recordingOptions = parsed.GetValue(recordDirectory) is { } folder ?
-                new MacWatchRecordingOptions(folder, parsed.GetValue(recordRetention), parsed.GetValue(checkpoint)).Validated() : null;
-            var store = parsed.GetValue(noSave) ? null : new CliSettingsStore(parsed.GetValue(settingsPath));
+                new MacWatchRecordingOptions(folder, parsed.GetValue(recordRetention), parsed.GetValue(checkpoint), parsed.GetValue(endpoints)).Validated() : null;
+            var store = parsed.GetValue(defaults) ? null : new CliSettingsStore(parsed.GetValue(settingsPath));
             var loaded = store?.Load(); var saved = loaded?.Preferences ?? new CliPreferences();
             if (loaded is { Writable: false }) await error.WriteLineAsync("CLI preferences unavailable or invalid; original preserved and saving disabled. Use settings reset to replace them with a backup.");
             bool Explicit(Option option) => parsed.GetResult(option) is { Implicit: false };
@@ -55,14 +59,14 @@ public static partial class InteractiveWatch
             if (Explicit(sort) && initialSort == "auto") initialSort = activeTab switch
                 { "processes" => "cpu", "usage" => "cpu-time", "traffic" => "receive", "jobs" => "cpu", "connections" => "pid", _ => "auto" };
             var configuration = monitoring.Read(parsed);
-            // Restoring a view must not silently activate an optional provider.
-            if (Explicit(tab) && activeTab == "traffic") configuration = configuration with { Traffic = true };
+            // Only the separately saved explicit traffic choice can reactivate its provider; tab selection alone is not persisted activation.
+            if (!monitoring.TrafficExplicit(parsed)) configuration = configuration with { Traffic = saved.TrafficEnabled || Explicit(tab) && activeTab == "traffic" };
             var options = new WatchOptions(Pick(top, saved.Views.GetValueOrDefault(activeTab)?.Top ?? saved.Top), initialSort, Pick(filter, saved.Views.GetValueOrDefault(activeTab)?.Filter ?? saved.Filter),
                 activeTab, Pick(noColor, saved.NoColor), parsed.GetValue(endpoints), configuration == new MacMonitorOptions() ? null : configuration,
-                Pick(group, saved.Grouped), Pick(pinnedOnly, saved.Views.GetValueOrDefault(activeTab)?.PinnedOnly ?? saved.PinnedOnly), recordingOptions, Pick(appsOnly, saved.Views.GetValueOrDefault(activeTab)?.AppsOnly ?? saved.AppsOnly));
+                Pick(group, saved.Grouped), Pick(pinnedOnly, saved.Views.GetValueOrDefault(activeTab)?.PinnedOnly ?? saved.PinnedOnly), recordingOptions, Pick(appsOnly, saved.Views.GetValueOrDefault(activeTab)?.AppsOnly ?? saved.AppsOnly), parsed.GetValue(includePaths));
             _ = new WatchState(options, saved);
             return runWatch is not null ? await runWatch(options, token) :
-                await RunConfiguredAsync(options, createMonitor, output, error, token, store, loaded);
+                await RunConfiguredAsync(options, createMonitor, output, error, token, parsed.GetValue(noSave) ? null : store, loaded);
         }, _ => "MacMon watch failed. Check --help, tab sorts and recording-directory ownership; existing evidence is preserved.");
         return command;
     }
@@ -101,7 +105,7 @@ public static partial class InteractiveWatch
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
         var state = new WatchState(options, loaded?.Preferences);
         var preferences = store is not null && loaded is { Writable: true } ? new WatchSettingsSession(store, state) : null;
-        var view = new WatchView(monitor, state, options.IncludeEndpoints, recording);
+        var view = new WatchView(monitor, state, options.IncludeEndpoints, recording, options.IncludePaths);
         try
         {
             TerminalLiveLoop.Run(console, new Text("MacMon · warming up…"), token, () => state.Quit,
@@ -148,7 +152,7 @@ public static partial class InteractiveWatch
         return HeadlessQueries.GetConnections(frame, null, null, top == 0 ? Math.Max(1, frame.Connections?.Connections.Count ?? 0) : top);
     }
 
-    internal sealed partial class WatchView(MacMonitor monitor, WatchState state, bool includeEndpoints, MacWatchRecorder? recording = null)
+    internal sealed partial class WatchView(MacMonitor monitor, WatchState state, bool includeEndpoints, MacWatchRecorder? recording = null, bool includePaths = false)
     {
         private PublishedFrame? _current;
         private PublishedUsage? _usage;
@@ -162,17 +166,17 @@ public static partial class InteractiveWatch
 
         internal bool Poll(CancellationToken token)
         {
+            var nativeDetails = PollNativeDetails();
             var observed = ObserveFrames();
             if (state.TrafficToggleRequested)
-            { state.TrafficToggleRequested = false; monitor.SetTrafficEnabled(!monitor.Options.Traffic); }
-            if (state.Paused) return false;
+            { state.TrafficToggleRequested = false; monitor.SetTrafficEnabled(state.TrafficEnabled); }
             var jobsCompleted = Complete(ref _jobsRead, ref _jobs);
             if (jobsCompleted && _jobs is not null && _current is not null)
             {
                 _jobHistory.Add((_current.Sequence, _jobs));
                 if (_jobHistory.Count > 360) _jobHistory.RemoveAt(0);
             }
-            var dirty = observed | jobsCompleted | Complete(ref _hardwareRead, ref _hardware);
+            var dirty = nativeDetails | (!state.Paused && observed) | jobsCompleted | Complete(ref _hardwareRead, ref _hardware);
             var refresh = state.RefreshRequested;
             state.RefreshRequested = false;
             if (state.Tab == "jobs" && _jobsRead is null && (refresh || state.Filter != _jobsFilter || _jobsAttempt == 0 ||
@@ -187,7 +191,7 @@ public static partial class InteractiveWatch
             { _hardwareRead = monitor.HardwareAsync(token); dirty = true; }
             var tick = Stopwatch.GetTimestamp();
             if (_lastTick == 0 || Stopwatch.GetElapsedTime(_lastTick, tick).TotalSeconds >= 1)
-            { _lastTick = tick; dirty = true; }
+            { _lastTick = tick; if (!state.Paused) dirty = true; }
             return dirty || refresh;
         }
 
@@ -227,13 +231,7 @@ public static partial class InteractiveWatch
                     return CliCommand.Table(state.Grouped ? new MacGroupedProcesses("", []) : Array.Empty<MacProcess>(), "unavailable") with { Note = unavailable };
                 return CliCommand.Table(null, unavailable);
             }
-            if (state.Tab == "traffic")
-            {
-                if (!monitor.Options.Traffic && state.HistoricalSequence is null && !state.Paused) return CliCommand.Table(null, "Traffic disabled · start watch --traffic or --tab traffic");
-                var traffic = monitor.ProjectTraffic(current, state.TrafficSort, state.Filter, 200, includeAll: true, historical: state.HistoricalSequence is not null || state.Paused, appsOnly: state.AppsOnly);
-                var table = CliCommand.Table(traffic.Data, traffic.Status);
-                return TrafficPeriodTable(table, traffic, current);
-            }
+            if (state.Tab is "connections" or "traffic") return ConnectionGroups(current, state.Tab == "traffic");
             if (state.Tab == "processes")
             {
                 if (state.Grouped)
@@ -260,8 +258,11 @@ public static partial class InteractiveWatch
                 var report = CliCommand.Table(processes, "ok");
                 var processRows = report.Rows.Select((row, i) => row with
                 { Key = $"{processes[i].Identity.Domain}:{processes[i].Identity.Pid}:{processes[i].Identity.StartToken}",
-                    PinIdentity = $"{processes[i].Identity.Domain}:{processes[i].Identity.Pid}:{processes[i].Identity.StartToken}",
-                    PinName = processes[i].Name }).ToArray();
+                    PinIdentity = current.Frame.Full.Processes.FirstOrDefault(p => p.ProcessId == processes[i].Identity.Pid && p.CreationTicks.ToString(CultureInfo.InvariantCulture) == processes[i].Identity.StartToken) is { ImagePath.Length: > 0 } owner ? ProcessIdentityPolicy.ExactPaths.ExecutableKey(owner) : $"{processes[i].Identity.Domain}:{processes[i].Identity.Pid}:{processes[i].Identity.StartToken}",
+                    PinName = processes[i].Name,
+                    Process = current.Frame.Full.Processes.FirstOrDefault(p => p.ProcessId == processes[i].Identity.Pid && p.CreationTicks.ToString(CultureInfo.InvariantCulture) == processes[i].Identity.StartToken && p.LifetimeDomain.ToString() == processes[i].Identity.Domain),
+                    Details = ProcessDetails(current.Frame.Full.Processes.FirstOrDefault(p => p.Identity == new ProcessLifetimeIdentity(processes[i].Identity.Pid, long.Parse(processes[i].Identity.StartToken, CultureInfo.InvariantCulture), ProcessLifetimeDomain.UnixMicroseconds)), current.Frame.Full.Timestamp, includePaths)
+                }).ToArray();
                 state.SetProcessSearch(processRows.Select((row, index) => (row.Key, Terms: new[] { processes[index].Name,
                     processes[index].Identity.Pid.ToString(CultureInfo.InvariantCulture) })).ToDictionary(row => row.Key, row => row.Terms, StringComparer.Ordinal));
                 return report with { Rows = processRows,
@@ -281,17 +282,7 @@ public static partial class InteractiveWatch
                     { Key = query.Apps[i].Key, Cells = row.Cells.Concat([query.MachineBusyTicks > 0 ? Number(query.Apps[i].CpuTicks * 100d / query.MachineBusyTicks) : "—",
                         query.Apps[i].LastActive?.Timestamp.ToLocalTime().ToString("T", CultureInfo.InvariantCulture) ?? "—"]).ToArray() }).ToArray() };
             }
-            var connections = Connections(current, state.Filter, 0, includeEndpoints, state.AppsOnly, state.ConnectionSort);
-            if (!connections.Available) return CliCommand.Table(null, "Connections unavailable");
-            var rows = connections.Connections.Where(entry => !state.AppsOnly || entry.Owner is { } owner && IsApp(owner)).Take(state.Top == 0 ? int.MaxValue : state.Top).Select(entry =>
-            {
-                var c = entry.Connection;
-                return new TerminalRow($"{c.LifetimeDomain}:{c.ProcessId}:{c.ProcessCreationTicks}:{c.Protocol}:{c.LocalEndpoint}:{c.RemoteEndpoint}",
-                    [c.ProcessId.ToString(), MacText.Safe(entry.Owner?.Name), c.Protocol.ToString(), c.State?.ToString() ?? "—",
-                        includeEndpoints ? c.LocalEndpoint.ToString() : "omitted", includeEndpoints ? c.RemoteEndpoint?.ToString() ?? "—" : "omitted"], "");
-            }).ToArray();
-            return new(["PID", "Name", "Protocol", "State", "Local", "Remote"], rows,
-                $"Socket observations · incomplete: {connections.PartiallyAvailable} · failed processes: {current.Frame.Connections?.UnavailableProcesses ?? 0} · scan limited: {current.Frame.Connections?.LimitReached == true} · endpoints: {(includeEndpoints ? "included" : "omitted")} · no traffic counters");
+            return CliCommand.Table(null, "Unavailable view");
         }
 
         private static string Number(double? number) => number?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";

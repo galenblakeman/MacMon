@@ -24,7 +24,24 @@ def digest_file(path):
     return digest.hexdigest()
 
 
-def validate(directory, version, commit, repository, public_key):
+def validate_cli(folder, version, runtime, repository, public_key):
+    manifest = folder / f"cli-update-{runtime}.json"
+    signature = pathlib.Path(str(manifest) + ".sig")
+    archive = folder / f"MacMon.Cli-{version}-{runtime}.zip"
+    checksum = pathlib.Path(str(archive) + ".sha256")
+    metadata = json.loads(manifest.read_text())
+    digest = digest_file(archive)
+    if (metadata.get("version"), metadata.get("runtime"), metadata.get("url"), metadata.get("length"), metadata.get("sha256")) != (
+            version, runtime, f"https://github.com/{repository}/releases/download/v{version}/{archive.name}", archive.stat().st_size, digest):
+        raise ValueError("CLI update metadata does not match the release archive")
+    if not 0 < archive.stat().st_size <= 256 * 1024 * 1024 or checksum.read_text().split() != [digest, archive.name]:
+        raise ValueError("CLI archive checksum or length is invalid")
+    subprocess.run(["swift", str(pathlib.Path(__file__).with_name("verify-update.swift")),
+                    public_key, signature.read_text().strip(), str(manifest)], check=True)
+    return [archive, checksum, manifest, signature]
+
+
+def validate(directory, version, commit, repository, public_key, require_cli=False):
     files, builds = [], []
     for runtime in RUNTIMES:
         folder = pathlib.Path(directory) / runtime
@@ -58,6 +75,8 @@ def validate(directory, version, commit, repository, public_key):
         manifest = folder / f"release-{runtime}.json"
         manifest.write_text(json.dumps(metadata, indent=2) + "\n")
         files.extend([archive, checksum, feed, manifest])
+        if require_cli or any(folder.glob("cli-update-*")) or any(folder.glob("MacMon.Cli-*")):
+            files.extend(validate_cli(folder, version, runtime, repository, public_key))
     if len(set(builds)) != 1:
         raise ValueError("Architecture builds must match")
     return files, builds[0]
@@ -80,7 +99,8 @@ def publish(directory, tag, commit, repository, public_key):
         raise ValueError("Only stable vMAJOR.MINOR.PATCH tags can publish updates")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) or not re.fullmatch(r"[a-f0-9]{40}", commit):
         raise ValueError("Expected repository and full commit SHA")
-    files, build = validate(directory, tag[1:], commit, repository, public_key)
+    files, build = validate(directory, tag[1:], commit, repository, public_key,
+                            require_cli=os.environ.get("MACMON_REQUIRE_CLI_RELEASE") == "1")
     releases = json.loads(gh("release", "list", "--repo", repository, "--limit", "1000", "--json", "tagName,isDraft,isPrerelease"))
     existing = next((r for r in releases if r["tagName"] == tag), None)
     if existing and not existing["isDraft"]:

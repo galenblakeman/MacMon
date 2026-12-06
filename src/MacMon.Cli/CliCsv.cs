@@ -39,6 +39,18 @@ internal static class CliCsv
             { Index = index, TimestampUtc = sample.Timestamp.ToUniversalTime(), sample.IntervalSeconds, sample.IsGap,
                 sample.UnavailableProcesses, sample.CompactedProcesses, System = MacSystem.From(sample) })),
                 new { SchemaVersion = 1, Source = saved.Source, Kind = kind }, token);
+        var metadata = new { SchemaVersion = 1, Source = saved.Source, Kind = kind, EvidenceStatus = saved.EvidenceStatus, Scope = "Retained observations only; missing coverage is not zero activity" };
+        if (kind == "connections") return WriteRows(writer, Set(saved.Connections), metadata, token);
+        if (kind == "traffic") return WriteRows(writer, Set(saved.Traffic), metadata, token);
+        if (kind == "jobs") return WriteRows(writer, SavedJobRows(saved, token), metadata, token);
+        if (kind == "usage")
+        {
+            var usage = new MonCore.Monitoring.UsageHistory(3600, identityPolicy: MonCore.Monitoring.ProcessIdentityPolicy.ExactPaths);
+            foreach (var sample in saved.Samples) { token.ThrowIfCancellationRequested(); usage.Add(sample); }
+            var period = saved.Samples.Count > 0 ? usage.Query(saved.Samples[^1], 3600) : null;
+            return WriteRows(writer, Set(period?.Apps.Select(app => new { Name = MacText.Safe(app.Name), app.CpuTicks, app.IoBytes, app.Lifetimes, app.Running,
+                LastActiveUtc = app.LastActive?.Timestamp.ToUniversalTime() }) ?? [], new { Complete = period?.Complete, MachineBusyTicks = period?.MachineBusyTicks, SinceUtc = period?.Since, UntilUtc = period?.Latest }), metadata, token);
+        }
         return WriteRows(writer, Set(saved.Samples.SelectMany((sample, index) => sample.Processes.Count == 0
             ? [new { Index = index, TimestampUtc = sample.Timestamp.ToUniversalTime(), sample.IntervalSeconds, sample.IsGap,
                 sample.UnavailableProcesses, sample.CompactedProcesses, Process = (MacProcess?)null }]
@@ -48,14 +60,41 @@ internal static class CliCsv
             new { SchemaVersion = 1, Source = saved.Source, Kind = kind }, token);
     }
 
+    private sealed record SavedJobMetric(DateTimeOffset TimestampUtc, string Scope, MacIdentity? Identity, MacJobMetrics Job);
+    private static Rows SavedJobRows(MacSavedSamples saved, CancellationToken token)
+    {
+        var rows = new List<SavedJobMetric>();
+        foreach (var inventory in saved.Jobs)
+        {
+            token.ThrowIfCancellationRequested();
+            var sample = saved.Samples.Where(s => s.Timestamp <= inventory.TimestampUtc.AddSeconds(2)).OrderBy(s => (s.Timestamp - inventory.TimestampUtc).Duration()).FirstOrDefault();
+            if (sample is not null && Math.Abs((sample.Timestamp - inventory.TimestampUtc).TotalSeconds) > 15) sample = null;
+            var history = sample is null ? [] : saved.Samples.Where(s => s.MonotonicTimestamp <= sample.MonotonicTimestamp).ToArray();
+            var ranked = sample is null ? new Dictionary<MacIdentity, MacProcess>() : MonCore.Headless.HeadlessQueries.ListProcesses(history, MonCore.Monitoring.ProcessSort.Cpu, "", 0, MonCore.Monitoring.ProcessIdentityPolicy.ExactPaths).Processes
+                .Select(MacProcess.From).ToDictionary(p => p.Identity);
+            var table = InteractiveWatch.JobsTable(inventory.Inventory, sample, ranked, "name", 0, false, "", 0);
+            double? Numeric(string value) => double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+            foreach (var row in table.Rows)
+            {
+                var original = inventory.Inventory.Jobs.First(j => j.Label == row.Key);
+                rows.Add(new(inventory.TimestampUtc, inventory.Inventory.Scope, original.Identity,
+                    new(row.Cells[0], original.Pid, row.Cells[2], Numeric(row.Cells[3]), ulong.TryParse(row.Cells[4], out var memory) ? memory : null,
+                        Numeric(row.Cells[5]), int.Parse(row.Cells[6], System.Globalization.CultureInfo.InvariantCulture), original.LastExitStatus)));
+            }
+        }
+        return Set(rows);
+    }
+
     private static Rows Set<T>(IEnumerable<T> rows, object? context = null) => new(typeof(T), rows.Cast<object>(), context);
     private static Rows Select(object? data) => data switch
     {
+        MacCrashReport c => Set(c.Groups, new { c.SinceUtc, c.UntilUtc, c.Limited, c.Coverage }),
         MacSnapshot s => Set(s.Processes, new { s.System }),
         MacGroupedSnapshot s => Set(s.Processes.Groups, new { s.System, s.Processes.Scope }),
         MacGroupedProcesses g => Set(g.Groups, new { g.Scope }),
         IReadOnlyList<MacProcess> p => Set(p),
         MacUsage u => Set(u.Apps, new { u.SinceUtc, u.Scope }),
+        MacJobMetricsReport j => Set(j.Jobs, new { j.ObservedAtUtc, j.Scope, j.IncludeWorkers, j.Available, j.UserId, j.Manager, j.Truncated }),
         MacJobs j => Set(j.Jobs, new { j.ObservedAtUtc, j.Scope, j.UserId, j.Manager, j.Available, j.Truncated }),
         MacConnections c => Set(c.Connections, new { c.Available, c.Incomplete, c.UnavailableProcesses,
             c.UnavailableSockets, c.ScanLimitReached, c.EndpointsIncluded }),

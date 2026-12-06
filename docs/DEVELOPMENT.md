@@ -1,8 +1,11 @@
 # MacMon development
 
-The read-only CLI and MCP hosts consume the shared WinMon libraries and now include
+The CLI and MCP hosts consume the shared WinMon libraries and now include
 interactive watch, saved Usage/resource-trend/incident queries, fixed device selection,
-opt-in hardware sensors and source-owned per-app traffic.
+opt-in hardware sensors and source-owned per-app traffic. CLI also includes six-kind
+CSV exports, targeted/continuous incident recording, crash recurrence, localized
+terminal help and signed portable CLI updates. Recording preserves native lifetime,
+bootstrap-context and measurement semantics; historical queries remain read-only.
 See [CLI and MCP development](CLI-MCP.md) for the readiness review, package bootstrap,
 commands, runtime boundaries and verification. Earlier dated notes below that defer
 CLI/MCP describe their original milestone.

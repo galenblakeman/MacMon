@@ -15,11 +15,12 @@ internal static class ExportCommand
         var source = new Option<string>("--source") { DefaultValueFactory = _ => "history" };
         source.AcceptOnlyFromAmong("history", "incident");
         var kind = new Option<string>("--kind") { DefaultValueFactory = _ => "resources" };
-        kind.AcceptOnlyFromAmong("resources", "processes");
+        kind.AcceptOnlyFromAmong("resources", "processes", "usage", "jobs", "connections", "traffic");
         var file = new Option<string?>("--file") { Description = "Absolute saved source; history defaults to the GUI checkpoint, incident requires a file" };
         var destination = new Option<string>("--output") { Required = true, Description = "Destination .csv path (parent folder must exist)" };
         var start = new Option<DateTimeOffset?>("--start-utc") { Description = "Optional inclusive start; requires --end-utc, at most 24 hours" };
         var end = new Option<DateTimeOffset?>("--end-utc") { Description = "Optional exclusive end" };
+        var endpoints = new Option<bool>("--include-endpoints") { Description = "Disclose saved socket endpoints when they were recorded" }; command.Add(endpoints);
         var noColor = new Option<bool>("--no-color"); command.Add(noColor);
         var format = TerminalCommandSupport.Format("Summary as table or json; file is always CSV");
         command.Add(source); command.Add(kind); command.Add(file); command.Add(destination); command.Add(start); command.Add(end); command.Add(format);
@@ -34,6 +35,10 @@ internal static class ExportCommand
                 parsed.GetValue(start), parsed.GetValue(end), token);
             if (result.Status != "ok" || result.Data is not MacSavedSamples saved)
                 return await CliCommand.WriteAsync(result with { Data = null, Count = 0 }, monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));
+            var selectedKind = parsed.GetValue(kind);
+            if (selectedKind == "jobs" && !saved.JobsRecorded && saved.Jobs.Count == 0 || selectedKind == "connections" && !saved.ConnectionsRecorded && saved.Connections.Count == 0 || selectedKind == "traffic" && !saved.TrafficRecorded && saved.Traffic.Count == 0)
+                return await CliCommand.WriteAsync(new(null, null, "unavailable", Historical: true, Freshness: "historical"), monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));
+            if (!parsed.GetValue(endpoints)) saved = saved with { Connections = saved.Connections.Select(row => row with { Connection = row.Connection with { LocalAddress = null, LocalPort = null, RemoteAddress = null, RemotePort = null } }).ToArray() };
             var rows = await Task.Run(() => Write(path, saved, parsed.GetValue(kind)!, token), token);
             return await CliCommand.WriteAsync(new(null, new CsvExportSummary(path, saved.Source, parsed.GetValue(kind)!, saved.Samples.Count, rows),
                 Count: rows, Historical: true, Freshness: "historical"), monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));
@@ -54,7 +59,7 @@ internal static class ExportCommand
     {
         if (!Path.IsPathFullyQualified(source)) throw new ArgumentException("Use an absolute source path.");
         var target = Resolve(output);
-        foreach (var protectedPath in new[] { source, source + ".investigation.gz", source + ".write.lock" })
+        foreach (var protectedPath in new[] { source, source + ".investigation.gz", source + MacCliEvidence.Suffix, source + ".write.lock" })
             if (string.Equals(target, Resolve(protectedPath), StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("The export must not replace its source or associated evidence.");
     }
@@ -74,7 +79,7 @@ internal static class ExportCommand
 
     internal static int Write(string path, MacSavedSamples samples, string kind, CancellationToken token)
     {
-        if (kind is not ("resources" or "processes")) throw new ArgumentException("Invalid export kind.");
+        if (kind is not ("resources" or "processes" or "usage" or "jobs" or "connections" or "traffic")) throw new ArgumentException("Invalid export kind.");
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {

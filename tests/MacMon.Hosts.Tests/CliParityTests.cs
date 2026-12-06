@@ -36,7 +36,7 @@ public sealed class CliParityTests
         state.Handle(Special(ConsoleKey.F1), 4);
         Assert.Multiple(() => { Assert.That(state.Top, Is.Zero); Assert.That(state.Filter, Is.EqualTo("app")); Assert.That(state.AppsOnly, Is.True); Assert.That(state.UsageSort, Is.EqualTo("processes")); });
         var saved = state.CapturePreferences().Validated();
-        Assert.That(saved.Views["usage"].Top, Is.EqualTo(50));
+        Assert.That(saved.Views["usage"].Top, Is.EqualTo(15));
     }
 
     [Test]
@@ -63,7 +63,7 @@ public sealed class CliParityTests
             store.SaveChanges(baseline, baseline with { UsageSort = "io" });
             store.SaveChanges(baseline, baseline with { Grouped = true });
             var actual = store.Load().Preferences;
-            Assert.Multiple(() => { Assert.That(actual.UsageSort, Is.EqualTo("io")); Assert.That(actual.Grouped, Is.True); Assert.That(actual.Top, Is.EqualTo(20)); Assert.That(actual.ProcessSort, Is.EqualTo("cpu")); });
+            Assert.Multiple(() => { Assert.That(actual.UsageSort, Is.EqualTo("io")); Assert.That(actual.Grouped, Is.True); Assert.That(actual.Top, Is.EqualTo(10)); Assert.That(actual.ProcessSort, Is.EqualTo("cpu")); });
             File.WriteAllText(store.FilePath, "{invalid}");
             Assert.Throws<IOException>(() => store.SaveChanges(baseline, baseline with { Top = 0 }));
             Assert.That(File.ReadAllText(store.FilePath), Is.EqualTo("{invalid}"));
@@ -133,7 +133,7 @@ public sealed class CliParityTests
         foreach (var rgb in new[] { "253;108;15", "17;149;253", "252;234;29", "220;119;251", "0;242;195", "38;79;120" }) Assert.That(ansi, Does.Contain(rgb));
         var plain = Render(view.Render(140, 40), 140, 40);
         Assert.That(plain.Contains("\x1b", StringComparison.Ordinal), Is.False);
-        Assert.That(plain, Does.Contain(">F1 processes"));
+        Assert.That(plain, Does.Contain(">F1 Processes"));
         Assert.That(plain, Does.Contain("> "));
         var capture = Environment.GetEnvironmentVariable("MACMON_TERMINAL_PREVIEW");
         if (capture is not null) File.WriteAllText(capture, ansi);
@@ -197,7 +197,7 @@ public sealed class CliParityTests
             store.SaveChanges(before, before with { Views = new() { ["processes"] = new(50, "needle") } });
             store.SaveChanges(before, before with { Views = new() { ["processes"] = new(50, "", true) } });
             var actual = store.Load().Preferences.Views["processes"];
-            Assert.That(actual, Is.EqualTo(new CliViewPreferences(20, "needle", true)));
+            Assert.That(actual, Is.EqualTo(new CliViewPreferences(10, "needle", true)));
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }

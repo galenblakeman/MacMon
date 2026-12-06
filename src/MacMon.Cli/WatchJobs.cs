@@ -64,7 +64,7 @@ public static partial class InteractiveWatch
                 string.Join('\n', members.Select(p => $"{MacText.Safe(p.Name)} · PID {p.ProcessId} · {p.LifetimeDomain}:{p.CreationTicks}")) +
                 (truncated ? "\nTree truncated; totals unavailable." : "");
             var row = new TerminalRow(job.Label, [job.Label, job.Pid?.ToString(CultureInfo.InvariantCulture) ?? "—",
-                job.Pid is null ? "Not running" : "Running", TerminalAppearance.Number(cpu), resident?.ToString(CultureInfo.InvariantCulture) ?? "—", TerminalAppearance.Number(io),
+                job.Pid is null ? "Not running" : "Running", TerminalAppearance.Raw(cpu), resident?.ToString(CultureInfo.InvariantCulture) ?? "—", TerminalAppearance.Raw(io),
                 Math.Max(0, members.Count - 1).ToString(CultureInfo.InvariantCulture), job.LastExitStatus.ToString(CultureInfo.InvariantCulture)], description);
             rows.Add((row, cpu, resident, io));
         }

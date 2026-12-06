@@ -17,6 +17,7 @@ internal sealed class MonitoringOptions
         _traffic = new("--traffic") { Description = "Enable native per-app TCP/UDP observations across all interfaces", DefaultValueFactory = _ => traffic };
         command.Add(_disk); command.Add(_disk2); command.Add(_network); command.Add(_gpu); command.Add(_sensors); command.Add(_traffic);
     }
+    internal bool TrafficExplicit(ParseResult parsed) => parsed.GetResult(_traffic) is { Implicit: false };
     internal MacMonitorOptions Read(ParseResult parsed) => new MacMonitorOptions(parsed.GetValue(_disk), parsed.GetValue(_disk2),
         parsed.GetValue(_network), parsed.GetValue(_gpu), parsed.GetValue(_sensors), parsed.GetValue(_traffic)).Validated();
 }

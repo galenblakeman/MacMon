@@ -5,12 +5,12 @@ namespace MacMon.Cli;
 
 internal sealed record CliPin(string Id, bool Grouped, string Key, string Name, string BootScope)
 {
-    internal bool FollowsExecutable => Grouped && Key.StartsWith("path:", StringComparison.Ordinal);
+    internal bool FollowsExecutable => Key.StartsWith("path:", StringComparison.Ordinal);
     internal bool SameTarget(bool grouped, string key, string boot) => Grouped == grouped && Key == key && (FollowsExecutable || BootScope == boot);
     internal static bool ValidKey(bool grouped, string key)
     {
         if (key is null || key.Length is < 1 or > 4096 || key.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format)) return false;
-        if (grouped && key.StartsWith("path:", StringComparison.Ordinal)) return Path.IsPathFullyQualified(key[5..]);
+        if (key.StartsWith("path:", StringComparison.Ordinal)) return Path.IsPathFullyQualified(key[5..]);
         if (grouped)
         {
             if (!key.StartsWith("lifetime:", StringComparison.Ordinal)) return false;
@@ -24,13 +24,13 @@ internal sealed record CliPin(string Id, bool Grouped, string Key, string Name, 
     }
 }
 
-internal sealed record CliViewPreferences(int Top = 20, string Filter = "", bool AppsOnly = false, bool PinnedOnly = false);
+internal sealed record CliViewPreferences(int Top = 10, string Filter = "", bool AppsOnly = false, bool PinnedOnly = false);
 
 internal sealed record CliPreferences
 {
     [JsonRequired] public int Version { get; init; } = 1;
     [JsonRequired] public string IdentityPolicy { get; init; } = "exact-paths";
-    public int Top { get; init; } = 20;
+    public int Top { get; init; } = 10;
     public string Tab { get; init; } = "processes";
     public string Filter { get; init; } = "";
     public bool Grouped { get; init; }
@@ -39,6 +39,9 @@ internal sealed record CliPreferences
     public string ProcessSort { get; init; } = "cpu";
     public string UsageSort { get; init; } = "cpu-time";
     public string TrafficSort { get; init; } = "receive";
+    public bool TrafficEnabled { get; init; }
+    public int TrafficSeconds { get; init; } = 300;
+    public string[] ConnectionPins { get; init; } = [];
     public bool AppsOnly { get; init; }
     public bool IncludeWorkers { get; init; }
     public int JobStatus { get; init; }
@@ -54,10 +57,11 @@ internal sealed record CliPreferences
             !WatchState.Tabs.Contains(Tab) || Filter is null || Filter.Length > 256 || MacText.Safe(Filter) != Filter ||
             !WatchState.ProcessSorts.Contains(ProcessSort) || !WatchState.UsageSorts.Contains(UsageSort) || !WatchState.TrafficSorts.Contains(TrafficSort) ||
             Pins is null || Pins.Length > 256) throw new InvalidDataException("Invalid or unsupported CLI preferences.");
-        if (ConnectionSort is not ("pid" or "name") || JobStatus is < 0 or > 2 || JobSort is not ("cpu" or "memory" or "io" or "name") || Views is null || Views.Count > WatchState.Tabs.Length ||
+        if (TrafficSeconds is not (0 or 60 or 300 or 1800) || ConnectionPins is null || ConnectionPins.Length > 256 || ConnectionPins.Distinct(StringComparer.Ordinal).Count() != ConnectionPins.Length || ConnectionPins.Any(key => !CliPin.ValidKey(false, key) || !key.StartsWith("path:", StringComparison.Ordinal))) throw new InvalidDataException("Invalid traffic preferences.");
+        if (ConnectionSort is not ("pid" or "name" or "receive" or "send" or "received" or "sent" or "tcp" or "udp") || JobStatus is < 0 or > 2 || JobSort is not ("cpu" or "memory" or "io" or "name") || Views is null || Views.Count > WatchState.Tabs.Length ||
             Views.Any(pair => !WatchState.Tabs.Contains(pair.Key) || pair.Value is null || pair.Value.Top is < 0 or > 1000 || pair.Value.Filter is null || pair.Value.Filter.Length > 256 || MacText.Safe(pair.Value.Filter) != pair.Value.Filter))
             throw new InvalidDataException("Invalid CLI tab preferences.");
-        if (JobPins is null || JobPins.Length + Pins.Length > 256 || JobPins.Distinct(StringComparer.Ordinal).Count() != JobPins.Length ||
+        if (JobPins is null || JobPins.Length + Pins.Length + ConnectionPins.Length > 256 || JobPins.Distinct(StringComparer.Ordinal).Count() != JobPins.Length ||
             JobPins.Any(label => string.IsNullOrWhiteSpace(label) || label.Length > 512 || MacText.Safe(label) != label)) throw new InvalidDataException("Invalid job pins.");
         var ids = new HashSet<string>(StringComparer.Ordinal); var targets = new HashSet<string>(StringComparer.Ordinal);
         foreach (var pin in Pins)

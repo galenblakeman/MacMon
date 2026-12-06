@@ -23,7 +23,7 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
         os.environ['TERM'] = 'xterm-256color'
         os.environ['NO_COLOR'] = '1'
         args = [str(executable), 'watch', '--no-color', '--sensors', '--traffic']
-        args += ['--settings', str(settings)] if settings is not None else ['--no-save']
+        args += ['--settings', str(settings)] if settings is not None else ['--no-settings']
         if recording is not None:
             args += ['--record-directory', str(recording), '--checkpoint-interval', '1']
         if not restore:
@@ -101,8 +101,8 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
             key(b'\x1b[C', 'more columns')
             key(b'\x1bOR', 'Socket observations')
             key(b'\x1bOS', 'Observed by this watch session')
-            key(b'\x1b[17~', 'Session ')
-            key(b'r', 'Traffic 60s')
+            key(b'\x1b[17~', 'Traffic · last 5 min')
+            key(b'r', 'last 30 min')
             key(b'b', 'Traffic off')
             key(b'b', 'Traffic on')
             key(b'\x1bOQ', "Caller's bootstrap context")
@@ -161,7 +161,7 @@ def main():
         run(args.cli.resolve(), settings=settings, restore=True, recording=recording)
         cancellation = Path(directory) / 'cancel.json'
         run(args.cli.resolve(), interrupt=True, settings=cancellation, recording=recording)
-        assert json.loads(cancellation.read_text())['top'] == 20
+        assert json.loads(cancellation.read_text())['top'] == 10
         assert 'recording' not in json.loads(settings.read_text())
         assert (recording / 'cli-history.mmh.gz').stat().st_mode & 0o777 == 0o600
         print('Watch checkpoint/trend recording continues through pause, restart and Ctrl+C: passed')

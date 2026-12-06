@@ -74,7 +74,7 @@ public sealed class CliPreferencesTests
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!); File.WriteAllText(FilePath, "{\"version\":99}");
         var store = Store(); var backup = store.Reset();
         Assert.That(File.ReadAllText(Path.Combine(Path.GetDirectoryName(FilePath)!, backup!)), Is.EqualTo("{\"version\":99}"));
-        Assert.That(store.Load().Preferences.Top, Is.EqualTo(20));
+        Assert.That(store.Load().Preferences.Top, Is.EqualTo(10));
         Assert.That(store.Load().Preferences.Pins, Is.Empty);
         File.WriteAllBytes(FilePath, new byte[CliSettingsStore.MaximumBytes + 1]);
         Assert.That(store.Load().Writable, Is.False); Assert.Throws<InvalidDataException>(() => store.Reset());
@@ -108,10 +108,10 @@ public sealed class CliPreferencesTests
             { observed = options; return Task.FromResult(0); });
         Assert.That(await root.Parse(["watch", "--settings", FilePath]).InvokeAsync(), Is.Zero);
         Assert.That(observed!.Tab, Is.EqualTo("traffic")); Assert.That(observed.Monitoring, Is.Null); Assert.That(observed.IncludeEndpoints, Is.False);
-        Assert.That(await root.Parse(["watch", "--settings", FilePath, "--no-save"]).InvokeAsync(), Is.Zero);
+        Assert.That(await root.Parse(["watch", "--settings", FilePath, "--no-settings"]).InvokeAsync(), Is.Zero);
         Assert.That(observed, Is.EqualTo(new WatchOptions()));
         Assert.That(File.ReadAllBytes(FilePath), Is.EqualTo(bytes));
-        Assert.That(await root.Parse(["watch", "--settings", "not-json", "--no-save"]).InvokeAsync(), Is.Zero);
+        Assert.That(await root.Parse(["watch", "--settings", "not-json", "--no-settings"]).InvokeAsync(), Is.Zero);
         Assert.That(await root.Parse(["watch", "--settings", FilePath, "--tab", "traffic"]).InvokeAsync(), Is.Zero);
         Assert.That(observed!.Monitoring!.Traffic, Is.True);
     }
@@ -186,7 +186,7 @@ public sealed class CliPreferencesTests
         Assert.That(state.PinCount, Is.Zero); Assert.That(state.Draft, Is.EqualTo("pn"));
         state.Handle(new('\u001b', ConsoleKey.Escape, false, false, false), 5);
         state.Handle(Key('?'), 5); state.Handle(Key('p'), 5); Assert.That(state.PinCount, Is.Zero);
-        state.Handle(Key('?'), 5); state.Handle(new('\0', ConsoleKey.F3, false, false, false), 5); state.Handle(Key('p'), 5); state.Handle(Key('n'), 5);
+        state.Handle(Key('?'), 5); state.Handle(new('\0', ConsoleKey.F5, false, false, false), 5); state.Handle(Key('p'), 5); state.Handle(Key('n'), 5);
         Assert.That(state.PinCount, Is.Zero); Assert.That(state.PinnedOnly, Is.False);
     }
 

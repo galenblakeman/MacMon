@@ -1,4 +1,5 @@
 using MonCore.Terminal;
+using MonCore.Monitoring;
 
 namespace MacMon.Cli;
 
@@ -25,31 +26,41 @@ internal sealed partial class WatchState
     internal bool Details { get; private set; }
     internal int DetailOffset { get; private set; }
     internal int DetailPan { get; private set; }
+    internal ProcessUsage? DetailProcess { get; private set; }
+    internal int DetailGeneration { get; private set; }
+    internal void AppendNativeDetails(IEnumerable<string> lines) { DetailLines = DetailLines.Concat(lines).ToArray(); _detailCount = DetailLines.Length; }
     internal string[] DetailLines { get; private set; } = [];
     internal int HistoryStep { get; set; }
     internal long? HistoricalSequence { get; set; }
+    internal bool TrafficEnabled { get; private set; }
     internal bool TrafficToggleRequested { get; set; }
-    internal int TrafficSeconds { get; private set; }
+    internal int TrafficSeconds { get; private set; } = 300;
+    private int _detailVisible = 1, _detailCount;
+    internal void SetDetailViewport(int visible, int count)
+    { _detailVisible = Math.Max(1, visible); _detailCount = count; DetailOffset = Math.Clamp(DetailOffset, 0, Math.Max(0, count - _detailVisible)); }
+    internal bool HandleHelp(ConsoleKeyInfo key, int pageSize) => HandleDetails(key, pageSize);
+    internal void ResetDetailScroll() { DetailOffset = 0; DetailPan = 0; }
     internal int UsageSeconds { get; private set; } = 60;
 
     private void OpenDetails()
     {
         var row = Table.Rows.FirstOrDefault(row => row.Key == SelectedKey);
         if (row is null) return;
+        DetailGeneration++; DetailProcess = row.Process;
         // Snapshot the selected row: live reordering must never change an open details target.
-        DetailLines = Table.Columns.Zip(row.Cells, (column, cell) => column + ": " + cell)
+        DetailLines = Table.Columns.Zip(row.Cells, (column, cell) => CliText.Translate(column) + ": " + TerminalAppearance.Value(column, cell))
             .Concat(string.IsNullOrEmpty(row.Details) ? [] : row.Details.Split('\n')).Append(Table.Note).ToArray();
-        Details = true; DetailOffset = 0; DetailPan = 0;
+        _detailCount = DetailLines.Length; Details = true; DetailOffset = 0; DetailPan = 0;
     }
 
     private bool HandleDetails(ConsoleKeyInfo key, int pageSize)
     {
         if (key.Key == ConsoleKey.LeftArrow || key.Key == ConsoleKey.RightArrow)
-            DetailPan = Math.Clamp(DetailPan + (key.Key == ConsoleKey.LeftArrow ? -8 : 8), 0, Math.Max(0, DetailLines.Max(line => line.Length) - 8));
+            DetailPan = Math.Clamp(DetailPan + (key.Key == ConsoleKey.LeftArrow ? -8 : 8), 0, Math.Max(0, (Help ? 1024 : DetailLines.Select(line => line.Length).DefaultIfEmpty(0).Max()) - 8));
         var delta = key.Key switch
         { ConsoleKey.UpArrow => -1, ConsoleKey.DownArrow => 1, ConsoleKey.PageUp => -pageSize,
-            ConsoleKey.PageDown => pageSize, ConsoleKey.Home => -DetailLines.Length, ConsoleKey.End => DetailLines.Length, _ => 0 };
-        DetailOffset = Math.Clamp(DetailOffset + delta, 0, Math.Max(0, DetailLines.Length - 1));
+            ConsoleKey.PageDown => pageSize, ConsoleKey.Home => -_detailCount, ConsoleKey.End => _detailCount, _ => 0 };
+        DetailOffset = Math.Clamp(DetailOffset + delta, 0, Math.Max(0, _detailCount - _detailVisible));
         return true;
     }
 }

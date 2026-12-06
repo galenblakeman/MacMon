@@ -21,18 +21,29 @@ public static partial class InteractiveWatch
             _notice = state.HistoricalSequence is not null ? $"HISTORY {current?.Frame.Full.Timestamp.ToLocalTime():T}" : state.Paused ? "DISPLAY PAUSED · sampling continues" : current is null ? "Warming up" :
                 current.Frame.Error is not null ? "FAILED · collection unavailable" : !live ? "STALE · waiting for a fresh observation" : current.Frame.Full.IsGap ? "Baseline/gap · rates may be unavailable" : "LIVE";
             var statusStyle = _notice.StartsWith("FAILED", StringComparison.Ordinal) ? TerminalAppearance.Error : _notice == "LIVE" ? TerminalAppearance.Live : TerminalAppearance.Warning;
-            var lines = new List<IRenderable> { TerminalAppearance.Line($"MacMon {TerminalAppearance.Version} · {_notice}" + (recording is null ? "" : " · " + recording.Status), width, statusStyle) };
-            var tabs = new Paragraph();
+            var header = new Paragraph().Append(TerminalText.Fit($"MacMon {TerminalAppearance.Version} · {MacText.Safe(Environment.MachineName)} · ", Math.Max(1, width - 18)), TerminalAppearance.Accent)
+                .Append(TerminalText.Fit(CliText.Translate(_notice), 17), statusStyle);
+            if (recording is not null) header.Append(" · " + recording.Status, recording.Failure is null ? TerminalAppearance.Accent : TerminalAppearance.Error);
+            var lines = new List<IRenderable> { header };
+            var tabs = new Paragraph(); var tabWidth = width / WatchState.Tabs.Length;
+            string[] shortTabs = ["Proc", "Jobs", "Conn", "Usage", "H/W", "Net"];
             foreach (var (tab, index) in WatchState.Tabs.Select((tab, i) => (tab, i)))
-                tabs.Append($"{(tab == state.Tab ? ">" : " ")}F{index + 1} {tab} ", tab == state.Tab ? TerminalAppearance.Selected : TerminalAppearance.Key);
-            // Fit tabs as a whole at small sizes while retaining active-tab visibility.
-            lines.Add(width >= 100 ? tabs : TerminalAppearance.Line($"F1–F6 / Tab · [{state.Tab}]", width, TerminalAppearance.Key));
+            {
+                var label = width < 72 ? shortTabs[index] : CliText.Translate(char.ToUpperInvariant(tab[0]) + tab[1..]);
+                var active = tab == state.Tab; var style = active ? TerminalAppearance.Selected : TerminalAppearance.Accent;
+                tabs.Append(active ? ">" : " ", TerminalAppearance.Accent).Append($"F{index + 1}", active ? new Style(TerminalAppearance.Key.Foreground, TerminalAppearance.Selected.Background) : TerminalAppearance.Key)
+                    .Append(TerminalAppearance.Fit(" " + label, Math.Max(1, tabWidth - 3)), style);
+            }
+            lines.Add(tabs);
             if (state.Help || state.Details)
             {
-                var content = state.Help ? HelpLines : state.DetailLines.Skip(state.DetailOffset).Select(line => TerminalAppearance.Pan(line, state.DetailPan)).ToArray();
+                var fullContent = state.Help ? HelpLines() : state.DetailLines;
+                state.SetDetailViewport(height - 5, fullContent.Length);
+                PageRows = Math.Max(1, height - 5);
+                var content = fullContent.Skip(state.DetailOffset).Select(line => TerminalAppearance.Pan(line, state.DetailPan));
                 lines.AddRange(content.Take(height - 5).Select(line => (IRenderable)TerminalAppearance.Line(line, width)));
                 while (lines.Count < height - 2) lines.Add(new Text(""));
-                lines.Add(TerminalAppearance.Line("↑↓ PgUp/PgDn scroll · ←→ pan · Esc back · Q quit", width, TerminalAppearance.Key));
+                lines.Add(TerminalAppearance.Keys("↑↓ PgUp/PgDn scroll · ←→ pan · Esc back · Q quit", width));
                 return new Rows(lines);
             }
             lines.AddRange(TerminalAppearance.Summary(live ? current?.Frame.Full : null,
@@ -49,8 +60,10 @@ public static partial class InteractiveWatch
                 (state.Tab is "processes" or "connections" or "usage" or "traffic" ? $" · A apps [{(state.AppsOnly ? "✓" : " ")}]" : "") +
                 (state.Tab is "processes" or "jobs" ? $" · N pins [{(state.PinnedOnly ? "✓" : " ")}]" : "") +
                 (state.Tab == "jobs" ? $" · S {(state.JobStatus == 0 ? "All" : state.JobStatus == 1 ? "Running" : "Not running")} · W workers [{(state.IncludeWorkers ? "✓" : " ")}]" : "");
-            lines.Add(TerminalAppearance.Line(controls, width, TerminalAppearance.Key));
+            lines.Add(TerminalAppearance.Keys(unicode ? controls : controls.Replace("✓", "x", StringComparison.Ordinal), width));
             if (state.Editing || state.Filter.Length > 0) lines.Add(TerminalAppearance.Line(state.Editing ? $"Search: /{state.Draft} · Enter apply · Esc cancel" : "Filter: " + state.Filter, width));
+            // Keep the footer visible even at the minimum size while editing a filter.
+            if (height - lines.Count < 7 && lines.Count > 4) lines.RemoveAt(2 + TerminalAppearance.SummaryHeight(width, height));
             var pageSize = Math.Max(1, height - lines.Count - 6);
             PageRows = pageSize;
             var report = BuildTable(current, live);
@@ -58,9 +71,9 @@ public static partial class InteractiveWatch
             report = state.Table;
             lines.AddRange(RenderTable(report, pageSize, width, out var hidden));
             while (lines.Count < height - 4) lines.Add(new Text(""));
-            lines.Add(TerminalAppearance.Line($"{(SettingsSaveFailed ? "Settings save failed; retrying · " : "")}{report.Rows.Count} rows · {state.Tab} · {report.Note}", width, state.PinNotice is null && !SettingsSaveFailed ? Style.Plain : TerminalAppearance.Warning));
-            lines.Add(TerminalAppearance.Line(hidden ? "←/→ more columns · Enter full details · [ / ] history · Space live/pause" : "Enter details · [ / ] history · Alt+←/→ 60 samples · Space live/pause", width, TerminalAppearance.Key));
-            lines.Add(TerminalAppearance.Line((width >= 100 ? "F1–F6 views · 1–4 sort · / search · T top · G group · P pin · ? help · Q quit" : width >= 80 ? "F1–F6 views · 1–4 sort · / search · Enter details · ? help · Q quit" : "Tab views · / search · ? help · Q quit"), width, TerminalAppearance.Key));
+            lines.Add(TerminalAppearance.Line($"{(SettingsSaveFailed ? "Settings save failed; retrying · " : "")}{report.Rows.Count} rows · {state.Tab} · {report.Note}", width, state.PinNotice is null && !SettingsSaveFailed ? TerminalAppearance.ReportStyle(report.Note) : TerminalAppearance.Warning));
+            lines.Add(TerminalAppearance.Keys(hidden ? "←/→ more columns · Enter full details · [ / ] history · Space live/pause" : "Enter details · [ / ] history · Alt+←/→ 60 samples · Space live/pause", width));
+            lines.Add(TerminalAppearance.Keys((width >= 100 ? "F1–F6 views · 1–6 sort · / search · T top · G group · P pin · ? help · Q quit" : width >= 80 ? "F1–F6 views · 1–6 sort · / search · Enter details · ? help · Q quit" : "Tab views · / search · ? help · Q quit"), width));
             return new Rows(lines.Take(height - 1));
         }
 
@@ -73,7 +86,7 @@ public static partial class InteractiveWatch
             var others = Enumerable.Range(0, report.Columns.Length).Where(i => i != nameIndex).ToArray();
             var slots = Math.Max(1, (width - 26) / 16);
             var activeSort = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "traffic" ? state.TrafficSort : state.Tab == "jobs" ? state.JobSort : state.Tab == "connections" ? state.ConnectionSort : "";
-            var signature = state.Tab + ":" + state.Grouped + ":" + activeSort;
+            var signature = state.Tab + ":" + state.Grouped + ":" + activeSort + ":" + width;
             if (_lastColumnSort != signature)
             {
                 var position = Array.FindIndex(others, index => ColumnSort(report.Columns[index]) == activeSort);
@@ -88,19 +101,19 @@ public static partial class InteractiveWatch
             for (var i = 0; i < indices.Length; i++)
             {
                 var label = DisplayHeading(report.Columns[indices[i]]);
-                heading.Append(TerminalAppearance.Fit(label, i == 0 ? nameWidth : numericWidth, i != 0) + (i + 1 < indices.Length ? " " : ""), TerminalAppearance.Key);
+                heading.Append(TerminalAppearance.Fit(CliText.Translate(label), i == 0 ? nameWidth : numericWidth, i != 0 && IsNumericColumn(report.Columns[indices[i]])) + (i + 1 < indices.Length ? " " : ""), TerminalAppearance.Key);
             }
             result.Add(heading);
             result.Add(TerminalAppearance.Line(new string('─', width), width));
             foreach (var row in report.Rows.Skip(state.Offset).Take(pageSize))
             {
                 var selected = row.Key == state.SelectedKey;
-                var style = selected ? TerminalAppearance.Selected : row.Key.StartsWith("pin:", StringComparison.Ordinal) ? TerminalAppearance.Warning : Style.Plain;
+                var style = selected ? TerminalAppearance.Selected : state.IsPinned(row) ? TerminalAppearance.Warning : Style.Plain;
                 var line = new Paragraph().Append(selected ? "> " : "  ", style);
                 for (var i = 0; i < indices.Length; i++)
                 {
                     var column = indices[i]; var value = TerminalAppearance.Value(report.Columns[column], row.Cells[column]);
-                    line.Append(TerminalAppearance.Fit(value, i == 0 ? nameWidth : numericWidth, i != 0) + (i + 1 < indices.Length ? " " : ""), style);
+                    line.Append(TerminalAppearance.Fit(value, i == 0 ? nameWidth : numericWidth, i != 0 && IsNumericColumn(report.Columns[indices[i]])) + (i + 1 < indices.Length ? " " : ""), style);
                 }
                 result.Add(line);
             }
@@ -108,11 +121,13 @@ public static partial class InteractiveWatch
             return result;
         }
 
+        private static bool IsNumericColumn(string column) => column is not ("Name" or "Label" or "Specification" or "Summary" or "State" or "Protocol" or "Local" or "Remote" or "Last active");
+
         private static string ColumnSort(string column) => column switch
         {
             "PID" => "pid", "Name" => "name", "CPU % machine" => "cpu", "Resident bytes" or "Resident sum bytes" => "memory", "I/O bytes/s" or "I/O sum bytes/s" => "io", "Threads" => "threads",
             "CPU ticks (100 ns)" => "cpu-time", "I/O bytes" => "io", "Lifetimes" => "processes", "Last active" => "last-active",
-            "RX B/s" => "receive", "TX B/s" => "send", "Received B" => "received", "Sent B" => "sent", _ => ""
+            "TCP" => "tcp", "UDP" => "udp", "RX B/s" => "receive", "TX B/s" => "send", "Received B" => "received", "Sent B" => "sent", _ => ""
         };
 
         private string DisplayHeading(string column)
@@ -125,22 +140,31 @@ public static partial class InteractiveWatch
                 "CPU % machine" => ("1 CPU %", "cpu"), "Resident bytes" or "Resident sum bytes" => ("2 Resident", "memory"),
                 "I/O bytes/s" or "I/O sum bytes/s" => ("3 I/O/s", "io"), "Threads" => ("4 Threads", "threads"),
                 "CPU ticks (100 ns)" => ("1 CPU time", "cpu-time"), "I/O bytes" => ("2 I/O", "io"), "Lifetimes" => ("3 Lives", "processes"),
-                "RX B/s" => ("1 RX/s", "receive"), "TX B/s" => ("2 TX/s", "send"), "Received B" => ("3 Received", "received"), "Sent B" => ("4 Sent", "sent"),
+                "TCP" => ("5 TCP", "tcp"), "UDP" => ("6 UDP", "udp"), "RX B/s" => ("1 RX/s", "receive"), "TX B/s" => ("2 TX/s", "send"), "Received B" => ("3 Received", "received"), "Sent B" => ("4 Sent", "sent"),
                 _ => (column, "")
             };
             return label + (sort.Length > 0 && sort == active ? sort is "pid" or "name" ? " ↑" : " ↓" : "");
         }
 
-        private static readonly string[] HelpLines = [
-            "MacMon watch · keyboard help", "F1 Processes · F2 Jobs · F3 Connections · F4 Usage · F5 Hardware · F6 Traffic",
-            "Tab / Shift+Tab: next / previous view · 1–4: sort by numbered column", "↑↓ / Page Up/Down / Home/End: select rows · ←→: reveal columns",
-            "Enter: frozen full row details · details ↑↓ scroll, ←→ pan, Esc back", "/: edit public-name/PID search · Enter apply · Esc cancel",
-            "G: group executable paths · A: macOS app bundles (includes helpers)", "T: Top 5/10/15/20/50/All · P: pin process/group · N: pinned only",
-            "Jobs S: all/running/not running · O: sort · W: observed workers", "[ / ]: previous/next retained observation · Alt+←/→: 60 observations",
-            "U: historical Usage 60/300/1800 seconds · Space: live/pause", "R: refresh jobs/hardware · ?: help · Q: quit · Ctrl+C: cancel",
-            "CPU: machine capacity · memory: resident bytes (groups may double-count)", "Disk: estimated I/O activity · GPU: device-wide, no per-process GPU",
-            "B: toggle native traffic · Traffic R: since start / 1 / 5 / 30 minutes", "Sensors require --sensors; endpoints require --include-endpoints.", "Collection/optional recording continue during pause and history browsing.",
-            "Individual pins follow a lifetime; group pins follow exact executable paths.", "CLI settings and recordings remain separate from GUI preferences/evidence."
-        ];
+        private static string[] HelpLines()
+        {
+            string T(string text) => CliText.Get(text);
+            return ["MacMon · " + T("CLI keyboard help"),
+                $"F1–F6 / Tab / Shift+Tab: {T("Switch views")}",
+                $"↑↓ PgUp/PgDn Home/End: {T("Select rows and scroll")}",
+                $"←→: {T("Reveal columns")} · Enter: {T("Open full details")} · Esc: {T("Return")}",
+                $"/: {T("Edit search")} · Enter: {T("Apply")} · Esc: {T("Cancel")}",
+                $"1–6 / S: {T("Sort")} · G: {T("Group executable paths")} · A: {T("Only application bundles")}",
+                $"T: {T("Cycle row limit")} · P: {T("Pin selected row")} · N: {T("Only pinned rows")}",
+                $"Jobs S: {T("Cycle job status")} · O: {T("Sort")} · W: {T("Observed workers")}",
+                $"[ / ]: {T("Previous/next retained observation")} · Alt+←/→: {T("Move 60 observations")}",
+                $"U: {T("Historical Usage period")} · Space: {T("Pause/live display")}",
+                $"B: {T("Toggle native traffic")} · R: {T("Traffic period")} / {T("Refresh jobs/hardware")}",
+                $"Q / Ctrl+C: {T("Quit")} · ?: {T("Help")}",
+                T("CPU uses machine capacity; memory is resident bytes."), T("Disk is estimated I/O activity; GPU is device-wide."),
+                T("Sensors and endpoints require explicit opt-in."), T("Collection and recording continue during pause."),
+                T("Individual pins follow exact executable paths when known."), T("CLI settings and recordings are separate from the GUI.")];
+        }
+
     }
 }

@@ -84,7 +84,7 @@ public sealed class CliGroupingExportTests
     {
         WatchOptions? observed = null;
         var exit = await CliCommand.Create(output: new StringWriter(), error: new StringWriter(), runWatch: (options, _) =>
-            { observed = options; return Task.FromResult(0); }).Parse(["watch", "--no-save", "--group"]).InvokeAsync();
+            { observed = options; return Task.FromResult(0); }).Parse(["watch", "--no-settings", "--group"]).InvokeAsync();
         Assert.That(exit, Is.Zero); Assert.That(observed!.Grouped, Is.True);
         var state = new WatchState(observed);
         state.SetTable(new(["Name"], [new("group", ["old"], "")]), 5);

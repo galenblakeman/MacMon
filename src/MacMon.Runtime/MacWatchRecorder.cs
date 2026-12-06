@@ -5,7 +5,7 @@ using MonCore.Monitoring;
 
 namespace MacMon.Runtime;
 
-public sealed record MacWatchRecordingOptions(string Directory, int RetentionSeconds = 3600, int CheckpointSeconds = 30)
+public sealed record MacWatchRecordingOptions(string Directory, int RetentionSeconds = 3600, int CheckpointSeconds = 30, bool IncludeEndpoints = false)
 {
     public MacWatchRecordingOptions Validated()
     {
@@ -46,6 +46,9 @@ public sealed class MacWatchRecorder : IAsyncDisposable
     private readonly string? _boot = MacBootIdentity.Read();
     private readonly CancellationTokenSource _stop = new();
     private readonly long _offset;
+    private readonly MacCliEvidenceBuffer _evidence = new();
+    private long _lastJobs;
+    private string? _evidenceRevision;
     private long _sequence, _processes;
     private string? _historyRevision, _trendsRevision;
     private bool _dirty, _first = true;
@@ -66,6 +69,8 @@ public sealed class MacWatchRecorder : IAsyncDisposable
         _history = restored.Entries.ToList(); _offset = restored.ClockOffset;
         _processes = _history.Sum(entry => (long)entry.Sample.Processes.Count); _count = _history.Count;
         _historyRevision = historyRevision; _trendsRevision = trendsRevision;
+        _evidenceRevision = MacRecordingFiles.Revision(HistoryPath + MacCliEvidence.Suffix);
+        if (_historyRevision is not null && MacCliEvidence.Read(HistoryPath + MacCliEvidence.Suffix, _historyRevision, default) is { } previous) _evidence.Restore(previous);
         _trends.BreakContinuity();
     }
 
@@ -132,7 +137,7 @@ public sealed class MacWatchRecorder : IAsyncDisposable
                 while (true)
                 {
                     await _monitor.Runtime.WaitForChangeAsync(_sequence, _stop.Token);
-                    Drain();
+                    Drain(); await ReadJobsAsync();
                     if (Stopwatch.GetElapsedTime(checkpoint).TotalSeconds < _options.CheckpointSeconds) continue;
                     await SaveAsync(); checkpoint = Stopwatch.GetTimestamp();
                 }
@@ -145,6 +150,14 @@ public sealed class MacWatchRecorder : IAsyncDisposable
         catch (Exception ex) { Volatile.Write(ref _failure, ex); }
     }
 
+    private async Task ReadJobsAsync()
+    {
+        if (_lastJobs != 0 && Stopwatch.GetElapsedTime(_lastJobs).TotalSeconds < 5) return;
+        _lastJobs = Stopwatch.GetTimestamp();
+        try { if ((await _monitor.JobsAsync("", 200, _stop.Token, includeAll: true)).Data is MacJobs jobs) _evidence.Add(jobs); }
+        catch (Exception) when (!_stop.IsCancellationRequested) { /* Optional job discovery does not invalidate resource recording. */ }
+    }
+
     private void Drain()
     {
         foreach (var frame in _monitor.Runtime.ReadAfter(_sequence))
@@ -152,6 +165,7 @@ public sealed class MacWatchRecorder : IAsyncDisposable
             var gap = _first || _sequence > 0 && frame.Sequence != _sequence + 1;
             _sequence = frame.Sequence; _first = false;
             var sample = frame.Frame.Full;
+            _evidence.Add(_monitor, frame, _options.IncludeEndpoints);
             if (sample.MonotonicTimestamp <= 0) sample = sample with { MonotonicTimestamp = frame.ObservedAt, IsGap = true };
             if (gap) { sample = sample with { IsGap = true }; _trends.BreakContinuity(); }
             // Trends use the original live clock. Only the checkpoint's clock is rebased after a restart.
@@ -174,6 +188,9 @@ public sealed class MacWatchRecorder : IAsyncDisposable
         var history = _history.ToArray(); var trends = _trends.Snapshot();
         _historyRevision = await MacRecordingFiles.CommitAsync(HistoryPath, true,
             path => Task.Run(() => MacHistoryStore.Save(path, history)), CancellationToken.None, _historyRevision, checkRevision: true);
+        var evidence = _evidence.Snapshot(_historyRevision!, history.Select(entry => entry.Sample).ToArray());
+        _evidenceRevision = await MacRecordingFiles.CommitAsync(HistoryPath + MacCliEvidence.Suffix, true,
+            path => MacCliEvidence.WriteAsync(path, evidence, CancellationToken.None), CancellationToken.None, _evidenceRevision, checkRevision: true);
         _trendsRevision = await MacRecordingFiles.CommitAsync(TrendsPath, true,
             path => ResourceTrendArchive.SaveAsync(path, trends), CancellationToken.None, _trendsRevision, checkRevision: true);
         _dirty = false;

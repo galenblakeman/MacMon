@@ -412,14 +412,14 @@ Run `MacMon.Cli` or `MacMon.Cli watch` for six views: Processes, Jobs, Connectio
 Usage, Hardware and native per-process Traffic. Wide terminals show resource-colored
 CPU, Memory, Disk, Network and GPU gauges with 60-second histories; smaller layouts
 keep compact readouts. Select rows for full details, pan hidden columns, group
-executables, filter app bundles, pin processes/groups/jobs, or browse retained history.
+executables, filter app bundles, pin processes/groups/jobs/connections, or browse retained history.
 
-Use F1–F6 or Tab for views, 1–4 for sorting, Enter for details, `/` for search,
+Use F1–F6 or Tab for views, 1–6 for sorting, Enter for details, `/` for search,
 T for Top/All, G for grouping, A for app bundles, Space for pause/live, and `?`
 for all controls. `--sensors` enables native thermal readings; `--traffic` or B
 explicitly enables native traffic. CLI preferences are separate from the GUI and
 merge changed controls across sessions. Optional incident and watch recording
-preserve Mac-specific units and missing-data coverage.
+preserve Mac-specific units and missing-data coverage. Saved investigations support peaks and nearest observations; exports cover resources, processes, Usage, Jobs, Connections and Traffic. Continuous incident watches, targeted app/job thresholds, crash recurrence, localized watch help and signed portable CLI update downloads are available. Watch defaults to Top 10; `--no-save` reads preferences without writing, while `--no-settings` starts from defaults.
 
 See [CLI commands, controls and recording](docs/CLI-MCP.md) for development builds,
 usage examples and the remaining distribution/hardware acceptance limits.

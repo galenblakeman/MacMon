@@ -7,11 +7,13 @@ internal sealed partial class WatchState
 {
     private readonly List<CliPin> _pins = [];
     private readonly List<string> _jobPins = [];
+    private readonly List<string> _connectionPins = [];
     private IReadOnlyDictionary<string, string[]> _search = new Dictionary<string, string[]>();
     internal string BootScope { get; }
     internal bool PinnedOnly { get; private set; }
     internal bool NoColor { get; }
     internal string? PinNotice { get; private set; }
+    internal bool IsPinned(TerminalRow row) => row.Key.StartsWith("pin:", StringComparison.Ordinal) || Tab == "jobs" && _jobPins.Contains(row.Key) || Tab is "connections" or "traffic" && row.PinIdentity is { } id && _connectionPins.Contains(id);
     internal int PinCount => _pins.Count(pin => pin.Grouped == Grouped);
     internal void SetProcessSearch(IReadOnlyDictionary<string, string[]> search) => _search = search;
 
@@ -22,8 +24,24 @@ internal sealed partial class WatchState
     {
         Top = Top, Tab = Tab, Filter = Filter, Grouped = Grouped, PinnedOnly = PinnedOnly, NoColor = NoColor,
         ProcessSort = ProcessSort, UsageSort = UsageSort, TrafficSort = TrafficSort, Pins = _pins.ToArray(), AppsOnly = AppsOnly,
-        JobPins = _jobPins.ToArray(), Views = new(_views), IncludeWorkers = IncludeWorkers, JobStatus = JobStatus, JobSort = JobSort, ConnectionSort = ConnectionSort
+        JobPins = _jobPins.ToArray(), ConnectionPins = _connectionPins.ToArray(), TrafficEnabled = TrafficEnabled, TrafficSeconds = TrafficSeconds, Views = new(_views), IncludeWorkers = IncludeWorkers, JobStatus = JobStatus, JobSort = JobSort, ConnectionSort = ConnectionSort
         };
+    }
+
+    private void ToggleConnectionPin()
+    {
+        var row = Table.Rows.FirstOrDefault(row => row.Key == SelectedKey);
+        if (row?.PinIdentity is not { } identity) return;
+        if (_connectionPins.Remove(identity)) return;
+        if (_pins.Count + _jobPins.Count + _connectionPins.Count >= 256) { PinNotice = "Pin limit reached (256)"; return; }
+        _connectionPins.Add(identity);
+    }
+    internal TerminalTable ApplyConnectionPins(TerminalTable table)
+    {
+        var pinned = table.Rows.Where(row => row.PinIdentity is { } id && _connectionPins.Contains(id)).ToArray();
+        var unpinned = table.Rows.Except(pinned).Take(Top == 0 ? int.MaxValue : Top);
+        return table with { Rows = pinned.Select(row => row with { Cells = row.Cells.Select((cell, i) => i == 0 ? "* " + cell : cell).ToArray() })
+            .Concat(PinnedOnly ? [] : unpinned).ToArray(), Note = $"Pins {_connectionPins.Count} · " + table.Note };
     }
 
     private void ToggleJobPin()
@@ -31,7 +49,7 @@ internal sealed partial class WatchState
         var row = Table.Rows.FirstOrDefault(row => row.Key == SelectedKey);
         if (row is null || row.Key == "status") return;
         if (_jobPins.Remove(row.Key)) return;
-        if (_pins.Count + _jobPins.Count >= 256) { PinNotice = "Pin limit reached (256)"; return; }
+        if (_pins.Count + _jobPins.Count + _connectionPins.Count >= 256) { PinNotice = "Pin limit reached (256)"; return; }
         _jobPins.Add(row.Key);
     }
 
@@ -56,10 +74,10 @@ internal sealed partial class WatchState
     {
         var row = Table.Rows.FirstOrDefault(row => row.Key == SelectedKey);
         if (row is null) return;
-        var existing = _pins.FindIndex(pin => "pin:" + pin.Id == row.Key || row.PinIdentity is { } key && pin.SameTarget(Grouped, key, BootScope));
+        var existing = _pins.FindIndex(pin => ("pin:" + pin.Id == row.Key || row.Key.StartsWith("pin:" + pin.Id + ":", StringComparison.Ordinal)) || row.PinIdentity is { } key && pin.SameTarget(Grouped, key, BootScope));
         if (existing >= 0) { _pins.RemoveAt(existing); PinNotice = null; return; }
         if (row.PinIdentity is not { } target || !CliPin.ValidKey(Grouped, target)) return;
-        if (_pins.Count + _jobPins.Count >= 256) { PinNotice = "Pin limit reached (256)"; return; }
+        if (_pins.Count + _jobPins.Count + _connectionPins.Count >= 256) { PinNotice = "Pin limit reached (256)"; return; }
         var name = MacText.Safe(row.PinName ?? "process");
         _pins.Add(new(Guid.NewGuid().ToString("D"), Grouped, target, string.IsNullOrWhiteSpace(name) ? "process" : name, BootScope));
         PinNotice = null;
@@ -71,17 +89,22 @@ internal sealed partial class WatchState
         var pins = _pins.Where(pin => pin.Grouped == Grouped).ToArray();
         var candidates = table.Rows.Where(row => row.Grouped == Grouped && row.PinIdentity is not null).ToArray();
         if (candidates.Length == 0 && pins.Length == 0) return table;
-        var pinned = pins.Select(pin =>
+        bool Matches(CliPin pin, TerminalRow row) => pin.SameTarget(Grouped, row.PinIdentity!, BootScope) ||
+            !Grouped && pin.BootScope == BootScope && row.Process is { } process && pin.Key == $"{process.LifetimeDomain}:{process.ProcessId}:{process.CreationTicks}";
+        var pinned = pins.SelectMany(pin =>
         {
-            var current = pin.FollowsExecutable || pin.BootScope == BootScope
-                ? candidates.FirstOrDefault(row => row.PinIdentity == pin.Key) : null;
-            var cells = current?.Cells.ToArray() ?? Enumerable.Repeat("—", table.Columns.Length).ToArray();
-            var nameIndex = Grouped ? 0 : 1;
-            cells[nameIndex] = "* " + (current?.PinName ?? pin.Name) + (current is null ? " [not observed]" : "");
-            return new TerminalRow("pin:" + pin.Id, cells, current is null ? "Pinned target not observed; readings unavailable" : "Pinned target observed")
-                { PinIdentity = pin.Key, PinName = current?.PinName ?? pin.Name, Grouped = pin.Grouped };
+            var currentRows = candidates.Where(row => Matches(pin, row)).ToArray();
+            var rows = currentRows.Length > 0 ? currentRows.Cast<TerminalRow?>() : [null];
+            return rows.Select(current =>
+            {
+                var cells = current?.Cells.ToArray() ?? Enumerable.Repeat("—", table.Columns.Length).ToArray();
+                var nameIndex = Grouped ? 0 : 1;
+                cells[nameIndex] = "* " + (current?.PinName ?? pin.Name) + (current is null ? " [not observed]" : "");
+                return new TerminalRow("pin:" + pin.Id + (currentRows.Length > 1 ? ":" + current!.Key : ""), cells, current?.Details ?? "Pinned target not observed; readings unavailable")
+                    { PinIdentity = pin.Key, PinName = current?.PinName ?? pin.Name, Grouped = pin.Grouped, Process = current?.Process };
+            });
         });
-        var unpinned = candidates.Where(row => !pins.Any(pin => pin.SameTarget(Grouped, row.PinIdentity!, BootScope)))
+        var unpinned = candidates.Where(row => !pins.Any(pin => Matches(pin, row)))
             .Where(row => Filter.Length == 0 || (_search.GetValueOrDefault(row.Key) ?? [row.PinName ?? ""])
                 .Any(term => term.Contains(Filter, StringComparison.OrdinalIgnoreCase)));
         return table with

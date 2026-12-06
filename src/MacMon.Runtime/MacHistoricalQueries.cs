@@ -80,7 +80,7 @@ public sealed partial class MacArchives
 }
 
 /// <summary>Bounded caller-context native evidence. Free text and native identifiers never cross the host boundary.</summary>
-public sealed class MacEvidence
+public sealed partial class MacEvidence
 {
     private readonly Func<DateTimeOffset, DateTimeOffset, CancellationToken, Task<IncidentEventResult>> _read;
     private readonly SemaphoreSlim _slot = new(1, 1);

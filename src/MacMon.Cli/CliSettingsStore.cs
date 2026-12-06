@@ -63,7 +63,7 @@ internal sealed class CliSettingsStore
         var original = JsonSerializer.SerializeToNode(before, Json)!.AsObject();
         var updated = JsonSerializer.SerializeToNode(after, Json)!.AsObject();
         foreach (var pair in updated)
-            if (pair.Key is not ("views" or "pins" or "jobPins") && !JsonNode.DeepEquals(original[pair.Key], pair.Value))
+            if (pair.Key is not ("views" or "pins" or "jobPins" or "connectionPins") && !JsonNode.DeepEquals(original[pair.Key], pair.Value))
                 merged[pair.Key] = pair.Value?.DeepClone();
         var views = new Dictionary<string, CliViewPreferences>(latest.Preferences.Views);
         foreach (var pair in after.Views)
@@ -87,6 +87,8 @@ internal sealed class CliSettingsStore
         merged["pins"] = JsonSerializer.SerializeToNode(pins, Json);
         merged["jobPins"] = JsonSerializer.SerializeToNode(latest.Preferences.JobPins.Except(before.JobPins.Except(after.JobPins, StringComparer.Ordinal), StringComparer.Ordinal)
             .Concat(after.JobPins.Except(before.JobPins, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToArray(), Json);
+        merged["connectionPins"] = JsonSerializer.SerializeToNode(latest.Preferences.ConnectionPins.Except(before.ConnectionPins.Except(after.ConnectionPins, StringComparer.Ordinal), StringComparer.Ordinal)
+            .Concat(after.ConnectionPins.Except(before.ConnectionPins, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToArray(), Json);
         var preferences = merged.Deserialize<CliPreferences>(Json)!.Validated();
         var bytes = Encode(preferences); Commit(bytes);
         return new(preferences, Digest(bytes), "ok", true);

@@ -26,6 +26,7 @@ def module(name):
 configure = module("configure-updates")
 appcast = module("create-appcast")
 publisher = module("publish-release")
+cli_update = module("create-cli-update")
 REPOSITORY = "galenblakeman/MacMon"
 COMMIT = "a" * 40
 # Public RFC 8032 Ed25519 test vector; these are never used for production releases.
@@ -81,6 +82,27 @@ class UpdateTests(unittest.TestCase):
         for key, repository in [("not-base64", REPOSITORY), (base64.b64encode(b"short").decode(), REPOSITORY), (PUBLIC, "owner/repo/extra")]:
             with self.assertRaises(ValueError):
                 configure.configure(self.root, "osx-arm64", key, repository)
+
+    def test_cli_archives_are_validated_and_included_in_the_published_assets(self):
+        for runtime in publisher.RUNTIMES:
+            folder = self.fixture(runtime)
+            archive = folder / f"MacMon.Cli-0.14.0-{runtime}.zip"
+            archive.write_bytes(b"portable CLI test archive")
+            with patch.object(cli_update.subprocess, "check_output", return_value=SIGNATURE), patch.object(cli_update.subprocess, "run"):
+                cli_update.create(folder, "0.14.0", runtime, PUBLIC, self.key)
+        with patch.object(publisher.subprocess, "run"):
+            files, _ = publisher.validate(self.root, "0.14.0", COMMIT, REPOSITORY, PUBLIC, require_cli=True)
+        self.assertEqual(len(files), 16)
+        self.assertEqual(len({file.name for file in files}), 16)
+        (self.root / 'osx-arm64' / 'MacMon.Cli-0.14.0-osx-arm64.zip').write_bytes(b"tampered")
+        with patch.object(publisher.subprocess, "run"), self.assertRaisesRegex(ValueError, "CLI update metadata"):
+            publisher.validate(self.root, "0.14.0", COMMIT, REPOSITORY, PUBLIC, require_cli=True)
+
+    def test_required_cli_assets_cannot_be_silently_omitted(self):
+        self.fixture()
+        self.fixture('osx-x64')
+        with patch.object(publisher.subprocess, 'run'), self.assertRaises(FileNotFoundError):
+            publisher.validate(self.root, '0.14.0', COMMIT, REPOSITORY, PUBLIC, require_cli=True)
 
     def test_archive_tampering_and_cross_architecture_feed_are_rejected(self):
         arm = self.fixture()

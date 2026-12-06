@@ -21,13 +21,15 @@ internal sealed class MacIncidentBuffer(MacRecordingOptions options)
     internal bool Triggered => TriggerUtc.HasValue;
     internal DateTimeOffset? TriggerUtc { get; private set; }
     internal double? TriggerMoment { get; private set; }
+    private ProcessLifetimeIdentity? _targetProcess;
+    private string? _capturedTarget;
     internal double PeakValue { get; private set; }
     internal int Count => _frames.Count;
     internal long Sequence => _sequence;
     internal double LastMoment => _frames.Count == 0 ? 0 : ProcessRanking.Moment(_frames[^1].Sample);
     internal void MarkLimited() => Limited = true;
 
-    internal bool Observe(PublishedFrame publication)
+    internal bool Observe(PublishedFrame publication, double? targetValue = null, string? targetIdentity = null, ProcessLifetimeIdentity? targetProcess = null, string? capturedTarget = null)
     {
         if (publication.Sequence <= _sequence) return false;
         var missed = _sequence > 0 && publication.Sequence != _sequence + 1;
@@ -46,9 +48,9 @@ internal sealed class MacIncidentBuffer(MacRecordingOptions options)
         var moment = ProcessRanking.Moment(sample);
         if (options.Threshold is { } threshold && !Triggered)
         {
-            var identity = ResourceIdentity(sample);
+            var identity = targetIdentity ?? ResourceIdentity(sample);
             var delta = _previousMoment is { } previous ? moment - previous : sample.IntervalSeconds;
-            var value = sample.IsGap || publication.Frame.Error is not null ? null : CaptureRules.Value(_metric, sample);
+            var value = sample.IsGap || publication.Frame.Error is not null ? null : options.Target is null ? CaptureRules.Value(_metric, sample) : targetValue;
             if (delta is <= 0 or > 2.5 || _identity != identity || value is not { } measured || !double.IsFinite(measured) || measured < threshold)
             { _hold = 0; _runPeak = null; }
             _previousMoment = moment; _identity = identity;
@@ -57,7 +59,7 @@ internal sealed class MacIncidentBuffer(MacRecordingOptions options)
                 if (_runPeak is null || current > _runPeakValue) { _runPeak = frame; _runPeakValue = current; }
                 _hold += Math.Min(Math.Max(0, Math.Min(delta, sample.IntervalSeconds)), 2.5);
                 if (_hold >= options.HoldSeconds)
-                { _peak = _runPeak; PeakValue = _runPeakValue; TriggerUtc = sample.Timestamp.ToUniversalTime(); TriggerMoment = moment; }
+                { _peak = _runPeak; PeakValue = _runPeakValue; _targetProcess = targetProcess; _capturedTarget = capturedTarget; TriggerUtc = sample.Timestamp.ToUniversalTime(); TriggerMoment = moment; }
             }
             // Keep requested pre-trigger context; the exact sustained-run peak is retained separately.
             while (_frames.Count > 1 && ProcessRanking.Moment(_frames[0].Sample) < moment - options.BeforeSeconds) RemoveFirst(false);
@@ -78,8 +80,12 @@ internal sealed class MacIncidentBuffer(MacRecordingOptions options)
             frames.RemoveAt(index); Limited = true;
         }
         var selected = _peak is null ? frames.Count - 1 : frames.FindIndex(frame => ReferenceEquals(frame, _peak));
-        return new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, frames.ToArray(), _metric, selected)
-        { Trigger = Triggered ? new(_metric, options.Threshold!.Value, options.HoldSeconds, PeakValue, "", null, null) : null };
+        // The existing incident codec/desktop labels scoped CPU triggers in one-core units.
+        // Live rule evaluation and public headless readings stay in machine-capacity units.
+        var triggerScale = MacIncidentMetric.IsTargeted(_metric) && !MacIncidentMetric.IsMemory(_metric) && !MacIncidentMetric.IsNetwork(_metric)
+            ? Math.Max(1, Environment.ProcessorCount) : 1;
+        return new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, frames.ToArray(), MacIncidentMetric.ResourceMetric(_metric), selected)
+        { Trigger = Triggered ? new(_metric, options.Threshold!.Value * triggerScale, options.HoldSeconds, PeakValue * triggerScale, _capturedTarget ?? options.Target ?? "", _targetProcess, null) : null };
     }
 
     private void RemoveFirst(bool limited) { _entries -= Entries(_frames[0]); _frames.RemoveAt(0); Limited |= limited; }

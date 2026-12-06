@@ -15,6 +15,7 @@ for host in Cli Mcp; do
         test -f "$stage/$native"
         codesign --force --sign - "$stage/$native"
     done
+    if [[ "$host" == "Cli" ]]; then codesign --force --sign - "$stage/MacMonCliUpdateVerifier"; fi
     codesign --force --sign - "$stage/MacMon.$host"
     echo "Published development host: $stage/MacMon.$host"
 done

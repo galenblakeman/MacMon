@@ -204,5 +204,22 @@ Before a signed initial release, complete and record:
    and modified-ZIP rejection. No release tag or public publication is part of
    the implementation goal.
 
-CLI, MCP and user-facing performance/stress/speed-test tools remain after the
-initial release; internal regression/retention validation is not deferred.
+CLI and MCP are implemented; see [host verification](CLI-MCP.md). User-facing
+performance/stress/speed-test tools remain after the initial release; internal
+regression/retention validation is not deferred.
+
+## Portable CLI updates
+
+The release workflow also invokes `tools/package-cli-release.sh` for both macOS
+architectures. It embeds `SPARKLE_PUBLIC_ED_KEY` as the trusted CLI update key,
+signs the portable host and native helpers, submits the ZIP for notarization,
+and generates signed `cli-update-<runtime>.json` metadata with bounded length
+and SHA-256. The publisher requires both CLI architectures, verifies metadata
+signatures and archive integrity, and uploads all CLI assets before publishing
+the complete release. Development hosts omit the trust key.
+
+`MacMon.Cli update check` explicitly checks stable CLI metadata; `update install`
+downloads a verified portable ZIP. Close running CLI sessions and extract it to
+complete installation. This does not change desktop Sparkle updates, MCP or CLI
+preferences. Official signing/notarization must run with release credentials;
+local verification does not substitute for that distribution acceptance.

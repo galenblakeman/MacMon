@@ -73,6 +73,10 @@ jobs:
         env:
           SPARKLE_PRIVATE_KEY_FILE: ${{ runner.temp }}/macmon-sparkle.key
         run: python3 tools/create-appcast.py "artifacts/releases/${MACMON_RELEASE_TAG#v}/${{ matrix.runtime }}"
+      - name: Sign and notarize CLI update
+        env:
+          SPARKLE_PRIVATE_KEY_FILE: ${{ runner.temp }}/macmon-sparkle.key
+        run: bash tools/package-cli-release.sh '${{ matrix.runtime }}' "$DEVELOPER_ID_APPLICATION" MacMon-CI
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.runtime }}
@@ -81,6 +85,8 @@ jobs:
             artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/*.sha256
             artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/appcast-*.xml
             artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/release.json
+            artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/cli-update-*.json
+            artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/cli-update-*.json.sig
           if-no-files-found: error
           retention-days: 7
       - name: Remove signing material
@@ -112,4 +118,6 @@ jobs:
           name: release-osx-x64
           path: artifacts/publish/osx-x64
       - name: Validate both architectures and publish complete release
+        env:
+          MACMON_REQUIRE_CLI_RELEASE: '1'
         run: python3 tools/publish-release.py artifacts/publish

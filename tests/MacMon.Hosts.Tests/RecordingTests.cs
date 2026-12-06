@@ -157,10 +157,10 @@ public sealed class RecordingTests
         WatchOptions? options = null;
         var root = CliCommand.Create(output: new StringWriter(), error: new StringWriter(), runWatch: (next, _) => { options = next; return Task.FromResult(0); });
         var folder = Path.Combine(_folder, "recordings");
-        Assert.That(await root.Parse(["watch", "--no-save", "--record-directory", folder, "--record-retention", "30", "--checkpoint-interval", "1"]).InvokeAsync(), Is.Zero);
+        Assert.That(await root.Parse(["watch", "--no-settings", "--record-directory", folder, "--record-retention", "30", "--checkpoint-interval", "1"]).InvokeAsync(), Is.Zero);
         Assert.That(options!.Recording, Is.EqualTo(new MacWatchRecordingOptions(folder, 30, 1)));
         Assert.That(JsonSerializer.Serialize(new WatchState(options).CapturePreferences()), Does.Not.Contain("Recording"));
-        Assert.That(await root.Parse(["watch", "--no-save", "--record-retention", "30"]).InvokeAsync(), Is.Not.Zero);
+        Assert.That(await root.Parse(["watch", "--no-settings", "--record-retention", "30"]).InvokeAsync(), Is.Not.Zero);
         Assert.That(Directory.Exists(folder), Is.False); // parser/callback creates no data directories
     }
 

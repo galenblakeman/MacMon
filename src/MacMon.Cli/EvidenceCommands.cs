@@ -9,8 +9,8 @@ internal static class EvidenceCommands
     internal static void Add(RootCommand root, Func<MacMonitor> createMonitor, TextWriter output, TextWriter error)
     {
         var history = new Command("history", "Read committed Mac GUI detailed history without restoring or modifying it");
-        var start = new Option<DateTimeOffset>("--start-utc") { Required = true, Description = "Inclusive start with UTC offset" };
-        var end = new Option<DateTimeOffset>("--end-utc") { Required = true, Description = "Exclusive end; at most one hour" };
+        var start = new Option<DateTimeOffset>("--start-utc") { Description = "Inclusive start with UTC offset (required for paged reads)" };
+        var end = new Option<DateTimeOffset>("--end-utc") { Description = "Exclusive end; at most one hour (required for paged reads)" };
         var sort = new Option<string>("--sort") { DefaultValueFactory = _ => "cpu" };
         sort.AcceptOnlyFromAmong("cpu", "memory", "io", "threads");
         var offset = TerminalCommandSupport.Count("--offset", "Matching observation offset", 0, 0, 3600);

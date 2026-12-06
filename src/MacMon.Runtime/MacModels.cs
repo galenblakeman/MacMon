@@ -52,7 +52,11 @@ public sealed record MacUsageEntry(string Name, long CpuTicks, double IoBytes, i
 public sealed record MacUsage(DateTimeOffset SinceUtc, string Scope, IReadOnlyList<MacUsageEntry> Apps);
 public sealed record MacJob(string Label, int? Pid, int LastExitStatus, MacIdentity? Identity);
 public sealed record MacJobs(DateTimeOffset ObservedAtUtc, string Scope, uint? UserId, string? Manager,
-    bool Available, IReadOnlyList<MacJob> Jobs, bool Truncated);
+    bool Available, IReadOnlyList<MacJob> Jobs, bool Truncated)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Guid? ContextToken { get; init; }
+}
 public sealed record MacHardware(DateTimeOffset ObservedAtUtc, string? Model, string? ModelIdentifier,
     string? OsVersion, string? OsBuild, string? Processor, ulong? PhysicalCores, ulong? LogicalCores,
     ulong? MemoryBytes, object Graphics, object Disks, IReadOnlyList<string> UnavailableSections)

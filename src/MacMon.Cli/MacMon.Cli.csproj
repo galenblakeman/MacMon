@@ -1,6 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>MacMonUpdatePublicKey</_Parameter1><_Parameter2>$(MacMonUpdatePublicKey)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Content Include="$(IntermediateOutputPath)native/MacMonCliUpdateVerifier" Link="MacMonCliUpdateVerifier" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildCliVerifier" BeforeTargets="BeforeBuild" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <MakeDir Directories="$(IntermediateOutputPath)native" />
+    <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../../tools/build-cli-verifier.sh&quot; &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)native/MacMonCliUpdateVerifier&quot; &quot;$(RuntimeIdentifier)&quot;" />
+  </Target>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization/*.json" LogicalName="MacMon.Cli.TerminalLocalization.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../MacMon/Localization/*.json" LogicalName="MacMon.Cli.Localization.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="MacMon.Hosts.Tests" />
     <PackageReference Include="MonCore.Terminal" Version="[0.1.0-preview.4-macos.2]" />
     <ProjectReference Include="../MacMon.Runtime/MacMon.Runtime.csproj" />

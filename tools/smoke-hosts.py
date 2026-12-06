@@ -54,8 +54,8 @@ def main():
         completed = subprocess.run([str(cli), 'jobs', '--format', 'csv', '--top', '1'], cwd=directory,
                                    capture_output=True, text=True, timeout=30)
         rows = list(csv.DictReader(io.StringIO(completed.stdout)))
-        assert completed.returncode == 0 and rows[0]['query_freshness'] == 'onDemand'
-        print('CLI CSV on-demand acquisition metadata: passed')
+        assert completed.returncode == 0 and rows[0]['query_freshness'] == 'recentObservation'
+        print('CLI CSV windowed jobs acquisition metadata: passed')
         destination = Path(directory) / 'preserved.csv'
         destination.write_text('preserved destination')
         missing_export = subprocess.run([str(cli), 'export', '--file', str(Path(directory) / 'missing-history.gz'),

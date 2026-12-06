@@ -71,7 +71,7 @@ messages in server mode. EOF on stdin shuts down the server.
 | `process` | Required `--pid PID`; optional paired `--expected-start-token TOKEN --expected-domain UnixMicroseconds` |
 | `connections` | `--top 0..1000` (0 is All), optional PID/expected identity, `--include-endpoints`, `--filter`, `--sort pid\|name` |
 | `usage` | `--duration 1..60`, `--top 0..1000` (0 is All), `--sort cpu-time\|io\|processes\|last-active`, `--filter TEXT` |
-| `jobs` | `--top 0..1000` (0 is All), `--filter TEXT` |
+| `jobs` | `--duration 1..60`, `--top 0..1000`, `--filter TEXT`, `--sort cpu\|memory\|io\|name`, `--status all\|running\|stopped`, `--workers` |
 | `hardware` | No further options |
 | `sample` | `--duration 1..60`, `--interval 1..10` dividing duration; optional PID/expected identity |
 | `devices` | Discover disk, interface and GPU IDs plus the requested and observed selections |
@@ -79,7 +79,7 @@ messages in server mode. EOF on stdin shuts down the server.
 | `traffic` | `--duration 1..60` (default 5), `--top 0..1000` (0 is All), `--sort receive\|send\|received\|sent`, `--filter`, optional PID/expected identity; enables native traffic |
 
 Usage and sample default to five seconds. Process lists default to 20 rows;
-connections/jobs default to 50. CLI live lists accept All (0) or 1–1000 rows;
+connections default to 50; jobs default to 20. Watch defaults to Top 10. CLI live lists accept All (0) or 1–1000 rows;
 MCP retains its separate 1–200 response bounds. Snapshot/process, Connections,
 Usage and Traffic queries also accept `--apps-only`. Filters are limited to 256 characters. Expected
 tokens are opaque canonical positive decimal strings, never converted from
@@ -141,7 +141,7 @@ dotnet run --project src/MacMon.Cli -c Release -- export --source incident --fil
 
 `export` reads the entire bounded committed GUI checkpoint by default. Select
 `--source history|incident`; an incident requires an absolute `--file`. Choose
-`--kind resources|processes` and a required `.csv` `--output` (relative or absolute,
+`--kind resources|processes|usage|jobs|connections|traffic` and a required `.csv` `--output` (relative or absolute,
 existing parent folder). Optional paired `--start-utc`/`--end-utc` select an inclusive
 start/exclusive end of at most 24 hours. Without an interval, every retained
 observation is exported; query paging/top/filter/grouping limits are not applied.
@@ -563,14 +563,11 @@ In watch's Processes tab, `P` pins/unpins the selected individual lifetime or
 executable group and `N` toggles pinned-only mode. `watch --pinned-only` selects
 that mode on startup. Pinned rows have a `*` prefix and stay in insertion order
 before the remaining sorted rows, independent of search. `--top` bounds unpinned
-process rows; pins are additional, so every saved pin remains reachable. Jobs use the same extra-pin rule; other
-tabs use a total row limit. Pins are limited to 256 across process modes and job labels; switching `G` keeps their separate lists. Jobs P/N pin exact labels in the
+process rows; pins are additional, so every saved pin remains reachable. Jobs and Connections/Traffic use the same extra-pin rule; other tabs use a total row limit. Pins are limited to 256 across process modes and job labels; switching `G` keeps their separate lists. Jobs P/N pin exact labels in the
 caller's current bootstrap context, independently of process pins; they do not
 assert that a label in another context is the same job lifetime.
 
-Individual pins use the full Unix-microsecond lifetime identity plus the originating
-boot UUID. Reused PIDs, different domains and another boot never satisfy the old
-pin. Group pins follow exact case-sensitive executable paths across watch sessions;
+Individual and group pins follow exact case-sensitive executable paths when available. Every matching current lifetime remains visible. Without a readable path, individual pins use the full Unix-microsecond lifetime identity plus the originating boot UUID; reused PIDs never satisfy that lifetime pin. Group pins follow exact case-sensitive executable paths across watch sessions;
 unreadable-path groups retain boot-scoped lifetime matching. Public host-local
 group IDs are resolved again from current observations, rather than persisted as
 executable identities. If the boot UUID is unavailable, a unique watch-session
@@ -586,18 +583,15 @@ Watch loads and saves **CLI-only** view preferences at
 `~/Library/Application Support/MacMon/Cli/preferences.json`. `--settings PATH`
 chooses another `.json` file; relative paths are accepted. It restores active tab,
 per-tab search, row count, App only and Pinned only controls, grouping, color
-choice, independent sorts, Job status/worker controls and process/group/job pins. Explicit flags override saved
+choice, independent sorts, Job status/worker controls, traffic activation/period and process/group/job/connection pins. Explicit flags override saved
 values, including false boolean values and an empty search, for that invocation.
 Only controls subsequently changed through the keyboard are saved. Selection, display
-pause, endpoint disclosure, device selections, sensor/traffic activation and GUI
-settings are not persisted. Restoring a saved Traffic tab shows its disabled state
-unless this invocation explicitly requests traffic collection.
+pause, endpoint/path disclosure, device selections, sensor activation and GUI settings are not persisted. Fresh preferences leave traffic disabled. A deliberate saved traffic choice is restored independently of the selected tab; `--traffic false` explicitly disables it for one invocation.
 
 Keyboard changes save after a short debounce and are flushed after terminal
 restoration on Q/Escape, Ctrl+C (exit 130), or a rendering failure. Failed saves
 show a status warning and retry with increasing delays; an abrupt kill can lose
-changes still pending during the debounce/retry window. `--no-save` skips both
-loading and writing and uses built-in defaults plus explicit flags. Noninteractive
+changes still pending during the debounce/retry window. `--no-save` loads preferences but disables writing. `--no-settings` skips loading and writing, using built-in defaults plus explicit flags. Noninteractive
 queries and MCP do not load this file, so scripts keep explicit query behavior.
 Redirected or unsupported-terminal watch attempts do not create a preference file.
 
@@ -929,6 +923,55 @@ traffic periods/toggling, resizing, saved-control/pin restoration, recording dur
 pause, Q and Ctrl+C with screen/cursor restoration. All settings and recordings
 used disposable explicit destinations. Intel/macOS 15 execution and official
 signing/notarization remain separate acceptance gates.
+
+## Remaining CLI parity workflows — December 6, 2026
+
+Watch uses WinMon's titanium header, blue selected tabs/rows, cyan key hints, green enabled indicators, gold pinned Jobs, semantic warning colors and neutral panel borders. Resource names sit in rounded panel borders; narrow terminals retain totals and native units. Help and full details scroll. Changing terminal width reveals the active sort column again. Display pause keeps collection, recording and hardware refresh running.
+
+Connections and Traffic group exact executable paths, retain unknown owners by lifetime, and support application filters, executable pins and six sorts. R selects since-start, 1, 5 or 30-minute totals on either tab. Partial periods and missing segment baselines remain explicit. Details include observed process identity/start time and optional `--include-paths`. Current native footprint, file count and nice readings are separately timestamped and never substituted into historical samples.
+
+Additional commands:
+
+```sh
+MacMon.Cli jobs --duration 5 --workers --status running --sort cpu --format json
+MacMon.Cli settings set --top 10 --network true --traffic-seconds 300
+MacMon.Cli history investigate --cli --peak --metric Cpu --format json
+MacMon.Cli incident inspect /absolute/capture.mmincident --peak --format json
+MacMon.Cli incident compare /absolute/first.mmincident /absolute/second.mmincident --format json
+MacMon.Cli incident record --output /absolute/app.mmincident --metric ApplicationCpu --target Safari --threshold 25 --duration 60
+MacMon.Cli incident watch /absolute/existing-folder --metric Cpu --threshold 80 --for 10 --keep 20 --maximum-seconds 3600
+MacMon.Cli crashes --days 7 --format json
+MacMon.Cli update check --format json
+MacMon.Cli update install --download-directory /absolute/existing-folder
+MacMon.Cli --language fr watch
+```
+
+Targeted recording supports ProcessCpu, ApplicationCpu/Memory/Network and JobCpu/Memory/Network. CPU is machine-capacity percent, memory is resident MiB, and network is observed decimal Mbps; network requires `--traffic`. Process targets bind full lifetime identity, application names resolve to one exact executable path, and job labels are verified in the caller's bootstrap context. Job thresholds describe the direct host; `jobs --workers` is an explicitly separate observed-descendant sum. Continuous watching binds its target before repeated captures, supports count/deadline/cooldown limits and prunes only owned, unchanged completed captures. Ctrl+C ends with 130.
+
+Inspection accepts `--at UTC` (nearest retained sample within two seconds), `--index N`, or `--peak`, with before/during/after windows and started/stopped process evidence. Public outputs omit private target paths. Crash recurrence groups native signatures and reports coverage, counts and versions without raw report text or paths.
+
+All six saved export kinds use retained evidence. CLI recordings write bounded, private digest-correlated `.cli-evidence.json.gz` companions for Jobs, Connections and Traffic. Keep the companion beside its recording. Standard GUI investigation companions also supply retained connection/traffic observations when available. An absent kind returns unavailable and preserves an existing export; valid empty observed kinds emit metadata. Missing counters stay unavailable. Endpoints require explicit recording and export opt-in. Usage is derived only from saved intervals and retains incomplete coverage.
+
+`--language` selects localized watch labels and keyboard help from all ten product languages; command/option identifiers stay English. Human numeric output uses the selected culture, while JSON, CSV and stored identifiers remain invariant. `settings set` changes CLI preferences without collection; `--no-settings` is the isolation option for scripts.
+
+Official CLI archives carry a build-time trusted update key. Checks verify signed, bounded metadata and installs download a length/checksum-verified portable ZIP; close sessions and extract it to complete installation. Development builds without a trusted key return unavailable. `tools/package-cli-release.sh` signs and notarizes CLI assets before publication; official credentials and physical Intel/macOS 15 acceptance remain release gates.
+
+### Completed CLI parity verification — December 6, 2026
+
+The solution builds without warnings. Full verification passed 987 macOS tests
+(one reported skip), 176 host tests, dual-architecture native syntax checks and
+the localization audit. After the final release-publisher integration, all 17
+tooling tests passed, including required CLI asset completeness and archive
+integrity. Final host tests also passed with preserved native Jobs identity and
+context fields. The terminal color preview was rendered and inspected.
+
+Published self-contained arm64 hosts passed source-free CLI/MCP regression and
+bounded/threshold recording smokes. The completed CLI smoke passed continuous
+capture, owned-file retention, peak/nearest inspection, comparison and all six
+saved export kinds; the bundled Ed25519 verifier accepted RFC8032 and rejected
+altered bytes. Real-PTY coverage checks views, pins, grouping, search, sorting,
+pause, resize, persisted preferences, recording and screen/cursor restoration.
+All acceptance files and settings used disposable explicit destinations.
 
 ## Next slices
 

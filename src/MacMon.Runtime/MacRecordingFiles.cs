@@ -46,6 +46,31 @@ internal static class MacRecordingFiles
         catch (FileNotFoundException) { return null; }
     }
 
+    internal static async Task CommitIncidentAsync(string path, MonCore.Monitoring.IncidentRecording recording, MacCliEvidenceBuffer evidence,
+        bool overwrite, string? expectedRevision, CancellationToken token)
+    {
+        var directory = Path.Combine(Path.GetDirectoryName(path)!, ".macmon-incident-" + Guid.NewGuid().ToString("N"));
+        PrivateDirectory(directory);
+        try
+        {
+            var file = Path.Combine(directory, Path.GetFileName(path));
+            await Task.Run(() => recording.Save(file, overwrite: false), token);
+            var digest = Revision(file)!; var sidecar = file + MacCliEvidence.Suffix;
+            await MacCliEvidence.WriteAsync(sidecar, evidence.Snapshot(digest, recording.Observations.Select(frame => frame.Sample).ToArray()), token);
+            foreach (var staged in new[] { file, sidecar })
+            {
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(staged, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                using var flush = new FileStream(staged, FileMode.Open, FileAccess.ReadWrite, FileShare.None); flush.Flush(true);
+            }
+            token.ThrowIfCancellationRequested(); CheckDestination(path, overwrite); CheckDestination(path + MacCliEvidence.Suffix, true);
+            if (Revision(path) != expectedRevision) throw new IOException("Recording changed during collection.");
+            // Publication has no cancellation point between these renames. Digest mismatch makes an orphan sidecar unusable if the source rename fails.
+            File.Move(sidecar, path + MacCliEvidence.Suffix, true);
+            File.Move(file, path, overwrite);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
     /// <summary>Encode inside a private directory, then publish only a complete private file.</summary>
     internal static async Task<string> CommitAsync(string path, bool overwrite, Func<string, Task> encode, CancellationToken token,
         string? expectedRevision = null, bool checkRevision = false)
