@@ -1,4 +1,4 @@
-"""Exercise read-only native CLI and MCP hosts from a directory outside the checkout."""
+"""Exercise native CLI and MCP monitoring/opt-in recording hosts from a directory outside the checkout."""
 import argparse
 import csv
 import io
@@ -105,7 +105,7 @@ def main():
             process.stdin.write(json.dumps(dict(jsonrpc='2.0', id=identifier, method=method, params=params)) + '\n')
             process.stdin.flush()
             while True:
-                line = lines.get(timeout=25)
+                line = lines.get(timeout=40)
                 if line is None:
                     raise RuntimeError('MCP closed stdout: ' + ''.join(errors))
                 message = json.loads(line)  # Any non-protocol stdout fails this smoke.
@@ -125,9 +125,12 @@ def main():
                         'get_hardware_info', 'get_usage', 'list_jobs', 'sample_performance', 'get_usage_history',
                         'get_resource_trends', 'list_incident_bundles', 'read_incident_bundle', 'get_monitored_devices',
                         'get_hardware_sensors', 'get_process_network_traffic', 'get_detailed_history',
-                        'get_historical_events', 'diagnose_system'}
+                        'get_historical_events', 'diagnose_system', 'get_recorder_status',
+                        'get_resource_trend_summary', 'get_performance_history', 'record_incident',
+                        'compare_incident_bundles', 'start_incident_watch', 'get_incident_watch_status', 'stop_incident_watch'}
             assert {tool['name'] for tool in tools} == expected
-            assert all(tool['annotations']['readOnlyHint'] and tool['outputSchema'] for tool in tools)
+            assert all(tool['annotations']['readOnlyHint'] == (tool['name'] not in
+                       {'record_incident', 'start_incident_watch', 'stop_incident_watch'}) and tool['outputSchema'] for tool in tools)
             for identifier, name in enumerate(['get_system_snapshot', 'list_processes', 'get_network_connections',
                                                'get_hardware_info', 'get_usage', 'list_jobs', 'sample_performance'], 3):
                 arguments = {'durationSeconds': 1} if name == 'sample_performance' else {}
@@ -202,6 +205,79 @@ def main():
                 disabled = request(identifier, 'tools/call', dict(name=name, arguments={}))['structuredContent']
                 assert disabled['status'] == 'disabled' and disabled['freshness'] == 'notRequested'
             print('MCP devices and disabled opt-in contracts: passed')
+            minute_end = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+            for identifier, name, arguments in [
+                (50, 'get_recorder_status', dict(filePath=missing + '.json.gz')),
+                (51, 'get_resource_trend_summary', dict(metrics=['Cpu', 'Gpu'],
+                     startUtc=(minute_end - timedelta(hours=1)).isoformat(), endUtc=minute_end.isoformat(), filePath=missing + '.json.gz')),
+            ]:
+                report = request(identifier, 'tools/call', dict(name=name, arguments=arguments))['structuredContent']
+                assert report['status'] == 'unavailable' and report['freshness'] == 'historical', name
+            retained = request(52, 'tools/call', dict(name='get_performance_history', arguments={}))['structuredContent']
+            assert retained['status'] == 'ok' and retained['data']['points']
+            assert len(retained['data']['points']) <= 120
+            incident_file = Path(directory) / 'mcp-capture.mmincident'
+            recorded = request(53, 'tools/call', dict(name='record_incident', arguments=dict(filePath=str(incident_file), durationSeconds=1)))['structuredContent']
+            assert recorded['status'] == 'ok' and incident_file.exists()
+            assert str(Path(directory)) not in json.dumps(recorded)
+            preserved = incident_file.read_bytes()
+            duplicate = request(54, 'tools/call', dict(name='record_incident', arguments=dict(filePath=str(incident_file), durationSeconds=1)))['structuredContent']
+            assert duplicate['status'] == 'unavailable' and incident_file.read_bytes() == preserved
+            second_file = Path(directory) / 'mcp-second.mmincident'
+            second_file.write_bytes(preserved)
+            compared = request(55, 'tools/call', dict(name='compare_incident_bundles', arguments=dict(firstPath=str(incident_file), secondPath=str(second_file))))['structuredContent']
+            assert compared['status'] == 'ok' and compared['data']['peakChange'] == 0
+            started = request(56, 'tools/call', dict(name='start_incident_watch', arguments=dict(folder=directory, metric='Cpu', threshold=100, holdSeconds=1, maximumSeconds=30)))['structuredContent']
+            assert started['status'] == 'ok' and started['data']['status'] == 'running'
+            state = request(57, 'tools/call', dict(name='get_incident_watch_status', arguments={}))['structuredContent']
+            assert state['data']['status'] == 'running' and directory not in json.dumps(state)
+            stopped = request(58, 'tools/call', dict(name='stop_incident_watch', arguments={}))['structuredContent']
+            assert stopped['data']['status'] == 'stopped' and stopped['data']['savedCount'] == 0
+            print('MCP recorder status, summaries, retained history, recording, comparison and session watch lifecycle: passed')
+            for identifier, metric, target, unit in [
+                (60, 'ProcessCpu', str(process.pid), 'percentOfMachineCapacity'),
+                (61, 'ApplicationMemory', str(mcp), 'residentMiB'),
+            ]:
+                scoped_file = Path(directory) / (metric + '.mmincident')
+                arguments = dict(filePath=str(scoped_file), metric=metric, target=target, threshold=0,
+                                 holdSeconds=1, durationSeconds=5)
+                if metric == 'ProcessCpu':
+                    arguments.update(expectedStartToken=identity['startToken'], expectedDomain=identity['domain'])
+                scoped = request(identifier, 'tools/call', dict(name='record_incident', arguments=arguments))['structuredContent']
+                assert scoped['status'] == 'ok' and scoped_file.exists(), (metric, scoped)
+                assert scoped['data']['metric'] == metric and scoped['data']['unit'] == unit
+                assert directory not in json.dumps(scoped)
+                print(f'MCP native {metric} capture, units and target privacy: passed')
+            scoped_invalid = request(62, 'tools/call', dict(name='record_incident', arguments=dict(
+                filePath=str(Path(directory) / 'no-traffic.mmincident'), metric='ApplicationNetwork', target=str(mcp), threshold=1)))['structuredContent']
+            assert scoped_invalid['status'] == 'invalidInput'
+            jobs_report = request(63, 'tools/call', dict(name='list_jobs', arguments=dict(limit=200)))['structuredContent']
+            native_jobs = [job for job in jobs_report['data']['jobs'] if job['identity'] is not None]
+            assert native_jobs, 'No verified caller-context job available for native watch smoke'
+            native_jobs.sort(key=lambda job: not any(name in job['label'] for name in ('cfprefsd', 'distnoted', '.lsd')))
+            job_file = Path(directory) / 'native-job-memory.mmincident'
+            job_capture = request(67, 'tools/call', dict(name='record_incident', arguments=dict(
+                filePath=str(job_file), metric='JobMemory', target=native_jobs[0]['label'], threshold=0,
+                holdSeconds=6, durationSeconds=12)))['structuredContent']
+            assert job_capture['status'] == 'ok' and job_file.exists(), job_capture
+            assert job_capture['data']['metric'] == 'JobMemory' and job_capture['data']['unit'] == 'residentMiB'
+            assert native_jobs[0]['label'] not in json.dumps(job_capture)
+            print('MCP native launchd host capture across inventory refresh: passed')
+            job_watch = request(64, 'tools/call', dict(name='start_incident_watch', arguments=dict(
+                folder=directory, metric='JobMemory', target=native_jobs[0]['label'], threshold=1048576,
+                holdSeconds=1, maximumSeconds=30)))['structuredContent']
+            assert job_watch['status'] == 'ok' and job_watch['data']['status'] == 'running'
+            # Give asynchronous preparation time to bind the native bootstrap context.
+            import time
+            time.sleep(2)
+            job_status = request(65, 'tools/call', dict(name='get_incident_watch_status', arguments={}))['structuredContent']
+            assert job_status['data']['status'] == 'running' and job_status['data']['savedCount'] == 0
+            assert directory not in json.dumps(job_status) and native_jobs[0]['label'] not in json.dumps(job_status)
+            job_stop = request(66, 'tools/call', dict(name='stop_incident_watch', arguments={}))['structuredContent']
+            assert job_stop['data']['status'] == 'stopped' and job_stop['data']['savedCount'] == 0
+            print('MCP native launchd job rule, session state, stop and target privacy: passed')
+            shutdown_watch = request(59, 'tools/call', dict(name='start_incident_watch', arguments=dict(folder=directory, metric='Cpu', threshold=100, holdSeconds=1, maximumSeconds=30)))['structuredContent']
+            assert shutdown_watch['data']['status'] == 'running'
             process.stdin.close()
             assert process.wait(timeout=10) == 0
             while not lines.empty():

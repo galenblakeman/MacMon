@@ -76,25 +76,31 @@ public sealed partial class MacArchives
         {
             var archive = await LoadTrendsAsync(path, token);
             token.ThrowIfCancellationRequested();
-            var saved = archive.Snapshot();
-            var peakOnly = ResourceTrendArchive.IsThermal(selected);
-            var matches = saved.Buckets.Where(bucket => bucket.StartUtc >= start && bucket.StartUtc < end &&
-                bucket.Values.ContainsKey(selected)).Select(bucket => (bucket.StartUtc, Value: bucket.Values[selected])).ToArray();
-            var readable = matches.Where(point => point.Value.Average.HasValue).ToArray();
-            var observed = readable.Sum(point => point.Value.ObservedSeconds);
-            var changed = matches.Any(point => point.Value.Break == ResourceTrendBreak.ResourceChanged) ||
-                readable.Select(point => point.Value.DeviceId).Distinct(StringComparer.Ordinal).Skip(1).Any();
-            var peak = readable.OrderByDescending(point => point.Value.Maximum).ThenByDescending(point => point.StartUtc)
-                .Select(point => TrendPoint(point.StartUtc, point.Value, peakOnly)).FirstOrDefault();
-            var page = matches.Where(point => point.StartUtc < cursor).TakeLast(limit + 1).ToArray();
-            var points = page.TakeLast(limit).Select(point => TrendPoint(point.StartUtc, point.Value, peakOnly)).ToArray();
-            return Historical(observed > 0 ? "ok" : "notObserved", new MacResourceTrends(selected.ToString(), Unit(selected),
-                peakOnly ? "minutePeak" : "weightedAverage", start, end, saved.Buckets.FirstOrDefault()?.StartUtc,
-                saved.Buckets.LastOrDefault()?.StartUtc, observed, Math.Clamp(observed / (hours * 3600d), 0, 1),
-                observed > 0 && !changed && !peakOnly ? readable.Sum(point => point.Value.WeightedSum) / observed : null,
-                changed, peak, page.Length > limit ? points[0].MinuteUtc : null, points), points.Length,
-                page.Length > limit, gap: observed == 0);
+            var result = ProjectTrends(archive.Snapshot(), selected, start, end, cursor, limit);
+            return Historical(result.ObservedSeconds > 0 ? "ok" : "notObserved", result, result.Points.Count,
+                result.NextBeforeUtc.HasValue, gap: result.ObservedSeconds == 0);
         }, token);
+    }
+
+    private static MacResourceTrends ProjectTrends(ResourceTrendArchiveState saved, ResourceTrendMetric selected,
+        DateTimeOffset start, DateTimeOffset end, DateTimeOffset cursor, int limit)
+    {
+        var peakOnly = ResourceTrendArchive.IsThermal(selected);
+        var matches = saved.Buckets.Where(bucket => bucket.StartUtc >= start && bucket.StartUtc < end &&
+            bucket.Values.ContainsKey(selected)).Select(bucket => (bucket.StartUtc, Value: bucket.Values[selected])).ToArray();
+        var readable = matches.Where(point => point.Value.Average.HasValue).ToArray();
+        var observed = readable.Sum(point => point.Value.ObservedSeconds);
+        var changed = matches.Any(point => point.Value.Break == ResourceTrendBreak.ResourceChanged) ||
+            readable.Select(point => point.Value.DeviceId).Distinct(StringComparer.Ordinal).Skip(1).Any();
+        var peak = readable.OrderByDescending(point => point.Value.Maximum).ThenByDescending(point => point.StartUtc)
+            .Select(point => TrendPoint(point.StartUtc, point.Value, peakOnly)).FirstOrDefault();
+        var page = matches.Where(point => point.StartUtc < cursor).TakeLast(limit + 1).ToArray();
+        var points = page.TakeLast(limit).Select(point => TrendPoint(point.StartUtc, point.Value, peakOnly)).ToArray();
+        return new MacResourceTrends(selected.ToString(), Unit(selected),
+            peakOnly ? "minutePeak" : "weightedAverage", start, end, saved.Buckets.FirstOrDefault()?.StartUtc,
+            saved.Buckets.LastOrDefault()?.StartUtc, observed, Math.Clamp(observed / (end - start).TotalSeconds, 0, 1),
+            observed > 0 && !changed && !peakOnly ? readable.Sum(point => point.Value.WeightedSum) / observed : null,
+            changed, peak, page.Length > limit ? points[0].MinuteUtc : null, points);
     }
 
     public Task<MacResult> ListIncidentsAsync(string? folder, int limit, CancellationToken token)
@@ -190,12 +196,16 @@ public sealed partial class MacArchives
     private static MacResult Historical(string status, object? data = null, int count = 0, bool truncated = false,
         bool gap = false) => new(null, data, status, count, truncated, Historical: true, Freshness: "historical", IsGap: gap);
 
-    private static async Task<ResourceTrendArchive> LoadTrendsAsync(string path, CancellationToken token)
+    private static async Task<ResourceTrendArchive> LoadTrendsAsync(string path, CancellationToken token) =>
+        (await LoadTrendSnapshotAsync(path, token)).Archive;
+
+    private static async Task<(ResourceTrendArchive Archive, DateTimeOffset Written)> LoadTrendSnapshotAsync(string path, CancellationToken token)
     {
         // One opened committed file: atomic GUI replacement cannot mix versions or turn disappearance into empty data.
         await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
             8192, FileOptions.Asynchronous | FileOptions.SequentialScan);
         if (file.Length is <= 0 or > ResourceTrendArchive.MaximumFileBytes) throw new InvalidDataException("Invalid trend size.");
+        var written = new DateTimeOffset(File.GetLastWriteTimeUtc(file.SafeFileHandle));
         await using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using var decoded = new MemoryStream();
         var buffer = new byte[8192];
@@ -207,8 +217,8 @@ public sealed partial class MacArchives
             await decoded.WriteAsync(buffer.AsMemory(0, count), token);
         }
         decoded.Position = 0;
-        return ResourceTrendArchive.Restore(await JsonSerializer.DeserializeAsync<ResourceTrendArchiveState>(decoded,
-            cancellationToken: token) ?? throw new InvalidDataException("Empty trend archive."));
+        return (ResourceTrendArchive.Restore(await JsonSerializer.DeserializeAsync<ResourceTrendArchiveState>(decoded,
+            cancellationToken: token) ?? throw new InvalidDataException("Empty trend archive.")), written);
     }
 
     private static void ValidatePage(string filter, int limit, int maximum)

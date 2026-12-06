@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 if (args is ["--help"] or ["-h"])
 {
-    Console.WriteLine("MacMon MCP: read-only stdio monitoring. Options: --disk ID|auto --disk2 ID|none --interface ID|auto --gpu ID|auto --sensors --traffic. Configuration is fixed for this server process; no GUI preferences are changed.");
+    Console.WriteLine("MacMon MCP: stdio monitoring and opt-in incident recording. Options: --disk ID|auto --disk2 ID|none --interface ID|auto --gpu ID|auto --sensors --traffic. Configuration is fixed for this server process; no GUI preferences are changed.");
     return 0;
 }
 MacMonitorOptions options;
@@ -18,8 +18,10 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings {
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
-builder.Services.AddSingleton(_ => new MacMonitor(options));
-builder.Services.AddSingleton<MacTools>();
-builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<MacTools>();
+await using var monitor = new MacMonitor(options);
+await using var tools = new MacTools(monitor);
+builder.Services.AddSingleton(monitor);
+builder.Services.AddSingleton(tools);
+builder.Services.AddMcpServer().WithStdioServerTransport().WithTools(tools);
 await builder.Build().RunAsync();
 return 0;

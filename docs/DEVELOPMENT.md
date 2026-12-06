@@ -6,6 +6,21 @@ opt-in hardware sensors and source-owned per-app traffic. CLI also includes six-
 CSV exports, targeted/continuous incident recording, crash recurrence, localized
 terminal help and signed portable CLI updates. Recording preserves native lifetime,
 bootstrap-context and measurement semantics; historical queries remain read-only.
+
+MCP includes explicit incident recording, session-scoped background watches,
+saved-incident comparison,
+recorder status, retained session history and multi-metric trend summaries.
+Archive queries never start sampling or acquire GUI writer ownership; capture
+uses the existing bounded runtime recorder and private atomic file publication.
+Tool registration uses one explicit instance to preserve watch state across calls.
+Scoped recording shares `MacCaptureTarget` between CLI/runtime and MCP: process CPU
+pins a lifetime; app CPU/resident-memory/network sums use exact executable or bundle
+matching; launchd rules use fresh unique verified direct hosts and a pinned bootstrap
+context. Watch preparation freezes process/app/context selection across captures.
+Native trigger metadata preserves scoped targets while the timeline resource header
+remains compatible with the incident codec. Network rules require explicit traffic
+opt-in and join current traffic by lifetime plus executable path. Public responses
+omit targets and include native units.
 See [CLI and MCP development](CLI-MCP.md) for the readiness review, package bootstrap,
 commands, runtime boundaries and verification. Earlier dated notes below that defer
 CLI/MCP describe their original milestone.

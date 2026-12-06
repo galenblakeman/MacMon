@@ -351,6 +351,95 @@ public sealed class ArchiveTests
         Assert.That(seen, Has.Count.EqualTo(240));
     }
 
+    [Test]
+    public async Task MultiMetricSummaryUsesWholeWindowAndPreservesUnsupportedCoverage()
+    {
+        await SaveTrends(3);
+        var archives = new MacArchives(_folder);
+        var result = await archives.TrendSummaryAsync(["Cpu", "MemoryBytes"], Start.AddMinutes(-57), Start.AddMinutes(3), null, default);
+        var summary = (MacTrendSummary)result.Data!;
+        var cpu = summary.Metrics[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Status, Is.EqualTo("ok"));
+            Assert.That(cpu.ObservedSeconds, Is.EqualTo(180));
+            Assert.That(cpu.WeightedAverage, Is.EqualTo(130d / 3).Within(.0001));
+            Assert.That(cpu.Peak!.Peak, Is.EqualTo(90));
+            Assert.That(cpu.Points, Is.Empty);
+            Assert.That(cpu.NextBeforeUtc, Is.Null);
+            Assert.That(summary.Metrics[1].ObservedSeconds, Is.Zero);
+            Assert.That(summary.Metrics[1].WeightedAverage, Is.Null);
+        });
+        await using var monitor = Monitor();
+        var response = await new MacTools(monitor).GetResourceTrendSummary(["Cpu"], summary.SinceUtc, summary.UntilUtc);
+        Assert.That(response.StructuredContent!.Value.GetProperty("freshness").GetString(), Is.EqualTo("historical"));
+        Assert.That(response.StructuredContent.Value.GetRawText(), Does.Not.Contain(_folder));
+    }
+
+    [Test]
+    public async Task RecorderStatusReadsCommittedArchiveWithoutSamplingOrWriting()
+    {
+        await SaveTrends(3);
+        var file = Path.Combine(_folder, "resource-trends.json.gz"); var bytes = File.ReadAllBytes(file);
+        var now = Start.AddMinutes(4);
+        var archives = new MacArchives(_folder, new FixedClock(now));
+        var result = (MacRecorderStatus)(await archives.RecorderStatusAsync(null, default)).Data!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.RetainedFirstMinuteUtc, Is.EqualTo(Start));
+            Assert.That(result.LastObservedMinuteUtc, Is.EqualTo(Start.AddMinutes(2)));
+            Assert.That(result.HasRecentObservations, Is.True);
+            Assert.That(result.SecondsSinceLastObservedMinute, Is.EqualTo(60));
+            Assert.That(result.LastHourCpuCoverage, Is.EqualTo(.05));
+            Assert.That(result.ArchiveLastWriteUtc, Is.EqualTo(new DateTimeOffset(File.GetLastWriteTimeUtc(file))));
+            Assert.That(File.ReadAllBytes(file), Is.EqualTo(bytes));
+        });
+        var stale = (MacRecorderStatus)(await new MacArchives(_folder, new FixedClock(now.AddHours(1))).RecorderStatusAsync(null, default)).Data!;
+        Assert.That(stale.HasRecentObservations, Is.False);
+        Assert.That(stale.LastHourCpuCoverage, Is.Zero);
+        await using var monitor = Monitor();
+        Assert.That((await new MacTools(monitor).GetRecorderStatus()).StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("ok"));
+    }
+
+    [Test]
+    public async Task SummaryAndStatusPreserveMissingOrMalformedArchivesAndRejectInvalidWindows()
+    {
+        await using var monitor = Monitor(); var tools = new MacTools(monitor);
+        foreach (var query in new[] {
+            tools.GetResourceTrendSummary([], Start, Start.AddHours(1)),
+            tools.GetResourceTrendSummary(["Cpu", "cpu"], Start, Start.AddHours(1)),
+            tools.GetResourceTrendSummary(["PagingReadsPerSecond"], Start, Start.AddHours(1)),
+            tools.GetResourceTrendSummary(["0"], Start, Start.AddHours(1)),
+            tools.GetResourceTrendSummary(["Cpu"], Start.AddSeconds(1), Start.AddHours(1)),
+            tools.GetResourceTrendSummary(["Cpu"], Start, Start.AddMinutes(90)),
+            tools.GetRecorderStatus("relative.gz") })
+            Assert.That((await query).StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
+        Assert.That((await tools.GetRecorderStatus()).StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(Directory.GetFiles(_folder), Is.Empty);
+        var path = Path.Combine(_folder, "resource-trends.json.gz"); File.WriteAllText(path, "invalid saved evidence");
+        Assert.That((await tools.GetResourceTrendSummary(["Cpu"], Start, Start.AddHours(1))).StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(File.ReadAllText(path), Is.EqualTo("invalid saved evidence"));
+    }
+
+    [Test]
+    public async Task IncidentComparisonReturnsNumericEvidenceWithoutPrivateAttribution()
+    {
+        var first = SaveIncident(); var second = Path.Combine(_folder, "second.mmincident");
+        File.Copy(first, second);
+        await using var monitor = Monitor(); var tools = new MacTools(monitor);
+        var response = (await tools.CompareIncidentBundles(first, second)).StructuredContent!.Value;
+        Assert.That(response.GetProperty("status").GetString(), Is.EqualTo("ok"));
+        Assert.That(response.GetProperty("data").GetProperty("peakChange").GetDouble(), Is.Zero);
+        Assert.That(response.GetRawText(), Does.Not.Contain(_folder).And.Not.Contain("private/path").And.Not.Contain("secret event"));
+        Assert.That((await tools.CompareIncidentBundles(first, first)).StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
+        Assert.That((await tools.CompareIncidentBundles(first, second, "ApplicationCpu")).StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     private MacMonitor Monitor() => new(() => throw new InvalidOperationException("Historical reads must not sample"),
         _ => throw new NotSupportedException(), _ => throw new NotSupportedException(), archives: new(_folder));
 

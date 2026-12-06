@@ -8,7 +8,7 @@ using MonCore.Mcp;
 namespace MacMon.Mcp;
 
 [McpServerToolType]
-public sealed partial class MacTools(MacMonitor monitor)
+public sealed partial class MacTools(MacMonitor monitor) : IAsyncDisposable
 {
     public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web);
 
@@ -99,6 +99,8 @@ public sealed partial class MacTools(MacMonitor monitor)
             MacConnections c when c.Connections.Count > 0 => c with { Connections = c.Connections.Take(c.Connections.Count / 2).ToArray() },
             MacJobs j when j.Jobs.Count > 0 => j with { Jobs = j.Jobs.Take(j.Jobs.Count / 2).ToArray(), Truncated = true },
             MacUsage u when u.Apps.Count > 0 => u with { Apps = u.Apps.Take(u.Apps.Count / 2).ToArray() },
+            MacSessionHistory h when h.Points.Count > 0 => TrimSessionHistory(h),
+            MacTrendSummary s when s.Metrics.Count > 0 => s with { Metrics = s.Metrics.Take(s.Metrics.Count / 2).ToArray() },
             MacPerformance p when p.Trend.Length > 0 => p with { Trend = p.Trend.Take(p.Trend.Length / 2).ToArray() },
             MacArchivedUsage u when u.Apps.Count > 0 => u with { Apps = u.Apps.Take(u.Apps.Count / 2).ToArray() },
             MacResourceTrends t when t.Points.Count > 1 => TrimTrends(t),
@@ -115,11 +117,22 @@ public sealed partial class MacTools(MacMonitor monitor)
         };
         var count = data switch
         { IReadOnlyList<MacProcess> p => p.Count, MacConnections c => c.Connections.Count, MacJobs j => j.Jobs.Count,
+            MacSessionHistory h => h.Points.Count, MacTrendSummary s => s.Metrics.Count,
             MacUsage u => u.Apps.Count, MacPerformance p => p.Trend.Length, MacArchivedUsage u => u.Apps.Count,
             MacResourceTrends t => t.Points.Count, MacIncidentList l => l.Files.Count, MacIncident i => i.Points.Count,
             MacTraffic t => t.Processes.Count, MacDetailedHistory h => h.Points.Count, MacHistoricalEvents e => e.Events.Count,
             MacDiagnosis d => d.Measurements.Count + d.Events.Count, MacDevices d => d.Disks.Count + d.Interfaces.Count + d.Gpus.Count, _ => 0 };
         return data is null ? null : response with { Data = data, Truncated = true, ReturnedCount = count };
+    }
+
+    private static MacSessionHistory? TrimSessionHistory(MacSessionHistory history)
+    {
+        // Keep all retained timestamps: first reduce contributors uniformly, then let the budget
+        // fall back to an explicit unavailable result if even empty points cannot fit.
+        if (!history.Points.Any(point => point.Processes.Count > 0)) return null;
+        return history with { Points = history.Points.Select(point => point with
+            { Processes = point.Processes.Take(point.Processes.Count / 2).ToArray(),
+                ProcessesTruncated = point.ProcessesTruncated || point.Processes.Count > 0 }).ToArray() };
     }
 
     private static MacDetailedHistory? TrimHistory(MacDetailedHistory history)

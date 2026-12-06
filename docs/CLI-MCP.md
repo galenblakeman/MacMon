@@ -30,6 +30,8 @@ complete-result 256 KiB budget. Native code remains in `MonCore.MacOS`.
 None of these projects references the Avalonia application.
 
 Monitoring and saved-evidence queries are read-only and independent of the GUI.
+MCP also exposes opt-in incident recording and a bounded session watcher; these
+write only new files at explicit caller-selected destinations.
 CLI export/record writes explicitly chosen files; watch/settings write CLI-specific preferences, with separate opt-in CLI recording directories. These commands do not open GUI settings,
 write restart history, reset GUI Usage, or install helpers/services. Each running
 host observes its own Usage while sampling; MCP stops collection after the shared
@@ -650,7 +652,101 @@ flag; they share that server's one collector and its idle/shutdown lifecycle.
 Traffic observations share the four bounded sampling slots with performance
 observations and return `busy` when all slots are occupied.
 
-All are annotated read-only and return schema-1 diagnostic envelopes. Supported
+The catalog now contains 26 tools. The additional native historical evidence and
+diagnosis tools are `get_detailed_history`, `get_historical_events`, and
+`diagnose_system`. Eight parity additions follow WinMon `f1c020c`:
+
+| Tool | Contract |
+| --- | --- |
+| `get_recorder_status` | Reads the committed trend archive's retained bounds, last observed minute, file write time and CPU coverage over the previous complete hour. Optional absolute `filePath`. `hasRecentObservations` means an observed minute ended within two minutes; it does not prove the GUI is running. Missing/malformed archives return `unavailable`. |
+| `get_resource_trend_summary` | `metrics`: 1–16 distinct supported Mac trend names; minute-aligned `startUtc` inclusive / `endUtc` exclusive spanning 1–168 whole hours. Reads one committed snapshot for every metric; returns whole-window coverage, weighted averages, peaks and target changes without minute pages. Thermal values retain peak semantics; mixed targets have no combined average. Optional absolute `filePath`. |
+| `get_performance_history` | Reads this MCP process's last 120 frames without starting sampling or extending the idle timeout. `seconds`: 1–120, `top`: 1–20; sorts cpu/memory/io/threads. Optional exact lifetime filtering requires all of `pid`, `expectedStartToken`, `expectedDomain` and bypasses rankings. Retains resource observations with empty process rows when the target was absent. Gaps and retained/requested bounds are explicit. |
+| `record_incident` | Required absolute new `.mmincident` `filePath`, existing parent; never overwrites. `metric` is a supported Mac system or scoped capture metric (see below). Without `threshold`, `durationSeconds` is 1–300 and selection is the observed resource peak. With a threshold, duration is a 1–3600 second trigger deadline; `holdSeconds` is 1–300, no greater than duration. Saves a 30-second lead-in and up to 15-second follow-up, subject to observed coverage/budgets. No trigger returns `notTriggered` without an incident. Cancellation discards incomplete captures. |
+| `compare_incident_bundles` | Two distinct absolute Mac incident paths. Optional common `metric`, required when saved selections differ. Reports observed arithmetic averages, peaks, gaps and adjacent ten-second windows around each selection. Deltas are second minus first; process lifetimes are never joined across recordings. |
+| `start_incident_watch` | Starts one background threshold watch for this MCP session in an explicit existing absolute `folder`, with system `metric`, `threshold`, `holdSeconds` (1–300), `maximumSeconds` (1–3600, including follow-up) and `maxCaptures` (1–20). Never overwrites or prunes. Stops at deadline/count; incomplete post-trigger captures are discarded. |
+| `get_incident_watch_status` | Reads idle/running/completed/stopped/unavailable state, saved count, last filename and start time. Does not sample or reveal the output folder. |
+| `stop_incident_watch` | Cancels and awaits the session watcher, discarding incomplete captures and preserving completed files. Server shutdown also cancels and awaits it. |
+
+Only `record_incident`, `start_incident_watch` and `stop_incident_watch` are
+annotated as mutations; all other tools are read-only. Recording saves private
+executable attribution and any already-enabled process traffic locally, excluding
+socket endpoints and active probes. Agree on the destination before recording and
+review files before sharing. Responses return only the filename and public capture
+metadata. The watcher survives separate tool calls because tools are registered
+against one explicitly constructed instance; it ends when the MCP process ends.
+It holds a shared sampling lease while observing. Direct captures serialize with
+one another; observations and watcher captures share the four runtime slots.
+Scoped process, application and launchd job rules use the native contracts below.
+Windows capture-report formats are not exposed as Mac equivalents. Mac launchd
+inventory and native events retain their own APIs and scope. Official installer/update integrations remain distribution
+work, rather than diagnostic MCP tools.
+
+### Scoped incident rules
+
+`record_incident` and `start_incident_watch` accept `target` with these metrics.
+Every scoped rule requires an explicit `threshold`; normal hold/deadline and
+pre/post capture limits apply.
+
+| Metric | Target and measurement |
+| --- | --- |
+| `ProcessCpu` | Canonical positive PID text. CPU is percent of total machine capacity, 0–100. The first observation pins its full UnixMicroseconds lifetime. Optional paired `expectedStartToken` / `expectedDomain` rejects a stale selection. An absent initial PID returns `notObserved`; a reused PID never inherits the target. Background watches preserve the initial pin across all captures. |
+| `ApplicationCpu` | Exact executable path, exact `.app` path, or exact case-sensitive public process/app name resolving to one executable path. Sums observed matching CPU percentages as percent of machine capacity. |
+| `ApplicationMemory` | Same matching. Sums resident bytes in MiB; this can count shared pages more than once. No private-commit or physical-footprint substitution. |
+| `ApplicationNetwork` | Same matching. Maximum of summed receive and summed send rates, decimal Mbps, across all interfaces. Requires server `--traffic`; observations must join full lifetime plus executable path, using current segments and readable rates. |
+| `JobCpu` | Exact launchd label in the caller's bootstrap context. Verified direct host CPU, percent of machine capacity. |
+| `JobMemory` | Same verified host, resident MiB. |
+| `JobNetwork` | Same verified host, decimal Mbps as above; requires `--traffic`. |
+
+App matching uses exact paths, without Windows case folding. A `.app` selector
+includes executable paths under that bundle's `Contents/MacOS/`; other nested
+helpers, workers and reparented descendants are not automatically attributed.
+A name matching multiple executable paths contributes no reading; use an explicit
+path to resolve ambiguity. Once resolved, an executable-name target stays bound
+to that exact path, including across background watch captures. Groups include
+observed members only. Missing member readings and compacted observations stay
+unavailable rather than contributing fabricated zero.
+
+Job rules require a unique label and unique host PID with native verified lifetime
+identity matching the current process observation. Inventories refresh roughly
+every five seconds; readings require an available, complete inventory less than
+15 seconds old and not later than the observation. Reported PIDs alone, shared
+hosts, stale/unknown inventories and changed bootstrap contexts do not contribute.
+A label can follow a verified replacement host in the same context, but a lifetime
+change resets the sustained hold. Watch context binding includes the native reader
+context identifier and reported UID/manager; it is not a machine-wide launchd domain
+identifier. Job workers are deliberately excluded. Inventory refresh uses the last
+fresh snapshot valid at each sample, so a newly completed poll never supplies future
+evidence to an older sample or resets an otherwise valid long hold.
+
+Gaps, missing readings, collection errors, changed target identities and traffic
+session changes reset a sustained run. CPU thresholds follow MCP's machine-capacity
+units; they are not the desktop GUI's one-core-equivalent targeted thresholds.
+Resident thresholds range from 0 to 1,048,576 MiB and network thresholds from 0
+to 100,000 Mbps. Network rules do not enable traffic themselves or use socket
+endpoints. A missing rate remains unavailable; an observed zero is valid.
+
+Saved incidents keep the exact private target, native trigger metric and any pinned
+host lifetime. To preserve compatibility with desktop incident rendering, scoped CPU
+trigger thresholds/peaks are serialized in the existing one-core-equivalent units
+by multiplying by the recording Mac's logical processor count. Public rule inputs,
+responses and saved comparisons remain machine-capacity percentages, recomputed
+from retained process readings; no remote-machine CPU-count conversion is needed. Their timeline header uses the compatible CPU/memory/network resource
+metric; readers and comparisons recover the scoped metric from trigger metadata.
+Saved scoped comparisons use each recording's own target/lifetime and traffic,
+without joining identities across files. Public recording and comparison responses
+include an explicit unit and omit target paths, job labels and private identities;
+watch status also omits them. No GUI capture rule or launchd job is modified.
+
+For example, `record_incident` can receive:
+
+```json
+{"filePath":"/absolute/new.mmincident","metric":"ApplicationMemory","target":"/Applications/Example.app","threshold":512,"holdSeconds":5,"durationSeconds":60}
+```
+
+A background rule can receive `metric: "JobMemory"`, `target: "com.example.worker"`,
+`threshold: 256`, `holdSeconds: 10` and an explicit existing output `folder`.
+
+All tools return schema-1 diagnostic envelopes. Supported
 sorts, bounds, measurement semantics and identity parameters are described in tool
 discovery. Invalid arguments, busy native readers and identity mismatch have
 explicit statuses. Stale live readings are withheld; completed observations may
@@ -924,6 +1020,28 @@ pause, Q and Ctrl+C with screen/cursor restoration. All settings and recordings
 used disposable explicit destinations. Intel/macOS 15 execution and official
 signing/notarization remain separate acceptance gates.
 
+### MCP parity and session investigations — December 6, 2026
+
+Compared against the freshly pulled WinMon `f1c020c`. MacMon MCP now exposes 26
+tools, adding native incident recording, recorder status, retained session history,
+multi-metric trend summaries, incident comparison and watch start/status/stop.
+The 147 host tests pass, including private new-file publication, no-trigger and
+cancellation behavior, peak selection, PID reuse, response-budget contributor
+trimming without losing history timestamps, archive coverage, invalid inputs,
+comparison privacy and watch deadline/count/stop/disposal behavior.
+`bash tools/verify.sh` passed with a zero-warning solution build, 987 macOS tests
+(one reported skip), all 147 host tests, all 15 tooling tests, dual-architecture
+native syntax checks and the localization audit.
+
+Self-contained arm64 development hosts publish successfully. The native CLI/MCP
+regression smoke passes discovery of all 26 tools, mutation annotations, real
+record/read/compare, existing-file preservation, retained history, missing archive
+semantics, watch state across separate stdio requests and EOF shutdown with an
+active watcher. This milestone originally covered system-resource rules; scoped
+Mac process/app/job rules are described above and in the later acceptance note.
+Physical Intel/macOS 15 and official signing/notarization acceptance remain
+separate gates.
+
 ## Remaining CLI parity workflows — December 6, 2026
 
 Watch uses WinMon's titanium header, blue selected tabs/rows, cyan key hints, green enabled indicators, gold pinned Jobs, semantic warning colors and neutral panel borders. Resource names sit in rounded panel borders; narrow terminals retain totals and native units. Help and full details scroll. Changing terminal width reveals the active sort column again. Display pause keeps collection, recording and hardware refresh running.
@@ -973,8 +1091,40 @@ altered bytes. Real-PTY coverage checks views, pins, grouping, search, sorting,
 pause, resize, persisted preferences, recording and screen/cursor restoration.
 All acceptance files and settings used disposable explicit destinations.
 
+### Scoped MCP incident capture — December 6, 2026
+
+`record_incident` and `start_incident_watch` now accept ProcessCpu,
+ApplicationCpu/Memory/Network and JobCpu/Memory/Network targets. Process pins and
+resolved app paths persist across watch captures. Job attribution requires unique
+verified native hosts, fresh caller-context inventory and unchanged context
+identity, including reported UID/manager. Workers are excluded. Inventory refresh
+uses the previous valid snapshot for earlier samples, preserving holds longer
+than the refresh interval without using future evidence.
+
+Tests cover PID reuse and expected identity, absent initial PIDs, ambiguous names,
+exact-case executable/bundle membership, missing/duplicate resident readings,
+full-lifetime/current-path traffic joins, traffic session changes, stale/future and
+shared job hosts, job restarts and bootstrap-manager changes. All seven scoped
+metrics produce readable incidents and frozen comparisons without private target
+exposure. Saved scoped CPU triggers retain the desktop's one-core unit convention;
+public inputs/readings remain percentages of machine capacity.
+
+Verification includes zero-warning builds, the full 987-test macOS pass (one
+reported skip), all 17 tooling tests, native syntax/localization checks and a final
+178-test host pass with the hold-across-refresh regression.
+
+Published self-contained arm64 hosts passed the complete 26-tool CLI/MCP native
+regression smoke. Real captures covered ProcessCpu with expected lifetime,
+ApplicationMemory with an exact executable path, and JobMemory for a verified
+native launchd host with a six-second hold spanning an inventory refresh. Public
+units and target omission, traffic opt-in rejection, job watch state/stop, active
+watch EOF shutdown and enabled sensor/traffic behavior all passed. Temporary
+explicit destinations were used; no job control or GUI configuration changes were
+performed. Physical Intel/macOS 15 and official distribution acceptance remain
+separate gates.
+
 ## Next slices
 
 1. Complete distribution signing/notarization and additional physical Intel/macOS
    acceptance. CLI collection, recording and saved-evidence workflows are implemented;
-   historical query and MCP interfaces remain read-only.
+   historical queries remain read-only; MCP incident recording is explicitly opt-in.
