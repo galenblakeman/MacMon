@@ -1,9 +1,13 @@
 """Exercise watch navigation, resize, Q and Ctrl+C in a real macOS PTY."""
 import argparse
+import json
+import subprocess
+import tempfile
 import errno
 import fcntl
 import os
 import pty
+import re
 import select
 import signal
 import struct
@@ -12,12 +16,16 @@ import time
 from pathlib import Path
 
 
-def run(executable, interrupt=False):
+def run(executable, interrupt=False, settings=None, restore=False):
     pid, master = pty.fork()
     if pid == 0:
         os.environ['TERM'] = 'xterm-256color'
         os.environ['NO_COLOR'] = '1'
-        os.execv(str(executable), [str(executable), 'watch', '--top', '50', '--no-color', '--sensors', '--traffic'])
+        args = [str(executable), 'watch', '--no-color', '--sensors', '--traffic']
+        args += ['--settings', str(settings)] if settings is not None else ['--no-save']
+        if not restore:
+            args += ['--top', '50']
+        os.execv(str(executable), args)
     transcript = bytearray()
     reaped = False
 
@@ -29,7 +37,9 @@ def run(executable, interrupt=False):
         deadline = time.monotonic() + timeout
         while text.encode() not in transcript[start:]:
             if time.monotonic() >= deadline:
-                raise AssertionError(f'Watch did not display {text!r}')
+                plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', transcript.decode('utf-8', errors='replace'))
+                pin_status = re.findall(r'Pins [^\r\n]*', plain)[-2:]
+                raise AssertionError(f'Watch did not display {text!r}; recent pin status: {pin_status!r}')
             if select.select([master], [], [], 0.1)[0]:
                 try:
                     data = os.read(master, 65536)
@@ -49,9 +59,20 @@ def run(executable, interrupt=False):
     try:
         resize(28, 100)
         expect('LIVE')
-        if not interrupt:
-            key(b's', 'Sort memory')
+        if restore:
+            expect('Specification')
+            key(b'1', 'Sort memory')
+            expect('Pins 1')
             key(b'g', 'grouped')
+            expect('Pins 1')
+            os.write(master, b'q')
+        elif not interrupt:
+            key(b's', 'Sort memory')
+            key(b'p', 'Pins 1')
+            key(b'n', 'pinned only on')
+            key(b'n', 'pinned only off')
+            key(b'g', 'grouped')
+            key(b'p', 'Pins 1')
             key(b'g', 'individual')
             key(b'/dotnet\r', 'Filter dotnet')
             key(b' ', 'DISPLAY PAUSED')
@@ -90,7 +111,7 @@ def run(executable, interrupt=False):
         assert os.waitstatus_to_exitcode(status) == (130 if interrupt else 0), status
         assert b'\x1b[?1049h' in transcript and b'\x1b[?1049l' in transcript, 'Alternate screen not restored'
         assert b'\x1b[?25h' in transcript, 'Cursor not restored'
-        print('Watch Ctrl+C and restoration: passed' if interrupt else 'Watch views, grouping, search, sort, pause, resize, Q and restoration: passed')
+        print('Watch saved preference/pin restoration: passed' if restore else 'Watch Ctrl+C, saved preferences and restoration: passed' if interrupt else 'Watch views, pins, grouping, search, sort, pause, resize, Q and restoration: passed')
     finally:
         if not reaped:
             os.kill(pid, signal.SIGKILL)
@@ -102,8 +123,30 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--cli', type=Path, required=True)
     args = parser.parse_args()
-    run(args.cli.resolve())
-    run(args.cli.resolve(), interrupt=True)
+    with tempfile.TemporaryDirectory(prefix='MacMon CLI preferences smoke ') as directory:
+        settings = Path(directory) / 'preferences.json'
+        run(args.cli.resolve(), settings=settings)
+        saved = json.loads(settings.read_text())
+        assert saved['version'] == 1 and saved['identityPolicy'] == 'exact-paths'
+        assert saved['tab'] == 'hardware' and saved['processSort'] == 'memory' and saved['filter'] == 'dotnet'
+        assert len(saved['pins']) == 2 and {pin['grouped'] for pin in saved['pins']} == {False, True}
+        assert settings.stat().st_mode & 0o777 == 0o600
+        run(args.cli.resolve(), settings=settings, restore=True)
+        cancellation = Path(directory) / 'cancel.json'
+        run(args.cli.resolve(), interrupt=True, settings=cancellation)
+        assert json.loads(cancellation.read_text())['top'] == 50
+        show = subprocess.run([str(args.cli.resolve()), 'settings', 'show', '--settings', str(settings), '--format', 'json'],
+                              capture_output=True, text=True, timeout=10, check=True)
+        public = json.loads(show.stdout)
+        assert len(public['data']['pins']) == 2
+        assert all('key' not in pin and 'bootScope' not in pin for pin in public['data']['pins'])
+        before = settings.read_bytes()
+        subprocess.run([str(args.cli.resolve()), 'settings', 'reset', '--settings', str(settings), '--format', 'json'],
+                       capture_output=True, text=True, timeout=10, check=True)
+        assert json.loads(settings.read_text())['pins'] == []
+        backups = list(Path(directory).glob('preferences.json.backup-*'))
+        assert len(backups) == 1 and backups[0].read_bytes() == before
+        print('CLI settings show/reset, private file modes and backup preservation: passed')
 
 
 if __name__ == '__main__':

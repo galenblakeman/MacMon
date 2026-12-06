@@ -13,7 +13,7 @@ public static class CliCommand
     {
         output ??= Console.Out; error ??= Console.Error;
         createMonitor ??= () => new MacMonitor();
-        var root = new RootCommand("MacMon read-only macOS monitoring. Null readings are unavailable; CPU uses total machine capacity.");
+        var root = new RootCommand("MacMon macOS monitoring. Null readings are unavailable; CPU uses total machine capacity. Watch preferences are CLI-only.");
         root.Add(InteractiveWatch.CreateCommand(createMonitor, output, error, runWatch));
         foreach (var name in new[] { "snapshot", "processes", "process", "connections", "usage", "jobs", "hardware", "sample", "devices", "sensors", "traffic" })
         {
@@ -74,6 +74,7 @@ public static class CliCommand
         ArchiveCommands.Add(root, createMonitor, output, error);
         EvidenceCommands.Add(root, createMonitor, output, error);
         ExportCommand.Add(root, createMonitor, output, error);
+        SettingsCommand.Add(root, output, error);
         return root;
     }
 

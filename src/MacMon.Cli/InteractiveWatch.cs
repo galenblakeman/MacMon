@@ -15,14 +15,18 @@ public static class InteractiveWatch
     internal static Command CreateCommand(Func<MacMonitor> createMonitor, TextWriter output, TextWriter error,
         Func<WatchOptions, CancellationToken, Task<int>>? runWatch)
     {
-        var command = new Command("watch", "Interactive read-only monitor; requires a terminal. Press ? for keys.");
+        var command = new Command("watch", "Interactive monitor with CLI-only saved views and pins; requires a terminal. Press ? for keys.");
         var monitoring = new MonitoringOptions(command);
-        var top = TerminalCommandSupport.Count("--top", "Maximum rows per tab", 20, 1, 200);
+        var top = TerminalCommandSupport.Count("--top", "Maximum unpinned process rows; other tabs use a total row limit", 20, 1, 200);
         var sort = new Option<string>("--sort") { DefaultValueFactory = _ => "auto", Description = "Initial sort for Processes or Usage" };
         sort.AcceptOnlyFromAmong("auto", "cpu", "memory", "io", "threads", "cpu-time", "processes", "last-active", "receive", "send", "received", "sent");
         var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Initial public name/PID filter" };
         var tab = new Option<string>("--tab") { DefaultValueFactory = _ => "processes" };
         tab.AcceptOnlyFromAmong(WatchState.Tabs);
+        var settingsPath = new Option<string?>("--settings") { Description = "CLI-only preferences .json path; defaults to MacMon/Cli/preferences.json" };
+        var noSave = new Option<bool>("--no-save") { Description = "Use defaults plus explicit flags without reading or writing preferences" };
+        var pinnedOnly = new Option<bool>("--pinned-only") { Description = "Show only process/group pins" };
+        command.Add(settingsPath); command.Add(noSave); command.Add(pinnedOnly);
         var group = new Option<bool>("--group") { Description = "Initially group the Processes view by exact executable path" };
         command.Add(group);
         var noColor = new Option<bool>("--no-color");
@@ -30,18 +34,34 @@ public static class InteractiveWatch
         command.Add(top); command.Add(sort); command.Add(filter); command.Add(tab); command.Add(noColor); command.Add(endpoints);
         TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>
         {
+            var store = parsed.GetValue(noSave) ? null : new CliSettingsStore(parsed.GetValue(settingsPath));
+            var loaded = store?.Load(); var saved = loaded?.Preferences ?? new CliPreferences();
+            if (loaded is { Writable: false }) await error.WriteLineAsync("CLI preferences unavailable or invalid; original preserved and saving disabled. Use settings reset to replace them with a backup.");
+            bool Explicit(Option option) => parsed.GetResult(option) is { Implicit: false };
+            T Pick<T>(Option<T> option, T value) => Explicit(option) ? parsed.GetValue(option)! : value;
+            var activeTab = Pick(tab, saved.Tab);
+            var initialSort = Pick(sort, loaded?.Status == "ok" ? activeTab switch
+                { "processes" => saved.ProcessSort, "usage" => saved.UsageSort, "traffic" => saved.TrafficSort, _ => "auto" } : "auto");
+            if (Explicit(sort) && initialSort == "auto") initialSort = activeTab switch
+                { "processes" => "cpu", "usage" => "cpu-time", "traffic" => "receive", _ => "auto" };
             var configuration = monitoring.Read(parsed);
-            if (parsed.GetValue(tab) == "traffic") configuration = configuration with { Traffic = true };
-            var options = new WatchOptions(parsed.GetValue(top), parsed.GetValue(sort)!, parsed.GetValue(filter)!,
-                parsed.GetValue(tab)!, parsed.GetValue(noColor), parsed.GetValue(endpoints), configuration == new MacMonitorOptions() ? null : configuration, parsed.GetValue(group));
-            _ = new WatchState(options);
-            return runWatch is not null ? await runWatch(options, token) : await RunAsync(options, createMonitor, output, error, token);
+            // Restoring a view must not silently activate an optional provider.
+            if (Explicit(tab) && activeTab == "traffic") configuration = configuration with { Traffic = true };
+            var options = new WatchOptions(Pick(top, saved.Top), initialSort, Pick(filter, saved.Filter),
+                activeTab, Pick(noColor, saved.NoColor), parsed.GetValue(endpoints), configuration == new MacMonitorOptions() ? null : configuration,
+                Pick(group, saved.Grouped), Pick(pinnedOnly, saved.PinnedOnly));
+            _ = new WatchState(options, saved);
+            return runWatch is not null ? await runWatch(options, token) :
+                await RunConfiguredAsync(options, createMonitor, output, error, token, store, loaded);
         }, _ => "MacMon watch failed. Check --help and the selected tab's sort options.");
         return command;
     }
 
-    public static async Task<int> RunAsync(WatchOptions options, Func<MacMonitor> createMonitor,
-        TextWriter output, TextWriter error, CancellationToken token)
+    public static Task<int> RunAsync(WatchOptions options, Func<MacMonitor> createMonitor,
+        TextWriter output, TextWriter error, CancellationToken token) => RunConfiguredAsync(options, createMonitor, output, error, token, null, null);
+
+    private static async Task<int> RunConfiguredAsync(WatchOptions options, Func<MacMonitor> createMonitor,
+        TextWriter output, TextWriter error, CancellationToken token, CliSettingsStore? store, CliSettingsSnapshot? loaded)
     {
         // Return control so System.CommandLine can install signal cancellation before the synchronous input loop.
         await Task.Yield();
@@ -67,7 +87,7 @@ public static class InteractiveWatch
         monitor.Configure(options.Monitoring ?? new());
         await using var lease = await monitor.Runtime.AcquireAsync(token);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var state = new WatchState(options);
+        var state = new WatchState(options, loaded?.Preferences);
         var view = new WatchView(monitor, state, options.IncludeEndpoints);
         try
         {
@@ -78,8 +98,16 @@ public static class InteractiveWatch
         }
         finally
         {
-            await stop.CancelAsync();
-            await view.FinishAsync();
+            try { await stop.CancelAsync(); await view.FinishAsync(); }
+            finally
+            {
+                if (store is not null && loaded is { Writable: true })
+                {
+                    try { var saved = state.CapturePreferences(); await Task.Run(() => store.Save(saved, loaded)); }
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
+                    { await error.WriteLineAsync("CLI preferences were not saved; the existing file is preserved. Check the settings path, size or another watch session."); }
+                }
+            }
         }
         token.ThrowIfCancellationRequested();
         return 0;
@@ -94,7 +122,7 @@ public static class InteractiveWatch
         var query = HeadlessQueries.ListProcesses(history.Select(frame => frame.Frame.Full).ToArray(),
             MacMonitor.ParseSort(sort), filter, 0, ProcessIdentityPolicy.ExactPaths);
         return query.Processes.Where(process => currentIdentities.Contains(process.Identity))
-            .Take(top).Select(MacProcess.From).ToArray();
+            .Take(top == 0 ? int.MaxValue : top).Select(MacProcess.From).ToArray();
     }
 
     internal static ConnectionObservationQueryResult Connections(PublishedFrame current, string filter, int top)
@@ -188,6 +216,7 @@ public static class InteractiveWatch
             var report = Adapt(BuildTable(current, live), width);
             var pageSize = PageSize(height);
             state.SetTable(report, pageSize);
+            report = state.Table;
             var table = new Table().Border(TableBorder.Simple).Expand();
             table.AddColumn("");
             foreach (var column in report.Columns) table.AddColumn(new TableColumn(new Text(column)).NoWrap());
@@ -216,7 +245,7 @@ public static class InteractiveWatch
                 new Text(TerminalText.Fit(features, width)),
                 new Text(TerminalText.Fit(filter, width)), table,
                 new Text(TerminalText.Fit(report.Note, width)),
-                new Text(TerminalText.Fit("Tab views · / search · S sort · G group · ↑↓ PgUp/PgDn · Space pause · R refresh · ? help · Q quit", width))
+                new Text(TerminalText.Fit("Tab views · / search · S sort · G group · P pin · N pinned · ↑↓ PgUp/PgDn · Space pause · R refresh · ? help · Q quit", width))
             });
         }
 
@@ -233,7 +262,13 @@ public static class InteractiveWatch
                 return CliCommand.Table(jobs with { Jobs = selected }, _jobs.Status) with
                     { Note = $"Caller's bootstrap context only · {(stale ? "STALE" : "observed " + jobs.ObservedAtUtc.ToLocalTime().ToString("T"))} · {(jobs.Truncated ? "more matches than row limit" : "no job controls")}" };
             }
-            if (current is null || !live && !state.Paused) return CliCommand.Table(null, current is null ? "Warming up…" : "Live readings unavailable (stale)");
+            if (current is null || !live && !state.Paused)
+            {
+                var unavailable = current is null ? "Warming up…" : "Live readings unavailable (stale)";
+                if (state.Tab == "processes")
+                    return CliCommand.Table(state.Grouped ? new MacGroupedProcesses("", []) : Array.Empty<MacProcess>(), "unavailable") with { Note = unavailable };
+                return CliCommand.Table(null, unavailable);
+            }
             if (state.Tab == "traffic")
             {
                 if (!monitor.Options.Traffic) return CliCommand.Table(null, "Traffic disabled · start watch --traffic or --tab traffic");
@@ -245,14 +280,26 @@ public static class InteractiveWatch
                 if (state.Grouped)
                 {
                     var groups = monitor.ProjectProcessGroups(_history.Select(frame => frame.Frame.Full).ToArray(), current.Frame.Full,
-                        state.ProcessSort, state.Filter, state.Top);
-                    return CliCommand.Table(groups.Data, groups.Status);
+                        state.ProcessSort, "", state.Top, includeAll: true);
+                    var members = current.Frame.Full.Processes.GroupBy(monitor.ProcessGroupId)
+                        .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
+                    var table = CliCommand.Table(groups.Data, groups.Status);
+                    state.SetProcessSearch(members.ToDictionary(pair => pair.Key, pair => pair.Value.SelectMany(process =>
+                        new[] { MacText.Safe(process.Name), process.ProcessId.ToString(CultureInfo.InvariantCulture) }).ToArray(), StringComparer.Ordinal));
+                    return table with { Rows = table.Rows.Select(row => row with { Grouped = true,
+                        PinIdentity = ProcessIdentityPolicy.ExactPaths.ExecutableKey(members[row.Key][0]),
+                        PinName = row.Cells[0] }).ToArray() };
                 }
-                var processes = Processes(_history, current, state.ProcessSort, state.Filter, state.Top);
-                var table = CliCommand.Table(processes, "ok");
-                return table with { Rows = table.Rows.Select((row, i) => row with
-                    { Key = $"{processes[i].Identity.Domain}:{processes[i].Identity.Pid}:{processes[i].Identity.StartToken}" }).ToArray(),
-                    Note = "CPU/I/O: observed 5-second averages · resident bytes · unavailable — · arrow follows process lifetime" };
+                var processes = Processes(_history, current, state.ProcessSort, "", 0);
+                var report = CliCommand.Table(processes, "ok");
+                var processRows = report.Rows.Select((row, i) => row with
+                { Key = $"{processes[i].Identity.Domain}:{processes[i].Identity.Pid}:{processes[i].Identity.StartToken}",
+                    PinIdentity = $"{processes[i].Identity.Domain}:{processes[i].Identity.Pid}:{processes[i].Identity.StartToken}",
+                    PinName = processes[i].Name }).ToArray();
+                state.SetProcessSearch(processRows.Select((row, index) => (row.Key, Terms: new[] { processes[index].Name,
+                    processes[index].Identity.Pid.ToString(CultureInfo.InvariantCulture) })).ToDictionary(row => row.Key, row => row.Terms, StringComparer.Ordinal));
+                return report with { Rows = processRows,
+                    Note = "CPU/I/O: observed 5-second averages · resident bytes · unavailable — · full lifetime identity" };
             }
             if (state.Tab == "usage")
             {
@@ -294,8 +341,9 @@ public static class InteractiveWatch
         {
             "MacMon watch · keyboard help", "Tab / Shift+Tab or 1–6: switch views", "↑/↓, Page Up/Down, Home/End: select and scroll",
             "/: edit public-name/PID search; Enter applies; Escape cancels", "S: cycle Processes or Usage sort", "Space: pause the display; collection and Usage continue",
-            "G: toggle executable grouping in Processes", "R: refresh jobs/hardware", "Q or Escape: quit (close this help first)", "?: close help", "CPU is machine capacity; memory is resident bytes; disk is estimated I/O activity.",
-            "No settings/history are written. Use --sensors and --traffic to opt in. Endpoints require --include-endpoints."
+            "G: toggle executable grouping in Processes", "P: pin/unpin selected process/group; N: pinned only", "R: refresh jobs/hardware", "Q or Escape: quit (close this help first)", "?: close help", "CPU is machine capacity; memory is resident bytes; disk is estimated I/O activity.",
+            "CLI pins/views save on exit; --no-save ignores preferences. GUI history is not written.",
+            "Sensors/traffic and endpoint disclosure require explicit startup choices."
         }.Select(line => (IRenderable)new Text(TerminalText.Fit(line, width))));
 
         private static string Number(double? number) => number?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";

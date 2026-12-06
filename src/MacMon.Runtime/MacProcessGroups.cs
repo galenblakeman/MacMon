@@ -25,8 +25,11 @@ public sealed partial class MacMonitor
             Data = new MacGroupedSnapshot(MacSystem.From(current.Frame.Full) with { Selection = Options }, (MacGroupedProcesses)result.Data!) };
     }
 
+    public string ProcessGroupId(ProcessUsage process) => Convert.ToHexString(HMACSHA256.HashData(_segmentKey,
+        Encoding.UTF8.GetBytes(ProcessIdentityPolicy.ExactPaths.ExecutableKey(process))));
+
     public MacResult ProjectProcessGroups(IReadOnlyList<MonitorSample> history, MonitorSample current,
-        string sort, string filter, int limit)
+        string sort, string filter, int limit, bool includeAll = false)
     {
         Validate(sort, filter, limit);
         var policy = ProcessIdentityPolicy.ExactPaths;
@@ -50,8 +53,9 @@ public sealed partial class MacMonitor
                 process.ProcessId.ToString(CultureInfo.InvariantCulture).Contains(filter, StringComparison.Ordinal)))
             .OrderByDescending(row => sort switch { "memory" => row.Group.ResidentBytes, "io" => row.Group.IoBytesPerSecond,
                 "threads" => row.Group.Threads, _ => row.Group.CpuPercent })
-            .ThenBy(row => row.Group.GroupId, StringComparer.Ordinal).Take(limit + 1).Select(row => row.Group).ToArray();
+            .ThenBy(row => row.Group.GroupId, StringComparer.Ordinal).Take(includeAll ? int.MaxValue : limit + 1).Select(row => row.Group).ToArray();
         return new(null, new MacGroupedProcesses("Exact case-sensitive executable paths; unreadable paths stay separate by lifetime. IDs are host-local and opaque. CPU/I/O are observed window sums; resident memory is a current sum and may double-count shared pages. Unknown resident members make the sum unavailable. I/O can be a partial observed sum. Groups have no actionable PID.",
-            groups.Take(limit).ToArray()), Count: Math.Min(limit, groups.Length), Truncated: groups.Length > limit || groups.Take(limit).Any(group => group.MembersTruncated));
+            groups.Take(includeAll ? int.MaxValue : limit).ToArray()), Count: includeAll ? groups.Length : Math.Min(limit, groups.Length),
+            Truncated: !includeAll && groups.Length > limit || groups.Take(includeAll ? int.MaxValue : limit).Any(group => group.MembersTruncated));
     }
 }

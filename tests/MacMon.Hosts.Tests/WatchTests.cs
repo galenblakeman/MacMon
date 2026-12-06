@@ -19,7 +19,7 @@ public sealed class WatchTests
         var created = false;
         var error = new StringWriter();
         var result = await CliCommand.Create(() => { created = true; throw new InvalidOperationException(); },
-            new StringWriter(), error).Parse(["watch"]).InvokeAsync();
+            new StringWriter(), error).Parse(["watch", "--no-save"]).InvokeAsync();
         Assert.Multiple(() =>
         {
             Assert.That(result, Is.EqualTo(1));
@@ -34,11 +34,11 @@ public sealed class WatchTests
         WatchOptions? observed = null;
         var root = CliCommand.Create(output: new StringWriter(), error: new StringWriter(),
             runWatch: (options, _) => { observed = options; return Task.FromResult(0); });
-        var good = await root.Parse(["watch", "--top", "50", "--tab", "usage", "--sort", "io", "--filter", "worker", "--no-color"]).InvokeAsync();
+        var good = await root.Parse(["watch", "--no-save", "--top", "50", "--tab", "usage", "--sort", "io", "--filter", "worker", "--no-color"]).InvokeAsync();
         Assert.That(good, Is.Zero);
         Assert.That(observed, Is.EqualTo(new WatchOptions(50, "io", "worker", "usage", true)));
         observed = null;
-        var bad = await root.Parse(["watch", "--tab", "jobs", "--sort", "cpu"]).InvokeAsync();
+        var bad = await root.Parse(["watch", "--no-save", "--tab", "jobs", "--sort", "cpu"]).InvokeAsync();
         Assert.Multiple(() => { Assert.That(bad, Is.Not.Zero); Assert.That(observed, Is.Null); });
     }
 

@@ -211,7 +211,7 @@ public sealed class MonitoringTests
         WatchOptions? captured = null;
         var exit = await CliCommand.Create(output: new StringWriter(), error: new StringWriter(),
             runWatch: (options, _) => { captured = options; return Task.FromResult(0); })
-            .Parse(["watch", "--tab", "traffic", "--sort", "sent", "--sensors", "--disk", "disk-a"]).InvokeAsync();
+            .Parse(["watch", "--no-save", "--tab", "traffic", "--sort", "sent", "--sensors", "--disk", "disk-a"]).InvokeAsync();
         Assert.That(exit, Is.Zero);
         Assert.That(captured!.Monitoring!.Traffic, Is.True);
         Assert.That(captured.Monitoring.Sensors, Is.True);

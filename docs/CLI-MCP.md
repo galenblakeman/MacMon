@@ -30,7 +30,7 @@ complete-result 256 KiB budget. Native code remains in `MonCore.MacOS`.
 None of these projects references the Avalonia application.
 
 Monitoring and saved-evidence queries are read-only and independent of the GUI.
-CLI CSV export writes only its explicitly chosen destination. These commands do not open GUI settings,
+CLI CSV export writes its explicitly chosen destination; watch/settings write only CLI-specific preferences. These commands do not open GUI settings,
 write restart history, reset GUI Usage, or install helpers/services. Each running
 host observes its own Usage while sampling; MCP stops collection after the shared
 30-second idle timeout and warms up when a new request arrives. Hardware sensors
@@ -88,8 +88,7 @@ found at the start of the observation.
 CLI JSON uses schema 1, observation metadata, status, row count, truncation and
 `data`. On-demand jobs/hardware include their own acquisition time. Exit zero
 means `ok`; unavailable/mismatched/failed queries exit nonzero, parser errors
-follow System.CommandLine, and cancellation returns 130. Pins and saved preferences are not yet exposed. Grouping and CSV export are
-described below.
+follow System.CommandLine, and cancellation returns 130. Grouping, watch pins, CLI-only saved view preferences and CSV export are described below.
 
 ## CLI grouping and CSV export
 
@@ -111,7 +110,7 @@ stays with its original executable and never supplies the new group's memory.
 
 `watch --group` starts its Processes tab grouped. `G` toggles individual/grouped
 rows on that tab, clearing its selection so an old process identity cannot become
-a group selection. The choice persists across tab switches for this watch session.
+a group selection. The choice persists across tab switches and is saved with CLI watch preferences.
 No GUI preferences are written.
 
 All noninteractive query commands accept `--format csv` in addition to table/JSON.
@@ -378,9 +377,10 @@ dotnet run --project src/MacMon.Cli -c Release -- watch --tab usage --sort io --
 
 `watch` requires an ANSI terminal with interactive stdin and stdout. Redirected
 output is rejected before creating a collector; use `snapshot --format json`
-for scripts. Options are `--top 1..200`, `--tab processes|jobs|connections|usage|hardware`,
+for scripts. Options are `--top 1..200`, `--tab processes|jobs|connections|usage|hardware|traffic`,
 `--filter TEXT`, `--sort auto|cpu|memory|io|threads|cpu-time|processes|last-active|receive|send|received|sent`,
-`--no-color`, `--include-endpoints` and the startup monitoring options above. A
+`--group`, `--pinned-only`, `--settings PATH`, `--no-save`, `--no-color`,
+`--include-endpoints` and the startup monitoring options above. A
 non-auto initial sort must be valid for Processes, Usage or Traffic; Jobs,
 Connections and Hardware use fixed ordering. The sixth tab is Traffic.
 `--tab traffic` opts in to traffic collection; opening that tab with key 6 in a
@@ -389,7 +389,8 @@ default watch shows a disabled notice rather than silently enabling collection.
 The watch session holds one lease on the existing shared headless runtime and
 uses `MonCore.Terminal.TerminalLiveLoop` for bounded input, resize handling,
 alternate-screen rendering and restoration. It does not create a second sampler
-or write preferences/history. The retained publication window remains bounded at
+or write GUI preferences/history. CLI preferences save on exit as described below.
+The retained publication window remains bounded at
 120 frames. Display pause freezes observations while collection and Usage continue.
 Resuming reads the latest publication rather than replaying missed frames.
 
@@ -418,6 +419,8 @@ replaces the view.
 | `/`, Enter, Escape | Edit search, apply, or discard the draft |
 | S | Cycle the Processes, Usage or Traffic sort independently |
 | G | Toggle executable grouping in Processes; clear process selection |
+| P | Pin/unpin the selected process or executable group |
+| N | Toggle pinned-only mode in Processes |
 | Space | Pause/resume displayed observations; collection continues |
 | R | Refresh jobs/hardware |
 | ? | Toggle keyboard help |
@@ -427,6 +430,78 @@ replaces the view.
 The cursor and previous terminal screen are restored on quit, cancellation or
 render failure. `NO_COLOR` and `--no-color` suppress colors; ANSI cursor controls
 are still needed for interactive rendering.
+
+## CLI pins and saved watch preferences
+
+In watch's Processes tab, `P` pins/unpins the selected individual lifetime or
+executable group and `N` toggles pinned-only mode. `watch --pinned-only` selects
+that mode on startup. Pinned rows have a `*` prefix and stay in insertion order
+before the remaining sorted rows, independent of search. `--top` bounds unpinned
+process rows; pins are additional, so every saved pin remains reachable. Other
+tabs retain their existing total row limit. Pins are limited to 256 across both
+process modes; switching `G` keeps their separate lists.
+
+Individual pins use the full Unix-microsecond lifetime identity plus the originating
+boot UUID. Reused PIDs, different domains and another boot never satisfy the old
+pin. Group pins follow exact case-sensitive executable paths across watch sessions;
+unreadable-path groups retain boot-scoped lifetime matching. Public host-local
+group IDs are resolved again from current observations, rather than persisted as
+executable identities. If the boot UUID is unavailable, a unique watch-session
+scope prevents individual/lifetime pins from attaching in another session.
+
+A missing target stays visible as `[not observed]` with unavailable readings;
+previous CPU/memory/I/O values are not replayed. This does not claim that a process
+exited when native coverage is partial. A missing or old-boot pin remains removable
+with `P`. Pausing the display does not weaken lifetime matching. Search editing,
+keyboard help and other tabs do not turn pin keys into hidden mutations.
+
+Watch loads and saves **CLI-only** view preferences at
+`~/Library/Application Support/MacMon/Cli/preferences.json`. `--settings PATH`
+chooses another `.json` file; relative paths are accepted. It restores active tab,
+global search, row count, grouping, pinned-only mode, color choice, independent
+Processes/Usage/Traffic sorts and process/group pins. Explicit flags override saved
+values, including false boolean values and an empty search. Selection, display
+pause, endpoint disclosure, device selections, sensor/traffic activation and GUI
+settings are not persisted. Restoring a saved Traffic tab shows its disabled state
+unless this invocation explicitly requests traffic collection.
+
+Preferences save after terminal restoration on Q/Escape, Ctrl+C (exit 130), or a
+rendering failure after the session starts. They are not autosaved mid-session;
+an abrupt process kill can lose this session's changes. `--no-save` skips both
+loading and writing and uses built-in defaults plus explicit flags. Noninteractive
+queries and MCP do not load this file, so scripts keep explicit query behavior.
+Redirected or unsupported-terminal watch attempts do not create a preference file.
+
+```sh
+dotnet run --project src/MacMon.Cli -c Release -- watch --settings /absolute/cli-view.json
+dotnet run --project src/MacMon.Cli -c Release -- watch --no-save --group
+dotnet run --project src/MacMon.Cli -c Release -- watch --group false --pinned-only false --filter ''
+dotnet run --project src/MacMon.Cli -c Release -- settings show --format json
+dotnet run --project src/MacMon.Cli -c Release -- settings reset --settings /absolute/cli-view.json --format json
+```
+
+`settings show` is read-only, starts no collectors and creates no directories.
+It reports storage state, view preferences, public pin names and binding kinds;
+private executable keys, boot scopes and lifetime tokens are omitted. `settings
+reset` clears CLI views/pins and preserves an existing file in a sibling
+`.backup-<id>` before publishing defaults. Both accept `--settings`, `--format
+table|json` and `--no-color`.
+
+The schema requires version 1 and `exact-paths` identity policy. It validates
+sorts, bounds and canonical identities before restoration and caps files at 1 MiB.
+New settings/backup/lock files use owner-only permissions (0600); newly created
+preference directories use 0700. The private file contains grouped executable
+paths because those bindings must survive a host restart. Invalid, unsupported,
+oversized, inaccessible or symbolic-link files are preserved; watch uses defaults
+and disables saving when it cannot load valid preferences. Reset can recover bounded
+invalid/future files; oversized or symbolic-link files are left untouched.
+
+A short exclusive sibling lock serializes CLI writers, and a content revision
+check refuses a stale session save after another session changes the file. Writes
+flush a private sibling temporary file and replace atomically. Failure reports on
+stderr after terminal restoration and leaves the committed file intact. Lock files
+remain in place for subsequent sessions. No last-writer overwrite or implicit GUI
+preference migration is performed.
 
 ## MCP tools
 
@@ -637,8 +712,36 @@ are exercised by format-valid history and incident fixtures through the actual C
 command action, independently of its paged queries. Physical Intel/macOS 15 and
 official distribution acceptance remain external gates.
 
+### CLI pins and saved preferences acceptance — December 6, 2026
+
+Grouping/CSV commit `e992214` was pushed before this slice. Twenty additional host
+cases cover missing-store reads without directory creation, private permissions,
+round-trip views/pins, invalid/future/foreign-policy/unknown-feature preservation,
+file size and symbolic-link bounds, concurrent/stale/busy writer rejection, reset
+backups, explicit false/empty option precedence, no-save bypass, saved Traffic
+without provider activation, public settings output, pin insertion order and
+selection, missing readings, boot/PID reuse, exact-path/fallback grouping, search
+and help input, independent sorts, canonical identities, pin capacity and visible
+pin rendering beyond search/top/200-group query limits.
+
+`bash tools/verify.sh` passed: zero-warning Release build, 987 Mac tests (one
+skipped), 105 host tests, 15 tooling tests, dual-architecture native syntax checks
+and zero localization errors. After the native terminal check exposed a renderer
+using the table before pin decoration, the final focused suite again passed all
+105 tests with assertions on visible text and selection preservation.
+
+Published self-contained arm64 hosts passed the native CLI/MCP regression smoke,
+including all eighteen MCP tools and prior grouping/CSV/history/diagnosis contracts.
+The final real PTY run passed individual and grouped pins, pinned-only mode, search,
+sorts, grouping, all six views, pause/resume, resize and terminal restoration. A
+second process restored saved views and both pin kinds with newly generated
+host-local group IDs. Ctrl+C exited 130 after saving preferences; settings show
+omitted private bindings and reset preserved the exact previous file in a backup.
+Native files had mode 0600. All persistence acceptance used disposable explicit
+CLI settings paths; no GUI or personal default preferences were changed.
+
 ## Next slices
 
 1. Complete distribution signing/notarization and additional physical Intel/macOS
-   acceptance. Pins, saved preferences and recording workflows remain separate
-   follow-ups; current history and diagnosis interfaces are read-only.
+   acceptance. Recording workflows remain a separate follow-up; current history
+   and diagnosis interfaces are read-only.

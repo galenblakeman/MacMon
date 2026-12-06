@@ -4422,3 +4422,22 @@ Published arm64 native/protocol and watch PTY checks passed, including grouped C
 existing MCP contracts, grouping toggles and terminal restoration. See [CLI/MCP
 contracts and acceptance](CLI-MCP.md) for CSV schemas, export limits and remaining
 distribution/platform gates.
+
+
+## CLI pins and saved preferences — December 6, 2026
+
+After pushing `e992214`, watch adds `P` process/group pins, `N` pinned-only mode,
+boot-scoped lifetime matching, exact-path group restoration and CLI-only view
+preferences. `settings show/reset`, `--settings` and `--no-save` provide inspection,
+backup recovery and isolated sessions. Preferences save after terminal restoration;
+GUI settings and optional collector/disclosure startup choices are not persisted.
+Private bounded files use atomic writes, an exclusive lock and content revision
+checks to preserve invalid/future evidence and concurrent updates.
+
+Full verification passed with zero build warnings, 987 Mac tests (one skipped),
+105 host tests, 15 tooling tests, native syntax checks and clean localization. Final
+focused host tests also passed after fixing visible pin decoration and preserving
+selection. Native arm64 CLI/MCP smoke passed all existing contracts; the real PTY
+accepted visible pins, saved view/pin restoration across host processes, Ctrl+C
+saving, private permissions, reset backups and terminal restoration. Persistence
+checks used disposable explicit files. See [CLI contracts and acceptance](CLI-MCP.md).
