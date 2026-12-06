@@ -26,13 +26,13 @@ internal static class SettingsCommand
                     await output.WriteLineAsync(JsonSerializer.Serialize(new
                     {
                         schemaVersion = 1, source = "MacMon.Cli", status, storageStatus = saved.Status, saved.Writable, backup,
-                        data = new { p.Top, p.Tab, p.Filter, p.Grouped, p.PinnedOnly, p.NoColor, p.ProcessSort, p.UsageSort, p.TrafficSort,
+                        data = new { p.Top, p.Tab, p.Filter, p.Grouped, p.PinnedOnly, p.NoColor, p.ProcessSort, p.UsageSort, p.TrafficSort, p.AppsOnly, p.Views, p.IncludeWorkers, p.JobStatus, p.JobSort, p.ConnectionSort, p.JobPins,
                             pins = p.Pins.Select(pin => new { pin.Name, pin.Grouped, binding = pin.FollowsExecutable ? "executable" : "bootScopedLifetime" }).ToArray() }
                     }, CliSettingsStore.Json));
                 else TerminalTableRenderer.Render(new(["Storage", "Tab", "Top", "Grouped", "Pins"],
                     [new("settings", [saved.Status, p.Tab, p.Top.ToString(System.Globalization.CultureInfo.InvariantCulture), p.Grouped.ToString(),
                         p.Pins.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)], "")],
-                    backup is null ? "CLI-only preferences; private pin keys omitted. Watch saves on exit; --no-save uses defaults and writes nothing." :
+                    backup is null ? "CLI-only preferences; private pin keys omitted. Watch merges debounced control changes and saves on exit; --no-save uses defaults and writes nothing." :
                         "Previous preferences preserved in " + backup), output, parsed.GetValue(noColor));
                 return saved.Writable ? 0 : 1;
             }, _ => "CLI settings operation failed; the existing preferences file is preserved.");

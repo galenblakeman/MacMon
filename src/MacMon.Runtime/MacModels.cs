@@ -55,7 +55,12 @@ public sealed record MacJobs(DateTimeOffset ObservedAtUtc, string Scope, uint? U
     bool Available, IReadOnlyList<MacJob> Jobs, bool Truncated);
 public sealed record MacHardware(DateTimeOffset ObservedAtUtc, string? Model, string? ModelIdentifier,
     string? OsVersion, string? OsBuild, string? Processor, ulong? PhysicalCores, ulong? LogicalCores,
-    ulong? MemoryBytes, object Graphics, object Disks, IReadOnlyList<string> UnavailableSections);
+    ulong? MemoryBytes, object Graphics, object Disks, IReadOnlyList<string> UnavailableSections)
+{
+    public object MemoryModules { get; init; } = Array.Empty<object>();
+    public object Volumes { get; init; } = Array.Empty<object>();
+    public object Networks { get; init; } = Array.Empty<object>();
+}
 public sealed record MacPerformance(DateTimeOffset StartedAtUtc, double ActualDurationSeconds, MacIdentity? Identity,
     bool TargetsChanged, Dictionary<string, MetricSummary> Metrics, PerformanceBucket[] Trend,
     string[] CollectionErrors);

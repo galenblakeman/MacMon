@@ -24,6 +24,8 @@ internal sealed record CliPin(string Id, bool Grouped, string Key, string Name, 
     }
 }
 
+internal sealed record CliViewPreferences(int Top = 20, string Filter = "", bool AppsOnly = false, bool PinnedOnly = false);
+
 internal sealed record CliPreferences
 {
     [JsonRequired] public int Version { get; init; } = 1;
@@ -37,14 +39,26 @@ internal sealed record CliPreferences
     public string ProcessSort { get; init; } = "cpu";
     public string UsageSort { get; init; } = "cpu-time";
     public string TrafficSort { get; init; } = "receive";
+    public bool AppsOnly { get; init; }
+    public bool IncludeWorkers { get; init; }
+    public int JobStatus { get; init; }
+    public string ConnectionSort { get; init; } = "pid";
+    public string JobSort { get; init; } = "cpu";
+    public Dictionary<string, CliViewPreferences> Views { get; init; } = [];
+    public string[] JobPins { get; init; } = [];
     public CliPin[] Pins { get; init; } = [];
 
     internal CliPreferences Validated()
     {
-        if (Version != 1 || IdentityPolicy != "exact-paths" || Top is < 1 or > 200 ||
+        if (Version != 1 || IdentityPolicy != "exact-paths" || Top is < 0 or > 1000 ||
             !WatchState.Tabs.Contains(Tab) || Filter is null || Filter.Length > 256 || MacText.Safe(Filter) != Filter ||
             !WatchState.ProcessSorts.Contains(ProcessSort) || !WatchState.UsageSorts.Contains(UsageSort) || !WatchState.TrafficSorts.Contains(TrafficSort) ||
             Pins is null || Pins.Length > 256) throw new InvalidDataException("Invalid or unsupported CLI preferences.");
+        if (ConnectionSort is not ("pid" or "name") || JobStatus is < 0 or > 2 || JobSort is not ("cpu" or "memory" or "io" or "name") || Views is null || Views.Count > WatchState.Tabs.Length ||
+            Views.Any(pair => !WatchState.Tabs.Contains(pair.Key) || pair.Value is null || pair.Value.Top is < 0 or > 1000 || pair.Value.Filter is null || pair.Value.Filter.Length > 256 || MacText.Safe(pair.Value.Filter) != pair.Value.Filter))
+            throw new InvalidDataException("Invalid CLI tab preferences.");
+        if (JobPins is null || JobPins.Length + Pins.Length > 256 || JobPins.Distinct(StringComparer.Ordinal).Count() != JobPins.Length ||
+            JobPins.Any(label => string.IsNullOrWhiteSpace(label) || label.Length > 512 || MacText.Safe(label) != label)) throw new InvalidDataException("Invalid job pins.");
         var ids = new HashSet<string>(StringComparer.Ordinal); var targets = new HashSet<string>(StringComparer.Ordinal);
         foreach (var pin in Pins)
         {
@@ -54,6 +68,6 @@ internal sealed record CliPreferences
                 !CliPin.ValidKey(pin.Grouped, pin.Key) || !targets.Add($"{pin.Grouped}:{(pin.FollowsExecutable ? "" : pin.BootScope)}:{pin.Key}"))
                 throw new InvalidDataException("Invalid saved CLI pin.");
         }
-        return this with { Pins = Pins.ToArray() };
+        return this with { Pins = Pins.ToArray(), Views = new(Views) };
     }
 }

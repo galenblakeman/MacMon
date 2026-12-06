@@ -6,6 +6,7 @@ namespace MacMon.Cli;
 internal sealed partial class WatchState
 {
     private readonly List<CliPin> _pins = [];
+    private readonly List<string> _jobPins = [];
     private IReadOnlyDictionary<string, string[]> _search = new Dictionary<string, string[]>();
     internal string BootScope { get; }
     internal bool PinnedOnly { get; private set; }
@@ -14,11 +15,42 @@ internal sealed partial class WatchState
     internal int PinCount => _pins.Count(pin => pin.Grouped == Grouped);
     internal void SetProcessSearch(IReadOnlyDictionary<string, string[]> search) => _search = search;
 
-    internal CliPreferences CapturePreferences() => new()
+    internal CliPreferences CapturePreferences()
+    {
+        RememberView();
+        return new()
     {
         Top = Top, Tab = Tab, Filter = Filter, Grouped = Grouped, PinnedOnly = PinnedOnly, NoColor = NoColor,
-        ProcessSort = ProcessSort, UsageSort = UsageSort, TrafficSort = TrafficSort, Pins = _pins.ToArray()
-    };
+        ProcessSort = ProcessSort, UsageSort = UsageSort, TrafficSort = TrafficSort, Pins = _pins.ToArray(), AppsOnly = AppsOnly,
+        JobPins = _jobPins.ToArray(), Views = new(_views), IncludeWorkers = IncludeWorkers, JobStatus = JobStatus, JobSort = JobSort, ConnectionSort = ConnectionSort
+        };
+    }
+
+    private void ToggleJobPin()
+    {
+        var row = Table.Rows.FirstOrDefault(row => row.Key == SelectedKey);
+        if (row is null || row.Key == "status") return;
+        if (_jobPins.Remove(row.Key)) return;
+        if (_pins.Count + _jobPins.Count >= 256) { PinNotice = "Pin limit reached (256)"; return; }
+        _jobPins.Add(row.Key);
+    }
+
+    private TerminalTable ApplyJobPins(TerminalTable table)
+    {
+        if (table.Columns.Length < 3) return table;
+        var pinned = _jobPins.Select(label =>
+        {
+            var current = table.Rows.FirstOrDefault(row => row.Key == label);
+            var cells = current?.Cells.ToArray() ?? Enumerable.Repeat("—", table.Columns.Length).ToArray();
+            cells[0] = "* " + label + (current is null ? " [not observed]" : "");
+            return new TerminalRow(label, cells, current?.Details ?? "Pinned label not observed in caller's bootstrap context");
+        });
+        var unpinned = table.Rows.Where(row => !_jobPins.Contains(row.Key) &&
+            (Filter.Length == 0 || row.Cells.Take(2).Any(cell => cell.Contains(Filter, StringComparison.OrdinalIgnoreCase))) &&
+            (JobStatus == 0 || row.Cells[2] == (JobStatus == 1 ? "Running" : "Not running")));
+        return table with { Rows = pinned.Concat(PinnedOnly ? [] : unpinned.Take(Top == 0 ? int.MaxValue : Top)).ToArray(),
+            Note = $"Pins {_jobPins.Count} · pinned only {(PinnedOnly ? "on" : "off")} · " + table.Note };
+    }
 
     private void TogglePin()
     {
@@ -27,7 +59,7 @@ internal sealed partial class WatchState
         var existing = _pins.FindIndex(pin => "pin:" + pin.Id == row.Key || row.PinIdentity is { } key && pin.SameTarget(Grouped, key, BootScope));
         if (existing >= 0) { _pins.RemoveAt(existing); PinNotice = null; return; }
         if (row.PinIdentity is not { } target || !CliPin.ValidKey(Grouped, target)) return;
-        if (_pins.Count >= 256) { PinNotice = "Pin limit reached (256)"; return; }
+        if (_pins.Count + _jobPins.Count >= 256) { PinNotice = "Pin limit reached (256)"; return; }
         var name = MacText.Safe(row.PinName ?? "process");
         _pins.Add(new(Guid.NewGuid().ToString("D"), Grouped, target, string.IsNullOrWhiteSpace(name) ? "process" : name, BootScope));
         PinNotice = null;
@@ -54,7 +86,7 @@ internal sealed partial class WatchState
                 .Any(term => term.Contains(Filter, StringComparison.OrdinalIgnoreCase)));
         return table with
         {
-            Rows = pinned.Concat(PinnedOnly ? [] : unpinned.Take(Top)).ToArray(),
+            Rows = pinned.Concat(PinnedOnly ? [] : unpinned.Take(Top == 0 ? int.MaxValue : Top)).ToArray(),
             Note = $"Pins {pins.Length} · pinned only {(PinnedOnly ? "on" : "off")} · {PinNotice ?? table.Note}"
         };
     }

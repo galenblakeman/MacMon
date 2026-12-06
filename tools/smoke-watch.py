@@ -64,7 +64,7 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
         expect('LIVE')
         if restore:
             expect('Specification')
-            key(b'1', 'Sort memory')
+            key(b'\x1bOP', 'Sort memory')
             expect('Pins 1')
             key(b'g', 'grouped')
             expect('Pins 1')
@@ -77,7 +77,7 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
             key(b'g', 'grouped')
             key(b'p', 'Pins 1')
             key(b'g', 'individual')
-            key(b'/dotnet\r', 'Filter dotnet')
+            key(b'/dotnet\r', 'Filter: dotnet')
             key(b' ', 'DISPLAY PAUSED')
             if recording is not None:
                 def observations():
@@ -93,11 +93,20 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
                     assert time.monotonic() < deadline, 'Recording stopped while display was paused'
                     time.sleep(.2)
             key(b' ', 'LIVE')
-            key(b'3', 'Socket observations')
-            key(b'4', 'Observed by this watch session')
-            key(b'6', 'Session ')
-            key(b'2', "Caller's bootstrap context")
-            key(b'5', 'Specification')
+            key(b'\r', 'Name:')
+            key(b'\x1b', 'Sort memory')
+            key(b'[', 'HISTORY')
+            key(b' ', 'LIVE')
+            key(b't', 'Top All')
+            key(b'\x1b[C', 'more columns')
+            key(b'\x1bOR', 'Socket observations')
+            key(b'\x1bOS', 'Observed by this watch session')
+            key(b'\x1b[17~', 'Session ')
+            key(b'r', 'Traffic 60s')
+            key(b'b', 'Traffic off')
+            key(b'b', 'Traffic on')
+            key(b'\x1bOQ', "Caller's bootstrap context")
+            key(b'\x1b[15~', 'Specification')
             key(b'?', 'keyboard help')
             key(b'?', 'Specification')
             resize(6, 20)
@@ -146,13 +155,13 @@ def main():
         assert (recording / 'cli-history.mmh.gz').is_file() and (recording / 'cli-resource-trends.json.gz').is_file()
         saved = json.loads(settings.read_text())
         assert saved['version'] == 1 and saved['identityPolicy'] == 'exact-paths'
-        assert saved['tab'] == 'hardware' and saved['processSort'] == 'memory' and saved['filter'] == 'dotnet'
+        assert saved['tab'] == 'hardware' and saved['processSort'] == 'memory' and saved['views']['processes']['filter'] == 'dotnet'
         assert len(saved['pins']) == 2 and {pin['grouped'] for pin in saved['pins']} == {False, True}
         assert settings.stat().st_mode & 0o777 == 0o600
         run(args.cli.resolve(), settings=settings, restore=True, recording=recording)
         cancellation = Path(directory) / 'cancel.json'
         run(args.cli.resolve(), interrupt=True, settings=cancellation, recording=recording)
-        assert json.loads(cancellation.read_text())['top'] == 50
+        assert json.loads(cancellation.read_text())['top'] == 20
         assert 'recording' not in json.loads(settings.read_text())
         assert (recording / 'cli-history.mmh.gz').stat().st_mode & 0o777 == 0o600
         print('Watch checkpoint/trend recording continues through pause, restart and Ctrl+C: passed')

@@ -38,7 +38,7 @@ public sealed class WatchTests
         Assert.That(good, Is.Zero);
         Assert.That(observed, Is.EqualTo(new WatchOptions(50, "io", "worker", "usage", true)));
         observed = null;
-        var bad = await root.Parse(["watch", "--no-save", "--tab", "jobs", "--sort", "cpu"]).InvokeAsync();
+        var bad = await root.Parse(["watch", "--no-save", "--tab", "hardware", "--sort", "cpu"]).InvokeAsync();
         Assert.Multiple(() => { Assert.That(bad, Is.Not.Zero); Assert.That(observed, Is.Null); });
     }
 
@@ -79,11 +79,11 @@ public sealed class WatchTests
         state.SetTable(Rows("a", "b"), 1);
         state.Handle(new('\0', ConsoleKey.DownArrow, false, false, false), 1);
         state.Handle(Key('s'), 1);
-        state.Handle(Key('4'), 1);
+        state.Handle(new('\0', ConsoleKey.F4, false, false, false), 1);
         state.SetTable(Rows("usage-a", "usage-b"), 1);
         state.Handle(Key('s'), 1);
         state.Handle(new(' ', ConsoleKey.Spacebar, false, false, false), 1);
-        state.Handle(Key('1'), 1);
+        state.Handle(new('\0', ConsoleKey.F1, false, false, false), 1);
         state.SetTable(Rows("a", "b"), 1);
         Assert.Multiple(() =>
         {

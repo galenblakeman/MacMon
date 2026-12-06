@@ -22,13 +22,16 @@ public static class CliCommand
             var format = CliCsv.Format();
             var group = new Option<bool>("--group") { Description = "Combine exact executable paths; resident bytes are a sum, not unique physical memory" };
             if (name is "snapshot" or "processes") command.Add(group);
+            var appsOnly = new Option<bool>("--apps-only") { Description = "Only executables in macOS application bundles, including helpers" };
+            if (name is "snapshot" or "processes" or "connections" or "usage" or "traffic") command.Add(appsOnly);
+            group.Aliases.Add("--grouped");
             var noColor = new Option<bool>("--no-color") { Description = "Disable terminal colors" };
             command.Add(format); command.Add(noColor);
-            var top = TerminalCommandSupport.Count("--top", "Maximum rows", name == "connections" || name == "jobs" ? 50 : 20, 1, 200);
+            var top = TerminalCommandSupport.Count("--top", "Maximum rows", name == "connections" || name == "jobs" ? 50 : 20, 0, 1000);
             var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Public name or PID filter (up to 256 characters)" };
-            var sort = new Option<string>("--sort") { DefaultValueFactory = _ => name == "usage" ? "cpu-time" : name == "traffic" ? "receive" : "cpu" };
+            var sort = new Option<string>("--sort") { DefaultValueFactory = _ => name == "usage" ? "cpu-time" : name == "traffic" ? "receive" : name == "connections" ? "pid" : "cpu" };
             sort.AcceptOnlyFromAmong(name == "usage" ? ["cpu-time", "io", "processes", "last-active"] :
-                name == "traffic" ? ["receive", "send", "received", "sent"] : ["cpu", "memory", "io", "threads"]);
+                name == "traffic" ? ["receive", "send", "received", "sent"] : name == "connections" ? ["pid", "name"] : ["cpu", "memory", "io", "threads"]);
             var pid = new Option<int?>("--pid") { Description = "Positive process ID" };
             var start = new Option<string?>("--expected-start-token") { Description = "Opaque token from a prior process result" };
             var domain = new Option<string?>("--expected-domain") { Description = "UnixMicroseconds, paired with expected start token" };
@@ -37,8 +40,8 @@ public static class CliCommand
             var interval = TerminalCommandSupport.Count("--interval", "Output interval dividing duration", 1, 1, 10);
             var wait = TerminalCommandSupport.Count("--wait", "Seconds to allow native sensor acquisition", 3, 0, 10);
             if (name is "snapshot" or "processes" or "connections" or "usage" or "jobs" or "traffic") command.Add(top);
-            if (name is "snapshot" or "processes" or "usage" or "jobs" or "traffic") command.Add(filter);
-            if (name is "snapshot" or "processes" or "usage" or "traffic") command.Add(sort);
+            if (name is "snapshot" or "processes" or "connections" or "usage" or "jobs" or "traffic") command.Add(filter);
+            if (name is "snapshot" or "processes" or "connections" or "usage" or "traffic") command.Add(sort);
             if (name is "process" or "connections" or "sample" or "traffic")
             { command.Add(pid); command.Add(start); command.Add(domain); }
             if (name == "process") pid.Required = true;
@@ -52,17 +55,17 @@ public static class CliCommand
                 monitor.Configure(monitoring.Read(parsed));
                 var result = name switch
                 {
-                    "snapshot" or "processes" when parsed.GetValue(group) => await monitor.GroupedSnapshotAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), token),
-                    "snapshot" or "processes" => await monitor.SnapshotAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), token),
+                    "snapshot" or "processes" when parsed.GetValue(group) => await monitor.GroupedSnapshotAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), token, terminal: true, appsOnly: parsed.GetValue(appsOnly)),
+                    "snapshot" or "processes" => await monitor.SnapshotAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), token, terminal: true, appsOnly: parsed.GetValue(appsOnly)),
                     "process" => await monitor.ProcessAsync(parsed.GetValue(pid)!.Value, parsed.GetValue(start), parsed.GetValue(domain), token),
-                    "connections" => await monitor.ConnectionsAsync(parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), parsed.GetValue(top), parsed.GetValue(endpoints), token),
-                    "usage" => await monitor.UsageAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), parsed.GetValue(duration), token),
-                    "jobs" => await monitor.JobsAsync(parsed.GetValue(filter)!, parsed.GetValue(top), token),
+                    "connections" => await monitor.ConnectionsAsync(parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), parsed.GetValue(top), parsed.GetValue(endpoints), token, terminal: true, appsOnly: parsed.GetValue(appsOnly), filter: parsed.GetValue(filter)!, sort: parsed.GetValue(sort)!),
+                    "usage" => await monitor.UsageAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), parsed.GetValue(duration), token, terminal: true, appsOnly: parsed.GetValue(appsOnly)),
+                    "jobs" => await monitor.JobsAsync(parsed.GetValue(filter)!, parsed.GetValue(top), token, terminal: true),
                     "hardware" => await monitor.HardwareAsync(token),
                     "devices" => await monitor.DevicesAsync(token),
                     "sensors" => await monitor.SensorsAsync(parsed.GetValue(wait), token),
                     "traffic" => await monitor.TrafficAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top),
-                        parsed.GetValue(duration), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token),
+                        parsed.GetValue(duration), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token, terminal: true, appsOnly: parsed.GetValue(appsOnly)),
                     _ => await monitor.PerformanceAsync(parsed.GetValue(duration), parsed.GetValue(interval), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token)
                 };
                 if (name == "processes") result = result with { Data = result.Data switch
@@ -102,7 +105,17 @@ public static class CliCommand
                 collectionError = result.Publication?.Frame.Error?.ToString(),
                 result.Truncated, returnedCount = data is null ? 0 : result.Count, data
             }, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }));
-        else TerminalTableRenderer.Render(Table(data, status), output, noColor);
+        else if (data is MacHardware hardware)
+        {
+            var report = InteractiveWatch.HardwareTable(hardware);
+            TerminalAppearance.RenderReport(report, output, noColor);
+            foreach (var row in report.Rows)
+            {
+                await output.WriteLineAsync(row.Cells[0]);
+                foreach (var line in row.Details.Split('\n')) await output.WriteLineAsync(TerminalText.SafeText(line));
+            }
+        }
+        else TerminalAppearance.RenderReport(Table(data, status), output, noColor);
         return status == "ok" ? 0 : 1;
     }
 

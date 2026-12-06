@@ -90,7 +90,7 @@ public sealed class CliGroupingExportTests
         state.SetTable(new(["Name"], [new("group", ["old"], "")]), 5);
         state.Handle(new('g', ConsoleKey.G, false, false, false), 5);
         Assert.That(state.Grouped, Is.False); Assert.That(state.SelectedKey, Is.Null); Assert.That(state.Table.Rows, Is.Empty);
-        state.Handle(new('2', ConsoleKey.D2, false, false, false), 5);
+        state.Handle(new('\0', ConsoleKey.F2, false, false, false), 5);
         state.Handle(new('g', ConsoleKey.G, false, false, false), 5);
         Assert.That(state.Grouped, Is.False);
     }

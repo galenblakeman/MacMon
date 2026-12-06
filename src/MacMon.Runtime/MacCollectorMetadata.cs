@@ -16,10 +16,12 @@ internal interface IMacHostSource : IFrameSource
 internal sealed class MacConfiguredSource : IFrameSource
 {
     private readonly IFrameSource _source;
+    private readonly Func<MacMonitorOptions>? _currentOptions;
+    private MacMonitorOptions _applied;
     private readonly Action<CapturedFrame, MacCollectorMetadata> _publish;
-    internal MacConfiguredSource(IFrameSource source, MacMonitorOptions options, Action<CapturedFrame, MacCollectorMetadata> publish)
+    internal MacConfiguredSource(IFrameSource source, MacMonitorOptions options, Action<CapturedFrame, MacCollectorMetadata> publish, Func<MacMonitorOptions>? currentOptions = null)
     {
-        _source = source; _publish = publish;
+        _source = source; _publish = publish; _applied = options; _currentOptions = currentOptions;
         try
         {
             if (source is MacFrameSource mac)
@@ -34,6 +36,12 @@ internal sealed class MacConfiguredSource : IFrameSource
     }
     public CapturedFrame Capture(SamplingOptions options)
     {
+        if (_currentOptions?.Invoke() is { } requested && requested != _applied)
+        {
+            if (_source is MacFrameSource macSource) macSource.PerAppTrafficEnabled = requested.Traffic;
+            else if (_source is IMacHostSource hostSource) hostSource.Configure(requested);
+            _applied = requested;
+        }
         var frame = _source.Capture(options) with { };
         var metadata = _source switch
         {

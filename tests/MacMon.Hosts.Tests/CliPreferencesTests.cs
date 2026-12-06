@@ -186,7 +186,7 @@ public sealed class CliPreferencesTests
         Assert.That(state.PinCount, Is.Zero); Assert.That(state.Draft, Is.EqualTo("pn"));
         state.Handle(new('\u001b', ConsoleKey.Escape, false, false, false), 5);
         state.Handle(Key('?'), 5); state.Handle(Key('p'), 5); Assert.That(state.PinCount, Is.Zero);
-        state.Handle(Key('?'), 5); state.Handle(Key('2'), 5); state.Handle(Key('p'), 5); state.Handle(Key('n'), 5);
+        state.Handle(Key('?'), 5); state.Handle(new('\0', ConsoleKey.F3, false, false, false), 5); state.Handle(Key('p'), 5); state.Handle(Key('n'), 5);
         Assert.That(state.PinCount, Is.Zero); Assert.That(state.PinnedOnly, Is.False);
     }
 
@@ -195,7 +195,7 @@ public sealed class CliPreferencesTests
     {
         var saved = new CliPreferences { ProcessSort = "threads", UsageSort = "io", TrafficSort = "sent", Pins = [Pin(false, "UnixMicroseconds:42:123")] };
         var state = new WatchState(new(Top: 50, NoColor: true), saved, Boot);
-        state.Handle(Key('s'), 5); state.Handle(Key('4'), 5); state.Handle(Key('s'), 5);
+        state.Handle(Key('s'), 5); state.Handle(new('\0', ConsoleKey.F4, false, false, false), 5); state.Handle(Key('s'), 5);
         state.Handle(new(' ', ConsoleKey.Spacebar, false, false, false), 5);
         var next = state.CapturePreferences();
         Assert.That(next.ProcessSort, Is.EqualTo("cpu")); Assert.That(next.UsageSort, Is.EqualTo("processes"));

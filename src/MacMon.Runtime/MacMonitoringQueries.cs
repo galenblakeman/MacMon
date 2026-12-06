@@ -92,10 +92,10 @@ public sealed partial class MacMonitor
     }
 
     public async Task<MacResult> TrafficAsync(string sort, string filter, int limit, int durationSeconds,
-        int? pid, string? startToken, string? domain, CancellationToken token)
+        int? pid, string? startToken, string? domain, CancellationToken token, bool terminal = false, bool appsOnly = false)
     {
         if (sort is not ("receive" or "send" or "received" or "sent") || filter is null || filter.Length > 256 ||
-            limit is < 1 or > 200 || durationSeconds is < 0 or > 60 || pid is null && (startToken is not null || domain is not null))
+            !ValidLimit(limit, terminal) || durationSeconds is < 0 or > 60 || pid is null && (startToken is not null || domain is not null))
             throw new ArgumentException("Invalid traffic query.");
         var expected = pid is { } processId ? Identity(processId, startToken, domain) : null;
         if (!Options.Traffic) return new(null, null, "disabled", Freshness: "notRequested", IsGap: true);
@@ -123,26 +123,34 @@ public sealed partial class MacMonitor
                 var live = current.Frame.Full.Processes.FirstOrDefault(process => process.ProcessId == identity.ProcessId);
                 if (live is not null && live.Identity != identity) return new(current, null, "identityMismatch");
             }
-            return ProjectTraffic(current, sort, filter, limit, expected);
+            var projection = ProjectTraffic(current, sort, filter, terminal ? 200 : limit, expected, includeAll: terminal, appsOnly: appsOnly);
+            if (terminal && projection.Data is MacTraffic data)
+            {
+                var matches = data.Processes.ToArray();
+                var rows = matches.Take(limit == 0 ? int.MaxValue : limit).ToArray();
+                projection = projection with { Data = data with { Processes = rows }, Count = rows.Length, Truncated = rows.Length < matches.Length };
+            }
+            return projection;
         }
         finally { _samplingSlots.Release(); }
     }
 
     public MacResult ProjectTraffic(PublishedFrame current, string sort, string filter, int limit,
-        ProcessLifetimeIdentity? expected = null)
+        ProcessLifetimeIdentity? expected = null, bool includeAll = false, bool historical = false, bool appsOnly = false)
     {
         if (sort is not ("receive" or "send" or "received" or "sent") || filter is null || filter.Length > 256 || limit is < 1 or > 200)
             throw new ArgumentException("Invalid traffic projection.");
-        if (!Options.Traffic) return new(null, null, "disabled", Freshness: "notRequested", IsGap: true);
+        if (!Options.Traffic && !historical) return new(null, null, "disabled", Freshness: "notRequested", IsGap: true);
         var network = current.Frame.ObservedNetwork ?? current.Network;
         if (network is null || network.ObservationSessionId == Guid.Empty) return new(current, null, "unavailable");
+        var referenceTime = historical ? current.Frame.Full.MonotonicTimestamp : Stopwatch.GetTimestamp();
         var sourceFresh = network.Frequency == Stopwatch.Frequency && network.TimestampQpc > 0 &&
-            Stopwatch.GetTimestamp() >= network.TimestampQpc &&
-            (Stopwatch.GetTimestamp() - network.TimestampQpc) / (double)network.Frequency <= 2.5;
+            referenceTime >= network.TimestampQpc &&
+            (referenceTime - network.TimestampQpc) / (double)network.Frequency <= 2.5;
         var ratesValid = sourceFresh && (network.Quality & ~(ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete)) == 0;
         var owners = network.Owners.ToLookup(owner => (owner.Identity, owner.ImagePath));
         var live = current.Frame.Full.Processes.ToLookup(process => (process.Identity, process.ImagePath));
-        var entries = network.Processes.Where(reading => reading.LifetimeDomain == ProcessLifetimeDomain.UnixMicroseconds &&
+        var entries = network.Processes.Where(reading => (!appsOnly || IsApplicationPath(reading.ImagePath ?? "")) && reading.LifetimeDomain == ProcessLifetimeDomain.UnixMicroseconds &&
             (expected is null || reading.Identity == expected)).Select(reading =>
         {
             var names = owners[(reading.Identity, reading.ImagePath ?? "")].Select(owner => MacText.Safe(owner.Name)).Distinct(StringComparer.Ordinal).ToArray();
@@ -163,14 +171,14 @@ public sealed partial class MacMonitor
             "sent" => entries.OrderByDescending(entry => entry.SentBytes),
             _ => entries.OrderByDescending(entry => entry.ReceiveBytesPerSecond ?? -1)
         };
-        var page = ordered.ThenBy(entry => entry.Identity.Pid).ThenBy(entry => entry.SegmentId, StringComparer.Ordinal).Take(limit + 1).ToArray();
+        var page = ordered.ThenBy(entry => entry.Identity.Pid).ThenBy(entry => entry.SegmentId, StringComparer.Ordinal).Take(includeAll ? int.MaxValue : limit + 1).ToArray();
         var status = !sourceFresh || network.Quality.HasFlag(ProcessNetworkQuality.Unavailable) ? "unavailable" :
             network.Quality.HasFlag(ProcessNetworkQuality.WarmingUp) ? "warmingUp" : expected is not null && page.Length == 0 ? "notObserved" : "ok";
         return new(current, new MacTraffic(network.ObservationSessionId, sourceFresh,
-            network.Frequency == Stopwatch.Frequency && network.TimestampQpc > 0 && Stopwatch.GetTimestamp() >= network.TimestampQpc
-                ? (Stopwatch.GetTimestamp() - network.TimestampQpc) / (double)network.Frequency : null,
+            network.Frequency == Stopwatch.Frequency && network.TimestampQpc > 0 && referenceTime >= network.TimestampQpc
+                ? (referenceTime - network.TimestampQpc) / (double)network.Frequency : null,
             network.Quality.ToString(), network.IncompleteReasons.ToString(),
             "Native TCP/UDP across all interfaces; observed bytes since this collector subscribed, not selected-interface or lifetime totals.",
-            page.Take(limit).ToArray()), status, Math.Min(page.Length, limit), page.Length > limit);
+            page.Take(includeAll ? int.MaxValue : limit).ToArray()), status, includeAll ? page.Length : Math.Min(page.Length, limit), !includeAll && page.Length > limit);
     }
 }

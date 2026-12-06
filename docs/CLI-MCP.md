@@ -67,19 +67,21 @@ messages in server mode. EOF on stdin shuts down the server.
 
 | Command | Options beyond `--format table\|json\|csv` and `--no-color` |
 | --- | --- |
-| `snapshot`, `processes` | `--top 1..200`, `--sort cpu\|memory\|io\|threads`, `--filter TEXT`, `--group` |
+| `snapshot`, `processes` | `--top 0..1000` (0 is All), `--sort cpu\|memory\|io\|threads`, `--filter TEXT`, `--group` |
 | `process` | Required `--pid PID`; optional paired `--expected-start-token TOKEN --expected-domain UnixMicroseconds` |
-| `connections` | `--top 1..200`, optional PID/expected identity, `--include-endpoints` |
-| `usage` | `--duration 1..60`, `--top 1..200`, `--sort cpu-time\|io\|processes\|last-active`, `--filter TEXT` |
-| `jobs` | `--top 1..200`, `--filter TEXT` |
+| `connections` | `--top 0..1000` (0 is All), optional PID/expected identity, `--include-endpoints`, `--filter`, `--sort pid\|name` |
+| `usage` | `--duration 1..60`, `--top 0..1000` (0 is All), `--sort cpu-time\|io\|processes\|last-active`, `--filter TEXT` |
+| `jobs` | `--top 0..1000` (0 is All), `--filter TEXT` |
 | `hardware` | No further options |
 | `sample` | `--duration 1..60`, `--interval 1..10` dividing duration; optional PID/expected identity |
 | `devices` | Discover disk, interface and GPU IDs plus the requested and observed selections |
 | `sensors` | `--wait 0..10` (default 3); enables sensors for this command |
-| `traffic` | `--duration 1..60` (default 5), `--top 1..200`, `--sort receive\|send\|received\|sent`, `--filter`, optional PID/expected identity; enables native traffic |
+| `traffic` | `--duration 1..60` (default 5), `--top 0..1000` (0 is All), `--sort receive\|send\|received\|sent`, `--filter`, optional PID/expected identity; enables native traffic |
 
 Usage and sample default to five seconds. Process lists default to 20 rows;
-connections/jobs default to 50. Filters are limited to 256 characters. Expected
+connections/jobs default to 50. CLI live lists accept All (0) or 1–1000 rows;
+MCP retains its separate 1–200 response bounds. Snapshot/process, Connections,
+Usage and Traffic queries also accept `--apps-only`. Filters are limited to 256 characters. Expected
 tokens are opaque canonical positive decimal strings, never converted from
 Windows FILETIME. Use both expected fields from a previous process result when
 following a specific lifetime. PID-only performance requests pin the lifetime
@@ -241,7 +243,7 @@ dotnet run --project src/MacMon.Cli -c Release -- incidents read --file MacMon-e
 
 | Command | Query options |
 | --- | --- |
-| `usage-history` | Required `--start-date` / `--end-date` (`yyyy-MM-dd`, inclusive, at most 35 days), `--sort cpu-time\|io\|processes\|last-active`, `--filter`, `--top 1..200`, optional absolute `--file` |
+| `usage-history` | Required `--start-date` / `--end-date` (`yyyy-MM-dd`, inclusive, at most 35 days), `--sort cpu-time\|io\|processes\|last-active`, `--filter`, `--top 0..1000` (0 is All), optional absolute `--file` |
 | `trends` | Required `--metric`, `--hours 1..168`, optional `--end-utc`, `--before-utc`, `--limit 1..240`, absolute `--file` |
 | `incidents list` | Optional absolute `--folder`, `--limit 1..200` |
 | `incidents read` | Required `--file`, `--offset 0..3599`, `--limit 1..120`, `--top 1..100` |
@@ -370,67 +372,97 @@ history/event paging cursors and reports truncation; query-wide counts remain in
 
 ## Interactive watch
 
+Run `MacMon.Cli` without arguments to open watch, or use:
+
 ```sh
-dotnet run --project src/MacMon.Cli -c Release -- watch
+dotnet run --project src/MacMon.Cli -c Release -- watch --sensors --traffic
 dotnet run --project src/MacMon.Cli -c Release -- watch --tab usage --sort io --top 50
 ```
 
-`watch` requires an ANSI terminal with interactive stdin and stdout. Redirected
-output is rejected before creating a collector; use `snapshot --format json`
-for scripts. Options are `--top 1..200`, `--tab processes|jobs|connections|usage|hardware|traffic`,
-`--filter TEXT`, `--sort auto|cpu|memory|io|threads|cpu-time|processes|last-active|receive|send|received|sent`,
-`--group`, `--pinned-only`, `--settings PATH`, `--no-save`, `--no-color`,
-`--include-endpoints` and the startup monitoring options above. A
-non-auto initial sort must be valid for Processes, Usage or Traffic; Jobs,
-Connections and Hardware use fixed ordering. The sixth tab is Traffic.
-`--tab traffic` opts in to traffic collection; opening that tab with key 6 in a
-default watch shows a disabled notice rather than silently enabling collection.
+`watch` requires interactive stdin/stdout and ANSI support. Redirected output is
+rejected before collection; use table/JSON/CSV query commands in scripts. The
+minimum layout is 48×13; smaller terminals show a resize notice. At 120×24 or
+larger, five resource panels show CPU, Memory, Disk, Network and GPU, with gauges
+and gap-aware 60-second histories. Medium terminals use five compact gauge lines;
+short terminals use two numeric summary lines. Memory history shows its observed
+range, and network gauges scale to recent download traffic. Device changes break
+histories. Summary values, gauges and histories use WinMon's orange CPU, blue
+Memory, yellow Disk, orchid Network and turquoise GPU colors. Keyboard hints are
+cyan; selected tabs and full rows have a dark-blue background. Live status is
+green and paused/gapped/stale status is gold. `--no-color`/`NO_COLOR` preserve
+text, arrows and selection markers. Unsupported Unicode uses ASCII gauges.
 
-The watch session holds one lease on the existing shared headless runtime and
-uses `MonCore.Terminal.TerminalLiveLoop` for bounded input, resize handling,
-alternate-screen rendering and restoration. It does not create a second sampler
-or write GUI preferences/history. CLI preferences save on exit; explicit
-`--record-directory` uses separate CLI files as described below.
-The retained publication window remains bounded at
-120 frames. Display pause freezes observations while collection and Usage continue.
-Resuming reads the latest publication rather than replaying missed frames.
+Tables give the name column spare width and align metrics to the right. Resident
+memory uses binary units; I/O and network use decimal rates. CPU time is shown
+in seconds. Narrow terminals support horizontal column navigation. Enter opens a
+frozen full-row detail view, including hidden columns and grouped member PIDs;
+refreshes cannot silently change its target. Status and key hints stay at the
+bottom. Hardware exposes seven specification sections with full detail views
+and asynchronous refresh; serials, mount paths and network addresses remain
+omitted. Endpoint disclosure still requires `--include-endpoints`.
 
-Live resource summaries show machine CPU, physical memory use, device GPU,
-estimated disk activity and network rates. Processes use observed five-second
-CPU/I/O averages, latest resident bytes, and full-lifetime selection keys. Exited
-lifetimes are removed before the row limit is applied. Usage is local to this
-watch session. Connection search matches public owner names or PID text before
-applying the row limit, with full-identity owner joins and explicit partial coverage.
-Endpoints remain omitted unless requested on startup.
+The six views are Processes, Jobs, Connections, Usage, Hardware and Traffic.
+`--top 0` selects All; finite limits accept 1–1000. T cycles 5/10/15/20/50/All.
+`--group` (alias `--grouped`), `--apps-only`, `--pinned-only`, `--settings PATH`,
+`--no-save`, `--no-color`, `--include-endpoints`, device/sensor/traffic flags and
+optional recording flags are supported. App only means executables inside
+`.app/Contents/MacOS/`, including helpers; it does not mean visible windows.
+Search, Top, App only and Pinned only are independent per tab; process, Connections, Usage,
+Traffic and Job sorts are independent. Non-auto startup sorts are supported for Processes, Jobs, Connections, Usage
+and Traffic. Jobs supports CPU/memory/I/O/name; Connections supports PID/name.
+Use numbered headings or O to sort Jobs. Endpoint search is enabled only with
+`--include-endpoints`; private executable paths never participate in search.
+
+The host owns one sampler. Its watch view retains up to 1,800 observations and
+30 elapsed minutes with a combined 500,000 process/socket/traffic/owner-entry budget;
+busy systems can have shorter coverage. Space freezes displayed observations
+while collection, Usage and optional checkpoint/trend recording continue. `[`/`]`
+move through retained observations; Alt+Left/Right moves 60 observations. Space
+returns historical views to Live. Historical process averages end at the selected
+observation; historical Usage uses uncompacted interval history ending there,
+with a 60/300/1800-second requested period and explicit partial coverage. Evicted
+history never falls back to live data. Historical Jobs use the last retained job
+inventory preceding the selected sample, with the same 15-second freshness bound.
 
 Jobs refresh every five seconds while visible, in the caller's bootstrap context.
-Search is applied before their row limit; observations older than 15 seconds are
-labeled stale. Hardware reads on first opening its tab and on explicit refresh.
-These reads run asynchronously, so native discovery does not block terminal input.
-Hardware is an unfiltered specification view. An extra feature line shows sensor
-status/temperatures/fan RPM and whether all-interface traffic is enabled. Native
-sensor and traffic freshness rules still apply when a paused view is redrawn.
-Narrow terminals show fewer columns; below 48 columns or 13 rows a resize notice
-replaces the view.
+CPU/I/O are five-second averages joined by the full Unix-microsecond lifetime;
+resident memory is current. A reported PID alone cannot supply metrics. S cycles
+all/running/not-running reported states, O cycles CPU/memory/I/O/name, and W
+includes observed descendants. Other loaded job hosts, cyclic ancestry and
+children older than their parents are excluded. Trees are bounded to 512 nodes
+and 16 levels; truncated or missing totals remain unavailable. Worker counts and
+full identities are available in details. These are observed approximate sums,
+not complete launchd responsibility accounting. There are no job-control actions.
+
+Traffic stays in its separate Mac-specific tab. B explicitly toggles this host's
+native subscription; it installs no service and does not affect another host.
+R cycles since-start, 1-, 5- and 30-minute counter differences. Missing baselines,
+changed sessions or counter rollback remain unavailable. Rates retain their
+native current/provisional quality, independently of the selected total period.
+Opening a saved Traffic tab does not activate collection; `--traffic`, explicit
+`--tab traffic` or B is required. Sensors remain opt-in through `--sensors`.
 
 | Key | Action |
 | --- | --- |
-| Tab / Shift+Tab, 1–6 | Switch tabs |
-| Up / Down, Page Up / Down, Home / End | Select rows and scroll |
-| `/`, Enter, Escape | Edit search, apply, or discard the draft |
-| S | Cycle the Processes, Usage or Traffic sort independently |
-| G | Toggle executable grouping in Processes; clear process selection |
-| P | Pin/unpin the selected process or executable group |
-| N | Toggle pinned-only mode in Processes |
-| Space | Pause/resume displayed observations; collection continues |
-| R | Refresh jobs/hardware |
-| ? | Toggle keyboard help |
-| Q / Escape | Quit, or close help first |
-| Ctrl+C | Cancel and exit 130 |
+| F1–F6 / Tab / Shift+Tab | Switch views |
+| 1–4 / S | Choose numbered sort / cycle sort (Jobs S cycles reported state) |
+| Up/Down, Page Up/Down, Home/End | Select and scroll |
+| Left/Right | Reveal columns; pan full details |
+| Enter / Escape | Open full details / return; search Enter applies and Escape cancels |
+| `/` | Edit the active view's public-name/PID search |
+| G / A / T | Group processes / App only / Top cycling |
+| P / N | Pin process/group or job label / Pinned only |
+| W / O | Jobs: observed worker totals / cycle sort |
+| Space / `[` / `]` | Live/pause / previous / next retained observation |
+| Alt+Left/Right / U | Move 60 observations / historical Usage period |
+| B / R | Toggle native traffic / refresh Jobs or Hardware; Traffic R changes period |
+| ? / Q / Ctrl+C | Help / quit / cancel with exit 130 |
 
-The cursor and previous terminal screen are restored on quit, cancellation or
-render failure. `NO_COLOR` and `--no-color` suppress colors; ANSI cursor controls
-are still needed for interactive rendering.
+Q always quits. Escape closes help/details before quitting. Terminal screen and
+cursor restoration run on normal quit, cancellation and render failure. macOS
+measurements remain machine CPU, resident process memory (group sums may count
+shared pages twice), estimated disk I/O activity and device-wide GPU. Windows
+private-memory, handle and per-process GPU counters are not invented.
 
 ## CLI incident and watch recording
 
@@ -531,9 +563,10 @@ In watch's Processes tab, `P` pins/unpins the selected individual lifetime or
 executable group and `N` toggles pinned-only mode. `watch --pinned-only` selects
 that mode on startup. Pinned rows have a `*` prefix and stay in insertion order
 before the remaining sorted rows, independent of search. `--top` bounds unpinned
-process rows; pins are additional, so every saved pin remains reachable. Other
-tabs retain their existing total row limit. Pins are limited to 256 across both
-process modes; switching `G` keeps their separate lists.
+process rows; pins are additional, so every saved pin remains reachable. Jobs use the same extra-pin rule; other
+tabs use a total row limit. Pins are limited to 256 across process modes and job labels; switching `G` keeps their separate lists. Jobs P/N pin exact labels in the
+caller's current bootstrap context, independently of process pins; they do not
+assert that a label in another context is the same job lifetime.
 
 Individual pins use the full Unix-microsecond lifetime identity plus the originating
 boot UUID. Reused PIDs, different domains and another boot never satisfy the old
@@ -552,16 +585,18 @@ keyboard help and other tabs do not turn pin keys into hidden mutations.
 Watch loads and saves **CLI-only** view preferences at
 `~/Library/Application Support/MacMon/Cli/preferences.json`. `--settings PATH`
 chooses another `.json` file; relative paths are accepted. It restores active tab,
-global search, row count, grouping, pinned-only mode, color choice, independent
-Processes/Usage/Traffic sorts and process/group pins. Explicit flags override saved
-values, including false boolean values and an empty search. Selection, display
+per-tab search, row count, App only and Pinned only controls, grouping, color
+choice, independent sorts, Job status/worker controls and process/group/job pins. Explicit flags override saved
+values, including false boolean values and an empty search, for that invocation.
+Only controls subsequently changed through the keyboard are saved. Selection, display
 pause, endpoint disclosure, device selections, sensor/traffic activation and GUI
 settings are not persisted. Restoring a saved Traffic tab shows its disabled state
 unless this invocation explicitly requests traffic collection.
 
-Preferences save after terminal restoration on Q/Escape, Ctrl+C (exit 130), or a
-rendering failure after the session starts. View preferences are not autosaved mid-session;
-an abrupt process kill can lose this session's changes. `--no-save` skips both
+Keyboard changes save after a short debounce and are flushed after terminal
+restoration on Q/Escape, Ctrl+C (exit 130), or a rendering failure. Failed saves
+show a status warning and retry with increasing delays; an abrupt kill can lose
+changes still pending during the debounce/retry window. `--no-save` skips both
 loading and writing and uses built-in defaults plus explicit flags. Noninteractive
 queries and MCP do not load this file, so scripts keep explicit query behavior.
 Redirected or unsupported-terminal watch attempts do not create a preference file.
@@ -590,8 +625,10 @@ oversized, inaccessible or symbolic-link files are preserved; watch uses default
 and disables saving when it cannot load valid preferences. Reset can recover bounded
 invalid/future files; oversized or symbolic-link files are left untouched.
 
-A short exclusive sibling lock serializes CLI writers, and a content revision
-check refuses a stale session save after another session changes the file. Writes
+A short exclusive sibling lock serializes CLI writers. Interactive sessions merge
+only changed controls, per-tab fields and pin additions/removals with the latest
+valid file, preserving unrelated concurrent changes and startup-only overrides.
+The lower-level exact-save operation retains its revision check for explicit writes. Writes
 flush a private sibling temporary file and replace atomically. Failure reports on
 stderr after terminal restoration and leaves the committed file intact. Lock files
 remain in place for subsequent sessions. No last-writer overwrite or implicit GUI
@@ -862,6 +899,36 @@ The CLI/MCP regression smoke passed all eighteen existing MCP tools and their
 monitoring/history/diagnosis/CSV/privacy contracts. All recording acceptance used
 disposable explicit files/directories; no GUI recording locations were changed.
 Physical Intel/macOS 15 and official distribution acceptance remain external gates.
+
+### CLI layout, color and interaction parity — December 6, 2026
+
+Watch now uses WinMon's terminal palette, responsive resource gauges and histories,
+full-width selection, aligned human-readable units, bottom status/keys, F-key tabs,
+numbered sorts, horizontal columns and frozen scrollable details. Added controls
+cover Top/All, app bundles, Job label pins, verified Job/worker metrics, historical
+navigation and Usage periods, native traffic toggling and traffic total periods.
+The no-argument entry point opens watch. CLI list commands support All or 1–1000
+rows and public app filtering; MCP retains its original bounded query contracts.
+CLI settings debounce changed-field merges under the private writer lock and retry
+failed saves. No GUI preferences or archive formats were changed.
+
+The full verification run passed a zero-warning solution build, 987 macOS tests
+(one skipped), 134 host tests, all 15 tooling tests, dual-architecture native syntax
+checks and localization. After the final connection/Unicode/retained-traffic
+regressions and view-control refinements, the focused host suite passed all 136
+tests. Coverage includes exact ANSI resource/selection colors, four terminal sizes
+in both dimensions, Unicode cell widths, full details, historical selection and
+unavailable-history behavior, Job identity/worker boundaries, concurrent settings
+field merges and CLI/MCP bounds. A rendered color preview was inspected.
+
+Self-contained arm64 publishing succeeded. The CLI/MCP native regression smoke
+passed all eighteen tools and existing CSV/history/diagnosis/privacy contracts.
+The final published CLI passed the expanded real-PTY smoke: all six tabs, sorting,
+pins/grouping, per-tab search, details, retained history, Top/All, column navigation,
+traffic periods/toggling, resizing, saved-control/pin restoration, recording during
+pause, Q and Ctrl+C with screen/cursor restoration. All settings and recordings
+used disposable explicit destinations. Intel/macOS 15 execution and official
+signing/notarization remain separate acceptance gates.
 
 ## Next slices
 

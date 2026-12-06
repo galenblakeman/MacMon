@@ -152,6 +152,26 @@ public sealed class MonitoringTests
     }
 
     [Test]
+    public async Task HistoricalTrafficEvaluatesFreshnessAtAcquisitionAndSurvivesSubscriptionDisable()
+    {
+        var source = new Source(); source.Configure(new(Traffic: true));
+        await using var monitor = Create(() => source); monitor.Configure(new(Traffic: true));
+        var frame = source.Capture(new()); var network = frame.ObservedNetwork!;
+        var shift = 10 * Stopwatch.Frequency;
+        frame = frame with { Full = frame.Full with { MonotonicTimestamp = frame.Full.MonotonicTimestamp - shift, Timestamp = frame.Full.Timestamp.AddSeconds(-10) },
+            ObservedNetwork = network with { TimestampQpc = network.TimestampQpc - shift } };
+        var publication = new MonCore.Headless.PublishedFrame(1, frame, frame.Full.MonotonicTimestamp);
+        var live = (MacTraffic)monitor.ProjectTraffic(publication, "receive", "", 20).Data!;
+        Assert.That(live.Fresh, Is.False); Assert.That(live.Processes.All(row => row.ReceiveBytesPerSecond is null), Is.True);
+        monitor.SetTrafficEnabled(false);
+        var history = (MacTraffic)monitor.ProjectTraffic(publication, "receive", "", 20, historical: true).Data!;
+        Assert.That(history.Fresh, Is.True); Assert.That(history.AgeSeconds, Is.EqualTo(0));
+        Assert.That(history.Processes.Single(row => row.IsCurrent).ReceiveBytesPerSecond, Is.EqualTo(7));
+        var expired = publication with { Frame = frame with { ObservedNetwork = frame.ObservedNetwork! with { TimestampQpc = frame.Full.MonotonicTimestamp - 4 * Stopwatch.Frequency } } };
+        Assert.That(((MacTraffic)monitor.ProjectTraffic(expired, "receive", "", 20, historical: true).Data!).Fresh, Is.False);
+    }
+
+    [Test]
     public async Task TrafficUnavailableQualitySuppressesRatesButPreservesObservedTotals()
     {
         var source = new Source { Quality = ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Incomplete };

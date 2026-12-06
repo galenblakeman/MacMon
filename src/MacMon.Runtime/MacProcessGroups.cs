@@ -14,13 +14,16 @@ public sealed record MacGroupedSnapshot(MacSystem System, MacGroupedProcesses Pr
 
 public sealed partial class MacMonitor
 {
-    public async Task<MacResult> GroupedSnapshotAsync(string sort, string filter, int limit, CancellationToken token)
+    public async Task<MacResult> GroupedSnapshotAsync(string sort, string filter, int limit, CancellationToken token, bool terminal = false, bool appsOnly = false)
     {
-        Validate(sort, filter, limit);
+        Validate(sort, filter, limit, terminal);
         await using var lease = await Runtime.AcquireAsync(token);
         var current = await Runtime.CurrentAsync(token);
         if (current is null || !Runtime.IsFresh(current)) return new(current, null, "unavailable");
-        var result = ProjectProcessGroups([current.Frame.Full], current.Frame.Full, sort, filter, limit);
+        var sample = appsOnly ? current.Frame.Full with { Processes = current.Frame.Full.Processes.Where(IsApplication).ToArray() } : current.Frame.Full;
+        var result = ProjectProcessGroups([sample], sample, sort, filter, terminal ? 200 : limit, includeAll: terminal);
+        if (terminal && limit > 0 && result.Data is MacGroupedProcesses groups)
+            result = result with { Data = groups with { Groups = groups.Groups.Take(limit).ToArray() }, Count = Math.Min(limit, groups.Groups.Count), Truncated = groups.Groups.Count > limit || result.Truncated };
         return result with { Publication = current,
             Data = new MacGroupedSnapshot(MacSystem.From(current.Frame.Full) with { Selection = Options }, (MacGroupedProcesses)result.Data!) };
     }

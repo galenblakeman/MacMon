@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 
 namespace MacMon.Cli;
 
@@ -50,6 +51,45 @@ internal sealed class CliSettingsStore
             throw new IOException("CLI preferences changed in another session; that version is preserved.");
         Commit(bytes);
         return Digest(bytes);
+    }
+
+    internal CliSettingsSnapshot SaveChanges(CliPreferences before, CliPreferences after)
+    {
+        before.Validated(); after.Validated();
+        using var held = Acquire();
+        var latest = Load();
+        if (!latest.Writable) throw new IOException("CLI settings changed to an invalid or inaccessible file.");
+        var merged = JsonSerializer.SerializeToNode(latest.Preferences, Json)!.AsObject();
+        var original = JsonSerializer.SerializeToNode(before, Json)!.AsObject();
+        var updated = JsonSerializer.SerializeToNode(after, Json)!.AsObject();
+        foreach (var pair in updated)
+            if (pair.Key is not ("views" or "pins" or "jobPins") && !JsonNode.DeepEquals(original[pair.Key], pair.Value))
+                merged[pair.Key] = pair.Value?.DeepClone();
+        var views = new Dictionary<string, CliViewPreferences>(latest.Preferences.Views);
+        foreach (var pair in after.Views)
+        {
+            var prior = before.Views.GetValueOrDefault(pair.Key) ?? new();
+            var next = pair.Value; var existing = views.GetValueOrDefault(pair.Key) ?? new();
+            if (prior != next) views[pair.Key] = new(
+                prior.Top == next.Top ? existing.Top : next.Top,
+                prior.Filter == next.Filter ? existing.Filter : next.Filter,
+                prior.AppsOnly == next.AppsOnly ? existing.AppsOnly : next.AppsOnly,
+                prior.PinnedOnly == next.PinnedOnly ? existing.PinnedOnly : next.PinnedOnly);
+        }
+        var pins = latest.Preferences.Pins.ToList();
+        foreach (var pin in before.Pins.Where(pin => !after.Pins.Any(current => current.Id == pin.Id))) pins.RemoveAll(current => current.Id == pin.Id);
+        foreach (var pin in after.Pins.Where(pin => !before.Pins.Contains(pin)))
+        {
+            pins.RemoveAll(current => current.Id == pin.Id || current.SameTarget(pin.Grouped, pin.Key, pin.BootScope));
+            pins.Add(pin);
+        }
+        merged["views"] = JsonSerializer.SerializeToNode(views, Json);
+        merged["pins"] = JsonSerializer.SerializeToNode(pins, Json);
+        merged["jobPins"] = JsonSerializer.SerializeToNode(latest.Preferences.JobPins.Except(before.JobPins.Except(after.JobPins, StringComparer.Ordinal), StringComparer.Ordinal)
+            .Concat(after.JobPins.Except(before.JobPins, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToArray(), Json);
+        var preferences = merged.Deserialize<CliPreferences>(Json)!.Validated();
+        var bytes = Encode(preferences); Commit(bytes);
+        return new(preferences, Digest(bytes), "ok", true);
     }
 
     internal string? Reset()

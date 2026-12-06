@@ -34,7 +34,7 @@ public sealed partial class MacMonitor : IAsyncDisposable
         {
             MacMonitorOptions options;
             lock (_configuration) { _created = true; options = Options; }
-            return new MacConfiguredSource(source(), options, (frame, metadata) => _metadata.Add(frame, metadata));
+            return new MacConfiguredSource(source(), options, (frame, metadata) => _metadata.Add(frame, metadata), () => Options);
         }, ProcessIdentityPolicy.ExactPaths, interval: interval, idleTimeout: idleTimeout);
         Archives = archives ?? new MacArchives();
         Evidence = evidence ?? new MacEvidence();
@@ -51,13 +51,20 @@ public sealed partial class MacMonitor : IAsyncDisposable
         }
     }
 
-    public async Task<MacResult> SnapshotAsync(string sort, string filter, int limit, CancellationToken token)
+    /// <summary>Explicit watch action; the serial source applies subscription changes on its next capture.</summary>
+    public void SetTrafficEnabled(bool enabled)
     {
-        Validate(sort, filter, limit);
+        lock (_configuration) Volatile.Write(ref _options, Options with { Traffic = enabled });
+    }
+
+    public async Task<MacResult> SnapshotAsync(string sort, string filter, int limit, CancellationToken token, bool terminal = false, bool appsOnly = false)
+    {
+        Validate(sort, filter, limit, terminal);
         await using var lease = await Runtime.AcquireAsync(token);
         var current = await Runtime.CurrentAsync(token);
         if (current is null || !Runtime.IsFresh(current)) return new(current, null, "unavailable");
-        var query = HeadlessQueries.ListProcesses([current.Frame.Full], ParseSort(sort), filter, limit,
+        var querySample = appsOnly ? current.Frame.Full with { Processes = current.Frame.Full.Processes.Where(IsApplication).ToArray() } : current.Frame.Full;
+        var query = HeadlessQueries.ListProcesses([querySample], ParseSort(sort), filter, limit,
             ProcessIdentityPolicy.ExactPaths);
         return new(current, new MacSnapshot(MacSystem.From(current.Frame.Full) with { Selection = Options },
             query.Processes.Select(MacProcess.From).ToArray()), Count: query.Processes.Count, Truncated: query.Truncated);
@@ -75,15 +82,16 @@ public sealed partial class MacMonitor : IAsyncDisposable
     }
 
     public async Task<MacResult> ConnectionsAsync(int? pid, string? startToken, string? domain,
-        int limit, bool includeEndpoints, CancellationToken token)
+        int limit, bool includeEndpoints, CancellationToken token, bool terminal = false, bool appsOnly = false, string filter = "", string sort = "pid")
     {
-        if (limit is < 1 or > 200 || pid is null && (startToken is not null || domain is not null))
+        if (!ValidLimit(limit, terminal) || filter is null || filter.Length > 256 || sort is not ("pid" or "name") || pid is null && (startToken is not null || domain is not null))
             throw new ArgumentException("Invalid connection query.");
         var expected = pid is { } id ? Identity(id, startToken, domain) : null;
         await using var lease = await Runtime.AcquireAsync(token);
         var current = await Runtime.CurrentAsync(token);
         if (current is null || !Runtime.IsFresh(current)) return new(current, null, "unavailable");
-        var query = HeadlessQueries.GetConnections(current.Frame, pid, expected, limit);
+        var frame = FilterConnections(current.Frame, filter, appsOnly, includeEndpoints, sort);
+        var query = HeadlessQueries.GetConnections(frame, pid, expected, limit == 0 ? Math.Max(1, frame.Connections?.Connections.Count ?? 0) : limit);
         if (query.Status != LifetimeQueryStatus.Ok) return new(current, null, Status(query.Status));
         var entries = query.Connections.Select(entry =>
         {
@@ -102,11 +110,11 @@ public sealed partial class MacMonitor : IAsyncDisposable
     }
 
     public async Task<MacResult> UsageAsync(string sort, string filter, int limit, int durationSeconds,
-        CancellationToken token)
+        CancellationToken token, bool terminal = false, bool appsOnly = false)
     {
         string[] sorts = ["cpu-time", "io", "processes", "last-active"];
         var index = Array.IndexOf(sorts, sort);
-        if (index < 0 || filter is null || filter.Length > 256 || limit is < 1 or > 200 || durationSeconds is < 0 or > 60)
+        if (index < 0 || filter is null || filter.Length > 256 || !ValidLimit(limit, terminal) || durationSeconds is < 0 or > 60)
             throw new ArgumentException("Invalid usage query.");
         await using var lease = await Runtime.AcquireAsync(token);
         var current = await Runtime.CurrentAsync(token);
@@ -115,7 +123,8 @@ public sealed partial class MacMonitor : IAsyncDisposable
         var usage = Runtime.ReadUsage();
         if (usage is null) return new(null, null, "unavailable");
         // MonCore's sort index 2 is GPU time, which macOS does not expose.
-        var query = HeadlessQueries.GetUsage(usage, index >= 2 ? index + 1 : index, filter, limit);
+        if (appsOnly) usage = usage with { Apps = usage.Apps.Where(app => IsApplicationPath(app.ImagePath)).ToArray() };
+        var query = HeadlessQueries.GetUsage(usage, index >= 2 ? index + 1 : index, filter, limit == 0 ? Math.Max(1, usage.Apps.Count) : limit);
         return new(usage.Frame, new MacUsage(query.SinceUtc,
             "Observed by this host while sampling; idle periods and GUI totals are excluded.",
             query.Apps.Select(app => new MacUsageEntry(MacText.Safe(app.AppName.Length > 0 ? app.AppName : app.Name),
@@ -135,26 +144,32 @@ public sealed partial class MacMonitor : IAsyncDisposable
                 OptionalText(h.Processor), h.PhysicalCores, h.LogicalCores, h.MemoryBytes,
                 h.Graphics.Select(g => new { Model = MacText.Safe(g.Model), Vendor = MacText.Safe(g.Vendor), g.Cores }).ToArray(),
                 h.Disks.Select(d => new { Name = MacText.Safe(d.Name), d.Capacity }).ToArray(),
-                h.UnavailableSections.Select(MacText.Safe).ToArray()), Count: 1, Historical: true);
+                h.UnavailableSections.Select(MacText.Safe).ToArray())
+                {
+                    MemoryModules = h.Memory.Select(m => new { Slot = MacText.Safe(m.Slot), Size = MacText.Safe(m.Size), Type = MacText.Safe(m.Type), Speed = MacText.Safe(m.Speed), Manufacturer = MacText.Safe(m.Manufacturer) }).ToArray(),
+                    Volumes = h.Volumes.Select(v => new { FileSystem = MacText.Safe(v.FileSystem), v.Capacity, v.Available, v.Writable }).ToArray(),
+                    Networks = h.Networks.Select(n => new { Type = MacText.Safe(n.Type), Status = MacText.Safe(n.Status), n.LinkSpeed }).ToArray()
+                }, Count: 1, Historical: true);
         }
         finally { _hardwareSlot.Release(); }
     }
 
-    public async Task<MacResult> JobsAsync(string filter, int limit, CancellationToken token)
+    public async Task<MacResult> JobsAsync(string filter, int limit, CancellationToken token, bool includeAll = false, bool terminal = false)
     {
-        if (filter is null || filter.Length > 256 || limit is < 1 or > 200) throw new ArgumentException("Invalid jobs query.");
+        if (terminal && limit == 0) includeAll = true;
+        if (filter is null || filter.Length > 256 || !ValidLimit(limit, terminal)) throw new ArgumentException("Invalid jobs query.");
         if (!await _jobsSlot.WaitAsync(0, token)) return new(null, null, "busy");
         try
         {
             var snapshot = await _jobs(token);
             var entries = snapshot.Jobs.Where(job => MacText.Safe(job.Id.Label).Contains(filter, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(job => job.Id.Label, StringComparer.Ordinal).Take(limit + 1).ToArray();
+                .OrderBy(job => job.Id.Label, StringComparer.Ordinal).Take(includeAll ? int.MaxValue : limit + 1).ToArray();
             return new(null, new MacJobs(snapshot.ObservedAt.ToUniversalTime(), "Caller's bootstrap context only",
                 snapshot.Context?.UserId, MacText.Safe(snapshot.Context?.Manager), snapshot.Available,
-                entries.Take(limit).Select(job => new MacJob(MacText.Safe(job.Id.Label), job.ReportedPid,
+                entries.Take(includeAll ? int.MaxValue : limit).Select(job => new MacJob(MacText.Safe(job.Id.Label), job.ReportedPid,
                     job.LastExitStatus, job.ObservedIdentity is { } identity ? MacIdentity.From(identity) : null)).ToArray(),
-                entries.Length > limit), snapshot.Available ? "ok" : "unavailable",
-                Math.Min(entries.Length, limit), entries.Length > limit, Historical: true);
+                !includeAll && entries.Length > limit), snapshot.Available ? "ok" : "unavailable",
+                includeAll ? entries.Length : Math.Min(entries.Length, limit), !includeAll && entries.Length > limit, Historical: true);
         }
         finally { _jobsSlot.Release(); }
     }
@@ -219,10 +234,14 @@ public sealed partial class MacMonitor : IAsyncDisposable
     { "cpu" => ProcessSort.Cpu, "memory" => ProcessSort.Memory, "io" => ProcessSort.Io, "threads" => ProcessSort.Threads,
         _ => throw new ArgumentException("Sort must be cpu, memory, io or threads.") };
 
-    private static void Validate(string sort, string filter, int limit)
+    internal static bool IsApplicationPath(string path) => path.Contains(".app/Contents/MacOS/", StringComparison.Ordinal);
+    internal static bool IsApplication(ProcessUsage process) => IsApplicationPath(process.ImagePath);
+    private static bool ValidLimit(int limit, bool terminal) => terminal ? limit is >= 0 and <= 1000 : limit is >= 1 and <= 200;
+
+    private static void Validate(string sort, string filter, int limit, bool terminal = false)
     {
         _ = ParseSort(sort);
-        if (filter is null || filter.Length > 256 || limit is < 1 or > 200) throw new ArgumentException("Invalid process query.");
+        if (filter is null || filter.Length > 256 || !ValidLimit(limit, terminal)) throw new ArgumentException("Invalid process query.");
     }
 
     public ValueTask DisposeAsync() => Runtime.DisposeAsync();
