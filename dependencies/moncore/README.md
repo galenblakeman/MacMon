@@ -35,14 +35,41 @@ change; ordinary verification uses locked restore. NuGet source mapping confines
 MonCore and MonCore.* to the ignored local feed. Package files are not committed
 or published to a remote feed.
 
-Locked restore and the Release solution build pass on macOS with zero warnings
-or errors. Full native verification is in progress. The legacy
-`portable-network-identity.patch`, `bootstrap-moncore.sh` and
-`bootstrap-headless.sh` remain until that verification passes. They describe the
-prior 5.8.3 packages and must not be used to generate the current package versions.
+## macOS verification (December 6, 2026)
 
-Verification also compares each shared DLL in application/test outputs with the
-corresponding staged package. Normalized equal timestamps must not let MSBuild
-retain a previous package's assembly. `Directory.Build.targets` forces all
-MonCore.* references to copy, and `tools/verify-shared-packages.py` rejects stale
-copies before tests run.
+Locked restore and the Release solution build pass with zero warnings or errors.
+Full `bash tools/verify.sh --smoke` passes: 987 Mac tests, 192 host tests, 17 Python
+checks, 958 source/1,318 catalog keys plus 208 CLI keys with zero localization
+errors, dual-architecture native C checks and all ten native smoke commands.
+The documentation gallery is explicit; the optional disposable launchd-control
+test is skipped without its opt-in. Neither was counted as a passing test.
+Swift integration also compiles freshly for arm64 and x64.
+
+Normalized package DLL timestamps initially let MSBuild retain older shared host
+assemblies in ordinary build/test outputs. That first full test run was not
+accepted as package validation. `Directory.Build.targets` now forces copy-local
+for MonCore and MonCore.*. `tools/verify-shared-packages.py` checks the four
+archives against this manifest, all consuming lock hashes and all 14 executable/
+test DLL copies before tests run. A deliberately staged old host DLL is rejected.
+The accepted full rerun is recorded in `artifacts/handoff/verify-final.log`.
+
+The isolated arm64 development app passes strict ad-hoc signatures, ZIP integrity,
+archive checksum, bundled .NET 10.0.14 and collector smokes, including exact
+139,264-byte send/receive transfers for IPv4 and IPv6, lifetime checks, SSD
+temperature and helper lifecycle. Native UI inspection confirms live process/
+resource/endpoint data, capture selection, retained history comparison, return to
+Live and clean exit. Connections, capture, thermal and network-history renders
+were inspected. Ordinary preferences were preserved by isolated profiles.
+Source-free published CLI/MCP, real PTY watch and recording smokes also pass.
+Published host DLLs and DLL bytes embedded in the single-file app match the
+staged packages exactly. Local logs and renders are under `artifacts/handoff/`.
+
+The obsolete portable patch and both legacy bootstrap scripts were removed only
+after the corrected full verification passed. Prior build records remain in Git
+history; current dependencies require only pinned upstream source plus the
+committed executable-name fix.
+
+Windows desktop/Store/UI acceptance and Windows matcher performance were not run
+on this Mac; the shared fix documents those remaining checks in WinMon. Intel
+Swift/C compilation is not Intel runtime acceptance. The new commits and package
+files have not been pushed or published to a remote feed.

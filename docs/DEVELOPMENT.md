@@ -316,7 +316,7 @@ custom ID and colors persisted on shutdown. Relaunch/contrast remains open.
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore uses the `MonCore.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 6.0.2-macos.2** from pinned WinMon source. Run `bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]` before locked restore; [package provenance](../dependencies/moncore/README.md) records the source and byte identities. The legacy patch remains pending native macOS validation.
+MacMon consumes **MonCore 6.0.2-macos.2** from pinned WinMon source. Run `bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]` before locked restore; [package provenance](../dependencies/moncore/README.md) records the source and byte identities. The obsolete patched-core dependency and legacy bootstrap scripts have been removed after native macOS validation.
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
 Unix lifetime domains, executable attribution and clocks; thin connection
 retention remains enabled. Daily archive and targeted capture policies support
@@ -4500,4 +4500,19 @@ application/test DLL copies. Library projects need not copy package dependencies
 A deliberately staged old host DLL is rejected; rebuilding replaces stale copies.
 Fresh self-contained publishes were verified separately against the same archives.
 The first full test pass with stale host DLLs was not accepted as package validation;
-the complete suite is being rerun after the copy fix.
+the complete suite passed after the copy fix: 987 Mac tests, 192 host tests,
+17 Python checks, zero localization errors and all ten native smoke commands.
+The optional disposable launchd-control test was skipped, and the documentation
+gallery remains explicit. Fresh arm64/x64 Swift compilation, strict ad-hoc arm64
+app signing, bundled .NET 10.0.14 smokes and source-free CLI/MCP, PTY watch and
+recording smokes pass. Native UI checks cover live readings, Connections, capture,
+retained history, return to Live and clean exit with isolated profiles. The app
+bundle and both published hosts contain the exact shared DLL bytes from the
+manifest. Two clean source builds reproduced all four package hashes. The legacy
+patch and bootstrap scripts were removed only after this final verification.
+
+Logs/renders are under `artifacts/handoff/`; the accepted run is `verify-final.log`.
+[Package provenance](../dependencies/moncore/README.md) records source revisions,
+SDK, checksums and rebuild instructions. Intel runtime acceptance and the shared
+fix's Windows desktop/Store/UI/performance checks remain outstanding. New commits
+and package artifacts have not been pushed or published.

@@ -26,7 +26,7 @@ do not leak into the Mac tool set.
 
 ## Current package handoff (December 6, 2026)
 
-MacMon now pins MonCore 6.0.2-macos.2 and shared host packages 0.1.0-preview.4-macos.5. `bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]` builds both from pinned sources; [the manifest](../dependencies/shared-packages.json) records package bytes and source revisions. The earlier readiness review above describes the previous patched-core handoff. Retain the legacy bootstrap scripts until native macOS verification passes.
+MacMon now pins MonCore 6.0.2-macos.2 and shared host packages 0.1.0-preview.4-macos.5. `bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]` builds both from pinned sources; [the manifest](../dependencies/shared-packages.json) records package bytes and source revisions. The earlier readiness review above describes the previous patched-core handoff. Native macOS verification passed against these packages, and the obsolete legacy patch/bootstrap scripts have been removed.
 
 ## Implemented first slice
 
@@ -1185,3 +1185,18 @@ macOS 15 and official distribution signing/notarization remain release gates.
 1. Complete distribution signing/notarization and additional physical Intel/macOS
    acceptance. CLI collection, recording and saved-evidence workflows are implemented;
    historical queries remain read-only; MCP incident recording is explicitly opt-in.
+
+
+## Reconciled MonCore acceptance (December 6, 2026)
+
+MonCore 6.0.2-macos.2 and the 0.1.0-preview.4-macos.5 shared hosts pass locked
+restore and a zero-warning Release build. The accepted full verification run uses
+package-to-output byte checks before running the 987 Mac and 192 host tests;
+older equal-timestamp host DLLs in ordinary outputs were detected and replaced.
+Published arm64 CLI/MCP DLLs also match the staged archives. Native protocol
+smokes, all MCP contracts (including opt-in sensors/traffic and recording/watch),
+real PTY views/preferences/pins/pause/resizing/cancellation and native recording
+with saved evidence/CSV/thresholds/atomic cancellation all pass. Package/source
+provenance is recorded in the [manifest](../dependencies/shared-packages.json).
+Logs are in `artifacts/handoff/hosts-smoke.log` and `verify-final.log`. This is local
+macOS acceptance; the new packages/commits have not been remotely published.

@@ -81,7 +81,7 @@ Settings uses the actual controls and their own illustrative preview. The exampl
 From the repository root on macOS with the SDK pinned in `global.json` and the local MonCore package bootstrapped:
 
 ```sh
-bash tools/bootstrap-moncore.sh
+bash tools/bootstrap-shared.sh
 dotnet restore MacMon.slnx --locked-mode
 MACMON_RENDER_OUTPUT="$PWD/artifacts/readme-examples" \
   dotnet test tests/MonCore.MacOS.Tests/MonCore.MacOS.Tests.csproj \

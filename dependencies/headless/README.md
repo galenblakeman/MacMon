@@ -19,4 +19,7 @@ the [provenance manifest](../shared-packages.json), and all consuming project
 lock hashes agree with the staged files. See [core bootstrap and provenance](../moncore/README.md)
 for SDK, source availability and immutable-version requirements, and
 [CLI and MCP development](../../docs/CLI-MCP.md) for native host validation.
-The legacy bootstrap remains pending completion of native macOS verification.
+Full macOS verification and published arm64 CLI/MCP, real PTY watch and recording
+smokes pass against these packages. The legacy bootstrap scripts and patched-core
+dependency have been removed. Shared DLL bytes are checked against the staged
+archives in all consuming application/test outputs before tests run.
