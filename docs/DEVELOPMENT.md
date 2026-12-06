@@ -4404,3 +4404,21 @@ Published arm64 native/protocol smoke passed all 18 MCP tools and the new CLI
 historical interfaces, including live diagnosis, source coverage, redaction,
 missing-file preservation and clean shutdown. See [CLI/MCP contracts and acceptance](CLI-MCP.md)
 for options, limits, evidence semantics and remaining platform/distribution gates.
+
+
+## CLI grouping and CSV export — December 6, 2026
+
+After pushing the two preceding host slices, CLI adds exact-path process grouping,
+`watch --group`/`G`, raw-unit `--format csv` query output, and atomic unpaginated
+resource/process CSV export from committed checkpoints or incidents. Group rows
+preserve full member lifetimes without synthetic PID targets; missing resident
+members withhold their sum. Public DTO projections keep private paths/keys out of
+CSV, retain availability/coverage metadata and protect spreadsheet text cells.
+
+Full verification passed: zero-warning Release, 987 Mac tests (one skipped), 84
+host tests, 15 tooling tests, native syntax checks and clean localization. Final
+CSV/JSON freshness regression brought the focused host suite to 85 passing tests.
+Published arm64 native/protocol and watch PTY checks passed, including grouped CSV,
+existing MCP contracts, grouping toggles and terminal restoration. See [CLI/MCP
+contracts and acceptance](CLI-MCP.md) for CSV schemas, export limits and remaining
+distribution/platform gates.

@@ -51,6 +51,8 @@ def run(executable, interrupt=False):
         expect('LIVE')
         if not interrupt:
             key(b's', 'Sort memory')
+            key(b'g', 'grouped')
+            key(b'g', 'individual')
             key(b'/dotnet\r', 'Filter dotnet')
             key(b' ', 'DISPLAY PAUSED')
             key(b' ', 'LIVE')
@@ -88,7 +90,7 @@ def run(executable, interrupt=False):
         assert os.waitstatus_to_exitcode(status) == (130 if interrupt else 0), status
         assert b'\x1b[?1049h' in transcript and b'\x1b[?1049l' in transcript, 'Alternate screen not restored'
         assert b'\x1b[?25h' in transcript, 'Cursor not restored'
-        print('Watch Ctrl+C and restoration: passed' if interrupt else 'Watch views, search, sort, pause, resize, Q and restoration: passed')
+        print('Watch Ctrl+C and restoration: passed' if interrupt else 'Watch views, grouping, search, sort, pause, resize, Q and restoration: passed')
     finally:
         if not reaped:
             os.kill(pid, signal.SIGKILL)

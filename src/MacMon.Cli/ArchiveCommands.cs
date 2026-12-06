@@ -51,7 +51,7 @@ internal static class ArchiveCommands
 
         void Bind(Command command, Func<MacArchives, ParseResult, CancellationToken, Task<MacResult>> query)
         {
-            var format = TerminalCommandSupport.Format("table or json");
+            var format = CliCsv.Format();
             var noColor = new Option<bool>("--no-color");
             command.Add(format); command.Add(noColor);
             TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>

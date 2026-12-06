@@ -29,7 +29,8 @@ and terminal rendering. `MacMon.Mcp` uses shared response envelopes and the
 complete-result 256 KiB budget. Native code remains in `MonCore.MacOS`.
 None of these projects references the Avalonia application.
 
-The hosts are read-only and independent of the GUI. They do not open GUI settings,
+Monitoring and saved-evidence queries are read-only and independent of the GUI.
+CLI CSV export writes only its explicitly chosen destination. These commands do not open GUI settings,
 write restart history, reset GUI Usage, or install helpers/services. Each running
 host observes its own Usage while sampling; MCP stops collection after the shared
 30-second idle timeout and warms up when a new request arrives. Hardware sensors
@@ -64,9 +65,9 @@ messages in server mode. EOF on stdin shuts down the server.
 
 ## CLI commands
 
-| Command | Options beyond `--format table\|json` and `--no-color` |
+| Command | Options beyond `--format table\|json\|csv` and `--no-color` |
 | --- | --- |
-| `snapshot`, `processes` | `--top 1..200`, `--sort cpu\|memory\|io\|threads`, `--filter TEXT` |
+| `snapshot`, `processes` | `--top 1..200`, `--sort cpu\|memory\|io\|threads`, `--filter TEXT`, `--group` |
 | `process` | Required `--pid PID`; optional paired `--expected-start-token TOKEN --expected-domain UnixMicroseconds` |
 | `connections` | `--top 1..200`, optional PID/expected identity, `--include-endpoints` |
 | `usage` | `--duration 1..60`, `--top 1..200`, `--sort cpu-time\|io\|processes\|last-active`, `--filter TEXT` |
@@ -87,8 +88,76 @@ found at the start of the observation.
 CLI JSON uses schema 1, observation metadata, status, row count, truncation and
 `data`. On-demand jobs/hardware include their own acquisition time. Exit zero
 means `ok`; unavailable/mismatched/failed queries exit nonzero, parser errors
-follow System.CommandLine, and cancellation returns 130. Grouping, pins, saved
-preferences and exports are not yet exposed.
+follow System.CommandLine, and cancellation returns 130. Pins and saved preferences are not yet exposed. Grouping and CSV export are
+described below.
+
+## CLI grouping and CSV export
+
+`snapshot --group` and `processes --group` combine exact case-sensitive executable
+paths. Processes with unreadable paths remain separate by full lifetime identity.
+Groups expose an opaque host-local `groupId`, member count and up to 200 full
+member identities with an explicit truncation flag. A group does not acquire a
+synthetic PID or a representative process-action target. JSON defaults remain
+individual rows unless `--group` is requested. Grouped snapshot JSON has `system`
+and `processes.groups`; grouped processes JSON has `groups` and a scope description.
+
+Memory sorting uses current resident-byte sums. Shared pages may be counted by
+several members, so this is not unique physical memory. If any current member's
+resident reading is unknown, the sum stays null. CPU and I/O use shared observed
+window aggregation; I/O may be a partial observed sum. A public-name or member-PID
+filter selects the whole group before the row limit, preserving all member totals.
+Exited groups are excluded from watch before limiting; old exec-segment activity
+stays with its original executable and never supplies the new group's memory.
+
+`watch --group` starts its Processes tab grouped. `G` toggles individual/grouped
+rows on that tab, clearing its selection so an old process identity cannot become
+a group selection. The choice persists across tab switches for this watch session.
+No GUI preferences are written.
+
+All noninteractive query commands accept `--format csv` in addition to table/JSON.
+CSV uses invariant raw numbers, UTC timestamps, quoted text and empty unavailable
+fields. Opaque lifetime tokens retain their exact decimal text. Public labels are
+sanitized and formula-like text is prefixed with an apostrophe for spreadsheet
+imports. CPU is machine capacity; process memory is resident bytes; disk activity
+remains explicitly estimated. Private executable paths, boot IDs, hidden keys and
+event text remain omitted, and endpoints still require `--include-endpoints`.
+
+CSV headers use snake case: `query_*` columns carry status, freshness, truncation,
+observation time and row counts; `context_*` carries query-wide scope/coverage;
+row fields follow the public result model, such as `identity_start_token` or
+`resident_bytes`. Nested scalar records flatten into columns; nested lists and
+dictionaries remain quoted JSON cells. An empty/unavailable query emits a single
+metadata row with `row_present=false`; it does not invent a process or a reading.
+CSV query output obeys the same filter, top and paging bounds as JSON.
+
+```sh
+dotnet run --project src/MacMon.Cli -c Release -- processes --group --sort memory --format csv > groups.csv
+dotnet run --project src/MacMon.Cli -c Release -- watch --group
+dotnet run --project src/MacMon.Cli -c Release -- usage --duration 5 --format csv > usage.csv
+dotnet run --project src/MacMon.Cli -c Release -- export --kind resources --output resources.csv --format json
+dotnet run --project src/MacMon.Cli -c Release -- export --source incident --file /absolute/example.mmincident --kind processes --output processes.csv
+```
+
+`export` reads the entire bounded committed GUI checkpoint by default. Select
+`--source history|incident`; an incident requires an absolute `--file`. Choose
+`--kind resources|processes` and a required `.csv` `--output` (relative or absolute,
+existing parent folder). Optional paired `--start-utc`/`--end-utc` select an inclusive
+start/exclusive end of at most 24 hours. Without an interval, every retained
+observation is exported; query paging/top/filter/grouping limits are not applied.
+Resource exports use the public `MacSystem` projection; process exports include
+every retained process row, full identity, interval/gap and compaction metadata.
+Samples with no process rows retain a row with empty process fields. They are
+retained evidence, not a complete process census or a resumed recording.
+
+The export reads without sampling or GUI writer ownership. It writes UTF-8 CSV
+with a BOM to a sibling temporary file, flushes it and atomically replaces the
+chosen destination only after a complete, uncancelled write. Missing, corrupt or
+empty source evidence and cancellation preserve an existing destination. Source,
+sidecar and writer-lock aliases (including symbolic-link parents and case aliases)
+are rejected. Export creates no parent directories. Its `--format table|json`
+controls the completion summary; the destination file is always CSV. Shell
+redirection of `--format csv` is ordinary stdout output, without this atomic-file
+publication guarantee.
 
 ## Device selection, sensors and process traffic
 
@@ -178,7 +247,7 @@ dotnet run --project src/MacMon.Cli -c Release -- incidents read --file MacMon-e
 | `incidents list` | Optional absolute `--folder`, `--limit 1..200` |
 | `incidents read` | Required `--file`, `--offset 0..3599`, `--limit 1..120`, `--top 1..100` |
 
-All four accept `--format table|json` and `--no-color`. Defaults read
+All four accept `--format table|json|csv` and `--no-color`. Defaults read
 `~/Library/Application Support/MacMon/usage-history.json`, `resource-trends.json.gz`,
 and the manual `Incidents` library. Automatic incidents are also readable: pass
 `--folder` pointing to the capture folder's `Incidents` subfolder when listing,
@@ -238,7 +307,7 @@ tools, bringing discovery to eighteen tools:
 | `events` | `get_historical_events` | Required start/end, at most 24 hours; public report `--application` filter, `--offset 0..500`, `--limit 1..100`, `--hide-names` |
 | `diagnose` | `diagnose_system` | `--symptom slow\|freeze\|crash`, optional `--incident-utc`, `--application`, `--hide-names`, absolute `--history-file` or `--incident-file` |
 
-All support `--format table|json` and `--no-color`. MCP uses corresponding camel-case
+All support `--format table|json|csv` and `--no-color`. MCP uses corresponding camel-case
 parameters and `includeNames` (default true). History uses `filePath`; diagnosis
 uses `historyPath` and `incidentPath`. A history path requires an incident time and
 cannot be combined with an incident path.
@@ -348,6 +417,7 @@ replaces the view.
 | Up / Down, Page Up / Down, Home / End | Select rows and scroll |
 | `/`, Enter, Escape | Edit search, apply, or discard the draft |
 | S | Cycle the Processes, Usage or Traffic sort independently |
+| G | Toggle executable grouping in Processes; clear process selection |
 | Space | Pause/resume displayed observations; collection continues |
 | R | Refresh jobs/hardware |
 | ? | Toggle keyboard help |
@@ -541,8 +611,34 @@ saved diagnosis agreement are covered by committed-format fixtures in the host
 suite. Native report/log coverage remains dependent on caller access and retention;
 no physical Intel, macOS 15 or official signing/notarization acceptance is claimed.
 
+### CLI grouping and CSV acceptance — December 6, 2026
+
+The preceding device/sensor/traffic and history/diagnosis commits (`b134b71` and
+`6cd8824`) were pushed before this slice. Sixteen additional host cases cover
+case-sensitive executable grouping, resident-byte sorting and unknown sums,
+whole-group search before limits, bounded full member identities, exec transitions,
+watch startup/toggle selection, grouped query CSV, quoting/formula protection,
+invariant values and opaque tokens, empty/unavailable metadata rows, on-demand
+CSV/JSON freshness agreement, full saved checkpoint/incident exports, exclusive
+interval ends and gaps, cancellation/failed-input preservation, and source aliases.
+
+`bash tools/verify.sh` passed with zero build warnings, 987 Mac tests (one skipped),
+84 host tests, 15 tooling tests, native syntax checks and clean localization. The
+final focused host run passed all 85 tests after sharing freshness projection
+between CSV and JSON and adding its on-demand acquisition regression.
+
+Published self-contained arm64 hosts passed the expanded native/protocol smoke,
+including individual/grouped CSV, member identity, raw-unit headers, no executable
+paths, and preservation of an existing destination when a source is unavailable.
+Existing live/history/diagnosis and all eighteen MCP contracts still pass. The real
+watch PTY passed grouping on/off, all six tabs, search, sorting, pause/resume, resize,
+Q and Ctrl+C with cursor/screen restoration. Positive complete saved-file exports
+are exercised by format-valid history and incident fixtures through the actual CLI
+command action, independently of its paged queries. Physical Intel/macOS 15 and
+official distribution acceptance remain external gates.
+
 ## Next slices
 
 1. Complete distribution signing/notarization and additional physical Intel/macOS
-   acceptance. Broader grouping/pins/export and recording workflows remain separate
+   acceptance. Pins, saved preferences and recording workflows remain separate
    follow-ups; current history and diagnosis interfaces are read-only.

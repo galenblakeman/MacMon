@@ -19,7 +19,9 @@ public static class CliCommand
         {
             var command = new Command(name, Description(name));
             var monitoring = new MonitoringOptions(command, sensors: name == "sensors", traffic: name == "traffic");
-            var format = TerminalCommandSupport.Format("table or json");
+            var format = CliCsv.Format();
+            var group = new Option<bool>("--group") { Description = "Combine exact executable paths; resident bytes are a sum, not unique physical memory" };
+            if (name is "snapshot" or "processes") command.Add(group);
             var noColor = new Option<bool>("--no-color") { Description = "Disable terminal colors" };
             command.Add(format); command.Add(noColor);
             var top = TerminalCommandSupport.Count("--top", "Maximum rows", name == "connections" || name == "jobs" ? 50 : 20, 1, 200);
@@ -50,6 +52,7 @@ public static class CliCommand
                 monitor.Configure(monitoring.Read(parsed));
                 var result = name switch
                 {
+                    "snapshot" or "processes" when parsed.GetValue(group) => await monitor.GroupedSnapshotAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), token),
                     "snapshot" or "processes" => await monitor.SnapshotAsync(parsed.GetValue(sort)!, parsed.GetValue(filter)!, parsed.GetValue(top), token),
                     "process" => await monitor.ProcessAsync(parsed.GetValue(pid)!.Value, parsed.GetValue(start), parsed.GetValue(domain), token),
                     "connections" => await monitor.ConnectionsAsync(parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), parsed.GetValue(top), parsed.GetValue(endpoints), token),
@@ -62,13 +65,15 @@ public static class CliCommand
                         parsed.GetValue(duration), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token),
                     _ => await monitor.PerformanceAsync(parsed.GetValue(duration), parsed.GetValue(interval), parsed.GetValue(pid), parsed.GetValue(start), parsed.GetValue(domain), token)
                 };
-                if (name == "processes") result = result with { Data = (result.Data as MacSnapshot)?.Processes };
+                if (name == "processes") result = result with { Data = result.Data switch
+                { MacGroupedSnapshot grouped => grouped.Processes, MacSnapshot snapshot => snapshot.Processes, _ => null } };
                 return await WriteAsync(result, monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));
             }, _ => "MacMon: invalid input or collection failed. Use --help for supported options.");
             root.Add(command);
         }
         ArchiveCommands.Add(root, createMonitor, output, error);
         EvidenceCommands.Add(root, createMonitor, output, error);
+        ExportCommand.Add(root, createMonitor, output, error);
         return root;
     }
 
@@ -80,11 +85,15 @@ public static class CliCommand
         var observedAt = data switch
         { MacHardware hardware => hardware.ObservedAtUtc, MacJobs jobs => jobs.ObservedAtUtc,
             _ => result.Publication?.Frame.Full.Timestamp ?? monitor.Runtime.UtcNow };
-        if (format == "json")
+        var freshness = result.Freshness ?? (result.Historical && result.Publication is null ? "onDemand" :
+            fresh ? "current" : result.Publication is null ? "unavailable" : "stale");
+        if (format == "csv")
+            CliCsv.Write(output, result with { Data = data, Status = status }, observedAt, freshness);
+        else if (format == "json")
             await output.WriteLineAsync(JsonSerializer.Serialize(new
             {
                 schemaVersion = 1, source = "MacMon.Cli", timestampUtc = observedAt.ToUniversalTime(),
-                status, freshness = result.Freshness ?? (result.Historical && result.Publication is null ? "onDemand" : fresh ? "current" : result.Publication is null ? "unavailable" : "stale"),
+                status, freshness,
                 collectionIntervalSeconds = result.Publication?.Frame.Full.IntervalSeconds ?? 0,
                 isGap = result.IsGap ?? result.Publication?.Frame.Full.IsGap ?? !result.Historical,
                 unavailableProcesses = result.Publication?.Frame.Full.UnavailableProcesses ?? 0,
@@ -112,6 +121,15 @@ public static class CliCommand
 
     internal static TerminalTable Table(object? data, string status)
     {
+        if (data is CsvExportSummary export) return new(["Output", "Kind", "Observations", "Rows"],
+            [new TerminalRow("export", [export.OutputPath, export.Kind, export.Observations.ToString(CultureInfo.InvariantCulture),
+                export.Rows.ToString(CultureInfo.InvariantCulture)], "")], "CSV committed atomically; source evidence preserved.");
+        if (data is MacGroupedSnapshot groupedSnapshot) return Table(groupedSnapshot.Processes, status) with
+        { Note = $"CPU {Number(groupedSnapshot.System.CpuPercent)}% machine · " + groupedSnapshot.Processes.Scope };
+        if (data is MacGroupedProcesses grouped) return new(["Name", "Members", "CPU % machine", "Resident sum bytes", "I/O sum bytes/s", "Threads"],
+            grouped.Groups.Select(group => new TerminalRow(group.GroupId, [group.Name, group.MemberCount.ToString(CultureInfo.InvariantCulture),
+                Number(group.CpuPercent), group.ResidentBytes?.ToString(CultureInfo.InvariantCulture) ?? "—", Number(group.IoBytesPerSecond),
+                group.Threads?.ToString(CultureInfo.InvariantCulture) ?? "—"], "")).ToArray(), grouped.Scope);
         if (data is MacDetailedHistory history) return new(["Index", "UTC", "Gap", "CPU % machine", "Retained processes"],
             history.Points.Select(point => new TerminalRow(point.Index.ToString(), [point.Index.ToString(), point.TimestampUtc.ToString("O"),
                 point.IsGap.ToString(), Number(point.System.CpuPercent), point.RetainedProcessCount.ToString()], "")).ToArray(),

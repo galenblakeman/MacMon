@@ -23,6 +23,8 @@ public static class InteractiveWatch
         var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Initial public name/PID filter" };
         var tab = new Option<string>("--tab") { DefaultValueFactory = _ => "processes" };
         tab.AcceptOnlyFromAmong(WatchState.Tabs);
+        var group = new Option<bool>("--group") { Description = "Initially group the Processes view by exact executable path" };
+        command.Add(group);
         var noColor = new Option<bool>("--no-color");
         var endpoints = new Option<bool>("--include-endpoints") { Description = "Disclose connection addresses and ports" };
         command.Add(top); command.Add(sort); command.Add(filter); command.Add(tab); command.Add(noColor); command.Add(endpoints);
@@ -31,7 +33,7 @@ public static class InteractiveWatch
             var configuration = monitoring.Read(parsed);
             if (parsed.GetValue(tab) == "traffic") configuration = configuration with { Traffic = true };
             var options = new WatchOptions(parsed.GetValue(top), parsed.GetValue(sort)!, parsed.GetValue(filter)!,
-                parsed.GetValue(tab)!, parsed.GetValue(noColor), parsed.GetValue(endpoints), configuration == new MacMonitorOptions() ? null : configuration);
+                parsed.GetValue(tab)!, parsed.GetValue(noColor), parsed.GetValue(endpoints), configuration == new MacMonitorOptions() ? null : configuration, parsed.GetValue(group));
             _ = new WatchState(options);
             return runWatch is not null ? await runWatch(options, token) : await RunAsync(options, createMonitor, output, error, token);
         }, _ => "MacMon watch failed. Check --help and the selected tab's sort options.");
@@ -205,7 +207,8 @@ public static class InteractiveWatch
                 $"Sensors {sensors.Status} · CPU {Number(sensors.Cpu?.Celsius)}°C · GPU {Number(sensors.Gpu?.Celsius)}°C · " +
                 (sensors.Fanless == true ? "Fanless" : $"fan {Number(sensors.Fans.Count > 0 ? sensors.Fans.Max(fan => fan.Rpm) : null)} RPM");
             var features = $"{sensorLine} · traffic {(monitor.Options.Traffic ? "on (all interfaces)" : "off")}";
-            var filter = state.Editing ? $"Search: /{state.Draft} (Enter apply · Esc cancel)" : $"Sort {sort} · Filter {state.Filter} · {report.Rows.Count} rows · top {state.Top}";
+            var mode = state.Tab == "processes" ? state.Grouped ? " · grouped" : " · individual" : "";
+            var filter = state.Editing ? $"Search: /{state.Draft} (Enter apply · Esc cancel)" : $"Sort {sort}{mode} · Filter {state.Filter} · {report.Rows.Count} rows · top {state.Top}";
             return new Rows(new IRenderable[]
             {
                 new Text(TerminalText.Fit(header, width)), new Text(TerminalText.Fit(summary, width)),
@@ -213,7 +216,7 @@ public static class InteractiveWatch
                 new Text(TerminalText.Fit(features, width)),
                 new Text(TerminalText.Fit(filter, width)), table,
                 new Text(TerminalText.Fit(report.Note, width)),
-                new Text(TerminalText.Fit("Tab views · / search · S sort · ↑↓ PgUp/PgDn · Space pause · R refresh · ? help · Q quit", width))
+                new Text(TerminalText.Fit("Tab views · / search · S sort · G group · ↑↓ PgUp/PgDn · Space pause · R refresh · ? help · Q quit", width))
             });
         }
 
@@ -239,6 +242,12 @@ public static class InteractiveWatch
             }
             if (state.Tab == "processes")
             {
+                if (state.Grouped)
+                {
+                    var groups = monitor.ProjectProcessGroups(_history.Select(frame => frame.Frame.Full).ToArray(), current.Frame.Full,
+                        state.ProcessSort, state.Filter, state.Top);
+                    return CliCommand.Table(groups.Data, groups.Status);
+                }
                 var processes = Processes(_history, current, state.ProcessSort, state.Filter, state.Top);
                 var table = CliCommand.Table(processes, "ok");
                 return table with { Rows = table.Rows.Select((row, i) => row with
@@ -285,7 +294,7 @@ public static class InteractiveWatch
         {
             "MacMon watch · keyboard help", "Tab / Shift+Tab or 1–6: switch views", "↑/↓, Page Up/Down, Home/End: select and scroll",
             "/: edit public-name/PID search; Enter applies; Escape cancels", "S: cycle Processes or Usage sort", "Space: pause the display; collection and Usage continue",
-            "R: refresh jobs/hardware", "Q or Escape: quit (close this help first)", "?: close help", "CPU is machine capacity; memory is resident bytes; disk is estimated I/O activity.",
+            "G: toggle executable grouping in Processes", "R: refresh jobs/hardware", "Q or Escape: quit (close this help first)", "?: close help", "CPU is machine capacity; memory is resident bytes; disk is estimated I/O activity.",
             "No settings/history are written. Use --sensors and --traffic to opt in. Endpoints require --include-endpoints."
         }.Select(line => (IRenderable)new Text(TerminalText.Fit(line, width))));
 

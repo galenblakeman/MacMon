@@ -49,7 +49,7 @@ internal static class EvidenceCommands
 
         void Bind(Command command, Func<MacMonitor, ParseResult, CancellationToken, Task<MacResult>> query)
         {
-            var format = TerminalCommandSupport.Format("table or json"); var noColor = new Option<bool>("--no-color");
+            var format = CliCsv.Format(); var noColor = new Option<bool>("--no-color");
             command.Add(format); command.Add(noColor);
             TerminalCommandSupport.SetAction(command, error, async (parsed, token) =>
             {

@@ -1,5 +1,7 @@
 """Exercise read-only native CLI and MCP hosts from a directory outside the checkout."""
 import argparse
+import csv
+import io
 from datetime import datetime, timedelta, timezone
 import asyncio
 import json
@@ -35,6 +37,33 @@ def main():
             if command == 'devices':
                 inventory = report['data']
             print(f'CLI {command}: passed')
+
+        for grouped in (False, True):
+            command = [str(cli), 'processes', '--format', 'csv', '--top', '5'] + (['--group'] if grouped else [])
+            completed = subprocess.run(command, cwd=directory, capture_output=True, text=True, timeout=30)
+            assert completed.returncode == 0, completed.stderr
+            rows = list(csv.DictReader(io.StringIO(completed.stdout)))
+            assert rows and rows[0]['query_status'] == 'ok' and rows[0]['row_present'] == 'true'
+            if grouped:
+                assert len(rows[0]['group_id']) == 64 and int(rows[0]['member_count']) >= 1
+                assert 'identity_pid' not in rows[0]
+            else:
+                assert rows[0]['identity_domain'] == 'UnixMicroseconds' and int(rows[0]['identity_pid']) > 0
+            assert all('image_path' not in key for key in rows[0])
+        print('CLI individual/grouped CSV, identities and raw-unit schema: passed')
+        completed = subprocess.run([str(cli), 'jobs', '--format', 'csv', '--top', '1'], cwd=directory,
+                                   capture_output=True, text=True, timeout=30)
+        rows = list(csv.DictReader(io.StringIO(completed.stdout)))
+        assert completed.returncode == 0 and rows[0]['query_freshness'] == 'onDemand'
+        print('CLI CSV on-demand acquisition metadata: passed')
+        destination = Path(directory) / 'preserved.csv'
+        destination.write_text('preserved destination')
+        missing_export = subprocess.run([str(cli), 'export', '--file', str(Path(directory) / 'missing-history.gz'),
+                                        '--output', str(destination), '--format', 'json'], cwd=directory,
+                                       capture_output=True, text=True, timeout=30)
+        assert missing_export.returncode != 0 and json.loads(missing_export.stdout)['status'] == 'unavailable'
+        assert destination.read_text() == 'preserved destination' and not list(Path(directory).glob('*.tmp'))
+        print('CLI missing-source export preserves destination: passed')
 
         missing_selection = subprocess.run([str(cli), 'snapshot', '--disk', 'missing-smoke-disk', '--interface', 'missing-smoke-interface',
                                             '--gpu', 'missing-smoke-gpu', '--format', 'json'], cwd=directory,
