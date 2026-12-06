@@ -4,7 +4,7 @@ Gallery images were generated October 26, 2026, using MacMon **0.13.18**. They u
 
 These are **app-content renders** from Avalonia's headless Skia renderer. They omit native macOS window decorations and traffic-light buttons. The full dashboard is 1000 × 900 pixels; Compact view is 1000 × 186; Appearance settings is 880 × 720. Generic icons are expected for the illustrative executable paths.
 
-[Return to the main README](../../README.md)
+[App guide](../APP.md) · [CLI guide](../CLI.md) · [MCP guide](../MCP.md) · [Return to the main README](../../README.md)
 
 | File | View |
 | --- | --- |

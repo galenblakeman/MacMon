@@ -6,7 +6,7 @@ MacMon brings CPU, memory, disk, network and GPU activity into one macOS dashboa
 
 **macOS 15+ · Apple Silicon and Intel builds · Self-contained app · C# and Avalonia**
 
-[Releases](https://github.com/galenblakeman/MacMon/releases) · [Get started](#get-started) · [Example gallery](docs/example/README.md) · [Developer guide](docs/DEVELOPMENT.md) · [Publishing and updates](docs/RELEASING.md)
+[Releases](https://github.com/galenblakeman/MacMon/releases) · [Get started](#get-started) · [User guides](docs/USER-GUIDE.md) · [App](docs/APP.md) · [CLI](docs/CLI.md) · [MCP](docs/MCP.md) · [Example gallery](docs/example/README.md) · [Developer guide](docs/DEVELOPMENT.md) · [Publishing and updates](docs/RELEASING.md)
 
 ![MacMon live dashboard with CPU, memory, disk, network and GPU gauges above resource history and individual process rankings](docs/example/example_individual.png)
 
@@ -421,8 +421,9 @@ explicitly enables native traffic. CLI preferences are separate from the GUI and
 merge changed controls across sessions. Optional incident and watch recording
 preserve Mac-specific units and missing-data coverage. Saved investigations support peaks, nearest observations, metric-specific contributors, process changes and saved event coverage; exports cover resources, processes, Usage, Jobs, Connections and Traffic. Continuous incident watches, targeted app/job thresholds, crash recurrence, localized command/watch help and signed portable CLI update downloads are available. Watch defaults to Top 10; `--no-save` reads preferences without writing, while `--no-settings` starts from defaults.
 
-See [CLI commands, controls and recording](docs/CLI-MCP.md) for development builds,
-usage examples and the remaining distribution/hardware acceptance limits.
+See the [CLI user guide](docs/CLI.md) for commands, controls and recording, the
+[MCP user guide](docs/MCP.md) for agent setup, and the [technical reference](docs/CLI-MCP.md)
+for development builds and remaining distribution/hardware acceptance limits.
 
 ## Build from source
 

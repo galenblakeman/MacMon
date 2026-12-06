@@ -1,5 +1,8 @@
 # MacMon CLI and MCP development
 
+For usage instructions, start with the [CLI guide](CLI.md) or [MCP guide](MCP.md).
+This page retains implementation details, contracts and acceptance evidence.
+
 ## WinMon readiness review — December 5, 2026
 
 Reviewed WinMon `6fec2a16deefb0e7e72975e7cfac23d3e7035158` against
