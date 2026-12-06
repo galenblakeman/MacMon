@@ -24,6 +24,10 @@ do not leak into the Mac tool set.
 | Boundaries | Portable assemblies have no desktop/native-adapter references. The 39 upstream portable tests pass on this Mac against the retained core. |
 | Windows evidence | Upstream records full normal/Store checks and CLI/MCP package smokes. Clean-VM installer lifecycle acceptance remains outstanding; it does not block consuming the portable libraries here. Those Windows results were not rerun on macOS. |
 
+## Current package handoff (December 6, 2026)
+
+MacMon now pins MonCore 6.0.2-macos.1 and shared host packages 0.1.0-preview.4-macos.4, rebuilt from the pinned shared host source. The earlier readiness review above describes the previous patched-core handoff. Native macOS verification remains pending; retain the legacy bootstrap scripts until it passes.
+
 ## Implemented first slice
 
 `MacMon.Runtime` composes `MacFrameSource`, `MacHardwareInventoryReader`,
@@ -56,8 +60,6 @@ are untrusted OS data and are sanitized for output.
 ## Build and run
 
 ```sh
-bash tools/bootstrap-moncore.sh
-bash tools/bootstrap-headless.sh
 dotnet restore MacMon.slnx --locked-mode
 dotnet run --project src/MacMon.Cli -c Release -- snapshot --format json
 dotnet run --project src/MacMon.Mcp -c Release --no-build

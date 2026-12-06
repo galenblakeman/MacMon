@@ -1,3 +1,9 @@
+# Current handoff (December 6, 2026)
+
+MacMon now pins shared host packages 0.1.0-preview.4-macos.4, rebuilt from the pinned WinMon host source against MonCore 6.0.2-macos.1. The bootstrap description below records the prior package and remains for rollback until native macOS tests pass.
+
+## Legacy host packages
+
 # Shared headless, terminal and MCP libraries
 
 MacMon consumes `MonCore.Headless`, `MonCore.Terminal` and `MonCore.Mcp`

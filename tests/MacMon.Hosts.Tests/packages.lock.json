@@ -411,32 +411,32 @@
       },
       "MonCore": {
         "type": "Transitive",
-        "resolved": "5.8.3-macos.12",
-        "contentHash": "w8ReZSyMOFncN/CAEl7eaVECyj6nBQlOp6vrHuoTkbBfCyHdk5iz/BkESYlJiQPJcYJEUUQbvX+t8KLSiGBVrQ=="
+        "resolved": "6.0.2-macos.1",
+        "contentHash": "GnBvxzGRnwrY38zWwM9uv158tcI4cIDnSfRbOeGnnYBz4ol1NEhpRYQoZuGXLJh5dRwR3x3RTk3IvZMaPlhlZA=="
       },
       "MonCore.Headless": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.4-macos.2",
-        "contentHash": "Z64ULP4qkih0l5QPkyZhZ398TYTGAX+odJ/rJ5KwKlCZEyv2FGyohpkULjogFgLKyn01a7G1hb9wODI0X75+cA==",
+        "resolved": "0.1.0-preview.4-macos.4",
+        "contentHash": "fQee8PAof/AgypoDuV0xDjDM5RNUxza2t8adtSM1nR3FFyuSmlT1KqgBQkUrcVkvlzY+wBOTndnLshRZkpkHMw==",
         "dependencies": {
-          "MonCore": "[5.8.3-macos.12]"
+          "MonCore": "[6.0.2-macos.1]"
         }
       },
       "MonCore.Mcp": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.4-macos.2",
-        "contentHash": "n4l3qysWzVCoOE3NCx1RIkhUAudqxuy2nZ9oHhdtfjE4k96lR8/CybVif6Qy3m97t7tcIMp8NcmBE8tieziZ9Q==",
+        "resolved": "0.1.0-preview.4-macos.4",
+        "contentHash": "NNi9zVn8UwZb2FYMw4mWlcGi0CGYEsAYGJ+9kv9wxMqI6/jau0vpXJyTccBmNzkJALIAjCyoqG6QfttnK65SGw==",
         "dependencies": {
           "ModelContextProtocol": "2.4.0",
-          "MonCore.Headless": "0.1.0-preview.4-macos.2"
+          "MonCore.Headless": "[0.1.0-preview.4-macos.4]"
         }
       },
       "MonCore.Terminal": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.4-macos.2",
-        "contentHash": "sye9CBXOs+DFgm6yKozCeVYc/C5tH9OfXowiKwOYvvmvYdXCE1IPHdB3n4KMqABXqtIe/s42cWhKZSS2O2M0jQ==",
+        "resolved": "0.1.0-preview.4-macos.4",
+        "contentHash": "bPvtfTSLsKE+4Dpvda35QvUVbkJYjLykhl6LJWYvzuFbRWXI5ekLDM3Q6MLOrpXcWfW9/rC2HdlQvT0f8W3QFQ==",
         "dependencies": {
-          "MonCore.Headless": "0.1.0-preview.4-macos.2",
+          "MonCore.Headless": "[0.1.0-preview.4-macos.4]",
           "Spectre.Console": "0.57.2",
           "System.CommandLine": "2.0.15"
         }
@@ -467,29 +467,29 @@
       "macmon.cli": {
         "type": "Project",
         "dependencies": {
-          "MacMon.Runtime": "[1.0.0, )",
-          "MonCore.Terminal": "[0.1.0-preview.4-macos.2, 0.1.0-preview.4-macos.2]"
+          "MacMon.Runtime": "[6.0.0, )",
+          "MonCore.Terminal": "[0.1.0-preview.4-macos.4, 0.1.0-preview.4-macos.4]"
         }
       },
       "macmon.mcp": {
         "type": "Project",
         "dependencies": {
-          "MacMon.Runtime": "[1.0.0, )",
+          "MacMon.Runtime": "[6.0.0, )",
           "Microsoft.Extensions.Hosting": "[10.0.15, )",
-          "MonCore.Mcp": "[0.1.0-preview.4-macos.2, 0.1.0-preview.4-macos.2]"
+          "MonCore.Mcp": "[0.1.0-preview.4-macos.4, 0.1.0-preview.4-macos.4]"
         }
       },
       "macmon.runtime": {
         "type": "Project",
         "dependencies": {
-          "MonCore.Headless": "[0.1.0-preview.4-macos.2, 0.1.0-preview.4-macos.2]",
-          "MonCore.MacOS": "[1.0.0, )"
+          "MonCore.Headless": "[0.1.0-preview.4-macos.4, 0.1.0-preview.4-macos.4]",
+          "MonCore.MacOS": "[6.0.0, )"
         }
       },
       "moncore.macos": {
         "type": "Project",
         "dependencies": {
-          "MonCore": "[5.8.3-macos.12, 5.8.3-macos.12]"
+          "MonCore": "[6.0.2-macos.1, 6.0.2-macos.1]"
         }
       }
     },

@@ -316,9 +316,7 @@ custom ID and colors persisted on shutdown. Relaunch/contrast remains open.
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore uses the `MonCore.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes **MonCore 5.8.3-macos.12**, built from WinMon commit
-`ba9e9a3e6558bada2e53f581d100d552a52113b3` plus the rebased
-[portable network identity patch](../dependencies/moncore/README.md).
+MacMon consumes **MonCore 6.0.2-macos.1** from the current WinMon shared core; the [legacy patch](../dependencies/moncore/README.md) remains pending native macOS validation.
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
 Unix lifetime domains, executable attribution and clocks; thin connection
 retention remains enabled. Daily archive and targeted capture policies support
@@ -326,7 +324,6 @@ exact paths without changing Windows defaults. Locked package identities are
 never reused for different bytes.
 
 ```sh
-bash tools/bootstrap-moncore.sh
 bash tools/verify.sh --smoke
 bash tools/package-app.sh
 open artifacts/osx-arm64/MacMon.app
@@ -336,7 +333,7 @@ Verification keeps Clang and Swift module caches under `artifacts/` by default
 so the release-tool tests can compile Swift inside a workspace sandbox. Existing
 `CLANG_MODULE_CACHE_PATH` and `SWIFT_MODULECACHE_PATH` overrides are preserved.
 
-Bootstrap builds and tests a temporary checkout, preserving the source checkout's branch and work in progress. Python 3 normalizes unsigned NuGet ZIP metadata; compiler path mapping removes temporary-directory names. Two clean bootstraps with SDK 10.0.401 produced identical package bytes. A different compiler requires revalidating package hashes and locks. `NuGet.Config` maps MonCore exclusively to the local feed, and the application dependency graphs restore in locked mode.
+The old bootstrap remains for rollback but is not the source of the current package. Stage the current MonCore and pinned-source shared host packages in `artifacts/local-feed`; `NuGet.Config` maps them exclusively to that feed. Locked restore and the complete native macOS suite must pass before removing the legacy patch/bootstrap. The Windows build passed, but Windows cannot validate the Darwin collector, native helpers, or macOS UI.
 
 Commands run from MacMon's root, selecting SDK 10.0.401 instead of WinMon's Windows SDK pin of 10.0.402. Packaging publishes into a fresh staging bundle and runs its own native smoke on a matching host architecture before replacing the generated app, preventing stale DLLs from earlier local-package builds. The app is ad-hoc signed for local development. Intel packaging accepts `osx-x64`, but execution is validated on Apple Silicon only.
 

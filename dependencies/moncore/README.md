@@ -1,3 +1,9 @@
+# Current handoff (December 6, 2026)
+
+MacMon now pins MonCore 6.0.2-macos.1 from current WinMon. The portable patch below is retained only as the prior 5.8.3 build record until the new package passes native macOS verification. Windows locked restore and Release build passed; full macOS tests and native helper/Swift checks remain pending.
+
+## Legacy patched package
+
 # MonCore development package
 
 MacMon consumes **MonCore 5.8.3-macos.12**, built from WinMon commit

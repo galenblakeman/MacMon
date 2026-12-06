@@ -430,8 +430,6 @@ for development builds and remaining distribution/hardware acceptance limits.
 Development requires macOS, Python 3 for local-package normalization and the .NET 10 SDK pinned in [global.json](global.json).
 
 ```sh
-bash tools/bootstrap-moncore.sh
-bash tools/bootstrap-headless.sh
 bash tools/verify.sh --smoke
 dotnet run --project src/MacMon -c Release --no-build
 ```
@@ -440,7 +438,7 @@ The build uses SDK 10.0.401 and the patched .NET 10.0.14 runtime. Install that
 runtime alongside the SDK when it is not already available. Self-contained
 packages pin 10.0.14 and verify the bundled runtime before native smokes.
 
-Bootstrap uses a sibling `../WinMon` checkout by default, or accepts its path as the first argument. It builds **MonCore 5.8.3-macos.11** from pinned WinMon 5.8.3 source plus the [portable network identity patch](dependencies/moncore/README.md), runs portable tests and writes the package to the ignored local feed. Existing branches and working files remain intact; shared source stays in WinMon.
+MacMon now pins **MonCore 6.0.2-macos.1** from the current WinMon shared core and pinned-source shared host packages `0.1.0-preview.4-macos.4`. Stage those packages in the ignored `artifacts/local-feed` before running the locked restore. The [legacy patch and bootstrap](dependencies/moncore/README.md) remain until the new packages pass native macOS verification; the Windows build does not provide that validation.
 
 To create a self-contained local application:
 

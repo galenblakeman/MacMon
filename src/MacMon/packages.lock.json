@@ -33,9 +33,9 @@
       },
       "MonCore": {
         "type": "Direct",
-        "requested": "[5.8.3-macos.12, 5.8.3-macos.12]",
-        "resolved": "5.8.3-macos.12",
-        "contentHash": "w8ReZSyMOFncN/CAEl7eaVECyj6nBQlOp6vrHuoTkbBfCyHdk5iz/BkESYlJiQPJcYJEUUQbvX+t8KLSiGBVrQ=="
+        "requested": "[6.0.2-macos.1, 6.0.2-macos.1]",
+        "resolved": "6.0.2-macos.1",
+        "contentHash": "GnBvxzGRnwrY38zWwM9uv158tcI4cIDnSfRbOeGnnYBz4ol1NEhpRYQoZuGXLJh5dRwR3x3RTk3IvZMaPlhlZA=="
       },
       "SkiaSharp": {
         "type": "Direct",
@@ -184,10 +184,10 @@
       },
       "MonCore.Headless": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.4-macos.2",
-        "contentHash": "Z64ULP4qkih0l5QPkyZhZ398TYTGAX+odJ/rJ5KwKlCZEyv2FGyohpkULjogFgLKyn01a7G1hb9wODI0X75+cA==",
+        "resolved": "0.1.0-preview.4-macos.4",
+        "contentHash": "fQee8PAof/AgypoDuV0xDjDM5RNUxza2t8adtSM1nR3FFyuSmlT1KqgBQkUrcVkvlzY+wBOTndnLshRZkpkHMw==",
         "dependencies": {
-          "MonCore": "[5.8.3-macos.12]"
+          "MonCore": "[6.0.2-macos.1]"
         }
       },
       "SkiaSharp.NativeAssets.macOS": {
@@ -213,14 +213,14 @@
       "macmon.runtime": {
         "type": "Project",
         "dependencies": {
-          "MonCore.Headless": "[0.1.0-preview.4-macos.2, 0.1.0-preview.4-macos.2]",
-          "MonCore.MacOS": "[1.0.0, )"
+          "MonCore.Headless": "[0.1.0-preview.4-macos.4, 0.1.0-preview.4-macos.4]",
+          "MonCore.MacOS": "[6.0.0, )"
         }
       },
       "moncore.macos": {
         "type": "Project",
         "dependencies": {
-          "MonCore": "[5.8.3-macos.12, 5.8.3-macos.12]"
+          "MonCore": "[6.0.2-macos.1, 6.0.2-macos.1]"
         }
       }
     },
@@ -271,6 +271,52 @@
       }
     },
     "net10.0/osx-x64": {
+      "SkiaSharp.NativeAssets.Linux": {
+        "type": "Direct",
+        "requested": "[4.150.1, 4.150.1]",
+        "resolved": "4.150.1",
+        "contentHash": "7IZtljoTBp0EH7/6K3p3yey44db3W7hkV9UPdCOaQQ2TxFkmFOpXwOPiQ865DrG+szgp0aKpQs8vYrzRdF83Ng=="
+      },
+      "Avalonia.Angle.Windows.Natives": {
+        "type": "Transitive",
+        "resolved": "2.1.27548.20260419",
+        "contentHash": "l17nI3XVDN3oMnpjf2pnmJg0YTwK4m6NLsn/itAjDMdObTFxN77D5F1M9sRMSfViSY3KKcse1ROczwgoWLJsnA=="
+      },
+      "Avalonia.Native": {
+        "type": "Transitive",
+        "resolved": "12.1.4",
+        "contentHash": "to73yCbFWzRNs3gyuBG2QkRsrpjnGrEVwkhtAsJLbPAKFjP/M0YDeb4MPMN3wGlpwCFdz9L8R8iAivyNet5+5g==",
+        "dependencies": {
+          "Avalonia": "12.1.4"
+        }
+      },
+      "HarfBuzzSharp.NativeAssets.Linux": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "RI6A1LgmooU30+4QIyFt5rmBCzP0VzTR+587IJSGvYIsHHWlahFufihYxtraLfsIhW7I8dn6+xX+DZGygOPKWQ=="
+      },
+      "HarfBuzzSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "KPTq0xnslkI6nAo0jh3ptcQPJvZZr7MWYXa2jUe4SnHc9q+JlHElmNXp0sfFoiTgoCX7WOYpYsurypuH9Gehxw=="
+      },
+      "HarfBuzzSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "bx8CE8Js+XGX8PUxAHCBDEORt5aaBYtMN4Hr9QFs57Xithh6yjUyYqksizH6eRDhJkwsGI+SXWmPmMm8lZC9Pw=="
+      },
+      "SkiaSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "4.150.1",
+        "contentHash": "r755HVwaHZhyf1clWjrM2/RoOZYCzkQEmE9pu/mVsebPejWu52niNPUwtfyf112qoF0PIk6OndqVOUoITj6TwQ=="
+      },
+      "SkiaSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "4.150.1",
+        "contentHash": "qrLSL8OonbkMJdSH8heK0Jl39Y2xxZGdd7Ru4cyBXk2ITdx+Fu1sCFLmvCKmnMaYs//mlN/YSpSpOurEXErcQw=="
+      }
+    },
+    "net10.0/win-x64": {
       "SkiaSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[4.150.1, 4.150.1]",

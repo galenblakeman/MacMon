@@ -5,12 +5,12 @@ cd "$(dirname "$0")/.."
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/artifacts/clang-module-cache}"
 export SWIFT_MODULECACHE_PATH="${SWIFT_MODULECACHE_PATH:-$PWD/artifacts/swift-module-cache}"
 mkdir -p "$CLANG_MODULE_CACHE_PATH" "$SWIFT_MODULECACHE_PATH"
-if [[ ! -f artifacts/local-feed/MonCore.5.8.3-macos.12.nupkg ]]; then
-    echo "Run bash tools/bootstrap-moncore.sh first." >&2
+if [[ ! -f artifacts/local-feed/MonCore.6.0.2-macos.1.nupkg ]]; then
+    echo "Stage MonCore 6.0.2-macos.1 in artifacts/local-feed first." >&2
     exit 1
 fi
-if [[ ! -f artifacts/local-feed/MonCore.Headless.0.1.0-preview.4-macos.2.nupkg ]]; then
-    echo "Run bash tools/bootstrap-headless.sh first." >&2
+if [[ ! -f artifacts/local-feed/MonCore.Headless.0.1.0-preview.4-macos.4.nupkg ]]; then
+    echo "Stage MonCore.Headless 0.1.0-preview.4-macos.4 in artifacts/local-feed first." >&2
     exit 1
 fi
 dotnet restore MacMon.slnx --locked-mode
