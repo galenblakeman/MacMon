@@ -8,11 +8,13 @@ namespace MacMon.Cli;
 
 public static class CliCommand
 {
-    public static RootCommand Create(Func<MacMonitor>? createMonitor = null, TextWriter? output = null, TextWriter? error = null)
+    public static RootCommand Create(Func<MacMonitor>? createMonitor = null, TextWriter? output = null, TextWriter? error = null,
+        Func<WatchOptions, CancellationToken, Task<int>>? runWatch = null)
     {
         output ??= Console.Out; error ??= Console.Error;
         createMonitor ??= () => new MacMonitor();
         var root = new RootCommand("MacMon read-only macOS monitoring. Null readings are unavailable; CPU uses total machine capacity.");
+        root.Add(InteractiveWatch.CreateCommand(createMonitor, output, error, runWatch));
         foreach (var name in new[] { "snapshot", "processes", "process", "connections", "usage", "jobs", "hardware", "sample" })
         {
             var command = new Command(name, Description(name));
@@ -89,7 +91,7 @@ public static class CliCommand
         _ => "Bounded performance observation with weighted coverage"
     };
 
-    private static TerminalTable Table(object? data, string status)
+    internal static TerminalTable Table(object? data, string status)
     {
         if (data is MacSnapshot snapshot)
             return Processes(snapshot.Processes) with { Note = $"CPU {Number(snapshot.System.CpuPercent)}% · Memory {snapshot.System.MemoryUsedBytes} bytes · GPU {Number(snapshot.System.GpuDevicePercent)}% device · Disk {Number(snapshot.System.DiskEstimatedActivityPercent)}% estimated I/O activity" };
