@@ -187,8 +187,36 @@ Observed on the Apple Silicon desktop:
   relaunch. The app reported restored history and session usage, and consumed the
   one-use handoff.
 
-Physical Intel updater UI acceptance and time-scheduled background checks remain
-open. Native Intel CI signing/notarization does not establish those desktop checks.
+Physical Intel updater UI acceptance remains open. Native Intel CI
+signing/notarization does not establish that desktop check. Apple Silicon
+background scheduling acceptance is recorded below.
+
+## Scheduled background checks — December 7, 2026
+
+The installed, signed MacMon 6.0.1 with Sparkle 2.10.1 passed four controlled
+scheduler checks on Apple Silicon/macOS 26.6.2. A loopback server served the
+current-version appcast and recorded requests. No manual **Check for updates**
+action or programmatic forced check was invoked.
+
+| Scenario | Observed result |
+| --- | --- |
+| Automatic checks off, last-check timestamp absent | No feed request in 30 seconds after launch; timestamp stayed absent. |
+| Automatic checks on, last-check timestamp absent | One automatic feed request; last-check time advanced. |
+| Automatic checks on, recent last-check timestamp | No feed request in 30 seconds; timestamp stayed unchanged. |
+| Automatic checks on, timer due while app remains running | No early request, then one request approximately 0.08 seconds after the persisted due time. |
+
+The timer case used Sparkle's supported one-hour interval with the last-check
+timestamp aged to leave about 40 seconds before expiry. Requests identified
+`MacMon/6.0.1 Sparkle/2.10.1`. Current-version background checks stayed quiet and
+did not show an update/error dialog or initiate installation. These are bounded
+scheduler tests using timestamp controls, not a full-day soak test.
+
+The original updater defaults, including feed, interval and last-check date,
+were restored from a binary snapshot. The loopback server was stopped. Chart
+history was retained across normal test restarts, then the original restart-history
+preference and live dashboard were restored. Normal quits started new live Usage
+sessions, as designed. Sparkle documents timestamp-based scheduler testing in its
+[updater reference](https://sparkle-project.org/documentation/api-reference/Classes/SPUUpdater.html).
 
 ## Platform floor for 0.18.0
 
