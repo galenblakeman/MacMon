@@ -5,8 +5,8 @@ macmon_root="$(cd "$(dirname "$0")/.." && pwd)"
 winmon_root="${1:-$(dirname "$macmon_root")/WinMon}"
 core_commit=8d28221dba2604bb7e19e0d5dafcc454ada63736
 host_commit=6fec2a16deefb0e7e72975e7cfac23d3e7035158
-core_version=6.0.2
-host_version=0.1.0-preview.4-macos.6
+core_version=6.0.2-macos.3
+host_version=0.1.0-preview.4-macos.7
 
 cd "$macmon_root"
 mkdir -p artifacts/local-feed

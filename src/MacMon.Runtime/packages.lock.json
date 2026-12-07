@@ -4,22 +4,22 @@
     "net10.0": {
       "MonCore.Headless": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.4-macos.6, 0.1.0-preview.4-macos.6]",
-        "resolved": "0.1.0-preview.4-macos.6",
-        "contentHash": "al/fS9hpTfVImKyUxcUECxJVMmCNo8N6lZaVyUe13KODEsamigTuWmGDBP75PqsttXg9625NL80tDQrl8c1ElA==",
+        "requested": "[0.1.0-preview.4-macos.7, 0.1.0-preview.4-macos.7]",
+        "resolved": "0.1.0-preview.4-macos.7",
+        "contentHash": "Exz/NcABT+2ANE7wvZwLJqPxlDXNWtFDidzzu8PH0pDApYt5QY701NAX3QnOY7sEF3DgQg4jE8OVUbJ9TfW/CQ==",
         "dependencies": {
-          "MonCore": "[6.0.2]"
+          "MonCore": "[6.0.2-macos.3]"
         }
       },
       "MonCore": {
         "type": "Transitive",
-        "resolved": "6.0.2",
-        "contentHash": "7OrHXmHstEkp2gGbhfo1is76lk5r6BZE00JersVfr7g4YhwkqFtTUOEBN3G3eKMVsbQgSgd9I6961mp66GRfMw=="
+        "resolved": "6.0.2-macos.3",
+        "contentHash": "hhcks8t9FA4Ve4RymSdtbmtb23co/ViakOeMKTiSKBVeUtSQSL+2nxBWATsoVqnAmU3doySi1Prcr/dMZ6/cHg=="
       },
       "moncore.macos": {
         "type": "Project",
         "dependencies": {
-          "MonCore": "[6.0.2, 6.0.2]"
+          "MonCore": "[6.0.2-macos.3, 6.0.2-macos.3]"
         }
       }
     },

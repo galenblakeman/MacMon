@@ -4,31 +4,32 @@
   "packages": [
     {
       "id": "MonCore",
-      "version": "6.0.2",
+      "version": "6.0.2-macos.3",
       "sourceCommit": "8d28221dba2604bb7e19e0d5dafcc454ada63736",
-      "sha256": "0ef88eb948aa2cd83e9373f6899cbb07f2e4aee115ee486c815e6f0e54475d01",
-      "contentHash": "7OrHXmHstEkp2gGbhfo1is76lk5r6BZE00JersVfr7g4YhwkqFtTUOEBN3G3eKMVsbQgSgd9I6961mp66GRfMw=="
+      "sha256": "78c6c3fecdb9798648d3398b5059a8fb30728c4c38f849373905459dc86bdbb7",
+      "contentHash": "hhcks8t9FA4Ve4RymSdtbmtb23co/ViakOeMKTiSKBVeUtSQSL+2nxBWATsoVqnAmU3doySi1Prcr/dMZ6/cHg=="
     },
     {
       "id": "MonCore.Headless",
-      "version": "0.1.0-preview.4-macos.6",
+      "version": "0.1.0-preview.4-macos.7",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "f94a9b0b8b924af763ed5626a3aa876eff1cb4cc83df5d0327f1bab35459806b",
-      "contentHash": "al/fS9hpTfVImKyUxcUECxJVMmCNo8N6lZaVyUe13KODEsamigTuWmGDBP75PqsttXg9625NL80tDQrl8c1ElA=="
+      "sha256": "d31f9677e8bd1d30580d61426b20ce2029b7dee80cd8e58e7011d0959b62c0bd",
+      "contentHash": "Exz/NcABT+2ANE7wvZwLJqPxlDXNWtFDidzzu8PH0pDApYt5QY701NAX3QnOY7sEF3DgQg4jE8OVUbJ9TfW/CQ=="
     },
     {
       "id": "MonCore.Terminal",
-      "version": "0.1.0-preview.4-macos.6",
+      "version": "0.1.0-preview.4-macos.7",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "342cba8d633282748bee3fada2b697af3715c856f034afde720b9a948f85b88e",
-      "contentHash": "deSBqkyuf4RioGtZMAXtr29CeGwVSzI+Gvn+K7irwi6i7SPc5LW6OAv+Su6nXDrfk4qCMND1Yeb09vJAKb4Buw=="
+      "sha256": "a00443787646ffbd62746b37a5ec962d4b38760e3b7a944331efab850f7c5115",
+      "contentHash": "iM20OgSQ8kuJqag7Bdb2zkqKiQ6FRlw1w2USpPHJH5Qd9zCzKFkxFtZ7GmugkHcmmRpalFDNrTRelaLLLfRntQ=="
     },
     {
       "id": "MonCore.Mcp",
-      "version": "0.1.0-preview.4-macos.6",
+      "version": "0.1.0-preview.4-macos.7",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "421daf0c981a88de462bec80af490069f410965b09a81f47fd925aa57ad1eed1",
-      "contentHash": "NdVyJj9v7joBMgZ4lofrk7zz5l6QTsnkPfqwRllCyiVyRwQj+8iat8XIC4LgNt4HKlWmznybnJEBshOKijIieA=="
+      "sha256": "06f51fd3ce3acebe8d10a9662cc680e4a37022a9ebcba96c848036a787c04bdf",
+      "contentHash": "nZg56+CtJN7EJ3lLYe+aOsvtqkmYfgdCqH78MDKMGucMdYbJXuPjUSBXxFnwS3jUcnnh+tS3ea5EVueZ92EvTA=="
     }
-  ]
+  ],
+  "buildPlatform": "macOS 26.6.2 (25G83), arm64"
 }

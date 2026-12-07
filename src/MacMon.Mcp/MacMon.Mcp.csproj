@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MonCore.Mcp" Version="[0.1.0-preview.4-macos.6]" />
+    <PackageReference Include="MonCore.Mcp" Version="[0.1.0-preview.4-macos.7]" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <ProjectReference Include="../MacMon.Runtime/MacMon.Runtime.csproj" />
   </ItemGroup>

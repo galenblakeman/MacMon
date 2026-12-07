@@ -26,7 +26,7 @@ do not leak into the Mac tool set.
 
 ## Current package handoff (December 6, 2026)
 
-MacMon now pins MonCore 6.0.2 and shared host packages 0.1.0-preview.4-macos.6. `bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]` builds both from pinned sources; [the manifest](../dependencies/shared-packages.json) records package bytes and source revisions. The earlier readiness review above describes the previous patched-core handoff. Native macOS verification remains required for these packages; the obsolete legacy patch/bootstrap scripts have been removed.
+MacMon now pins MonCore 6.0.2-macos.3 and shared host packages 0.1.0-preview.4-macos.7. `bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]` builds both from pinned sources; [the manifest](../dependencies/shared-packages.json) records package bytes and source revisions. The earlier readiness review above describes the previous patched-core handoff. Native macOS verification remains required for these packages; the obsolete legacy patch/bootstrap scripts have been removed.
 
 ## Implemented first slice
 
@@ -1201,3 +1201,57 @@ provenance is recorded in the [manifest](../dependencies/shared-packages.json).
 Logs are in `artifacts/handoff/hosts-smoke.log` and `verify-final.log`. This is local
 macOS acceptance; package archives remain local development artifacts and can be
 rebuilt from the pinned source commits.
+
+
+## Native package acceptance — December 6, 2026
+
+Validated on Apple M2 Pro / arm64, macOS 26.6.2 (25G83), SDK 10.0.401.
+Both main branches were pulled: MacMon `cf806988a8772fc977b953739c488155b3e39610`
+and WinMon `8d28221dba2604bb7e19e0d5dafcc454ada63736`. Bootstrap still uses
+host source `6fec2a16deefb0e7e72975e7cfac23d3e7035158`.
+
+The initial sandbox restore failed with NU1900 because NuGet vulnerability data
+was inaccessible; the approved unsandboxed run restored successfully. Bootstrap
+then rejected all four Windows-recorded archive hashes. As documented in
+[package provenance](../dependencies/moncore/README.md), new versions
+`MonCore 6.0.2-macos.3` and hosts `0.1.0-preview.4-macos.7` carry the Mac-built
+bytes without overwriting an existing identity. Source commits are unchanged.
+All package references, provenance SHA-256/SHA-512 hashes and dependency locks
+were refreshed. Two separate clean builds reproduced all four new hashes.
+
+- Bootstrap: 1,624 portable core tests and 39 shared headless tests passed.
+- Explicit locked restore and `bash tools/verify.sh --smoke` passed. Release
+  solution build: zero warnings/errors. Provenance verification matched four
+  archives and 14 copied DLL outputs against the locks.
+- Mac suite: 987 passed, one skipped (the opt-in disposable launchd control
+  test); the explicit documentation gallery is excluded by the default run.
+  The launchd control test then passed separately with
+  `MACMON_LAUNCHD_CONTROL_SMOKE=1`, including disposable job start/restart/stop
+  and cleanup. Host suite: 192 passed. Python tooling: 17 passed.
+- Clang layout and all three collector/helper checks passed for arm64 and
+  x86_64. Swift desktop/update integration and CLI signature verifier type checks
+  passed for both architectures.
+- All ten native smokes passed: resources, IPv4/IPv6 probes, connections,
+  traffic, launchd, application registration, process details, disk sensors,
+  CPU/GPU/fan sensors, and hardware inventory. Protected processes remained
+  explicitly unavailable; connection/traffic coverage remained partial as
+  designed. Launchd read 512 jobs and matched all 253 reported running lifetimes.
+- The rebuilt app ran for 120 seconds with an isolated diagnostic profile,
+  collected 120 resource/connection samples, and exited cleanly. The explicit
+  gallery test passed and generated 17 PNGs; process, jobs, compact and light
+  layouts were visually inspected.
+- Self-contained arm64 CLI/MCP publishing passed with runtime 10.0.14 and ad-hoc
+  signed native assets. `smoke-hosts.py`, `smoke-watch.py`,
+  `smoke-recording.py`, and `smoke-cli-parity.py` all passed, covering native
+  CLI/MCP contracts, target lifetime/privacy, sensors/traffic, launchd capture,
+  watch terminal restoration, private recordings, retention, all six saved
+  exports, and positive/negative native Ed25519 verification.
+
+Local logs are `artifacts/bootstrap-shared-macos.log`,
+`restore-locked-macos.log`, `verify-macos-smoke.log`, `publish-hosts-macos.log`,
+`hosts-smoke-macos.log`, `watch-smoke-macos.log`, `recording-smoke-macos.log`,
+`cli-parity-smoke-macos.log`, `launchd-control-smoke-macos.log`, and
+`ui-gallery-macos.log`. UI images and diagnostic
+samples are under `artifacts/native-validation/`. Intel Swift/Clang checks are
+cross-compilation evidence; execution of these builds on physical Intel hardware
+was not performed.
