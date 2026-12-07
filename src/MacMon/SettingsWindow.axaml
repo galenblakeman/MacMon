@@ -103,7 +103,7 @@
                   </Grid>
                   <Grid ColumnDefinitions="150,*" ColumnSpacing="12">
                     <TextBlock Text="{local:Loc &quot;Chart palette&quot;}" Classes="label" VerticalAlignment="Center" />
-                    <ComboBox Grid.Column="1" x:Name="PaletteChoice" Width="NaN" MaxWidth="Infinity" HorizontalAlignment="Stretch" AutomationProperties.Name="{local:Loc &quot;Chart palette&quot;}" />
+                    <ComboBox Grid.Column="1" x:Name="PaletteChoice" AutomationProperties.Name="{local:Loc &quot;Chart palette&quot;}" />
                   </Grid>
                   <Grid ColumnDefinitions="150,*" ColumnSpacing="12">
                     <TextBlock Text="{local:Loc &quot;Temperature units&quot;}" Classes="label" VerticalAlignment="Center" />
