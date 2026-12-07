@@ -776,10 +776,11 @@ Publishing writes fresh self-contained development directories under
 `artifacts/hosts/<rid>/`, pins runtime 10.0.14, carries native collectors and helper
 executables, and ad-hoc signs the hosts and native helpers. It accepts `osx-x64`
 for cross-publishing; executing Intel builds still requires Intel hardware.
-Official signing, notarization, installers and release distribution remain later
-work. Generated artifacts are ignored by git.
+Official CLI and MCP ZIPs are separately Developer ID signed and notarized by
+the release workflow; see the [MCP setup guide](MCP.md). Development output is
+ad-hoc signed. Generated artifacts are ignored by git.
 
-The native smoke exercises the live CLI commands and all eighteen MCP tools, validates
+The native smoke exercises the live CLI commands and all 26 MCP tools, validates
 discovery schemas/read-only hints, protocol-only stdout, endpoint omission, response
 budgets, native lifetime matching/mismatch and EOF shutdown, all from a temporary directory outside the checkout.
 The four archive protocol calls verify unavailable historical evidence without

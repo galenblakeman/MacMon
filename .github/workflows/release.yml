@@ -88,6 +88,16 @@ jobs:
         env:
           SPARKLE_PRIVATE_KEY_FILE: ${{ runner.temp }}/macmon-sparkle.key
         run: bash tools/package-cli-release.sh '${{ matrix.runtime }}' "$DEVELOPER_ID_APPLICATION" MacMon-CI
+      - name: Sign and notarize MCP package
+        env:
+          SPARKLE_PRIVATE_KEY_FILE: ${{ runner.temp }}/macmon-sparkle.key
+        run: bash tools/package-mcp-release.sh '${{ matrix.runtime }}' "$DEVELOPER_ID_APPLICATION" MacMon-CI
+      - name: Verify packaged CLI and MCP over stdio
+        run: |
+          folder="artifacts/releases/${MACMON_RELEASE_TAG#v}/${{ matrix.runtime }}"
+          ditto -x -k "$folder/MacMon.Cli-${MACMON_RELEASE_TAG#v}-${{ matrix.runtime }}.zip" "$RUNNER_TEMP/cli-acceptance"
+          ditto -x -k "$folder/MacMon.Mcp-${MACMON_RELEASE_TAG#v}-${{ matrix.runtime }}.zip" "$RUNNER_TEMP/mcp-acceptance"
+          python3 tools/smoke-hosts.py --cli "$RUNNER_TEMP/cli-acceptance/MacMon.Cli" --mcp "$RUNNER_TEMP/mcp-acceptance/MacMon.Mcp"
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.runtime }}
@@ -98,6 +108,8 @@ jobs:
             artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/release.json
             artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/cli-update-*.json
             artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/cli-update-*.json.sig
+            artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/mcp-release-*.json
+            artifacts/releases/${{ steps.version.outputs.version }}/${{ matrix.runtime }}/mcp-release-*.json.sig
           if-no-files-found: error
           retention-days: 7
       - name: Remove signing material
@@ -132,4 +144,5 @@ jobs:
       - name: Validate both architectures and publish complete release
         env:
           MACMON_REQUIRE_CLI_RELEASE: '1'
+          MACMON_REQUIRE_MCP_RELEASE: '1'
         run: python3 tools/publish-release.py artifacts/publish

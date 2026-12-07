@@ -6,11 +6,16 @@
 
 ## Set up the server
 
-Check [MacMon releases](https://github.com/galenblakeman/MacMon/releases) for available packages. Source builds are described below.
+Download `MacMon.Mcp-VERSION-osx-arm64.zip` (Apple Silicon) or
+`MacMon.Mcp-VERSION-osx-x64.zip` (Intel) from
+[MacMon releases](https://github.com/galenblakeman/MacMon/releases). Official MCP
+packages start with version 6.0.2 and are Developer ID signed and notarized.
+Verify the accompanying `.sha256` file with `shasum -a 256 -c FILE.zip.sha256`,
+then extract the ZIP into a permanent folder.
 
 Use a self-contained host for your Mac: `osx-arm64` for Apple Silicon or `osx-x64` for Intel. Keep the complete published directory, including native collectors and sensor helpers. A self-contained build needs no separate .NET runtime or desktop installation.
 
-For development hosts, follow [build and run](CLI-MCP.md#build-and-run) and [development publishing](CLI-MCP.md#verification-and-development-publishing). Development hosts are ad-hoc signed; official MCP installer/update integration remains distribution work. Physical Intel and macOS 15 execution still require hardware acceptance; current native validation covers an M2 Pro on macOS 26.6.2.
+For development hosts, follow [build and run](CLI-MCP.md#build-and-run) and [development publishing](CLI-MCP.md#verification-and-development-publishing). Development hosts are ad-hoc signed. MCP has no background updater: stop the client session, extract the new package into a fresh folder, and update the command path before reconnecting. Physical Intel and macOS 15 acceptance outside CI remains outstanding; local native validation covers an M2 Pro on macOS 26.6.2.
 
 In your MCP client's local-server settings, choose stdio transport, set **command** to the absolute path to `MacMon.Mcp`, and set **arguments** to an empty list. A client using the common `mcpServers` JSON layout would use:
 

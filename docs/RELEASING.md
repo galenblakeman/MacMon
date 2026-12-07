@@ -82,7 +82,7 @@ See [Sparkle setup](https://sparkle-project.org/documentation/),
 The example tag assumes the project's Version was changed to `0.14.0` first.
 The **Publish MacMon** workflow also supports manual dispatch. **validation_only**
 defaults to true: select a branch or version tag to build, sign, notarize and
-verify both architectures, including CLI updates, then download the workflow
+verify both architectures, including CLI updates and MCP packages, then download the workflow
 artifacts. This rehearsal does not create or publish a GitHub Release. It uses
 the same `release` environment credentials as publishing.
 
@@ -290,3 +290,23 @@ downloads a verified portable ZIP. Close running CLI sessions and extract it to
 complete installation. This does not change desktop Sparkle updates, MCP or CLI
 preferences. Official signing/notarization must run with release credentials;
 local verification does not substitute for that distribution acceptance.
+
+## Portable MCP packages
+
+Starting with 6.0.2, the same workflow runs `tools/package-mcp-release.sh` on
+native Apple Silicon and Intel runners. Each self-contained MCP directory
+includes native collectors/helpers, the upstream license and client setup
+instructions. Every Mach-O file is Developer ID signed with hardened runtime;
+the host receives the .NET entitlements. The ZIP must pass Apple notarization
+before its checksum and Ed25519-signed provenance manifest are generated.
+
+Each architecture adds four release assets: `MacMon.Mcp-VERSION-RUNTIME.zip`,
+its `.sha256`, `mcp-release-RUNTIME.json`, and its `.sig`. The publisher requires
+both packages, verifies signatures, source commits, archive checksums and
+required payload files, and checks uploaded bytes before making the release
+visible. Existing published assets remain immutable.
+
+See [MCP setup](MCP.md#set-up-the-server) for downloading and configuring the
+stdio server. MCP updates are manual: stop the client session, extract a fresh
+complete package and reconnect using its executable path. MCP packages do not
+install a service or alter the desktop app's Sparkle configuration.

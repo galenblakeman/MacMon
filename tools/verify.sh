@@ -25,7 +25,7 @@ xcrun clang -Wall -Wextra -Werror -fsyntax-only -arch arm64 -arch x86_64 src/Mon
 dotnet run --project tools/LocalizationAudit -c Release --no-build --no-restore
 dotnet test tests/MonCore.MacOS.Tests/MonCore.MacOS.Tests.csproj -c Release --no-build --no-restore -m:1 -p:UseSharedCompilation=false --blame-hang-timeout 3m
 dotnet test tests/MacMon.Hosts.Tests/MacMon.Hosts.Tests.csproj -c Release --no-build --no-restore -m:1 -p:UseSharedCompilation=false --blame-hang-timeout 3m
-bash -n tools/package-app.sh tools/package-release.sh tools/bootstrap-sparkle.sh tools/ci-signing.sh tools/build-native.sh tools/build-collectors.sh tools/bootstrap-shared.sh tools/publish-hosts.sh tools/build-cli-verifier.sh tools/package-cli-release.sh
+bash -n tools/package-app.sh tools/package-release.sh tools/bootstrap-sparkle.sh tools/ci-signing.sh tools/build-native.sh tools/build-collectors.sh tools/bootstrap-shared.sh tools/publish-hosts.sh tools/build-cli-verifier.sh tools/package-cli-release.sh tools/package-mcp-release.sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/tests -p 'test_*.py'
 if [[ "${1:-}" == "--smoke" ]]; then
     dotnet run --project src/MacMon -c Release --no-build --no-restore -- --smoke

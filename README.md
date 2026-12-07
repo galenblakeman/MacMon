@@ -14,6 +14,10 @@ MacMon brings CPU, memory, disk, network and GPU activity into one macOS dashboa
 
 ## Get started
 
+For agent integration, download the separate `MacMon.Mcp-VERSION-osx-arm64.zip`
+or `MacMon.Mcp-VERSION-osx-x64.zip` package and follow the [MCP setup guide](docs/MCP.md).
+MCP packages are self-contained, Developer ID signed and notarized starting with 6.0.2.
+
 For a packaged release, extract the ZIP for your Mac, move **MacMon.app** to **Applications**, and open it. Choose `osx-arm64` for Apple Silicon or `osx-x64` for Intel. Self-contained packages include the .NET runtime; no separate runtime installation is needed.
 
 Monitoring runs without administrator privileges. macOS can deny access to individual processes or hardware counters; missing readings stay unavailable and are retried.

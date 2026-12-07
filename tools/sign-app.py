@@ -40,9 +40,30 @@ def sign(bundle, identity, entitlements):
     subprocess.run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(bundle)], check=True)
 
 
+def sign_portable(directory, executable, identity, entitlements):
+    root = pathlib.Path(directory).resolve()
+    validate_identity(identity)
+    if identity == "-" or not (root / executable).is_file():
+        raise SystemExit("Portable releases require a Developer ID identity and main executable")
+    magic = {bytes.fromhex(value) for value in ("cffaedfe", "feedfacf", "cefaedfe", "feedface", "cafebabe", "bebafeca", "cafebabf", "bfbafeca")}
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        with path.open("rb") as stream:
+            if stream.read(4) not in magic:
+                continue
+        command = ["codesign", "--force", "--timestamp", "--options", "runtime", "--sign", identity]
+        if path == root / executable:
+            command += ["--entitlements", str(entitlements)]
+        subprocess.run(command + [str(path)], check=True)
+        subprocess.run(["codesign", "--verify", "--strict", str(path)], check=True)
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--check-identity":
         validate_identity(sys.argv[2])
+    elif len(sys.argv) == 6 and sys.argv[1] == "--portable":
+        sign_portable(*sys.argv[2:])
     elif len(sys.argv) == 4:
         sign(*sys.argv[1:])
     else:

@@ -27,6 +27,7 @@ configure = module("configure-updates")
 appcast = module("create-appcast")
 publisher = module("publish-release")
 cli_update = module("create-cli-update")
+mcp_release = module("create-mcp-release")
 REPOSITORY = "galenblakeman/MacMon"
 COMMIT = "a" * 40
 # Public RFC 8032 Ed25519 test vector; these are never used for production releases.
@@ -103,6 +104,46 @@ class UpdateTests(unittest.TestCase):
         self.fixture('osx-x64')
         with patch.object(publisher.subprocess, 'run'), self.assertRaises(FileNotFoundError):
             publisher.validate(self.root, '0.14.0', COMMIT, REPOSITORY, PUBLIC, require_cli=True)
+
+    def mcp_fixture(self, folder, runtime):
+        archive = folder / f"MacMon.Mcp-0.14.0-{runtime}.zip"
+        with zipfile.ZipFile(archive, "w") as package:
+            for name in ("MacMon.Mcp", "libMacMonCollectors.dylib", "MacMonSensorHelper",
+                         "MacMonDiskSensorHelper", "WinMon.LICENSE", "README.md"):
+                package.writestr(name, b"fixture")
+        (folder / "notarization.json").write_text(json.dumps(dict(status="Accepted", id="test-notarization")))
+        with patch.object(mcp_release.subprocess, "check_output", return_value=SIGNATURE), patch.object(mcp_release.subprocess, "run"):
+            mcp_release.create(folder, "0.14.0", runtime, COMMIT, PUBLIC, self.key)
+
+    def test_mcp_archives_are_required_for_both_architectures_and_validated(self):
+        for runtime in publisher.RUNTIMES:
+            self.mcp_fixture(self.fixture(runtime), runtime)
+        with patch.object(publisher.subprocess, "run"):
+            files, _ = publisher.validate(self.root, "0.14.0", COMMIT, REPOSITORY, PUBLIC, require_mcp=True)
+        self.assertEqual(len(files), 16)
+        self.assertEqual(len({file.name for file in files}), 16)
+        manifest = self.root / "osx-x64/mcp-release-osx-x64.json"
+        manifest.unlink()
+        with patch.object(publisher.subprocess, "run"), self.assertRaises(FileNotFoundError):
+            publisher.validate(self.root, "0.14.0", COMMIT, REPOSITORY, PUBLIC, require_mcp=True)
+
+    def test_mcp_tampering_and_wrong_source_are_rejected(self):
+        folder = self.fixture()
+        self.mcp_fixture(folder, "osx-arm64")
+        with self.assertRaisesRegex(ValueError, "MCP manifest"):
+            publisher.validate_mcp(folder, "0.14.0", "osx-arm64", "b" * 40, PUBLIC)
+        with (folder / "MacMon.Mcp-0.14.0-osx-arm64.zip").open("ab") as stream:
+            stream.write(b"changed")
+        with self.assertRaisesRegex(ValueError, "MCP manifest"):
+            publisher.validate_mcp(folder, "0.14.0", "osx-arm64", COMMIT, PUBLIC)
+
+    def test_mcp_notarization_rejection_never_creates_signed_manifest(self):
+        folder = self.fixture()
+        (folder / "notarization.json").write_text('{"status":"Invalid","id":"rejected"}')
+        with patch.object(mcp_release.subprocess, "check_output") as signer, self.assertRaisesRegex(ValueError, "notarization"):
+            mcp_release.create(folder, "0.14.0", "osx-arm64", COMMIT, PUBLIC, self.key)
+        signer.assert_not_called()
+        self.assertFalse((folder / "mcp-release-osx-arm64.json").exists())
 
     def test_archive_tampering_and_cross_architecture_feed_are_rejected(self):
         arm = self.fixture()
@@ -198,6 +239,18 @@ class UpdateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Uploaded release asset"):
                 publisher.publish(self.root, "v0.14.0", COMMIT, REPOSITORY, PUBLIC)
         self.assertFalse(any(call[1] == "edit" for call in calls))
+
+    @unittest.skipUnless(sys.platform == "darwin" and (ROOT / "artifacts/sparkle/2.10.1/bin/sign_update").exists(), "Requires bootstrapped Sparkle on macOS")
+    def test_real_mcp_signature_rejects_altered_provenance(self):
+        folder = self.fixture()
+        self.mcp_fixture(folder, "osx-arm64")
+        manifest = mcp_release.create(folder, "0.14.0", "osx-arm64", COMMIT, PUBLIC, self.key)
+        publisher.validate_mcp(folder, "0.14.0", "osx-arm64", COMMIT, PUBLIC)
+        data = json.loads(manifest.read_text())
+        data["notarizationId"] = "altered"
+        manifest.write_text(json.dumps(data))
+        with self.assertRaises(subprocess.CalledProcessError):
+            publisher.validate_mcp(folder, "0.14.0", "osx-arm64", COMMIT, PUBLIC)
 
     @unittest.skipUnless(sys.platform == "darwin" and (ROOT / "artifacts/sparkle/2.10.1/bin/sign_update").exists(), "Requires bootstrapped Sparkle on macOS")
     def test_real_sparkle_signature_verifies_and_wrong_public_key_fails(self):
