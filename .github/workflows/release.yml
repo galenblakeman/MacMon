@@ -43,13 +43,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check out pinned shared-library sources
-        uses: actions/checkout@v4
-        with:
-          repository: galenblakeman/WinMon
-          path: artifacts/winmon-source
-          fetch-depth: 0
-          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -75,7 +68,7 @@ jobs:
       - name: Prepare dependencies
         run: |
           bash tools/bootstrap-sparkle.sh
-          bash tools/bootstrap-shared.sh "$PWD/artifacts/winmon-source"
+          python3 tools/fetch-shared-packages.py
       - name: Configure signing
         env:
           APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}

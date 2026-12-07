@@ -1,6 +1,7 @@
 {
   "sdk": "10.0.401",
   "repository": "https://github.com/galenblakeman/WinMon",
+  "archiveRelease": "https://github.com/galenblakeman/MacMon/releases/download/shared-packages-6.0.2-macos.3",
   "packages": [
     {
       "id": "MonCore",

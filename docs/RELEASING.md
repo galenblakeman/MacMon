@@ -90,7 +90,9 @@ To publish through manual dispatch, select a matching version tag and uncheck
 **validation_only**. Publishing from a branch is rejected. Pushing a version tag
 continues to publish automatically.
 
-Both native jobs rebuild the pinned MonCore package, run the verification suite,
+Both native jobs fetch the exact shared-package archives from the dependency
+release recorded in `dependencies/shared-packages.json`, verify their SHA-256 and
+lock-file content hashes, run the verification suite,
 build a self-contained app, sign nested code and the bundle with hardened runtime,
 notarize with Apple, staple and assess the app, and create a ZIP with checksum.
 The final stapled ZIP is signed with the Sparkle private key; a separate CryptoKit
