@@ -220,7 +220,8 @@ public sealed class TargetedCaptureTests
     [Test]
     public async Task JobHoldsLongerThanInventoryRefreshDoNotResetOnAFutureDatedPoll()
     {
-        await using var monitor = Monitor(new Source());
+        // Several queued frames can predate one completed inventory poll.
+        await using var monitor = Monitor(new Source(), TimeSpan.FromMilliseconds(250));
         var options = new MacRecordingOptions(PathFor(), 10, "JobMemory", 1, 6, 0, 0) { Target = Job };
         var result = await monitor.RecordAsync(options, default);
         Assert.That(result.Status, Is.EqualTo("ok"));
@@ -277,8 +278,8 @@ public sealed class TargetedCaptureTests
         [new(process.ProcessId, process.CreationTicks, 100, 20, 500000, 250000)
             { LifetimeDomain = process.LifetimeDomain, ImagePath = process.ImagePath, IsCurrent = true }])
         { ObservationSessionId = Context, Owners = [process] };
-    private static MacMonitor Monitor(Source source) => new(() => source, _ => throw new NotSupportedException(),
-        _ => Task.FromResult(new LaunchdSnapshot(DateTimeOffset.UtcNow, new(Context, 501, "Aqua"),
+    private static MacMonitor Monitor(Source source, TimeSpan? jobPollLead = null) => new(() => source, _ => throw new NotSupportedException(),
+        _ => Task.FromResult(new LaunchdSnapshot(DateTimeOffset.UtcNow + (jobPollLead ?? TimeSpan.Zero), new(Context, 501, "Aqua"),
             [new(new(new(Context, 501, "Aqua"), Job), 42, 0, new(42, source.Token, ProcessLifetimeDomain.UnixMicroseconds))])),
         interval: TimeSpan.FromMilliseconds(10));
     private sealed class Source : IFrameSource

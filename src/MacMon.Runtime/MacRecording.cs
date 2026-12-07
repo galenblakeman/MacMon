@@ -22,15 +22,15 @@ public sealed partial class MacMonitor
             var initial = await Runtime.CurrentAsync(token);
             if (initial is null || !Runtime.IsFresh(initial)) return new(null, null, "unavailable", Historical: true);
             var buffer = new MacIncidentBuffer(options); var target = new MacCaptureTarget(options); var evidence = new MacCliEvidenceBuffer();
-            MacJobs? jobs = null; var lastJobs = 0L;
+            MacJobs? jobs = null, previousJobs = null; var lastJobs = 0L;
             async Task Observe(PublishedFrame frame)
             {
                 // A completed poll can be newer than the frame that caused it. Keep the
                 // previous fresh inventory for that frame rather than introducing a gap
                 // at every refresh (which would make holds longer than five seconds impossible).
-                var previousJobs = jobs;
                 if (lastJobs == 0 || System.Diagnostics.Stopwatch.GetElapsedTime(lastJobs).TotalSeconds >= 5)
                 {
+                    previousJobs = jobs;
                     lastJobs = System.Diagnostics.Stopwatch.GetTimestamp();
                     try { if ((await JobsAsync("", 200, token, includeAll: true)).Data is MacJobs snapshot) { jobs = snapshot; evidence.Add(snapshot); } }
                     catch (Exception) when (!token.IsCancellationRequested) { jobs = null; }
