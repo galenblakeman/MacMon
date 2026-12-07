@@ -80,8 +80,15 @@ See [Sparkle setup](https://sparkle-project.org/documentation/),
    ```
 
 The example tag assumes the project's Version was changed to `0.14.0` first.
-The **Publish MacMon** workflow also supports manual dispatch when selecting a
-version tag; dispatching a branch does not publish anything.
+The **Publish MacMon** workflow also supports manual dispatch. **validation_only**
+defaults to true: select a branch or version tag to build, sign, notarize and
+verify both architectures, including CLI updates, then download the workflow
+artifacts. This rehearsal does not create or publish a GitHub Release. It uses
+the same `release` environment credentials as publishing.
+
+To publish through manual dispatch, select a matching version tag and uncheck
+**validation_only**. Publishing from a branch is rejected. Pushing a version tag
+continues to publish automatically.
 
 Both native jobs rebuild the pinned MonCore package, run the verification suite,
 build a self-contained app, sign nested code and the bundle with hardened runtime,
