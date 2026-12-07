@@ -160,6 +160,36 @@ Normal quits still start a fresh Usage session. Failed or stale handoffs fall ba
 to ordinary startup; the signed two-version Sparkle installation remains a native
 release validation requirement.
 
+## Signed update acceptance — December 7, 2026
+
+The installed, notarized Apple Silicon MacMon 6.0.0 (build 94) updated to
+[6.0.1 (build 95)](https://github.com/galenblakeman/MacMon/releases/tag/v6.0.1)
+through Sparkle's real GitHub feed, download, **Install and Relaunch** path on
+macOS 26.6.2. Both architecture builds and publication passed in
+[the release workflow](https://github.com/galenblakeman/MacMon/actions/runs/47893952143).
+
+Observed on the Apple Silicon desktop:
+
+- A one-byte-modified archive served through a temporary loopback feed was
+  rejected as improperly signed before installation; 6.0.0 remained installed.
+  The original feed preference was restored and the test server stopped.
+- The valid update installed and relaunched 6.0.1; the installed copy passed
+  strict code-signature verification and Gatekeeper's Notarized Developer ID check.
+- All saved settings matched the pre-test backup. Automatic checks were disabled
+  before the upgrade, remained disabled after relaunch, and were restored to the
+  original enabled setting after the test.
+- History survived despite ordinary restart-history retention being disabled:
+  457 observations before the test became 595 after collection continued, with
+  an additional explicit restart gap. Correlated investigation data was included
+  in the handoff.
+- The update handoff retained 317 Usage applications and 383 process lifetimes.
+  Live Usage kept its original session start and continued accumulating after
+  relaunch. The app reported restored history and session usage, and consumed the
+  one-use handoff.
+
+Physical Intel updater UI acceptance and time-scheduled background checks remain
+open. Native Intel CI signing/notarization does not establish those desktop checks.
+
 ## Platform floor for 0.18.0
 
 The application, appcast and native collectors require macOS 15 or later. This
