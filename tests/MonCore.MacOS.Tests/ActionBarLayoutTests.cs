@@ -12,9 +12,11 @@ namespace MonCore.MacOS.Tests;
 public sealed class ActionBarLayoutTests
 {
     [AvaloniaTest]
-    public void TabSelectionTextTruncatesWithoutDisplacingLocalizedActions()
+    public async Task TabSelectionTextTruncatesWithoutDisplacingLocalizedActions()
     {
         var main = new MainWindow();
+        // This test supplies layout text; native inventory refreshes must not replace it.
+        await main.FindControl<LaunchdView>("JobsView")!.Stop();
         main.FindControl<Grid>("MainLayout")!.IsVisible = true;
         main.FindControl<CompactView>("CompactPanel")!.IsVisible = false;
         main.FindControl<TabControl>("DataTabs")!.SelectedIndex = 3;
