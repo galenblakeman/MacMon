@@ -21,7 +21,7 @@ public sealed class CliParityTests
         var output = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(output), Ansi = colors ? AnsiSupport.Yes : AnsiSupport.No,
             ColorSystem = colors ? ColorSystemSupport.TrueColor : ColorSystemSupport.NoColors });
-        console.Profile.Width = width; console.Profile.Height = height; console.Write(view);
+        console.Profile.Capabilities.Ansi = colors; console.Profile.Width = width; console.Profile.Height = height; console.Write(view);
         return output.ToString();
     }
 

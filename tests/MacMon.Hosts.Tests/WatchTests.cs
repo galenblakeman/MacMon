@@ -138,7 +138,7 @@ public sealed class WatchTests
         view.Poll(default);
         var output = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No });
-        console.Profile.Width = width;
+        console.Profile.Capabilities.Ansi = false; console.Profile.Width = width;
         console.Profile.Height = height;
         console.Write(view.Render(width, height));
         Assert.That(output.ToString(), Does.Contain("MacMon"));

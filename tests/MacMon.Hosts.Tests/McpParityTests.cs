@@ -158,7 +158,8 @@ public sealed class McpParityTests
         public CapturedFrame Capture(SamplingOptions options)
         {
             var i = Interlocked.Increment(ref _sequence);
-            return new(new MonitorSample(DateTimeOffset.UtcNow, i == 2 ? 75 : 25,
+            // Repeat the peak so scheduler delays during warmup cannot consume the only peak.
+            return new(new MonitorSample(DateTimeOffset.UtcNow, i % 10 == 2 ? 75 : 25,
                 Enumerable.Range(0, processes).Select(p => new ProcessUsage(42 + p, Volatile.Read(ref Token), name, 25, 4096)
                 { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/private/path/worker", ThreadCount = 2 }).ToArray(), 0,
                 MonotonicTimestamp: Stopwatch.GetTimestamp())

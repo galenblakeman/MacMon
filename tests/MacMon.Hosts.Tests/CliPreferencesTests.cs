@@ -240,7 +240,7 @@ public sealed class CliPreferencesTests
         var view = new InteractiveWatch.WatchView(monitor, state, false); view.Poll(default);
         var visible = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(visible), Ansi = AnsiSupport.No });
-        console.Profile.Width = 160; console.Profile.Height = 40; console.Write(view.Render(160, 40));
+        console.Profile.Capabilities.Ansi = false; console.Profile.Width = 160; console.Profile.Height = 40; console.Write(view.Render(160, 40));
         Assert.That(state.Table.Rows, Has.Count.EqualTo(1));
         Assert.That(state.Table.Rows[0].PinName, Is.EqualTo("low"));
         Assert.That(state.Table.Rows[0].Cells[grouped ? 0 : 1], Is.EqualTo("* low"));

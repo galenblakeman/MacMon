@@ -202,7 +202,9 @@ public sealed class MonitoringTests
         await using var monitor = Create(() => { var source = new Source(); sources.Add(source); return source; }, TimeSpan.FromMilliseconds(20));
         monitor.Configure(new(Traffic: true));
         var first = (MacTraffic)(await monitor.TrafficAsync("received", "", 20, 0, null, null, null, default)).Data!;
-        await Task.Delay(100);
+        var timeout = Stopwatch.StartNew();
+        while (!sources[0].Disposed && timeout.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(10);
+        Assert.That(sources[0].Disposed, Is.True, "Idle sampler did not stop within five seconds.");
         var next = (MacTraffic)(await monitor.TrafficAsync("received", "", 20, 0, null, null, null, default)).Data!;
         Assert.Multiple(() =>
         {

@@ -22,7 +22,7 @@ public sealed class CliFinalParityTests
     private static string Render(Spectre.Console.Rendering.IRenderable value, int width = 140, int height = 35, bool color = false)
     {
         var output = new StringWriter(); var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(output), Ansi = color ? AnsiSupport.Yes : AnsiSupport.No, ColorSystem = color ? ColorSystemSupport.TrueColor : ColorSystemSupport.NoColors });
-        console.Profile.Width = width; console.Profile.Height = height; console.Write(value); return output.ToString();
+        console.Profile.Capabilities.Ansi = color; console.Profile.Width = width; console.Profile.Height = height; console.Write(value); return output.ToString();
     }
     private static ProcessUsage Process(long token, ulong memory) => new(42, token, "Memory", 20, memory, 400)
         { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/private/secret/Memory" };

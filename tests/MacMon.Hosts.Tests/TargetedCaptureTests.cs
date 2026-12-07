@@ -284,11 +284,16 @@ public sealed class TargetedCaptureTests
     private sealed class Source : IFrameSource
     {
         public long Token = 123;
+        private long _previous;
         public CapturedFrame Capture(SamplingOptions options)
         {
             var process = Process(token: Volatile.Read(ref Token));
-            return new(new MonitorSample(DateTimeOffset.UtcNow, 50, [process], 0, MonotonicTimestamp: Stopwatch.GetTimestamp())
-                { IntervalSeconds = .01 }) { ObservedNetwork = Traffic(process) };
+            var now = Stopwatch.GetTimestamp();
+            // Sustained holds count observed coverage, including slower CI timer delivery.
+            var interval = _previous == 0 ? .01 : Stopwatch.GetElapsedTime(_previous, now).TotalSeconds;
+            _previous = now;
+            return new(new MonitorSample(DateTimeOffset.UtcNow, 50, [process], 0, MonotonicTimestamp: now)
+                { IntervalSeconds = interval }) { ObservedNetwork = Traffic(process) };
         }
         public void Reset() { }
         public void Dispose() { }

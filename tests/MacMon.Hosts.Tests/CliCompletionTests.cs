@@ -27,7 +27,7 @@ public sealed class CliCompletionTests
     private static string Render(Spectre.Console.Rendering.IRenderable value, int width, int height, bool color = false)
     {
         var output = new StringWriter(); var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(output), Ansi = color ? AnsiSupport.Yes : AnsiSupport.No, ColorSystem = color ? ColorSystemSupport.TrueColor : ColorSystemSupport.NoColors });
-        console.Profile.Width = width; console.Profile.Height = height; console.Write(value); return output.ToString();
+        console.Profile.Capabilities.Ansi = color; console.Profile.Width = width; console.Profile.Height = height; console.Write(value); return output.ToString();
     }
     private static ProcessUsage Process(int pid, long start, string path, double cpu = 10) => new(pid, start, "demo", cpu, 1024, 1000)
         { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = path, StartedAtUtc = DateTimeOffset.UnixEpoch.AddSeconds(start), ThreadCount = 2 };
