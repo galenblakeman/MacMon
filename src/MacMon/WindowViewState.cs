@@ -5,7 +5,7 @@ namespace MacMon;
 /// <summary>Compact dimensions never replace the saved full-window dimensions.</summary>
 public sealed class WindowViewState
 {
-    public const double CompactHeight = 186 + GaugeDetailsStrip.DividerHeight;
+    public const double CompactHeight = 152 + GaugeDetailsStrip.DividerHeight;
     public const double CompactMinimumWidth = 720;
     public static double FullMinimumHeight(bool chartCollapsed, bool activityCollapsed, double details = 0) =>
         (chartCollapsed ? activityCollapsed ? 280 : 520 : activityCollapsed ? 500 : 760) + details;
