@@ -4,31 +4,31 @@
   "packages": [
     {
       "id": "MonCore",
-      "version": "6.0.2-macos.2",
-      "sourceCommit": "dea6c2d32eabcd284420380e5224bbfe498e36fb",
-      "sha256": "18d0da304d7d8afcb5a61f4692691592dd0bc2e865ff6410e457b6fd3a975bf4",
-      "contentHash": "M67wynuwBS4hc/c7T41R4vpqDUvvwPSNuT8cesztvtSgwOy+lDgE1d6P6EMu0UU2HN9aotwIRk8qmDcnfiVGTA=="
+      "version": "6.0.2",
+      "sourceCommit": "8d28221dba2604bb7e19e0d5dafcc454ada63736",
+      "sha256": "0ef88eb948aa2cd83e9373f6899cbb07f2e4aee115ee486c815e6f0e54475d01",
+      "contentHash": "7OrHXmHstEkp2gGbhfo1is76lk5r6BZE00JersVfr7g4YhwkqFtTUOEBN3G3eKMVsbQgSgd9I6961mp66GRfMw=="
     },
     {
       "id": "MonCore.Headless",
-      "version": "0.1.0-preview.4-macos.5",
+      "version": "0.1.0-preview.4-macos.6",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "4191be86c0930513f6e9f6016e868c53109baa96a32127c179e1e879ccb4f215",
-      "contentHash": "LXtwn/uB6MIeqRp19vqwzWQ+OsOXoR+MqGVv0qugUga2rboh/PggFaHjJFsw1RyYncUFLky6Hcn2dk2wtmfrYg=="
+      "sha256": "f94a9b0b8b924af763ed5626a3aa876eff1cb4cc83df5d0327f1bab35459806b",
+      "contentHash": "al/fS9hpTfVImKyUxcUECxJVMmCNo8N6lZaVyUe13KODEsamigTuWmGDBP75PqsttXg9625NL80tDQrl8c1ElA=="
     },
     {
       "id": "MonCore.Terminal",
-      "version": "0.1.0-preview.4-macos.5",
+      "version": "0.1.0-preview.4-macos.6",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "0cc047b67a20447081c61e46a70cc681701ab1676398c8e43b4c236408e72f07",
-      "contentHash": "FQMQX+BP1bHe+Y0njOtNLrQP8JPpGXSOIX1hzfl9ova1Ow4HC1wRPkizKj/QtDyP+taPIpkpnuMFD6SS/FiG/Q=="
+      "sha256": "342cba8d633282748bee3fada2b697af3715c856f034afde720b9a948f85b88e",
+      "contentHash": "deSBqkyuf4RioGtZMAXtr29CeGwVSzI+Gvn+K7irwi6i7SPc5LW6OAv+Su6nXDrfk4qCMND1Yeb09vJAKb4Buw=="
     },
     {
       "id": "MonCore.Mcp",
-      "version": "0.1.0-preview.4-macos.5",
+      "version": "0.1.0-preview.4-macos.6",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "52b57bd611910bdc4dae321c48ab26f1569ee80c19a6c17876c1ff935c45ea5d",
-      "contentHash": "tD5IYiy0HrGX+euxMM6mCKnYGeQzlkH402GlViplXQfYQaGAbBmJmRN11MuhwEglkVfEHCRaodEQup+8e2Qtow=="
+      "sha256": "421daf0c981a88de462bec80af490069f410965b09a81f47fd925aa57ad1eed1",
+      "contentHash": "NdVyJj9v7joBMgZ4lofrk7zz5l6QTsnkPfqwRllCyiVyRwQj+8iat8XIC4LgNt4HKlWmznybnJEBshOKijIieA=="
     }
   ]
 }

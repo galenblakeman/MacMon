@@ -34,12 +34,12 @@
       },
       "MonCore.Mcp": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.4-macos.5, 0.1.0-preview.4-macos.5]",
-        "resolved": "0.1.0-preview.4-macos.5",
-        "contentHash": "tD5IYiy0HrGX+euxMM6mCKnYGeQzlkH402GlViplXQfYQaGAbBmJmRN11MuhwEglkVfEHCRaodEQup+8e2Qtow==",
+        "requested": "[0.1.0-preview.4-macos.6, 0.1.0-preview.4-macos.6]",
+        "resolved": "0.1.0-preview.4-macos.6",
+        "contentHash": "NdVyJj9v7joBMgZ4lofrk7zz5l6QTsnkPfqwRllCyiVyRwQj+8iat8XIC4LgNt4HKlWmznybnJEBshOKijIieA==",
         "dependencies": {
           "ModelContextProtocol": "2.4.0",
-          "MonCore.Headless": "0.1.0-preview.4-macos.5"
+          "MonCore.Headless": "0.1.0-preview.4-macos.6"
         }
       },
       "Microsoft.Extensions.AI.Abstractions": {
@@ -326,15 +326,15 @@
       },
       "MonCore": {
         "type": "Transitive",
-        "resolved": "6.0.2-macos.2",
-        "contentHash": "M67wynuwBS4hc/c7T41R4vpqDUvvwPSNuT8cesztvtSgwOy+lDgE1d6P6EMu0UU2HN9aotwIRk8qmDcnfiVGTA=="
+        "resolved": "6.0.2",
+        "contentHash": "7OrHXmHstEkp2gGbhfo1is76lk5r6BZE00JersVfr7g4YhwkqFtTUOEBN3G3eKMVsbQgSgd9I6961mp66GRfMw=="
       },
       "MonCore.Headless": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.4-macos.5",
-        "contentHash": "LXtwn/uB6MIeqRp19vqwzWQ+OsOXoR+MqGVv0qugUga2rboh/PggFaHjJFsw1RyYncUFLky6Hcn2dk2wtmfrYg==",
+        "resolved": "0.1.0-preview.4-macos.6",
+        "contentHash": "al/fS9hpTfVImKyUxcUECxJVMmCNo8N6lZaVyUe13KODEsamigTuWmGDBP75PqsttXg9625NL80tDQrl8c1ElA==",
         "dependencies": {
-          "MonCore": "[6.0.2-macos.2]"
+          "MonCore": "[6.0.2]"
         }
       },
       "System.Diagnostics.EventLog": {
@@ -345,14 +345,14 @@
       "macmon.runtime": {
         "type": "Project",
         "dependencies": {
-          "MonCore.Headless": "[0.1.0-preview.4-macos.5, 0.1.0-preview.4-macos.5]",
+          "MonCore.Headless": "[0.1.0-preview.4-macos.6, 0.1.0-preview.4-macos.6]",
           "MonCore.MacOS": "[6.0.0, )"
         }
       },
       "moncore.macos": {
         "type": "Project",
         "dependencies": {
-          "MonCore": "[6.0.2-macos.2, 6.0.2-macos.2]"
+          "MonCore": "[6.0.2, 6.0.2]"
         }
       }
     },
