@@ -119,6 +119,29 @@ def ensure_newer(version, build, previous_feeds):
             raise ValueError("Version and MacMonBundleBuild must both increase over the previous release")
 
 
+def release_intro(version, repository, asset_names):
+    """Lead with available products; never advertise an asset absent from this release."""
+    names = set(asset_names)
+    base = f"https://github.com/{repository}/releases/download/v{version}"
+    docs = f"https://github.com/{repository}/blob/v{version}/docs"
+    lines = ["## Downloads", "", "macOS 15 or later. No separate .NET installation required.", "",
+             "| Product | Apple Silicon | Intel | Guide |", "| --- | --- | --- | --- |"]
+    for label, prefix, guide in (("Desktop", "MacMon", "APP"), ("CLI", "MacMon.Cli", "CLI"), ("MCP", "MacMon.Mcp", "MCP")):
+        archives = [f"{prefix}-{version}-{runtime}.zip" for runtime in RUNTIMES]
+        if not any(name in names for name in archives):
+            continue
+        links = [f"[Download ZIP]({base}/{name})" if name in names else "—" for name in archives]
+        lines.append(f"| {label} | {links[0]} | {links[1]} | [Setup]({docs}/{guide}.md) |")
+    lines += ["", "Desktop: extract and move **MacMon.app** to **Applications**. CLI: extract and run `MacMon.Cli`. MCP: extract and configure your client's stdio command with the absolute path to `MacMon.Mcp`. Keep portable directories intact, including native libraries and helpers.", "",
+              "Official packages are Developer ID signed and notarized. Each ZIP has a matching `.sha256` checksum; verify it with `shasum -a 256 -c FILE.zip.sha256`. XML, JSON and SIG assets support updates and release verification.", ""]
+    return "\n".join(lines)
+
+
+def release_notes(version, repository, asset_names, body):
+    intro = release_intro(version, repository, asset_names)
+    return body if body.startswith(intro) else intro + "\n" + body
+
+
 def publish(directory, tag, commit, repository, public_key):
     if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
         raise ValueError("Only stable vMAJOR.MINOR.PATCH tags can publish updates")
@@ -154,7 +177,10 @@ def publish(directory, tag, commit, repository, public_key):
         for path in files:
             if digest_file(path) != digest_file(downloaded / path.name):
                 raise ValueError("Uploaded release asset differs from validated bytes")
-        gh("release", "edit", tag, "--repo", repository, "--draft=false", "--latest")
+        body = json.loads(gh("release", "view", tag, "--repo", repository, "--json", "body"))["body"]
+        notes = pathlib.Path(temporary) / "release-notes.md"
+        notes.write_text(release_notes(tag[1:], repository, [path.name for path in files], body), encoding="utf-8")
+        gh("release", "edit", tag, "--repo", repository, "--notes-file", str(notes), "--draft=false", "--latest")
 
 
 if __name__ == "__main__":

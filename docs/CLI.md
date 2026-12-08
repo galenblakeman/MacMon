@@ -6,11 +6,17 @@ Use `MacMon.Cli` for an interactive terminal monitor or table, JSON and CSV comm
 
 ## Get started
 
-Check [MacMon releases](https://github.com/galenblakeman/MacMon/releases) for available packages. Source builds are described below.
+Download `MacMon.Cli-VERSION-osx-arm64.zip` (Apple Silicon) or `MacMon.Cli-VERSION-osx-x64.zip` (Intel) from [MacMon releases](https://github.com/galenblakeman/MacMon/releases). Official packages are Developer ID signed and notarized. Verify the accompanying checksum before extracting:
+
+```sh
+shasum -a 256 -c MacMon.Cli-VERSION-osx-arm64.zip.sha256
+```
+
+Run this beside the ZIP and checksum, replacing the version and architecture.
 
 Use a self-contained CLI package matching your Mac: `osx-arm64` for Apple Silicon or `osx-x64` for Intel. Keep the complete extracted directory together, including its native libraries and helpers. Published self-contained builds need no separate .NET runtime. Run the executable from its extracted directory with `./MacMon.Cli`, or use its absolute path.
 
-For a development build, follow [build and run](CLI-MCP.md#build-and-run), then [publish the hosts](CLI-MCP.md#verification-and-development-publishing). Development hosts are ad-hoc signed. Physical Intel and macOS 15 execution and official distribution acceptance remain release gates; native validation currently covers an M2 Pro on macOS 26.6.2.
+For a development build, follow [build and run](CLI-MCP.md#build-and-run), then [publish the hosts](CLI-MCP.md#verification-and-development-publishing). Development hosts are ad-hoc signed. MacMon requires macOS 15 or later. Local native validation covers an M2 Pro on macOS 26.6.2, and native Apple Silicon and Intel release runners pass signed CLI/MCP smokes. Physical Intel and macOS 15 execution outside CI remain hardware acceptance gates. See [release evidence](RELEASING.md#portable-mcp-packages).
 
 Examples below use `./MacMon.Cli` from that directory. Use `--help` on a command for its complete options.
 
@@ -126,3 +132,11 @@ CSV export kinds are `resources`, `processes`, `usage`, `jobs`, `connections` an
 `./MacMon.Cli update check --format json` checks signed update metadata. `./MacMon.Cli update install --download-directory /absolute/existing-folder` downloads a verified portable ZIP; close sessions and extract it to finish installation. Development builds without a trusted update key return unavailable.
 
 CPU is machine-capacity percent, memory is resident memory and disk percent estimates I/O activity. GPU is device-wide; per-process GPU is unavailable. Network byte rates are decimal. Very short processes and restricted native counters may be missed. See the [desktop measurement notes](APP.md#a-few-useful-details) and [CLI/MCP technical reference](CLI-MCP.md) for coverage, command limits and acceptance evidence.
+
+## Troubleshooting
+
+- **The host will not start:** check the architecture and run `./MacMon.Cli --help`. Keep the complete extracted directory together; copying only the executable omits native libraries and helpers.
+- **Watch cannot draw:** use an interactive ANSI terminal at least 48 × 13 cells, or use `snapshot --format json` for redirected output.
+- **A recording or export fails:** check that its parent folder exists and that a new recording filename is unused. Keep any evidence companion beside the recording.
+- **Saved history is unavailable:** desktop archives and CLI recordings are separate. Use `--cli` for CLI evidence and `--record-directory` for a custom recording location.
+- **A counter is missing:** check provider status, selected devices and opt-in flags. Unsupported or denied readings remain unavailable.

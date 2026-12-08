@@ -10,12 +10,17 @@ Download `MacMon.Mcp-VERSION-osx-arm64.zip` (Apple Silicon) or
 `MacMon.Mcp-VERSION-osx-x64.zip` (Intel) from
 [MacMon releases](https://github.com/galenblakeman/MacMon/releases). Official MCP
 packages start with version 6.0.2 and are Developer ID signed and notarized.
-Verify the accompanying `.sha256` file with `shasum -a 256 -c FILE.zip.sha256`,
-then extract the ZIP into a permanent folder.
+Verify the accompanying `.sha256` file, then extract the ZIP into a permanent folder:
+
+```sh
+shasum -a 256 -c MacMon.Mcp-VERSION-osx-arm64.zip.sha256
+```
+
+Run this beside the ZIP and checksum, replacing the version and architecture.
 
 Use a self-contained host for your Mac: `osx-arm64` for Apple Silicon or `osx-x64` for Intel. Keep the complete published directory, including native collectors and sensor helpers. A self-contained build needs no separate .NET runtime or desktop installation.
 
-For development hosts, follow [build and run](CLI-MCP.md#build-and-run) and [development publishing](CLI-MCP.md#verification-and-development-publishing). Development hosts are ad-hoc signed. MCP has no background updater: stop the client session, extract the new package into a fresh folder, and update the command path before reconnecting. Physical Intel and macOS 15 acceptance outside CI remains outstanding; local native validation covers an M2 Pro on macOS 26.6.2.
+For development hosts, follow [build and run](CLI-MCP.md#build-and-run) and [development publishing](CLI-MCP.md#verification-and-development-publishing). Development hosts are ad-hoc signed. MCP has no background updater: stop the client session, extract the new package into a fresh folder, and update the command path before reconnecting. MacMon requires macOS 15 or later. Local native validation covers an M2 Pro on macOS 26.6.2; native Apple Silicon and Intel release runners pass signed stdio smokes. Physical Intel and macOS 15 acceptance outside CI remains outstanding. See [published package acceptance](RELEASING.md#portable-mcp-packages).
 
 In your MCP client's local-server settings, choose stdio transport, set **command** to the absolute path to `MacMon.Mcp`, and set **arguments** to an empty list. A client using the common `mcpServers` JSON layout would use:
 
@@ -31,6 +36,8 @@ In your MCP client's local-server settings, choose stdio transport, set **comman
 ```
 
 Client configuration formats differ; use those same command and argument values in your client's supported format. Run the executable directly, with no shell redirection or startup banner. The server reserves stdout for protocol messages and sends diagnostics to stderr. It stops when stdin closes. Restart the client connection after changing the executable or startup arguments.
+
+After connecting, confirm that the client discovers 26 tools, then request `get_system_snapshot` and inspect its status, freshness and coverage. A successful connection does not guarantee every native counter is available.
 
 To opt in to sensors and per-process traffic, set `args` to `["--sensors", "--traffic"]`. Optional `--disk`, `--disk2`, `--interface` and `--gpu` arguments take exact IDs from `get_monitored_devices`. Device configuration is fixed when collection first starts; restart the server to change it. A selected physical disk is needed for supported disk temperatures. Neither provider installs a service or requests administrator access.
 

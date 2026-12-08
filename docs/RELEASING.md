@@ -5,7 +5,7 @@ and Intel runners, sign and notarize both apps, sign the final ZIPs with Sparkle
 and publish a complete GitHub Release. Sparkle 2.10.1 is pinned by archive SHA-256
 in `tools/bootstrap-sparkle.sh`.
 
-Release apps check for updates automatically. **Settings → General → Updates**
+Release apps check for updates automatically. **Preferences → Updates**
 offers a manual check and an automatic-check preference; Save applies the preference
 and Cancel leaves it alone. Sparkle stores that preference in macOS defaults.
 Installation requires user confirmation; Sparkle also offers users its own option
@@ -274,6 +274,12 @@ Before a signed initial release, complete and record:
 CLI and MCP are implemented; see [host verification](CLI-MCP.md). User-facing
 performance/stress/speed-test tools remain after the initial release; internal
 regression/retention validation is not deferred.
+
+## Release download table
+
+The publisher leads release notes with a Downloads table for Desktop, CLI and MCP, with separate Apple Silicon and Intel ZIP links and product setup guides. Rows are generated from the validated release assets, so older or partial product sets do not advertise missing downloads. Generated changelog text follows the table and installation/checksum notes; draft retries preserve existing notes without duplicating the lead-in.
+
+Updating a published release description does not replace its assets or tags. Published package bytes, checksums and signed manifests remain immutable.
 
 ## Portable CLI updates
 

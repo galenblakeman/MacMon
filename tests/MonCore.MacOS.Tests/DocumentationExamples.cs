@@ -90,6 +90,7 @@ public sealed class DocumentationExamples
                 foreach (var sample in history) ledger.Add(sample);
                 Get<ListBox>("UsageList").ItemsSource = UsagePresentation.Rows(ledger, "", UsageSort.Cpu);
                 Get<TextBlock>("UsageStatus").Text = "Illustrative session · 2 minutes";
+                Get<TextBlock>("UsageCoverage").Text = "Illustrative session · observed intervals · December 7, 2026 · 2 minutes";
             }
             var shell = main.Content; main.Content = null;
             var window = new Window { Width = 1000, Height = 900, Content = shell };
@@ -110,6 +111,7 @@ public sealed class DocumentationExamples
                         foreach (var sample in history) ledger.Add(sample);
                         Get<ListBox>("UsageList").ItemsSource = UsagePresentation.Rows(ledger, "", UsageSort.Cpu);
                         Get<TextBlock>("UsageStatus").Text = "Illustrative session · 2 minutes";
+                        Get<TextBlock>("UsageCoverage").Text = "Illustrative session · observed intervals · December 7, 2026 · 2 minutes";
                     }
                 });
             }
@@ -120,7 +122,7 @@ public sealed class DocumentationExamples
             app.ApplyAppearance(theme, "Classic", "Bowl");
             var peaks = new ResourceGaugeHistory(); foreach (var sample in history) peaks.Observe(sample);
             var view = new CompactView { Status = "Live · peak markers show the last 2 minutes" };
-            for (var i = 0; i < 5; i++) view.Gauges[i].Update(peaks.Readings[i], new[] { "3.2 GHz", "9.4 / 16.0 GiB", "Wi-Fi · ↑ 1.2 Mbps", "Internal SSD · 12.4 MB/s", "Example GPU" }[i]);
+            for (var i = 0; i < 5; i++) view.Gauges[i].Update(peaks.Readings[i], new[] { "3.2 GHz", "9.4 / 16.0 GiB", "Wi-Fi · ↓ download / ↑ upload", "Internal SSD · 12.4 MB/s", "Example GPU" }[i]);
             var window = new Window { Width = 1000, Height = WindowViewState.CompactHeight, Content = view };
             try { Save(window, theme == "Dark" ? "compact" : "compact_light"); } finally { window.Close(); }
         }
@@ -134,7 +136,7 @@ public sealed class DocumentationExamples
     {
         string[] names = ["Web Browser", "Web Browser Helper", "Code Editor", "Build Worker", "WindowServer", "Terminal", "Music", "File Sync", "Preview", "Indexer", "MacMon", "Background Agent"];
         return Enumerable.Range(0, 121).Select(second => new MonitorSample(
-            new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.Zero).AddSeconds(second),
+            new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero).AddSeconds(second),
             35 + 23 * Math.Sin(second / 12d), names.Select((name, i) => new ProcessUsage(400 + i, (400 + i) * 1000, name,
                 .35 * (12 - i) * (1.1 + .6 * Math.Sin(second / 9d + i)), (ulong)(120 + (12 - i) * 55) << 20)
             { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = i == 4 ? "/System/Library/WindowServer" : $"/Applications/Example{(i == 1 ? 0 : i)}.app/Contents/MacOS/Example",

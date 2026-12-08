@@ -13,11 +13,11 @@ Use the desktop dashboard to find busy apps, compare resources at the same momen
 
 ## Get started
 
-For a packaged release, extract the ZIP for your Mac, move **MacMon.app** to **Applications**, and open it. Choose `osx-arm64` for Apple Silicon or `osx-x64` for Intel. Self-contained packages include the .NET runtime; no separate runtime installation is needed.
+Download the desktop app ZIP from [MacMon releases](https://github.com/galenblakeman/MacMon/releases). Extract the ZIP for your Mac, move **MacMon.app** to **Applications**, and open it. Choose `osx-arm64` for Apple Silicon or `osx-x64` for Intel. Self-contained packages include the .NET runtime; no separate runtime installation is needed.
 
 Monitoring runs without administrator privileges. macOS can deny access to individual processes or hardware counters; missing readings stay unavailable and are retried.
 
-Native validation currently covers the M2 Pro on macOS 26.6.2. Intel execution and older supported macOS versions still need hardware validation. Local development packages are ad-hoc signed; official distribution requires the signing and notarization setup described in the [release guide](RELEASING.md).
+MacMon requires macOS 15 or later. Official release apps are Developer ID signed and notarized; local development packages are ad-hoc signed. Local desktop validation covers the M2 Pro on macOS 26.6.2. Native Intel release-runner checks have passed, while physical Intel desktop use and macOS 15 execution still need hardware acceptance. See the [release guide](RELEASING.md) for distribution and update evidence.
 
 Activity tabs follow **Processes → Jobs → Connections → Usage**. Their shared header synchronizes one row limit and search across all four views; sort and other filters remain specific to each view. Sort/filter controls and counts stay below the tabs. Existing saved tabs migrate automatically.
 
@@ -41,7 +41,7 @@ Live resource readouts sit above a shared timeline, so CPU spikes, disk activity
 
 Drag the divider below the gauges down to reveal three live detail rows per gauge, or up to collapse them. It follows the drag and snaps open or closed on release. Focus the divider and use Up/Down, Home/End, or Enter/Space. Full and Compact share the expansion state until the window closes and start collapsed; Compact grows with the pullout. CPU shows the highest observed fan RPM, User % and System % (hover for all named fans); memory shows pressure, compressed storage and cache; disks show combined I/O, Latency and Free capacity; network shows Session received bytes, Link speed and Interface; GPU shows estimated Power, Shared memory and device name. The GPU subtitle shows only temperature when supported sensors are enabled. Frequency and temperature appear together below the CPU gauge; frequency is a macOS clock estimate, and temperature requires supported sensors to be enabled. Confirmed fanless Macs show **Fanless**; missing or disabled fan readings show **—**. The primary disk’s Free row uses the separately observed Data volume when device-specific free space is unavailable; its tooltip identifies that volume. Network Session counts observed received bytes since monitoring the current interface began; changing interfaces or resetting its counters starts a new baseline. Link is the reported interface speed, not measured Internet throughput, and may be unavailable. Disk Latency is average I/O time for completed operations in the latest interval; no I/O or missing timing data shows **—**. The I/O tooltip separates read and write throughput. GPU Power estimates watts from supported IOReport energy counters on a single Apple GPU, independently of the temperature preference; unsupported or ambiguous adapters show **—**. Other missing readings also show **—**.
 
-Compact and full-window dimensions are remembered separately. Preferences and Export work in both views. Toggle Keep on top from the View menu. Choose Last view, Full view or Compact view as the startup view under Preferences → General.
+Compact and full-window dimensions are remembered separately. Compact’s title bar has **Full view**, **Keep on top** and **More…**; More opens Hardware, Preferences and Export. You can also toggle Keep on top from the View menu. Choose Last view, Full view or Compact view as the startup view under Preferences → General.
 
 Disk and Disk 2 use a fixed 0–100% estimated I/O activity scale in Overlay, Small multiples, Heatmap and the main Focus plot, matching the gauges. Focus charts follow WinMon's detail layout where native readings exist: CPU shades System CPU beneath total CPU; Network shows receive as a solid line and send as a dashed line on one scale; Disk and Disk 2 add separate read/write throughput and latency lanes before other resource lanes. Latency is milliseconds, throughput is bytes/s, and missing intervals or changed devices break traces. Windows committed-memory and dedicated-VRAM percentages are not substituted with macOS unified-memory estimates. Overlay fills appear only with one or two resources so crossings remain readable.
 
@@ -100,7 +100,11 @@ Pins and view preferences save on clean exit. Individual pins restore only withi
 
 </details>
 
+Properties additionally reports current native physical footprint, open files and Unix nice value where permitted. These on-demand values are separate from historical observations; nice is read-only. See [macOS capability decisions](MACOS-CAPABILITIES.md) for definitions.
+
 Select a process for **Properties**, **Copy details**, **More…** and a confirmed termination request. More includes Pin and **Reveal in Finder**; right-click offers row actions too. Termination protects system, other-user and MacMon targets, excludes processes started after the confirmation opens, and is disabled for historical views. Unsaved work can be lost when ending a process.
+
+For eligible live individual processes, **More… → Suspend…** asks for confirmation and **Resume** releases a stop owned by MacMon. Suspended targets keep a visible state label and action results. Suspension can block other apps waiting on that process; Resume sends SIGCONT and may also release stops made by other tools. MacMon resumes its stops before a normal quit and stays open if cleanup fails. A crash or forced quit can leave a process stopped. Grouped and historical selections cannot be suspended.
 
 Collapse the selection action bar to make room. Processes, Jobs and Usage share that choice and remember it on restart.
 
@@ -328,7 +332,7 @@ Enable **Keep history across restarts** under Preferences → History to checkpo
 
 ### Automatic captures
 
-Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Use **Apps and jobs → Add rule** to choose an Application or Job target, an exact executable path or loaded job label, and a CPU, resident-memory, or network condition. The rule list supports up to eight targets per metric, with separate enable, edit, remove, and discard controls. Add or update the open rule before saving Preferences. Right-click a process or job and choose **Add auto capture rule** to open a prefilled rule draft. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture preferences…** or Preferences → Automatic captures. The editor has **Built-in triggers**, **Apps and jobs**, and **Report options** tabs; report options include cooldown, save location, and notifications.
+Configure a threshold, duration and cooldown for system CPU/GPU, estimated memory usage, primary/second-disk estimated I/O activity, network throughput or any one process's CPU. Built-in triggers also support CPU/GPU and selected-disk temperatures in °C, plus disk latency in milliseconds. Temperature rules require hardware sensor monitoring and readable sensors. Use **Apps and jobs → Add rule** to choose an Application or Job target, an exact executable path or loaded job label, and a CPU, resident-memory, or network condition. The rule list supports up to eight targets per metric, with separate enable, edit, remove, and discard controls. Add or update the open rule before saving Preferences. Right-click a process or job and choose **Add auto capture rule** to open a prefilled rule draft. Job readings cover only a freshly verified, unshared host; workers are excluded. Network rules require per-app traffic monitoring. Open **Auto → Automatic capture preferences…** or Preferences → Automatic captures. The editor has **Built-in triggers**, **Apps and jobs**, and **Report options** tabs; report options include cooldown, save location, and notifications.
 
 A fired rule marks the peak, saves a local text report and gathers an incident bundle with up to 30 seconds before the peak and 30 seconds after the trigger. Shutdown finishes pending incidents with the observations collected so far. At most eight incidents can gather context at once; queue limits and save failures are reported. Choose a capture to inspect its retained peak, or reopen its incident after history expires. Find bundles under **History → Saved incidents**. Reports default to `~/Library/Application Support/MacMon/Captures`, with automatic bundles in its `Incidents` subfolder. Each folder keeps its newest 200 owned reports and automatic bundles; manual incident-library saves are preserved. Changing folders leaves existing files in place. Notifications are optional.
 
@@ -352,7 +356,7 @@ Open **Preferences…** or press **⌘P** for General, Appearance, Monitored dev
 
 Choose System, Light or Dark and the WinMon finishes, with independently selectable palettes and color swatches. All themes share WinMon’s surface, text, selection and accent colors, including brushed finishes and header reflections. Chart traces and gauge colors use WinMon’s lightness-based contrast adjustment; temperature overlays receive the same readability adjustment. Theme changes choose the paired palette while Classic or the previous paired palette is selected; a custom palette stays selected. Colorblind and High-Contrast palettes give resource traces distinct line patterns.
 
-Appearance has **Theme and charts**, **Gauges**, and **Custom palettes** tabs. Theme and charts previews the selected colors; Gauges previews six resources in a 3 × 2 grid. Palette dropdowns list built-in palettes alphabetically by their displayed names, followed by an alphabetical custom-palette group. Palette swatches use WinMon’s order: CPU, Memory, Disk, Disk 2, Network, GPU, Temperature.
+Appearance has **Theme and charts**, **Gauges**, and **Custom palettes** tabs. Theme and charts previews the selected colors and offers **Preview CPU Focus**; Gauges previews six resources in a 3 × 2 grid. Palette dropdowns list built-in palettes alphabetically by their displayed names, followed by an alphabetical custom-palette group. Palette swatches use WinMon’s order: CPU, Memory, Disk, Disk 2, Network, GPU, Temperature.
 
 Use **New palette…** to name a palette and edit all seven colors as #RRGGBB or with RGB sliders, with a live preview and adjusted chart/readout colors. Copy colors from built-in or custom palettes and undo the last copy. Each custom palette row offers **Edit…** and an actions menu to use it for charts, duplicate, export, or delete it. Editing also renames it. MacMon keeps original colors and adjusts rendering for readable chart/text contrast. Library edits and deletion take effect when Preferences is saved; Cancel keeps the previous library. **Import palettes…**, **Export all…**, and individual export exchange the WinMon version-1 chart-palette JSON format. Imports receive new IDs and unique names; the library holds up to 256 palettes and files are limited to 1 MiB.
 
@@ -371,7 +375,7 @@ Choose **Bowl**, **Needle**, **Segmented arc**, **Left bar**, **Bottom bar**, **
 
 </details>
 
-General offers English, Español, Deutsch, Français, 日本語, 한국어, Polski, Português (Brasil), Русский, 简体中文 or the system language, **Open at login** and an optional global shortcut. The recommended shortcut is **⌃⌥M**; shortcuts are off by default and work while MacMon is running. Login registration and notification options are available in the packaged app.
+General offers English, Español, Deutsch, Français, 日本語, 한국어, Polski, Português (Brasil), Русский, 简体中文 or the system language, **Open at login** and an optional global shortcut. The recommended shortcut is **⌃⌥M**; shortcuts are off by default and work while MacMon is running. Record a custom shortcut under General: Save applies it, Escape cancels recording, and Delete clears it. Login registration and notification options are available in the packaged app.
 
 Network traffic uses decimal byte rates (KB/s, MB/s, GB/s); adapter link speeds remain Mbps/Gbps. Existing automatic-capture thresholds retain their meaning when displayed in MB/s.
 
@@ -400,14 +404,6 @@ In-app updates preserve bounded history and session Usage even when normal resta
 - Baselines, failed readings and wake gaps remain unavailable rather than becoming zero. Very short-lived processes can exit between samples.
 
 Built with C#, Avalonia and [MonCore from WinMon](https://github.com/galenblakeman/WinMon). Found a problem or have an idea? [Open an issue](https://github.com/galenblakeman/MacMon/issues).
-
-Process properties include current native physical footprint, open files and Unix
-nice values where permitted. See [macOS capability decisions](MACOS-CAPABILITIES.md)
-for their definitions and the GPU accounting, priority and dump limitations.
-
-Preferences includes named fan channels and CPU Focus preview. Automatic capture rules support CPU/GPU and selected-disk temperature (°C), plus disk latency (ms). Eligible live individual processes support confirmed Suspend/Resume with quit cleanup. Performance tools are excluded from this parity update.
-
-Preferences → General can record a custom global shortcut; Save applies it, Escape cancels recording, and Delete clears it. Suspended processes now have a persistent state label and visible action results. Full view can shrink further when chart/activity panes are collapsed.
 
 ## Terminal, agents and source builds
 

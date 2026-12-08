@@ -199,6 +199,25 @@ class UpdateTests(unittest.TestCase):
                 publisher.publish(self.root, "v0.14.0", COMMIT, REPOSITORY, PUBLIC)
             self.assertEqual(command.call_count, 1)
 
+    def test_download_table_links_only_available_products_and_preserves_notes(self):
+        names = [f"{prefix}-6.0.2-{runtime}.zip" for prefix in ("MacMon", "MacMon.Cli", "MacMon.Mcp")
+                 for runtime in publisher.RUNTIMES]
+        body = "## What's new\n\nExisting notes.\n\n**Full Changelog**: comparison"
+        notes = publisher.release_notes("6.0.2", REPOSITORY, names, body)
+        self.assertTrue(notes.startswith("## Downloads\n"))
+        self.assertTrue(notes.endswith(body))
+        for name in names:
+            self.assertIn(f"https://github.com/{REPOSITORY}/releases/download/v6.0.2/{name}", notes)
+        self.assertEqual(publisher.release_notes("6.0.2", REPOSITORY, names, notes), notes)
+        desktop_only = publisher.release_intro("6.0.2", REPOSITORY, names[:2])
+        self.assertIn("| Desktop |", desktop_only)
+        self.assertNotIn("| CLI |", desktop_only)
+        self.assertNotIn("| MCP |", desktop_only)
+        partial = publisher.release_intro("6.0.2", REPOSITORY, names[:1])
+        self.assertIn("| [Download ZIP]", partial)
+        self.assertIn("| — |", partial)
+        self.assertNotIn("MacMon-6.0.2-osx-x64.zip", partial)
+
     def test_success_publishes_only_after_all_uploaded_bytes_are_downloaded_and_checked(self):
         payload = self.root / "payload.zip"
         payload.write_bytes(b"verified release bytes")
@@ -212,11 +231,17 @@ class UpdateTests(unittest.TestCase):
                 destination = pathlib.Path(args[args.index("--dir") + 1])
                 destination.mkdir()
                 shutil.copy(payload, destination)
+            if args[:2] == ("release", "view"):
+                return json.dumps({"body": "Generated changelog"})
+            if args[:2] == ("release", "edit"):
+                notes = pathlib.Path(args[args.index("--notes-file") + 1]).read_text()
+                self.assertTrue(notes.startswith("## Downloads\n"))
+                self.assertTrue(notes.endswith("Generated changelog"))
             return ""
 
         with patch.object(publisher, "validate", return_value=([payload], 42)), patch.object(publisher, "gh", side_effect=gh):
             publisher.publish(self.root, "v0.14.0", COMMIT, REPOSITORY, PUBLIC)
-        self.assertEqual([call[1] for call in calls], ["list", "create", "upload", "download", "edit"])
+        self.assertEqual([call[1] for call in calls], ["list", "create", "upload", "download", "view", "edit"])
         self.assertIn("--draft=false", calls[-1])
         self.assertIn("--latest", calls[-1])
 

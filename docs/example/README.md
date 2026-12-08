@@ -1,8 +1,8 @@
 # MacMon screenshot examples
 
-Gallery images were generated October 26, 2026, using MacMon **0.13.18**. They use illustrative process identities, launchd labels and measurements, rendered through the real Avalonia controls. They are UI examples, not performance measurements or evidence of native hardware readings.
+Gallery images were generated December 7, 2026, using MacMon **6.0.2**. They use illustrative process identities, launchd labels and measurements, rendered through the real Avalonia controls. They are UI examples, not performance measurements or evidence of native hardware readings.
 
-These are **app-content renders** from Avalonia's headless Skia renderer. They omit native macOS window decorations and traffic-light buttons. The full dashboard is 1000 × 900 pixels; Compact view is 1000 × 186; Appearance settings is 880 × 720. Generic icons are expected for the illustrative executable paths.
+These are **app-content renders** from Avalonia's headless Skia renderer. They omit native macOS window decorations and traffic-light buttons. The full dashboard is 1000 × 900 pixels; Compact view is 1000 × 166; Appearance settings is 880 × 720. Generic icons are expected for the illustrative executable paths.
 
 [App guide](../APP.md) · [CLI guide](../CLI.md) · [MCP guide](../MCP.md) · [Return to the main README](../../README.md)
 
@@ -14,7 +14,7 @@ These are **app-content renders** from Avalonia's headless Skia renderer. They o
 | [example_pinned_only.png](example_pinned_only.png) | The same pins with Pinned Only enabled. |
 | [example_apps_only.png](example_apps_only.png) | Grouped processes with App Only enabled, excluding the illustrative WindowServer path outside an app bundle. |
 | [example_small_multiples.png](example_small_multiples.png) | Aligned resource charts with a shared time axis and separate scales. |
-| [example_focus_network.png](example_focus_network.png) | Network Focus with its own throughput scale above the remaining resources. |
+| [example_focus_network.png](example_focus_network.png) | Network Focus with solid receive and dashed send traces above the remaining resources. |
 | [example_heatmap.png](example_heatmap.png) | Resource activity shown as heatmap lanes. |
 | [example_jobs.png](example_jobs.png) | Seven illustrative loaded launchd jobs, verified direct-process readings and 30-second histories. |
 | [example_usage.png](example_usage.png) | Session CPU time, CPU share, disk I/O, seen/running counts and Not attributed. |
@@ -24,7 +24,7 @@ These are **app-content renders** from Avalonia's headless Skia renderer. They o
 | [example_neon.png](example_neon.png) | Dark dashboard with the Neon palette. |
 | [example_arcade.png](example_arcade.png) | Dark dashboard with the Arcade palette. |
 | [example_tropical.png](example_tropical.png) | Dark dashboard with the Tropical palette. |
-| [example_settings.png](example_settings.png) | Appearance settings with theme, palette, gauge style and a combined preview. |
+| [example_settings.png](example_settings.png) | Appearance → Theme and charts with theme, palette, temperature units and chart previews. |
 
 ## Processes and pins
 
@@ -46,15 +46,15 @@ Memory is resident memory, and grouped sums may count shared pages repeatedly. A
 
 ![Heatmap resource history](example_heatmap.png)
 
-CPU, memory and GPU use percentage scales. Disk charts use combined read/write throughput; disk gauges estimate I/O activity. Network charts and gauges use download bits per second. These fixtures show a two-minute illustrative recording.
+CPU, memory and GPU use percentage scales. Disk charts and gauges use a fixed 0–100% estimated I/O activity scale. Disk Focus additionally separates read/write throughput and latency. Network charts and gauges use decimal byte rates (KB/s, MB/s); Network Focus distinguishes receive and send. Adapter link speed, when available, remains Mbps/Gbps. These fixtures show a two-minute illustrative recording.
 
 ## Jobs and Usage
 
 | Jobs | Usage |
 | --- | --- |
-| ![Read-only launchd jobs and direct-process histories](example_jobs.png) | ![Observed session usage by executable](example_usage.png) |
+| ![Launchd jobs and direct-process histories](example_jobs.png) | ![Observed session usage by executable](example_usage.png) |
 
-Jobs are loaded launchd jobs in the current bootstrap context, with verified direct-process readings. Table totals exclude child workers; this is not Windows Services and offers no job-control actions. The example labels are fictional.
+Jobs are loaded launchd jobs in the current bootstrap context, with verified direct-process readings. This fixture leaves **Include workers** off, so its totals exclude child workers. Live Jobs also supports observed worker totals, expandable trees and confirmed Start, Stop and Restart actions; no action is invoked by the renderer. The example labels are fictional.
 
 Usage groups observed CPU time and disk I/O by executable. CPU share compares app time with machine busy time; the illustrative recording does not represent a measured workload.
 
@@ -74,7 +74,7 @@ Usage groups observed CPU time and disk I/O by executable. CPU share compares ap
 
 ![Appearance settings and preview](example_settings.png)
 
-Settings uses the actual controls and their own illustrative preview. The example shows the development configuration; release builds expose Sparkle update controls under General. It does not demonstrate login registration, notification permission or update installation.
+Settings uses the actual controls and their own illustrative preview. The example shows the development configuration; signed release builds enable Sparkle controls in the separate Updates section. Gauge styles and the six-resource preview are on the Gauges tab; palette editing is on Custom palettes. It does not demonstrate login registration, notification permission or update installation.
 
 ## Regenerate
 
@@ -83,18 +83,19 @@ From the repository root on macOS with the SDK pinned in `global.json` and the l
 ```sh
 bash tools/bootstrap-shared.sh
 dotnet restore MacMon.slnx --locked-mode
-MACMON_RENDER_OUTPUT="$PWD/artifacts/readme-examples" \
+AVALONIA_TELEMETRY_OPTOUT=1 \
+MACMON_RENDER_OUTPUT="$PWD/artifacts/readme-examples-6.0.2" \
   dotnet test tests/MonCore.MacOS.Tests/MonCore.MacOS.Tests.csproj \
   -c Release --no-restore -m:1 -p:UseSharedCompilation=false \
   --filter 'FullyQualifiedName~DocumentationExamples'
 ```
 
-The renderer is an explicitly selected documentation fixture; ordinary test runs skip it. It hosts the initialized dashboard content without opening the collector-owning main window, supplies fictional process and job rows, and renders English examples. It does not save preferences, copy to the clipboard, save capture reports or invoke process/job actions. It does not require an interactive desktop. Appearance preview timestamps may vary.
+The renderer is an explicitly selected documentation fixture; ordinary test runs skip it. It hosts the initialized dashboard content without opening the collector-owning main window, supplies fictional process and job rows, and renders English examples. It does not save preferences, copy to the clipboard, save capture reports or invoke process/job actions. It does not require an interactive desktop. The illustrative recording uses a fixed timestamp. Preview timestamps may vary.
 
 Use a fresh output directory, confirm the command succeeds, and inspect every `example_*.png` before replacing the gallery. After inspection:
 
 ```sh
-cp artifacts/readme-examples/example_*.png docs/example/
+cp artifacts/readme-examples-6.0.2/example_*.png docs/example/
 ```
 
 Keep the version/date above and the main README's screenshot note in sync with the build used. The renderer lives in [DocumentationExamples.cs](../../tests/MonCore.MacOS.Tests/DocumentationExamples.cs).
