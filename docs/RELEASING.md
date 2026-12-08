@@ -310,3 +310,19 @@ See [MCP setup](MCP.md#set-up-the-server) for downloading and configuring the
 stdio server. MCP updates are manual: stop the client session, extract a fresh
 complete package and reconnect using its executable path. MCP packages do not
 install a service or alter the desktop app's Sparkle configuration.
+
+The first published MCP packages shipped in
+[6.0.2](https://github.com/galenblakeman/MacMon/releases/tag/v6.0.2).
+[Release run 47949593047](https://github.com/galenblakeman/MacMon/actions/runs/47949593047)
+passed on native Apple Silicon and Intel runners: 986 macOS tests, 192 host
+tests and 26 tooling tests per architecture, plus native collection and signed
+CLI/MCP stdio smokes. Unsupported native energy and opt-in launchd control tests
+were skipped; the explicit documentation gallery was excluded. Sensor
+availability remained explicit on hosted hardware.
+
+Both public MCP downloads were then verified locally against their signed
+manifests, source commit, SHA-256 checksums and executable architectures. All 18
+Mach-O files in each package passed strict Developer ID signature verification
+with hardened runtime and team `77FAGLJ9NK`. The downloaded Apple Silicon server
+reported `6.0.2.0`, discovered 26 tools, returned a live system snapshot and shut
+down cleanly on EOF. Local evidence is under `artifacts/mcp-release-6.0.2/`.
