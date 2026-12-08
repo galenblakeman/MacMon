@@ -26,7 +26,8 @@ public sealed partial class MainWindow
         new("Logical processors", ResourceChartMode.LogicalProcessors),
         new("Temperatures", ResourceChartMode.Temperatures),
         new("Focus · CPU", ResourceChartMode.Focus), new("Focus · Memory", ResourceChartMode.Focus, 1),
-        new("Focus · Disk", ResourceChartMode.Focus, 3), new("Focus · Network", ResourceChartMode.Focus, 2), new("Focus · GPU", ResourceChartMode.Focus, 4), new("Focus · Disk 2", ResourceChartMode.Focus, 5)];
+        new("Focus · Disk", ResourceChartMode.Focus, 3), new("Focus · Disk 2", ResourceChartMode.Focus, 5),
+        new("Focus · Network", ResourceChartMode.Focus, 2), new("Focus · GPU", ResourceChartMode.Focus, 4)];
     private ChartChoice[] AvailableChartChoices => ChartChoices.Where(c => (c.Focus != 5 || SecondDiskCard.IsVisible) && (c.Mode != ResourceChartMode.Temperatures || _preferences.HardwareSensorsEnabled)).ToArray();
     private void UpdateDiskLayout()
     {
