@@ -19,7 +19,7 @@ Monitoring runs without administrator privileges. macOS can deny access to indiv
 
 MacMon requires macOS 15 or later. Official release apps are Developer ID signed and notarized; local development packages are ad-hoc signed. Local desktop validation covers the M2 Pro on macOS 26.6.2. Native Intel release-runner checks have passed, while physical Intel desktop use and macOS 15 execution still need hardware acceptance. See the [release guide](RELEASING.md) for distribution and update evidence.
 
-Activity tabs follow **Processes → Jobs → Connections → Usage**. Their shared header synchronizes one row limit and search across all four views; sort and other filters remain specific to each view. Sort/filter controls and counts stay below the tabs. Existing saved tabs migrate automatically.
+Activity tabs follow **Processes → Jobs → Connections → Usage → Startup**. Their shared header synchronizes one row limit and search across all five views; sort and other filters remain specific to each view. Sort/filter controls and counts stay below the tabs. Existing saved tabs migrate automatically.
 
 ## Your Mac, at a glance
 
@@ -89,7 +89,7 @@ Switch between **Individual** processes and **Grouped** executables. Groups use 
 
 Search by name or PID. **App Only** matches executable paths inside `.app/Contents/MacOS`, including helpers and background apps; it does not mean apps with visible windows. Bundle icons come from macOS, with a generic fallback when unavailable.
 
-Click column headings to sort. Numeric columns always show the largest values first; text columns can reverse direction. Large counts, including threads, use locale-aware thousands separators. Choose Top 5, Top 10, Top 15, Top 20, Top 50 or All from the integrated row-limit selector. Top and search are shared across Processes, Jobs, Connections and Usage. Pin rows with the star beside their name or the row menu; matching pins stay above the rankings in insertion order and do not count against the unpinned limit. **Pinned Only** hides the ranked section.
+Click column headings to sort. Numeric columns always show the largest values first; text columns can reverse direction. Large counts, including threads, use locale-aware thousands separators. Choose Top 5, Top 10, Top 15, Top 20, Top 50 or All from the integrated row-limit selector. Top and search are shared across Processes, Jobs, Connections, Usage and Startup. Pin rows with the star beside their name or the row menu; matching pins stay above the rankings in insertion order and do not count against the unpinned limit. **Pinned Only** hides the ranked section.
 
 <details>
 <summary>How pins and selections follow processes</summary>
@@ -409,3 +409,31 @@ Built with C#, Avalonia and [MonCore from WinMon](https://github.com/galenblakem
 ## Terminal, agents and source builds
 
 Use the [CLI guide](CLI.md) for terminal monitoring and saved-file exports, or the [MCP guide](MCP.md) for agent investigations. Source setup and verification belong in the [developer guide](DEVELOPMENT.md); signing and release packaging are covered in [publishing and updates](RELEASING.md).
+
+
+## Startup
+
+The **Startup** tab lists legacy session login items and launchd property lists from
+`~/Library/LaunchAgents`, `/Library/LaunchAgents`, `/Library/LaunchDaemons` and the
+corresponding `/System/Library` directories. Apple entries are hidden initially;
+choose **Show Apple items** to include them. Shared search and Top/All controls
+apply, with a separate type filter and clickable Name, Type, Scope and Configuration
+headers. Each row shows its source location and launch trigger. **Properties** and
+**Copy details** include the executable target; **Reveal in Finder** selects the
+source file or login application.
+
+This is a live configuration inventory, including while the resource charts are
+paused or inspecting history. It refreshes when first opened, when reopened after
+30 seconds, or with **Refresh**. The timestamp and unreadable/limited-source count
+identify each read; hover the status for affected sources. Configured means a
+property list exists, and Disabled in plist reflects its `Disabled` key. Neither
+state establishes effective launchd overrides, macOS approval, or whether a job is
+loaded or running. Use **Jobs** for observed loaded jobs and runtime actions.
+
+Modern third-party SMAppService registrations and background-item approvals are
+not completely enumerable through a public API. **Login Items settings** opens
+macOS's authoritative controls for those items and persistent enable/disable
+changes. Startup does not change registrations, job files or approvals, and does
+not request administrator access or Automation permission. Missing or unresolved
+login-item locations remain unavailable rather than guessed. Startup inventory is
+not part of retained history, incident captures or CSV exports.

@@ -9,6 +9,7 @@ if [[ "$runtime" == "osx-arm64" ]]; then arch="arm64"; fi
 mkdir -p "$output"
 source_path="src/MacMon.Native/DesktopIntegration.swift"
 update_path="src/MacMon.Native/UpdateIntegration.swift"
+startup_path="src/MacMon.Native/StartupInventory.swift"
 library="$output/libMacMonIntegration.dylib"
 framework_flags=(-Xlinker -install_name -Xlinker @rpath/libMacMonIntegration.dylib)
 mode="development"
@@ -18,9 +19,9 @@ if [[ "${MACMON_ENABLE_UPDATES:-0}" == "1" ]]; then
     framework_flags+=(-D MACMON_UPDATES -F "$sparkle" -framework Sparkle -Xlinker -rpath -Xlinker @loader_path/../Frameworks)
     mode="sparkle-2.10.1"
 fi
-if [[ ! -f "$library" || "$source_path" -nt "$library" || "$update_path" -nt "$library" || "$0" -nt "$library" || "$(cat "$library.mode" 2>/dev/null || true)" != "$mode-$arch" ]]; then
+if [[ ! -f "$library" || "$source_path" -nt "$library" || "$update_path" -nt "$library" || "$startup_path" -nt "$library" || "$0" -nt "$library" || "$(cat "$library.mode" 2>/dev/null || true)" != "$mode-$arch" ]]; then
     swiftc -swift-version 5 -O -emit-library -module-name MacMonIntegration \
-        -target "$arch-apple-macos15.0" "$source_path" "$update_path" -o "$library" \
+        -target "$arch-apple-macos15.0" "$source_path" "$update_path" "$startup_path" -o "$library" \
         "${framework_flags[@]}"
     echo "$mode-$arch" > "$library.mode"
 fi

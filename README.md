@@ -40,7 +40,7 @@ Monitoring uses your account's permissions without administrator access. Each ru
 - **Investigate network activity.** Connections shows observed endpoints and coverage. Opt in to Process traffic for per-app rates and retained traffic histories; Usage accounts for observed CPU time and disk I/O by executable, with GPU % showing each executable’s share of observed GPU time.
 - **Keep a spike.** Open History for before/during/after comparisons, contributors, native events and longer trends. Save an incident, configure an automatic capture rule or export retained CSV evidence. Missing observations remain gaps.
 
-The activity tabs are **Processes → Jobs → Connections → Usage**. Their Top/All row limit and search are shared; sorts and other filters are specific to each view. See the [App guide](docs/APP.md) for measurement definitions, controls and capture workflows.
+The activity tabs are **Processes → Jobs → Connections → Usage → Startup**. Their Top/All row limit and search are shared; sorts and other filters are specific to each view. See the [App guide](docs/APP.md) for measurement definitions, controls and capture workflows.
 
 | Small multiples | Focus: Network |
 | --- | --- |

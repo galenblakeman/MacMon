@@ -24,7 +24,7 @@ public func setLogin(_ enabled: Int32) -> Int32 {
 }
 
 @_cdecl("macmon_open_login_settings")
-public func openLoginSettings() { if packaged() { SMAppService.openSystemSettingsLoginItems() } }
+public func openLoginSettings() { SMAppService.openSystemSettingsLoginItems() }
 
 // AppKit changes the application menu's Preferences title to Settings at launch.
 // The managed Header still has the original value, so reassign the native title

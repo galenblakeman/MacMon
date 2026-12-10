@@ -134,7 +134,7 @@ public sealed class MacPreferenceTests
             Assert.That(normalized.ProcessSort, Is.EqualTo(6));
             Assert.That(normalized.UsageSort, Is.Zero);
             Assert.That(normalized.HistoryRange, Is.EqualTo(3));
-            Assert.That(normalized.DataTab, Is.EqualTo(3));
+            Assert.That(normalized.DataTab, Is.EqualTo(4));
             Assert.That(normalized.JobSort, Is.Zero);
             Assert.That(normalized.JobFilter, Is.EqualTo(2));
         });

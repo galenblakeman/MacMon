@@ -204,11 +204,13 @@
               </Grid></Border>
             </Grid>
           </TabItem>
+          <TabItem Header="{local:Loc &quot;Startup&quot;}"><local:StartupView x:Name="StartupPanel" /></TabItem>
 </local:ActivityTabs>
         <Grid Grid.Row="1" HorizontalAlignment="Right" Height="20" MaxWidth="400" Margin="0,0,0,0" x:Name="ActivitySummary">
           <TextBlock x:Name="ProcessCountLabel" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
           <TextBlock x:Name="JobSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
           <TextBlock x:Name="ConnectionSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
+          <TextBlock x:Name="StartupSummary" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
           <TextBlock x:Name="UsageStatus" TextAlignment="Right" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="False" />
         </Grid>
         <Button x:Name="ToggleActivityPanel" HorizontalAlignment="Right" VerticalAlignment="Top" Height="34" local:ButtonIcon.Kind="ChevronDown" Content="" AutomationProperties.Name="{local:Loc &quot;Show or hide activity&quot;}" Classes="titleAction sectionCollapse" />

@@ -194,7 +194,7 @@ public sealed record MacPreferences
         ProcessLimit = TablePresentation.NormalizeLimit(ProcessLimit),
         UsageLimit = TablePresentation.NormalizeLimit(UsageLimit),
         ConnectionPins = NormalizeConnectionPins(ConnectionPins),
-        DataTab = Math.Clamp(DataTab, 0, 3),
+        DataTab = Math.Clamp(DataTab, 0, 4),
         JobSort = Math.Clamp(JobSort, 0, 5),
         JobFilter = Math.Clamp(JobFilter, 0, 2),
         HistoryRange = Math.Clamp(HistoryRange, 0, 3),

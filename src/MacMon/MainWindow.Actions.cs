@@ -16,6 +16,7 @@ public sealed partial class MainWindow
     }
     private void UpdateTabSummary()
     {
+        StartupSummary.IsVisible = DataTabs.SelectedIndex == 4;
         ProcessCountLabel.IsVisible = DataTabs.SelectedIndex == 0;
         JobSummary.IsVisible = DataTabs.SelectedIndex == 1;
         UsageStatus.IsVisible = DataTabs.SelectedIndex == 3;

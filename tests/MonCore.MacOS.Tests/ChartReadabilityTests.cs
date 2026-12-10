@@ -128,7 +128,7 @@ public sealed class ChartReadabilityTests
             {
                 app.ApplyAppearance(theme, Appearance.DefaultPalette(theme)); Dispatcher.UIThread.RunJobs();
                 Color Resource(string name) => ((ISolidColorBrush)app.Resources[name]!).Color;
-                foreach (var index in new[] { 0, 1, 2, 3 })
+                foreach (var index in new[] { 0, 1, 2, 3, 4 })
                 {
                     tabs.SelectedIndex = index; Dispatcher.UIThread.RunJobs();
                     if (index == 0 && output is not null && theme is "Candy" or "Copper" or "Crystal" or "Slate")
@@ -138,7 +138,7 @@ public sealed class ChartReadabilityTests
                         frame!.Save(Path.Combine(output!, $"readability-{theme}.png"), PngBitmapEncoderOptions.Default);
                     }
                     var headers = tabs.GetVisualDescendants().OfType<TabItem>().ToArray();
-                    Assert.That(headers.Length, Is.EqualTo(4));
+                    Assert.That(headers.Length, Is.EqualTo(5));
                     foreach (var tab in headers)
                     {
                         var color = ((ISolidColorBrush)tab.Foreground!).Color;

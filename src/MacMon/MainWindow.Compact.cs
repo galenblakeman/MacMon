@@ -45,6 +45,7 @@ public sealed partial class MainWindow
             MaxHeight = CompactMode ? (WindowViewState.CompactHeight + FullGaugeDetails.DetailsHeight) : double.PositiveInfinity;
             CompactPanel.AlwaysOnTop = Topmost;
             JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1);
+            StartupPanel.SetActive(!CompactMode && DataTabs.SelectedIndex == 4);
             if (IsVisible) RestoreWindowPlacement();
         }
         finally

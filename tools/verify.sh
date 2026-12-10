@@ -18,6 +18,8 @@ done
 dotnet restore MacMon.slnx --locked-mode
 dotnet build MacMon.slnx -c Release --no-restore -m:1 -p:UseSharedCompilation=false
 python3 tools/verify-shared-packages.py
+swiftc -swift-version 5 src/MacMon.Native/StartupInventory.swift tools/check-startup-inventory.swift -o artifacts/check-startup-inventory
+artifacts/check-startup-inventory
 xcrun clang -fsyntax-only -arch arm64 -arch x86_64 tools/check-endpoint-layout.c
 xcrun clang -Wall -Wextra -Werror -fsyntax-only -arch arm64 -arch x86_64 src/MonCore.MacOS.Native/TrafficControl.c
 xcrun clang -Wall -Wextra -Werror -fsyntax-only -arch arm64 -arch x86_64 src/MonCore.MacOS.Native/SensorHelper.c

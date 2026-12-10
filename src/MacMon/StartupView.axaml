@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:MacMon" x:Class="MacMon.StartupView">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="4">
+    <Border Classes="sectionHeader"><local:TableToolbarLayout>
+      <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,8,4">
+        <ComboBox x:Name="StartupLimit" MinWidth="84" Classes="rankingChoice" AutomationProperties.Name="{local:Loc &quot;Startup row limit&quot;}" />
+        <ComboBox x:Name="StartupFilter" SelectedIndex="0" MinWidth="130" AutomationProperties.Name="{local:Loc &quot;Startup type&quot;}">
+          <ComboBoxItem Content="{local:Loc &quot;All types&quot;}" /><ComboBoxItem Content="{local:Loc &quot;Login items&quot;}" /><ComboBoxItem Content="{local:Loc &quot;Launch agents&quot;}" /><ComboBoxItem Content="{local:Loc &quot;Launch daemons&quot;}" />
+        </ComboBox>
+      </StackPanel>
+      <TextBox x:Name="StartupSearch" MinWidth="140" PlaceholderText="{local:Loc &quot;Search name or path&quot;}" AutomationProperties.Name="{local:Loc &quot;Search startup items&quot;}" Margin="0,0,8,4" />
+      <WrapPanel>
+      <CheckBox x:Name="StartupApple" Content="{local:Loc &quot;Show Apple items&quot;}" FontSize="12" Margin="0,0,8,4" />
+      <Button x:Name="RefreshStartup" local:ButtonIcon.Kind="Live" Content="{local:Loc &quot;Refresh&quot;}" Margin="0,0,8,4" />
+      <Button x:Name="LoginSettings" local:ButtonIcon.Kind="Settings" Content="{local:Loc &quot;Login Items settings&quot;}" Margin="0,0,8,4" />
+      </WrapPanel>
+    </local:TableToolbarLayout></Border>
+    <TextBlock Grid.Row="1" x:Name="StartupCoverage" Classes="label" FontSize="11" TextWrapping="Wrap" Margin="6,0" Text="{local:Loc &quot;Live configuration · legacy login items and launchd files. Modern background items and approval are managed in Login Items settings. Configured does not mean enabled or running.&quot;}" />
+    <Grid Grid.Row="2" ColumnDefinitions="*,110,100,120,150" Margin="6,0,18,0">
+      <Button x:Name="StartupNameHeader" Content="{local:Loc &quot;Name&quot;}" Classes="tableHeader" Tag="0" Click="OnHeaderClick" />
+      <Button x:Name="StartupTypeHeader" Grid.Column="1" Content="{local:Loc &quot;Type&quot;}" Classes="tableHeader" Tag="1" Click="OnHeaderClick" />
+      <Button x:Name="StartupScopeHeader" Grid.Column="2" Content="{local:Loc &quot;Scope&quot;}" Classes="tableHeader" Tag="2" Click="OnHeaderClick" />
+      <Button x:Name="StartupStateHeader" Grid.Column="3" Content="{local:Loc &quot;Configuration&quot;}" Classes="tableHeader" Tag="3" Click="OnHeaderClick" />
+      <TextBlock Grid.Column="4" Text="{local:Loc &quot;Trigger&quot;}" Classes="columnLabel" />
+    </Grid>
+    <Grid Grid.Row="3">
+      <ListBox x:Name="StartupList" Classes="dataRows" AutoScrollToSelectedItem="False" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Startup items&quot;}">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="local:StartupItem"><Border Classes="dataRow" ToolTip.Tip="{Binding Details}"><Grid ColumnDefinitions="*,110,100,120,150">
+          <StackPanel><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Location}" Classes="label" FontSize="10" TextTrimming="CharacterEllipsis" /></StackPanel>
+          <TextBlock Grid.Column="1" Text="{Binding DisplayKind}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="2" Text="{Binding DisplayScope}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="3" Text="{Binding DisplayState}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="4" Text="{Binding DisplayTrigger}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </Grid></Border></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock x:Name="StartupEmpty" Text="{local:Loc &quot;Choose Refresh to read startup items.&quot;}" Classes="label" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12" />
+    </Grid>
+    <Border Grid.Row="4" Classes="actionBar"><Grid ColumnDefinitions="4,*">
+      <Border Background="{DynamicResource CpuStroke}" CornerRadius="3,0,0,3" />
+      <local:ActionBarLayout Grid.Column="1">
+        <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0" ClipToBounds="True"><TextBlock x:Name="StartupSelection" Text="{local:Loc &quot;Select a startup item&quot;}" Classes="actionTitle" TextTrimming="CharacterEllipsis" /><TextBlock x:Name="StartupStatus" Classes="label" FontSize="11" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" /></StackPanel>
+        <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"><Button x:Name="StartupProperties" local:ButtonIcon.Kind="Info" Content="{local:Loc &quot;Properties&quot;}" IsEnabled="False" /><Button x:Name="CopyStartup" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy details&quot;}" IsEnabled="False" /><Button x:Name="RevealStartup" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Reveal in Finder&quot;}" IsEnabled="False" /></WrapPanel>
+      </local:ActionBarLayout>
+    </Grid></Border>
+  </Grid>
+</UserControl>

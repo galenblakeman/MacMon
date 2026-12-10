@@ -91,6 +91,7 @@ public sealed partial class MainWindow : Window
         ConnectionsPanel.SummaryChanged += summary => { ConnectionSummary.Text = summary; ToolTip.SetTip(ConnectionSummary, summary + "\n" + ConnectionsPanel.SummaryDetails); };
         ConnectionsPanel.ProcessRequested += NavigateConnectionProcess;
         ConnectionsPanel.TrafficSettingsRequested += async () => await ShowSettings(SettingsSection.ProcessTraffic);
+        StartupPanel.SummaryChanged += summary => StartupSummary.Text = summary;
         JobsView.SummaryChanged += summary => { JobSummary.Text = summary; ToolTip.SetTip(JobSummary,JobsView.SummaryDetails); };
         CompactPanel.InfoRequested += async () => await ShowHardwareInfo();
         CompactPanel.ExportRequested += async () => await ShowExportDialog();
@@ -116,7 +117,7 @@ public sealed partial class MainWindow : Window
         UsageSearch.TextChanged += (_, _) => UpdateUsage();
 
         ResetUsage.Click += (_, _) => { if (UsageScope.SelectedIndex == 0 && !_inspection.IsHistorical) _session.Usage.Reset(DateTimeOffset.Now); UpdateUsage(); };
-        DataTabs.SelectionChanged += (_, args) => { if (args.Source == DataTabs) { UpdateTabSummary(); UpdateProcesses(); UpdateUsage(); UpdateConnections(); JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1); } };
+        DataTabs.SelectionChanged += (_, args) => { if (args.Source == DataTabs) { UpdateTabSummary(); UpdateProcesses(); UpdateUsage(); UpdateConnections(); JobsView.SetActive(!CompactMode && DataTabs.SelectedIndex == 1); StartupPanel.SetActive(!CompactMode && DataTabs.SelectedIndex == 4); } };
         ProcessSearchBox.TextChanged += (_, _) => UpdateProcesses();
 
         ProcessList.SelectionChanged += (_, _) =>
@@ -658,6 +659,7 @@ public sealed partial class MainWindow : Window
     private void ApplySavedAppearance(MacPreferences snapshot)
     {
         UiText.Apply(snapshot.Language);
+        StartupPanel.RefreshPresentation();
         CaptureToolbar.Update(AutomaticCaptures, _captureOptions.Enabled, _captures.Count);
         (Application.Current as App)?.ApplyAppearance(snapshot.Theme, snapshot.Palette, snapshot.GaugeStyle, snapshot.CustomPalettes);
         _operationStatus = UiText.Get(_preferences.MenuBarEnabled && _menuBar?.Available != true
@@ -671,6 +673,7 @@ public sealed partial class MainWindow : Window
         _preferences = loaded.Preferences; _preferencesWritable = loaded.CanSave;
         _defaultPrimaryDisk = loaded.DefaultPrimaryDisk;
         UiText.Apply(_preferences.Language);
+        StartupPanel.RefreshPresentation();
         (Application.Current as App)?.ApplyAppearance(_preferences.Theme, _preferences.Palette, _preferences.GaugeStyle, _preferences.CustomPalettes);
         if (loaded.Error is not null) { LocalDiagnostics.Current?.Write(DiagnosticEvent.PreferencesRecovered); _operationStatus = loaded.Error; }
         Width = _preferences.Width; Height = _preferences.Height;
@@ -823,6 +826,7 @@ public sealed partial class MainWindow : Window
         _session.LiveSampleRecorded -= CheckpointHistory;
         _session.LiveSampleRecorded -= _archives.Record;
         await JobsView.Stop();
+        await StartupPanel.Stop();
         await _shutdown.CancelAsync();
         if (_startup is not null) await _startup;
         if (_sampling is not null) await _sampling;

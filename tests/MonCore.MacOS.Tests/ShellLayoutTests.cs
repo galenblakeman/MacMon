@@ -127,13 +127,14 @@ public sealed class ShellLayoutTests
         Assert.That(chart.RangeSeconds, Is.EqualTo(1800));
         Assert.That(main.FindControl<RadioButton>("Range2")!.IsChecked, Is.False);
         var tabs = main.FindControl<TabControl>("DataTabs")!;
-        Assert.That(tabs.Items.OfType<TabItem>().Select(t => t.Header?.ToString()), Is.EqualTo(new[] { "Processes", "Jobs", "Connections", "Usage" }.Select(UiText.Get)));
-        foreach (var index in new[] { 0, 1, 2, 3 })
+        Assert.That(tabs.Items.OfType<TabItem>().Select(t => t.Header?.ToString()), Is.EqualTo(new[] { "Processes", "Jobs", "Connections", "Usage", "Startup" }.Select(UiText.Get)));
+        foreach (var index in new[] { 0, 1, 2, 3, 4 })
         {
             tabs.SelectedIndex = index;
             Assert.That(main.FindControl<TextBlock>("ProcessCountLabel")!.IsVisible, Is.EqualTo(index == 0));
             Assert.That(main.FindControl<TextBlock>("JobSummary")!.IsVisible, Is.EqualTo(index == 1));
             Assert.That(main.FindControl<TextBlock>("UsageStatus")!.IsVisible, Is.EqualTo(index == 3));
+            Assert.That(main.FindControl<TextBlock>("StartupSummary")!.IsVisible, Is.EqualTo(index == 4));
         }
     }
 

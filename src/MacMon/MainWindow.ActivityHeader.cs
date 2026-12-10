@@ -12,7 +12,8 @@ public sealed partial class MainWindow
         _activityControls = [(ProcessLimitBox, ProcessSearchBox),
             (JobsView.FindControl<ComboBox>("JobLimit")!, JobsView.FindControl<TextBox>("JobSearch")!),
             (ConnectionsPanel.FindControl<ComboBox>("ConnectionLimit")!, ConnectionsPanel.FindControl<TextBox>("ConnectionSearch")!),
-            (UsageLimitBox, UsageSearch)];
+            (UsageLimitBox, UsageSearch),
+            (StartupPanel.FindControl<ComboBox>("StartupLimit")!, StartupPanel.FindControl<TextBox>("StartupSearch")!)];
         _activityToolbars = _activityControls.Select(pair => (TableToolbarLayout)pair.Search.Parent!).ToArray();
         if (ActivitySummary.Parent is Panel summaryParent) summaryParent.Children.Remove(ActivitySummary);
         foreach (var (limit, search) in _activityControls)
@@ -60,10 +61,10 @@ public sealed partial class MainWindow
 
     private void UpdateActivityHeader()
     {
-        if (_activityControls.Length != 4) return;
+        if (_activityControls.Length != 5) return;
         foreach (var toolbar in _activityToolbars) toolbar.SummaryHost.Content = null;
         ActivityLimitHost.Content = null; ActivitySearchHost.Content = null;
-        var index = Math.Clamp(DataTabs.SelectedIndex, 0, 3);
+        var index = Math.Clamp(DataTabs.SelectedIndex, 0, _activityControls.Length - 1);
         _activityToolbars[index].SummaryHost.MaxWidth = index == 2 ? 400 : 220;
         _activityToolbars[index].SummaryHost.Content = ActivitySummary;
         var controls = _activityControls[index];
