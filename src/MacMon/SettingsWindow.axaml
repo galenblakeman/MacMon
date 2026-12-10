@@ -62,7 +62,7 @@
             <TextBlock Text="{local:Loc &quot;General&quot;}" Classes="preferenceTitle" />
             <TextBlock Text="{local:Loc &quot;Startup and menu bar&quot;}" Classes="preferenceHeading" />
             <StackPanel Spacing="6">
-              <ToggleSwitch x:Name="OpenAtLogin" Content="{local:Loc &quot;Open MacMon at login&quot;}" OnContent="" OffContent="" />
+              <CheckBox x:Name="OpenAtLogin" Content="{local:Loc &quot;Open MacMon at login&quot;}" />
               <TextBlock Classes="label" TextWrapping="Wrap" Text="{local:Loc &quot;Starts MacMon when you sign in. Changes apply immediately.&quot;}" />
               <TextBlock x:Name="StartupStatus" Classes="label" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
               <TextBlock x:Name="StartupError" Classes="label" TextWrapping="Wrap" IsVisible="False" AutomationProperties.LiveSetting="Polite" />

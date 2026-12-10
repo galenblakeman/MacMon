@@ -51,7 +51,7 @@ public sealed class SettingsWindowTests
         try
         {
             window.Show();
-            var toggle = Get<ToggleSwitch>(window, "OpenAtLogin");
+            var toggle = Get<CheckBox>(window, "OpenAtLogin");
             Assert.That(service.Changes, Is.Empty);
             Assert.That(toggle.IsEnabled, Is.True);
             toggle.IsChecked = true;
@@ -75,7 +75,7 @@ public sealed class SettingsWindowTests
         try
         {
             window.Show();
-            var toggle = Get<ToggleSwitch>(window, "OpenAtLogin");
+            var toggle = Get<CheckBox>(window, "OpenAtLogin");
             toggle.IsChecked = true;
             toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.That(toggle.IsChecked, Is.False);
