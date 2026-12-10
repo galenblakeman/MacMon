@@ -140,7 +140,7 @@ public sealed class TablePresentationTests
             var cpu = main.FindControl<Button>(prefix + "CpuHeader")!;
             combo.SelectedIndex = 0;
             name.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.That(combo.SelectedIndex, Is.EqualTo(prefix == "Process" ? 4 : -1));
+            Assert.That(combo.SelectedIndex, Is.EqualTo(prefix == "Process" ? 5 : -1));
             Assert.That(name.Content?.ToString(), Does.EndWith("▴"));
             Assert.That(name.Classes.Contains("sorted"), Is.True);
             name.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -170,8 +170,8 @@ public sealed class TablePresentationTests
     public void NumericHeadersInEveryActivityTableStayLargestFirst()
     {
         var main = new MainWindow();
-        foreach (var name in new[] { "ProcessCpuHeader", "ResidentHeader", "ProcessThreadsHeader", "ProcessIoHeader", "ProcessPidHeader",
-            "UsageCpuHeader", "UsageShareHeader", "UsageIoHeader", "UsageProcessesHeader", "UsageLastHeader",
+        foreach (var name in new[] { "ProcessCpuHeader", "ProcessGpuHeader", "ResidentHeader", "ProcessThreadsHeader", "ProcessIoHeader", "ProcessPidHeader",
+            "UsageCpuHeader", "UsageShareHeader", "UsageGpuHeader", "UsageIoHeader", "UsageProcessesHeader", "UsageLastHeader",
             "JobCpuHeader", "JobMemoryHeader", "JobIoHeader", "ConnectionTcpHeader", "ConnectionUdpHeader" })
         {
             var header = name.StartsWith("Job", StringComparison.Ordinal)
@@ -259,6 +259,7 @@ public sealed class TablePresentationTests
             main.FindControl<CompactView>("CompactPanel")!.IsVisible = false;
             main.FindControl<TabControl>("DataTabs")!.SelectedIndex = tab;
             var sample = Sample();
+            sample = sample with { Processes = sample.Processes.Select(p => p with { GpuPercent = p.ProcessId - 100 }).ToArray() };
             var list = main.FindControl<ListBox>(tab == 0 ? "ProcessList" : "UsageList")!;
             if (tab == 0)
             {

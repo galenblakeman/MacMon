@@ -47,7 +47,7 @@ public static class MacHistoryStore
                 using (var bounded = new BudgetStream(zip, MaxExpandedBytes))
                 using (var writer = new BinaryWriter(bounded, Encoding.UTF8, leaveOpen: true))
                 {
-                    writer.Write(Magic); writer.Write(6); writer.Write(frequency);
+                    writer.Write(Magic); writer.Write(7); writer.Write(frequency);
                     WriteStrings(writer, strings);
                     WriteEntries(writer, entries, strings);
                     writer.Write(End); writer.Flush();
@@ -93,7 +93,7 @@ public static class MacHistoryStore
         using var reader = new BinaryReader(bounded, Encoding.UTF8);
         if (reader.ReadInt32() != Magic) throw new InvalidDataException("Not a MacMon history file.");
         var version = reader.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5 or 6)) throw new NotSupportedException("Unsupported Mac history version.");
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7)) throw new NotSupportedException("Unsupported Mac history version.");
         var savedFrequency = reader.ReadInt64();
         if (savedFrequency <= 0) throw new InvalidDataException("Invalid saved clock frequency.");
         var strings = ReadStrings(reader);
@@ -147,7 +147,7 @@ public static class MacHistoryStore
         if (!double.IsFinite(seconds) || seconds is < 0 or > 5 || capacity < 0) throw new InvalidDataException("Invalid sample interval.");
         var resources = ReadResources(reader, text, version);
         var processors = ReadProcessorPercents(reader, version);
-        var processes = ReadProcesses(reader, text, ref remainingProcesses);
+        var processes = ReadProcesses(reader, text, version, ref remainingProcesses);
         return new(timestamp, cpu, processes, unavailable, gap, moment)
         {
             IndependentProcessReadings = independent, CompactedProcesses = compacted,
@@ -169,21 +169,21 @@ public static class MacHistoryStore
         return processors;
     }
 
-    private static ProcessUsage[] ReadProcesses(BinaryReader reader, Func<string> text, ref int remainingProcesses)
+    private static ProcessUsage[] ReadProcesses(BinaryReader reader, Func<string> text, int version, ref int remainingProcesses)
     {
         var processes = new ProcessUsage[Count(reader, remainingProcesses)];
         remainingProcesses -= processes.Length;
         var identities = new HashSet<ProcessLifetimeIdentity>();
         for (var i = 0; i < processes.Length; i++)
         {
-            var process = ReadProcess(reader, text);
+            var process = ReadProcess(reader, text, version);
             if (!identities.Add(process.Identity)) throw new InvalidDataException("Duplicate process lifetime.");
             processes[i] = process;
         }
         return processes;
     }
 
-    private static ProcessUsage ReadProcess(BinaryReader reader, Func<string> text)
+    private static ProcessUsage ReadProcess(BinaryReader reader, Func<string> text, int version)
     {
         var pid = reader.ReadInt32(); var token = reader.ReadInt64();
         DateTimeOffset? start = reader.ReadBoolean() ? ReadTime(reader) : null;
@@ -191,12 +191,13 @@ public static class MacHistoryStore
         var available = reader.ReadBoolean(); var cpu = ReadNumber(reader);
         var resident = ReadUnsigned(reader); var io = ReadNumber(reader);
         long? threads = reader.ReadBoolean() ? reader.ReadInt64() : null;
+        var gpu = version >= 7 ? ReadNumber(reader) : null;
         if (pid <= 0 || token <= 0 || parent < 0 || cpu > 100 || available != (cpu is not null) || threads < 0)
             throw new InvalidDataException("Invalid process observation.");
         return new(pid, token, name, cpu ?? 0, resident, io)
         {
             LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, StartedAtUtc = start,
-            ImagePath = image, ParentProcessId = parent, CpuAvailable = available, ThreadCount = threads
+            ImagePath = image, ParentProcessId = parent, CpuAvailable = available, ThreadCount = threads, GpuPercent = gpu
         };
     }
 
@@ -399,6 +400,7 @@ public static class MacHistoryStore
         WriteUnsigned(writer, process.WorkingSetBytes); WriteNumber(writer, process.IoBytesPerSecond);
         writer.Write(process.ThreadCount is not null);
         if (process.ThreadCount is { } threads) writer.Write(threads);
+        WriteNumber(writer, process.GpuPercent);
     }
 
     private static void WriteEntries(BinaryWriter writer, IReadOnlyList<MacHistoryEntry> entries, Dictionary<string, int> strings)

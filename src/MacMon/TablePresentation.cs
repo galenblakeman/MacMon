@@ -26,7 +26,7 @@ public static class TablePresentation
         double? Value(ProcessRow row) => row.State != PinnedProcessState.Present ? null : order == ProcessTableOrder.Pid
             ? row.Grouped ? row.Process.MemberCount : row.Process.ProcessId : metric switch
             { ProcessSort.Memory => row.Process.WorkingSetBytes, ProcessSort.Threads => row.Process.ThreadCount,
-                ProcessSort.Io => row.Process.IoBytesPerSecond, _ => row.Process.ObservedCpuPercent };
+                ProcessSort.Gpu => row.Process.GpuPercent, ProcessSort.Io => row.Process.IoBytesPerSecond, _ => row.Process.ObservedCpuPercent };
         var snapshot = rows.ToArray();
         var unpinned = snapshot.Where(row => !row.Pinned);
         IOrderedEnumerable<ProcessRow> sorted;

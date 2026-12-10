@@ -35,9 +35,9 @@ Monitoring uses your account's permissions without administrator access. Each ru
 ## Find a slowdown
 
 - **Compare resources at one moment.** Live gauges and Overlay, Small multiples, Heatmap, Logical processors and Focus charts share retained observations. Disk percent estimates I/O activity; Network shows decimal byte rates. Optional supported sensors add CPU, GPU and physical-disk temperatures and named fan speeds.
-- **Find the busy app.** Rank individual processes or exact executable groups by CPU, resident memory, disk I/O or threads. Search, filter app bundles and pin rows above the rankings. Inspect properties or use confirmed process actions on eligible live targets.
+- **Find the busy app.** Rank individual processes or exact executable groups by CPU, GPU, resident memory, disk I/O or threads. Search, filter app bundles and pin rows above the rankings. Inspect properties or use confirmed process actions on eligible live targets.
 - **Follow launchd jobs.** Inspect loaded jobs in your bootstrap context, verify their direct process readings and optionally include observed workers. Expand worker trees or use confirmed Start, Stop and Restart actions.
-- **Investigate network activity.** Connections shows observed endpoints and coverage. Opt in to Process traffic for per-app rates and retained traffic histories; Usage accounts for observed CPU time and disk I/O by executable.
+- **Investigate network activity.** Connections shows observed endpoints and coverage. Opt in to Process traffic for per-app rates and retained traffic histories; Usage accounts for observed CPU time and disk I/O by executable, with GPU % showing each executable’s share of observed GPU time.
 - **Keep a spike.** Open History for before/during/after comparisons, contributors, native events and longer trends. Save an incident, configure an automatic capture rule or export retained CSV evidence. Missing observations remain gaps.
 
 The activity tabs are **Processes → Jobs → Connections → Usage**. Their Top/All row limit and search are shared; sorts and other filters are specific to each view. See the [App guide](docs/APP.md) for measurement definitions, controls and capture workflows.
@@ -108,7 +108,7 @@ Close the running packaged app before rebuilding. Local bundles are ad-hoc signe
 
 ## Measurement limits
 
-CPU is a percentage of machine capacity. Process memory is resident memory; grouped sums can count shared pages repeatedly. GPU utilization is device-wide, with no per-process GPU attribution. Disk percentages estimate I/O activity rather than storage space used. Network rates count observed traffic, not Internet speed. Unsupported counters, missing baselines and wake gaps remain unavailable; short-lived processes may exit between samples.
+CPU is a percentage of machine capacity. Process memory is resident memory; grouped sums can count shared pages repeatedly. The GPU gauge is device-wide. Process GPU % uses observed driver GPU-time deltas across reporting devices, averaged over readable intervals in the five-second ranking window; overlapping work can exceed 100%. Grouped rows show the busiest member. Missing driver counters remain unavailable. Disk percentages estimate I/O activity rather than storage space used. Network rates count observed traffic, not Internet speed. Unsupported counters, missing baselines and wake gaps remain unavailable; short-lived processes may exit between samples.
 
 For detailed definitions, see the [App guide](docs/APP.md#a-few-useful-details), [hardware sensors](docs/HARDWARE-SENSORS.md) and [macOS capability decisions](docs/MACOS-CAPABILITIES.md).
 

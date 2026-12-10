@@ -467,8 +467,6 @@
   "Peak · last 2 minutes": "Pico · últimos 2 minutos",
   "Peak · last {0} minutes": "Pico · últimos {0} minutos",
   "Per-app traffic is off or was not observed for this capture.": "El tráfico por aplicación está desactivado o no se observó en esta captura.",
-  "Per-process GPU attribution is unavailable; process rows do not identify GPU usage.": "La atribución de GPU por proceso no está disponible; las filas no identifican el uso de GPU.",
-  "Per-process GPU utilization and GPU Usage accounting are unavailable. Device-wide GPU readings cannot be attributed to individual apps, and Metal counters require cooperation from the app being measured.": "El uso de GPU por proceso y su contabilidad acumulada no están disponibles. Las lecturas de GPU del dispositivo no pueden atribuirse a aplicaciones individuales, y los contadores de Metal requieren la colaboración de la aplicación medida.",
   "Per-process network attribution is unavailable; the rows below do not identify network usage.": "La atribución de red por proceso no está disponible; las filas siguientes no identifican el uso de red.",
   "Physical CPU cores": "Núcleos físicos de CPU",
   "Physical footprint is macOS memory accounting, not Windows private committed bytes. Open files exclude Mach ports and other kernel objects. Nice is not a Windows priority class or thread QoS.": "La huella física corresponde a la contabilidad de memoria de macOS, no a los bytes privados comprometidos de Windows. Los archivos abiertos excluyen puertos Mach y otros objetos del núcleo. Nice no es una clase de prioridad de Windows ni la calidad de servicio de los hilos.",
@@ -1316,5 +1314,8 @@
   "{0:g} – {1:g} · {2}": "{0:g} – {1:g} · {2}",
   "Loading saved incidents…": "Cargando incidentes guardados…",
   "Saved incident library unavailable. Check the folder and try Refresh.": "La biblioteca de incidentes guardados no está disponible. Compruebe la carpeta y pulse Actualizar.",
-  "Minute in progress": "Minuto en curso"
+  "Minute in progress": "Minuto en curso",
+  "GPU % uses driver-reported process time; missing counters remain unavailable. Grouped rows show the busiest member.": "GPU % usa el tiempo de proceso indicado por el controlador; los contadores ausentes no están disponibles. Las filas agrupadas muestran el miembro más activo.",
+  "GPU %": "GPU %",
+  "Share of observed GPU time in the selected period. Filters do not change the total; missing counters are excluded, so coverage may be partial.": "Porcentaje del tiempo de GPU observado en el período seleccionado. Los filtros no cambian el total; se excluyen los contadores ausentes, por lo que la cobertura puede ser parcial."
 }

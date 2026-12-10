@@ -125,7 +125,6 @@
                             </UniformGrid>
                             <StackPanel x:Name="ChartPreviewGrid" Spacing="10">
                               <local:CpuChart x:Name="PreviewChart" Height="180" VisibleMetrics="63" />
-                              <local:CpuChart x:Name="PreviewActivity" Height="100" VisibleMetrics="1" Mode="Temperatures" CpuBrush="{DynamicResource TemperatureStroke}" />
                             </StackPanel>
                           </StackPanel>
                         </Border>

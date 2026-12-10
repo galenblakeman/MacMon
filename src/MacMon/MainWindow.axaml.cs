@@ -275,6 +275,7 @@ public sealed partial class MainWindow : Window
 
     private ProcessSort Sort => _processRanking.Sort switch
     {
+        6 => ProcessSort.Gpu,
         1 => ProcessSort.Memory,
         2 => ProcessSort.Threads,
         3 => ProcessSort.Io,

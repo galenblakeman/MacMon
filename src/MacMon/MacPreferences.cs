@@ -186,8 +186,8 @@ public sealed record MacPreferences
 
     private MacPreferences NormalizeTables() => this with
     {
-        ProcessSort = Math.Clamp(ProcessSort, 0, 5),
-        UsageSort = Math.Clamp(UsageSort, 0, 5),
+        ProcessSort = Math.Clamp(ProcessSort, 0, 6),
+        UsageSort = Math.Clamp(UsageSort, 0, 6),
         JobPins = SavedLaunchdPin.Normalize(JobPins),
         JobLimit = TablePresentation.NormalizeLimit(JobLimit),
         TabOrderVersion = 2,

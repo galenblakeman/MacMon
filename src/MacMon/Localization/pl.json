@@ -467,8 +467,6 @@
   "Peak · last 2 minutes": "Szczyt · ostatnie 2 minuty",
   "Peak · last {0} minutes": "Szczyt · ostatnie minuty: {0}",
   "Per-app traffic is off or was not observed for this capture.": "Ruch aplikacji jest wyłączony lub nie był obserwowany w tym przechwyceniu.",
-  "Per-process GPU attribution is unavailable; process rows do not identify GPU usage.": "Przypisanie GPU do procesów jest niedostępne; wiersze procesów nie określają użycia GPU.",
-  "Per-process GPU utilization and GPU Usage accounting are unavailable. Device-wide GPU readings cannot be attributed to individual apps, and Metal counters require cooperation from the app being measured.": "Użycie GPU według procesów i jego rozliczanie są niedostępne. Odczytów całego GPU nie można przypisać poszczególnym aplikacjom, a liczniki Metal wymagają współpracy mierzonej aplikacji.",
   "Per-process network attribution is unavailable; the rows below do not identify network usage.": "Przypisanie sieci do procesów jest niedostępne; poniższe wiersze nie określają użycia sieci.",
   "Physical CPU cores": "Fizyczne rdzenie CPU",
   "Physical footprint is macOS memory accounting, not Windows private committed bytes. Open files exclude Mach ports and other kernel objects. Nice is not a Windows priority class or thread QoS.": "Fizyczny ślad pamięci to rozliczenie pamięci macOS, nie prywatne zatwierdzone bajty Windows. Otwarte pliki nie obejmują portów Mach ani innych obiektów jądra. Nice nie jest klasą priorytetu Windows ani QoS wątków.",
@@ -1316,5 +1314,8 @@
   "{0:g} – {1:g} · {2}": "{0:g} – {1:g} · {2}",
   "Loading saved incidents…": "Wczytywanie zapisanych incydentów…",
   "Saved incident library unavailable. Check the folder and try Refresh.": "Biblioteka zapisanych incydentów jest niedostępna. Sprawdź folder i spróbuj ponownie odświeżyć.",
-  "Minute in progress": "Minuta w toku"
+  "Minute in progress": "Minuta w toku",
+  "GPU % uses driver-reported process time; missing counters remain unavailable. Grouped rows show the busiest member.": "GPU % używa czasu procesu zgłaszanego przez sterownik; brakujące liczniki pozostają niedostępne. Wiersze grup pokazują najbardziej aktywny proces.",
+  "GPU %": "GPU %",
+  "Share of observed GPU time in the selected period. Filters do not change the total; missing counters are excluded, so coverage may be partial.": "Udział w zaobserwowanym czasie GPU w wybranym okresie. Filtry nie zmieniają sumy; brakujące liczniki są pomijane, więc dane mogą być niepełne."
 }

@@ -104,6 +104,7 @@ public sealed partial class MainWindow
         };
     }
     private static string UsageDetails(UsageRow row) => UiText.Interpolate($"{row.Name}\nCPU time: {row.Cpu}\nBusy share: {row.Share}\nI/O: {row.DiskIo}\n") +
+        UiText.Get("GPU %") + ": " + row.Gpu + "\n" +
         UiText.Interpolate($"Seen (running): {row.Processes}\nLast active: {row.LastActive}\nExecutable: {row.Path}");
     private void UpdateUsageSelection()
     {

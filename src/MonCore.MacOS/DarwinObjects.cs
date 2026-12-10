@@ -60,7 +60,7 @@ internal static partial class DarwinObjects
         finally { IOObjectRelease(iterator); }
         return result;
     }
-    internal static List<T> Children<T>(uint entry, Func<uint, T> read)
+    internal static List<T> Children<T>(uint entry, Func<uint, T> read, int maximum = 128)
     {
         var result = new List<T>();
         if (IORegistryEntryGetChildIterator(entry, "IOService", out var iterator) != 0) return result;
@@ -68,7 +68,7 @@ internal static partial class DarwinObjects
         {
             uint child;
             while ((child = IOIteratorNext(iterator)) != 0)
-            { try { if (result.Count < 128) result.Add(read(child)); } finally { IOObjectRelease(child); } }
+            { try { if (result.Count < maximum) result.Add(read(child)); } finally { IOObjectRelease(child); } }
         }
         finally { IOObjectRelease(iterator); }
         return result;

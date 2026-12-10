@@ -30,8 +30,8 @@ public sealed partial class MainWindow
         };
         RowLimitChoice.Populate(ProcessLimitBox);
         RowLimitChoice.Populate(UsageLimitBox);
-        _processRanking = new(ProcessSortBox, [(0, "CPU"), (1, "Memory"), (3, "I/O"), (2, "Threads"), (4, "Name")], 0, 4, [(5, "PID")]);
-        _usageRanking = new(UsageSortBox, [(0, "CPU time"), (1, "I/O"), (5, "Processes"), (2, "Last active")], 0, headerChoices: [(3, "Name"), (4, "Share")]);
+        _processRanking = new(ProcessSortBox, [(0, "CPU"), (6, "GPU"), (1, "Memory"), (3, "I/O"), (2, "Threads"), (4, "Name")], 0, 4, [(5, "PID")]);
+        _usageRanking = new(UsageSortBox, [(0, "CPU time"), (6, "GPU %"), (1, "I/O"), (5, "Processes"), (2, "Last active")], 0, headerChoices: [(3, "Name"), (4, "Share")]);
         _processRanking.Changed += () =>
         {
             if (!_changingTableSort && !_restoringTables) _processAscending = _processRanking.Sort == 4;
@@ -108,15 +108,18 @@ public sealed partial class MainWindow
     private void UpdateProcessHeaders()
     {
         (Button Button, string Label)[] headers = [(ProcessNameHeader, "Process"), (ProcessPidHeader, Grouped ? "Members" : "PID"),
-            (ProcessCpuHeader, "CPU"), (ResidentHeader, "Memory"),
+            (ProcessCpuHeader, "CPU"), (ProcessGpuHeader, "GPU %"), (ResidentHeader, "Memory"),
             (ProcessThreadsHeader, "Threads"), (ProcessIoHeader, "I/O")];
         foreach (var (button, label) in headers) Header(button, label, _processRanking.Sort, _processAscending, "processes");
     }
     private void UpdateUsageHeaders()
     {
         (Button Button, string Label)[] headers = [(UsageNameHeader, "App"), (UsageCpuHeader, "CPU time"),
-            (UsageShareHeader, "Share"), (UsageIoHeader, "I/O"), (UsageProcessesHeader, "Processes"), (UsageLastHeader, "Last active")];
+            (UsageShareHeader, "Share"), (UsageGpuHeader, "GPU %"), (UsageIoHeader, "I/O"), (UsageProcessesHeader, "Processes"), (UsageLastHeader, "Last active")];
         foreach (var (button, label) in headers) Header(button, label, _usageRanking.Sort, _usageAscending, "usage");
+        var gpuHelp = UiText.Get("Share of observed GPU time in the selected period. Filters do not change the total; missing counters are excluded, so coverage may be partial.");
+        ToolTip.SetTip(UsageGpuHeader, gpuHelp);
+        AutomationProperties.SetHelpText(UsageGpuHeader, gpuHelp);
         var help = UiText.Get("Process lifetimes seen, with the number running now in brackets.");
         ToolTip.SetTip(UsageProcessesHeader, help);
         Avalonia.Automation.AutomationProperties.SetHelpText(UsageProcessesHeader, help);

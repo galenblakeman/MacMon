@@ -467,8 +467,6 @@
   "Peak · last 2 minutes": "ピーク · 直近2分間",
   "Peak · last {0} minutes": "ピーク · 直近 {0} 分間",
   "Per-app traffic is off or was not observed for this capture.": "アプリ別トラフィックは無効、またはこのキャプチャでは観測されていません。",
-  "Per-process GPU attribution is unavailable; process rows do not identify GPU usage.": "プロセス別のGPUへの割り当ては取得不可です。プロセスの行はGPU使用状況を示しません。",
-  "Per-process GPU utilization and GPU Usage accounting are unavailable. Device-wide GPU readings cannot be attributed to individual apps, and Metal counters require cooperation from the app being measured.": "プロセス別GPU使用率とGPU使用状況の集計は利用できません。デバイス全体のGPU測定値を個々のアプリに割り当てることはできず、Metalカウンターには測定対象アプリの協力が必要です。",
   "Per-process network attribution is unavailable; the rows below do not identify network usage.": "プロセス別のネットワークへの割り当ては取得不可です。以下の行はネットワーク使用状況を示しません。",
   "Physical CPU cores": "物理CPUコア数",
   "Physical footprint is macOS memory accounting, not Windows private committed bytes. Open files exclude Mach ports and other kernel objects. Nice is not a Windows priority class or thread QoS.": "物理フットプリントはmacOSのメモリ集計値であり、Windowsのプライベートコミットバイト数ではありません。開いているファイル数にMachポートやほかのカーネルオブジェクトは含めません。NiceはWindowsの優先度クラスやスレッドQoSではありません。",
@@ -1316,5 +1314,8 @@
   "{0:g} – {1:g} · {2}": "{0:g} – {1:g} · {2}",
   "Loading saved incidents…": "保存済みインシデントを読み込み中…",
   "Saved incident library unavailable. Check the folder and try Refresh.": "保存済みインシデントのライブラリを利用できません。フォルダを確認して更新を再試行してください。",
-  "Minute in progress": "進行中の分"
+  "Minute in progress": "進行中の分",
+  "GPU % uses driver-reported process time; missing counters remain unavailable. Grouped rows show the busiest member.": "GPU % はドライバが報告するプロセス時間を使用します。取得できないカウンタは利用不可のままです。グループ行には最も使用率の高いメンバーを表示します。",
+  "GPU %": "GPU %",
+  "Share of observed GPU time in the selected period. Filters do not change the total; missing counters are excluded, so coverage may be partial.": "選択期間に観測された GPU 時間の割合です。フィルターは合計を変更しません。取得できないカウンタは除外されるため、観測範囲は不完全な場合があります。"
 }

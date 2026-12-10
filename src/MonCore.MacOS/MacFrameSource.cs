@@ -103,7 +103,7 @@ public sealed class MacFrameSource : IFrameSource
     public CollectorCapabilities Capabilities { get; } = new(
         SystemMetricCapabilities.Cpu | SystemMetricCapabilities.Memory | SystemMetricCapabilities.Disk | SystemMetricCapabilities.Network | SystemMetricCapabilities.Gpu,
         ProcessMetricCapabilities.Cpu | ProcessMetricCapabilities.ResidentMemory |
-        ProcessMetricCapabilities.Threads | ProcessMetricCapabilities.ExecutablePath | ProcessMetricCapabilities.Io, ProcessActionCapabilities.Terminate);
+        ProcessMetricCapabilities.Threads | ProcessMetricCapabilities.ExecutablePath | ProcessMetricCapabilities.Io | ProcessMetricCapabilities.Gpu, ProcessActionCapabilities.Terminate);
 
     public CapturedFrame Capture(SamplingOptions options)
     {
@@ -196,6 +196,8 @@ public sealed class MacFrameSource : IFrameSource
                 ImagePath = process.ImagePath,
                 ParentProcessId = process.ParentProcessId,
                 ThreadCount = process.ThreadCount,
+                GpuPercent = intervalValid && _previousProcesses.TryGetValue(process.Identity, out var prior)
+                    ? DarwinProcessGpuReader.Percent(prior.Gpu, process.Gpu) : null,
                 IoBytesPerSecond = io
             });
         }

@@ -83,10 +83,9 @@ public sealed partial class SettingsWindow : Window
         PreviewChart.FocusMetric = 0;
         PreviewChart.VisibleMetrics = PreviewCpuFocus.IsChecked == true ? 1 : 63;
         PreviewChart.SensorsEnabled = PreviewCpuFocus.IsChecked == true;
-        PreviewActivity.IsVisible = PreviewCpuFocus.IsChecked != true;
-        PreviewChart.Fahrenheit = PreviewActivity.Fahrenheit = TemperatureUnitChoice.SelectedIndex == 1;
+        PreviewChart.Fahrenheit = TemperatureUnitChoice.SelectedIndex == 1;
         if (_previewSamples.Count > 0) PreviewChart.Update(_previewSamples);
-        PreviewChart.InvalidateVisual(); PreviewActivity.InvalidateVisual();
+        PreviewChart.InvalidateVisual();
         GaugePreviewGrid.IsVisible = AppearanceTabs.SelectedIndex == 1;
         ChartPreviewGrid.IsVisible = AppearanceTabs.SelectedIndex != 1;
         RefreshPaletteRows(theme, dark);
@@ -323,14 +322,14 @@ public sealed partial class SettingsWindow : Window
                 SecondaryDiskReadBytesPerSecond = 18 * 1048576 - 1000000 + (index % 7 - 3) * 3000000, SecondaryDiskWriteBytesPerSecond = 1000000 }
         }).ToArray();
         PreviewGpu.Update(new(32, 67, 100, "32.0%", "0–100%"), UiText.Get("Device utilization"));
-        PreviewCpu.Update(new(24, 67, 100, "24.0%", "0–100%"), UiText.Get("Speed unavailable"));
+        PreviewCpu.Update(new(24, 67, 100, "24.0%", "0–100%"), "3.2 GHz");
         PreviewMemory.Update(new(62, 72, 100, "62.0%", "0–100%"), "9.9 / 16.0 GiB");
         PreviewNetwork.Update(new(4.2 * 1048576, 8 * 1048576, 16 * 1048576, ResourceGaugeHistory.NetworkRate(4.2 * 1048576), "0–" + ResourceGaugeHistory.NetworkRate(16 * 1048576)), "↑ 800.0 Kbps");
         PreviewSecondDisk.Update(new(36, 58, 100, "36.0%", "0–100%"), "36.0 MiB/s");
         PreviewStorage.Update(new(18, 32, 100, "18.0%", "0–100%"), "18.0 MiB/s");
-        PreviewChart.RangeSeconds = PreviewActivity.RangeSeconds = 24;
+        PreviewChart.RangeSeconds = 24;
         _previewSamples = samples;
-        PreviewChart.Update(samples); PreviewActivity.Update(samples);
+        PreviewChart.Update(samples);
         UpdatePreview();
     }
 

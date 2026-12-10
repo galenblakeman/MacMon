@@ -96,12 +96,14 @@ public static class MacCaptureReports
             text.AppendLine(UiText.Get(ResourceCharts.Names[metric]) + " · " + UiText.Get("Temperature") + ": " + SensorPresentation.Temperature(SensorPresentation.Value(sample, metric)));
         if (r.CpuTemperature is { } cpu) text.AppendLine(UiText.Get(cpu.SensorName) + " · " + cpu.Source);
         text.AppendLine(UiText.Get("— means unavailable. Process disk I/O excludes network traffic. Resident sums can count shared pages repeatedly."));
-        text.AppendLine(UiText.Get("Per-process GPU attribution is unavailable; process rows do not identify GPU usage."));
+        text.AppendLine(UiText.Get("GPU % uses driver-reported process time; missing counters remain unavailable. Grouped rows show the busiest member."));
         text.AppendLine(UiText.Get("Per-process network attribution is unavailable; the rows below do not identify network usage."));
         text.AppendLine(processNote);
-        text.AppendLine(UiText.Get("Name\tPID\tCPU % machine\tResident bytes\tDisk I/O B/s\tThreads"));
+        var columns = UiText.Get("Name\tPID\tCPU % machine\tResident bytes\tDisk I/O B/s\tThreads").Split('\t').ToList();
+        columns.Insert(3, UiText.Get("GPU %"));
+        text.AppendLine(string.Join('\t', columns));
         foreach (var row in rows)
-            text.AppendLine($"{Clean(row.Name)}\t{row.ProcessId}\t{Number(row.ObservedCpuPercent)}\t{row.WorkingSetBytes?.ToString(CultureInfo.InvariantCulture) ?? "—"}\t{Number(row.IoBytesPerSecond)}\t{row.ThreadCount?.ToString(CultureInfo.InvariantCulture) ?? "—"}");
+            text.AppendLine($"{Clean(row.Name)}\t{row.ProcessId}\t{Number(row.ObservedCpuPercent)}\t{Number(row.GpuPercent)}\t{row.WorkingSetBytes?.ToString(CultureInfo.InvariantCulture) ?? "—"}\t{Number(row.IoBytesPerSecond)}\t{row.ThreadCount?.ToString(CultureInfo.InvariantCulture) ?? "—"}");
         return text.ToString();
     }
 

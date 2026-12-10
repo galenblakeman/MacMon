@@ -56,7 +56,7 @@ public static class ProcessPresentation
             trails[i] = new double?[timeline.Count];
         }
         FillTrails(timeline, indexes, trails, sort, keyOf);
-        var maximumTrail = sort == ProcessSort.Cpu ? 100 : Math.Max(1, trails.SelectMany(values => values).Max() ?? 1);
+        var maximumTrail = sort == ProcessSort.Cpu ? 100 : Math.Max(sort == ProcessSort.Gpu ? 100 : 1, trails.SelectMany(values => values).Max() ?? 1);
         for (var i = 0; i < rows.Length; i++) rows[i] = rows[i] with { Trail = new(trails[i], maximumTrail) };
     }
 
@@ -87,12 +87,17 @@ public static class ProcessPresentation
                 if (!indexes.TryGetValue(keyOf(process), out var row)) continue;
                 double? value = sort switch
                 {
+                    ProcessSort.Gpu => sample.IsGap ? null : process.GpuPercent,
                     ProcessSort.Memory => process.WorkingSetBytes,
                     ProcessSort.Threads => process.ThreadCount,
                     ProcessSort.Io => sample.IsGap ? null : process.IoBytesPerSecond,
                     _ => sample.IsGap ? null : process.ObservedCpuPercent
                 };
-                trails[row][instant] = observed[row] ? trails[row][instant] + value : value;
+                if (!observed[row]) trails[row][instant] = value;
+                else if (sort == ProcessSort.Gpu)
+                    trails[row][instant] = trails[row][instant] is { } prior
+                        ? value is { } gpu ? Math.Max(prior, gpu) : prior : value;
+                else trails[row][instant] += value;
                 observed[row] = true;
             }
         }
@@ -121,11 +126,12 @@ public sealed record ProcessRow(ProcessUsage Process, bool Pinned = false,
     public string Name => State == PinnedProcessState.Present ? (SuspensionStatus.Length > 0 ? Process.Name + " · " + SuspensionStatus : Process.Name) : $"{Process.Name} · {ProcessDetails.State(State)}";
     public string Pid => Grouped ? UiText.Format("{0} procs", Process.MemberCount.ToString("N0")) : UiText.Format("PID {0}", Process.ProcessId);
     public string Cpu => State == PinnedProcessState.Present && Process.ObservedCpuPercent is { } value ? $"{value:F1}%" : "—";
+    public string Gpu => State == PinnedProcessState.Present && Process.GpuPercent is { } value ? $"{value:F1}%" : "—";
     public string Resident => State == PinnedProcessState.Present && Process.WorkingSetBytes is { } bytes ? TableUnits.Memory(bytes) : "—";
     public string Io => State == PinnedProcessState.Present && Process.IoBytesPerSecond is { } bytes ? TableUnits.IoRate(bytes) : "—";
     public string Threads => State == PinnedProcessState.Present ? Process.ThreadCount?.ToString("N0") ?? "—" : "—";
     public string Path => (Process.ImagePath.Length > 0 ? Process.ImagePath : UiText.Get("Executable path unavailable")) +
         (Grouped ? UiText.Get("\nResident sum may count shared pages more than once.") : "") +
         (State != PinnedProcessState.Present ? $"\n{ProcessDetails.State(State)}" : "");
-    public override string ToString() => UiText.Interpolate($"{Name}, {Pid}, CPU {Cpu}, resident memory {Resident}, {Threads} threads, {ProcessDetails.State(State)}");
+    public override string ToString() => UiText.Interpolate($"{Name}, {Pid}, CPU {Cpu}, resident memory {Resident}, {Threads} threads, {ProcessDetails.State(State)}") + " · " + UiText.Get("GPU") + " " + Gpu;
 }

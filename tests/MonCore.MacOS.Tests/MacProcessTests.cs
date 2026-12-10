@@ -179,6 +179,34 @@ public sealed class MacProcessTests
         Assert.That(info.DiskWriteBytes, Is.Not.Null);
     }
 
+    [Test]
+    public void GpuRatesAreIndependentOfCpuAndResetAcrossLifetimeChangesAndGaps()
+    {
+        MacProcessObservation Gpu(int second, long token, ulong counter) => Process(second, token, cpu: null) with
+        { Gpu = new((second + 1) * Stopwatch.Frequency, [new(42, 123, "Metal", [counter])]) };
+        using var source = Source([Observation(0), Observation(1), Observation(2), Observation(6)],
+            [Batch(Gpu(0, 1, 1_000_000_000)), Batch(Gpu(1, 1, 1_250_000_000)),
+                Batch(Gpu(2, 2, 9_000_000_000)), Batch(Gpu(6, 2, 10_000_000_000))]);
+        Assert.That(source.Capture(Options).Full.Processes.Single().GpuPercent, Is.Null);
+        var measured = source.Capture(Options).Full.Processes.Single();
+        Assert.That(measured.GpuPercent, Is.EqualTo(25));
+        Assert.That(measured.ObservedCpuPercent, Is.Null);
+        Assert.That(source.Capture(Options).Full.Processes.Single().GpuPercent, Is.Null);
+        Assert.That(source.Capture(Options).Full.Processes.Single().GpuPercent, Is.Null);
+    }
+
+    [Test]
+    public void RegistryReadIsBracketedByProcessIdentityChecks()
+    {
+        var api = new FakeApi();
+        using var reader = new MacProcessReader(api, () =>
+        {
+            api.ReusedDuringGpuRead = true;
+            return [new(42, 123, "Metal", [1_000_000_000])];
+        });
+        Assert.That(reader.Read().Processes, Is.Empty);
+    }
+
     private static MacFrameSource Source(SystemObservation[] system, MacProcessBatch[] processes) =>
         new(new FakeSystem(system), new FakeProcesses(processes));
     private static SystemObservation Observation(int second) => new(DateTimeOffset.UnixEpoch.AddSeconds(second),
@@ -204,6 +232,7 @@ public sealed class MacProcessTests
     private sealed class FakeApi : IMacProcessApi
     {
         public ulong FinalStartSeconds { get; init; } = 100;
+        public bool ReusedDuringGpuRead { get; set; }
         public ulong? Cpu { get; init; } = 1000;
         public ulong? Resident { get; init; } = 2000;
         public bool Exited { get; init; }
@@ -211,6 +240,6 @@ public sealed class MacProcessTests
         public NativeProcessInfo ReadInfo(int pid) => new(pid, 1, 100, 456, "app", Cpu, Resident, 4);
         public string ReadPath(int pid) => "/Apps/App";
         public NativeProcessInfo? ReadIdentity(int pid) => Exited ? null :
-            new(pid, 1, FinalStartSeconds, 456, "app", null, null, null);
+            new(pid, 1, ReusedDuringGpuRead ? 999 : FinalStartSeconds, 456, "app", null, null, null);
     }
 }

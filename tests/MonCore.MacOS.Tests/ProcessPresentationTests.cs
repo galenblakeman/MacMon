@@ -17,6 +17,32 @@ public sealed class ProcessPresentationTests
             MonotonicTimestamp: (second + 1) * Stopwatch.Frequency) { IndependentProcessReadings = true };
 
     [Test]
+    public void GpuSortUsesGpuRatherThanCpuAndKeepsMissingReadingsLast()
+    {
+        var sample = Sample(1, Process(1, "/A", 99), Process(2, "/B", 1) with { GpuPercent = 25 },
+            Process(3, "/C", 50) with { GpuPercent = 0 });
+        var rows = ProcessPresentation.Rows([sample], sample, false, ProcessSort.Gpu, "",
+            new(MacFrameSource.IdentityPolicy), false);
+        Assert.That(rows.Select(row => row.Process.ProcessId), Is.EqualTo(new[] { 2, 3, 1 }));
+        Assert.That(rows.Select(row => row.Gpu), Is.EqualTo(new[] { "25.0%", "0.0%", "—" }));
+        Assert.That(rows[0].Trail.Values, Is.EqualTo(new double?[] { 25 }));
+        Assert.That(rows[0].Trail.Maximum, Is.EqualTo(100));
+        Assert.That((rows[0] with { State = PinnedProcessState.Exited }).Gpu, Is.EqualTo("—"));
+    }
+
+    [Test]
+    public void GroupedGpuAndItsTrailUseTheBusiestMemberLikeWinMon()
+    {
+        var sample = Sample(1, Process(1, "/A", 1) with { GpuPercent = 150 },
+            Process(2, "/A", 50) with { GpuPercent = 75 }, Process(3, "/A", 0));
+        var row = ProcessPresentation.Rows([sample], sample, true, ProcessSort.Gpu, "",
+            new(MacFrameSource.IdentityPolicy), false).Single();
+        Assert.That(row.Process.GpuPercent, Is.EqualTo(150));
+        Assert.That(row.Trail.Values, Is.EqualTo(new double?[] { 150 }));
+        Assert.That(row.Trail.Maximum, Is.EqualTo(150));
+    }
+
+    [Test]
     public void GroupingUsesExactPathsAndSortsByResidentSum()
     {
         var sample = Sample(1, Process(1, "/A", 2, 100), Process(2, "/A", 3, 200), Process(3, "/a", 1, 250));

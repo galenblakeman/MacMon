@@ -275,7 +275,7 @@ public sealed partial class ConnectionsView : UserControl
             Avalonia.Automation.AutomationProperties.SetName(header, UiText.Get("Sort connections") + ": " + header.Content);
             ToolTip.SetTip(header, TablePresentation.SortHelp(index == 2));
         }
-        ConnectionHistoryHeader.Text = UiText.Get("Traffic history");
+        ConnectionHistoryHeader.Text = UiText.Get("History");
         ToolTip.SetTip(ConnectionHistoryHeader, UiText.Get("Last 30 seconds of observed traffic rates. Missing intervals remain gaps."));
     }
 }

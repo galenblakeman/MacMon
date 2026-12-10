@@ -131,7 +131,7 @@ public sealed class MacPreferenceTests
             Assert.That(normalized.Width, Is.EqualTo(836));
             Assert.That(normalized.Height, Is.EqualTo(760));
             Assert.That(normalized.DashboardRatio, Is.EqualTo(1.15));
-            Assert.That(normalized.ProcessSort, Is.EqualTo(5));
+            Assert.That(normalized.ProcessSort, Is.EqualTo(6));
             Assert.That(normalized.UsageSort, Is.Zero);
             Assert.That(normalized.HistoryRange, Is.EqualTo(3));
             Assert.That(normalized.DataTab, Is.EqualTo(3));

@@ -5,7 +5,7 @@
       <TextBox x:Name="JobSearch" MinWidth="140" PlaceholderText="{local:Loc &quot;Search label, PID or process&quot;}" AutomationProperties.Name="{local:Loc &quot;Search jobs&quot;}" Margin="0,0,8,4" />
       <StackPanel Orientation="Horizontal"><CheckBox x:Name="JobIncludeWorkers" Content="{local:Loc &quot;Include workers&quot;}" ToolTip.Tip="{local:Loc &quot;Sum the verified host and observed descendants; other job hosts are excluded. Unobserved workers are not estimated.&quot;}" FontSize="12" Margin="8,0,0,4" /><CheckBox x:Name="JobPinnedOnly" Content="{local:Loc &quot;Pinned only&quot;}" FontSize="12" Margin="8,0,0,4" /><ComboBox x:Name="JobFilter" Width="120" SelectedIndex="0" AutomationProperties.Name="{local:Loc &quot;Filter jobs&quot;}" Margin="8,0,0,4"><ComboBoxItem Content="{local:Loc &quot;All loaded&quot;}" /><ComboBoxItem Content="{local:Loc &quot;Running&quot;}" /><ComboBoxItem Content="{local:Loc &quot;Not running&quot;}" /></ComboBox></StackPanel>
     </local:TableToolbarLayout></Border>
-    <Grid Grid.Row="1" ColumnDefinitions="28,*,140,100,65,95,85" Margin="6,0,18,0">
+    <Grid Grid.Row="1" ColumnDefinitions="28,*,140,80,65,95,85" Margin="6,0,18,0">
       <Button Grid.Column="1" x:Name="JobNameHeader" Content="{local:Loc &quot;Job / process&quot;}" Classes="tableHeader" Tag="0" Click="OnJobHeaderClick" />
       <TextBlock Grid.Column="2" Text="{local:Loc &quot;History&quot;}" Classes="columnLabel" HorizontalAlignment="Center" />
       <Button x:Name="JobStateHeader" Grid.Column="3" Content="{local:Loc &quot;Status&quot;}" Classes="tableHeader" Tag="1" Click="OnJobHeaderClick" />
@@ -15,14 +15,14 @@
     </Grid>
     <Grid Grid.Row="2">
       <ListBox x:Name="JobList" Classes="dataRows" AutoScrollToSelectedItem="False" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Loaded launchd jobs&quot;}">
-        <ListBox.ItemTemplate><DataTemplate x:DataType="local:LaunchdRow"><Border Classes="dataRow" ContextRequested="OnJobContextRequested"><StackPanel><Grid ColumnDefinitions="28,*,140,100,65,95,85" ToolTip.Tip="{Binding Description}">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="local:LaunchdRow"><Border Classes="dataRow" ContextRequested="OnJobContextRequested"><StackPanel><Grid ColumnDefinitions="28,*,140,80,65,95,85" ToolTip.Tip="{Binding Description}">
           <Button Content="{Binding PinAction}" Click="OnJobPinClick" Classes="rowPin" AutomationProperties.Name="{Binding PinActionName}" ToolTip.Tip="{Binding PinActionName}" /><Grid Grid.Column="1" ColumnDefinitions="24,*"><Button Content="{Binding ExpandGlyph}" IsEnabled="{Binding CanExpand}" Click="OnExpandWorkers" ContentTemplate="{x:Null}" MinWidth="0" MaxWidth="24" MinHeight="24" Padding="2" Background="Transparent" FontSize="14" AutomationProperties.Name="{Binding ExpandName}" ToolTip.Tip="{Binding ExpandName}" /><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ProcessDescription}" Classes="label" FontSize="10" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
           <local:ProcessSparkline Grid.Column="2" Trail="{Binding Trail}" Height="24" Margin="6,0" />
           <TextBlock Grid.Column="3" Text="{Binding State}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           <TextBlock Grid.Column="4" Text="{Binding Cpu}" Classes="cpuMetric" VerticalAlignment="Center" HorizontalAlignment="Right" /><TextBlock Grid.Column="5" Text="{Binding Resident}" VerticalAlignment="Center" HorizontalAlignment="Right" /><TextBlock Grid.Column="6" Text="{Binding Io}" VerticalAlignment="Center" HorizontalAlignment="Right" />
         </Grid>
           <ItemsControl ItemsSource="{Binding InlineWorkers}" IsVisible="{Binding Expanded}" AutomationProperties.Name="{local:Loc &quot;Observed worker tree&quot;}">
-            <ItemsControl.ItemTemplate><DataTemplate x:DataType="local:InlineJobWorker"><Border ContextRequested="OnWorkerContextRequested" Focusable="True" AutomationProperties.Name="{Binding Description}" Padding="0,4" ToolTip.Tip="{Binding Description}"><Grid ColumnDefinitions="28,*,140,100,65,95,85">
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="local:InlineJobWorker"><Border ContextRequested="OnWorkerContextRequested" Focusable="True" AutomationProperties.Name="{Binding Description}" Padding="0,4" ToolTip.Tip="{Binding Description}"><Grid ColumnDefinitions="28,*,140,80,65,95,85">
               <StackPanel Grid.Column="1" Margin="{Binding Indent}" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" FontSize="11" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Detail}" Classes="label" FontSize="10" /></StackPanel>
               <local:ProcessSparkline Grid.Column="2" Trail="{Binding Trail}" Height="20" Margin="6,0" />
               <TextBlock Grid.Column="4" Text="{Binding Cpu}" Classes="cpuMetric" VerticalAlignment="Center" HorizontalAlignment="Right" />

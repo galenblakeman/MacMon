@@ -7,6 +7,7 @@ internal sealed record MacProcessObservation(ProcessLifetimeIdentity Identity, D
     string Name, string ImagePath, int ParentProcessId, ulong? CpuNanoseconds, ulong? ResidentBytes,
     long? ThreadCount, long MonotonicTimestamp)
 {
+    public MacProcessGpuObservation? Gpu { get; init; }
     public ulong? DiskReadBytes { get; init; }
     public ulong? DiskWriteBytes { get; init; }
 }
@@ -38,9 +39,9 @@ internal interface IMacProcessApi
     NativeProcessInfo? ReadIdentity(int pid);
 }
 
-internal sealed class MacProcessReader(IMacProcessApi api) : IMacProcessReader
+internal sealed class MacProcessReader(IMacProcessApi api, Func<IReadOnlyList<MacGpuClient>>? readGpu = null) : IMacProcessReader
 {
-    public MacProcessReader() : this(new DarwinProcessApi()) { }
+    public MacProcessReader() : this(new DarwinProcessApi(), DarwinProcessGpuReader.Read) { }
 
     public MacProcessBatch Read()
     {
@@ -48,6 +49,7 @@ internal sealed class MacProcessReader(IMacProcessApi api) : IMacProcessReader
         if (pids is null) return new MacProcessBatch([], 0, false);
         var result = new List<MacProcessObservation>(pids.Length);
         var unavailable = 0;
+        var pending = new List<(NativeProcessInfo Info, string Path, long Instant)>();
         foreach (var pid in pids.Distinct())
         {
             if (pid <= 0) continue;
@@ -62,7 +64,19 @@ internal sealed class MacProcessReader(IMacProcessApi api) : IMacProcessReader
             }
 
             var path = api.ReadPath(pid);
-            // The path is a separate PID lookup. Reject an exit/reuse between calls instead of mixing lifetimes.
+            pending.Add((info, path, instant));
+        }
+
+        // All initial identities precede the registry scan; verify again afterwards to reject PID reuse.
+        IReadOnlyList<MacGpuClient> clients;
+        try { clients = readGpu?.Invoke() ?? []; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or
+            DllNotFoundException or EntryPointNotFoundException) { clients = []; }
+        var gpuTimestamp = Stopwatch.GetTimestamp();
+        var byPid = clients.ToLookup(client => client.ProcessId);
+        foreach (var (info, path, instant) in pending)
+        {
+            var pid = info.ProcessId;
             var verified = api.ReadIdentity(pid);
             if (verified is null || verified.ProcessId != pid || verified.StartSeconds != info.StartSeconds ||
                 verified.StartMicroseconds != info.StartMicroseconds)
@@ -80,7 +94,7 @@ internal sealed class MacProcessReader(IMacProcessApi api) : IMacProcessReader
             result.Add(new MacProcessObservation(
                 new ProcessLifetimeIdentity(pid, token, ProcessLifetimeIdentity.UnixMicroseconds),
                 start, info.Name, path, info.ParentProcessId, info.CpuNanoseconds, info.ResidentBytes,
-                info.ThreadCount, instant) { DiskReadBytes = info.DiskReadBytes, DiskWriteBytes = info.DiskWriteBytes });
+                info.ThreadCount, instant) { Gpu = new(gpuTimestamp, byPid[pid].ToArray()), DiskReadBytes = info.DiskReadBytes, DiskWriteBytes = info.DiskWriteBytes });
         }
 
         return new MacProcessBatch(result, unavailable);

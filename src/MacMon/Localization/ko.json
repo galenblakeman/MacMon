@@ -467,8 +467,6 @@
   "Peak · last 2 minutes": "피크 · 최근 2분",
   "Peak · last {0} minutes": "피크 · 최근 {0}분",
   "Per-app traffic is off or was not observed for this capture.": "앱별 트래픽이 꺼져 있거나 이 캡처에서 관측되지 않았습니다.",
-  "Per-process GPU attribution is unavailable; process rows do not identify GPU usage.": "프로세스별 GPU 할당 정보를 사용할 수 없습니다. 프로세스 행은 GPU 사용량을 나타내지 않습니다.",
-  "Per-process GPU utilization and GPU Usage accounting are unavailable. Device-wide GPU readings cannot be attributed to individual apps, and Metal counters require cooperation from the app being measured.": "프로세스별 GPU 사용률과 GPU 사용량 집계는 사용할 수 없습니다. 장치 전체 GPU 측정값을 개별 앱에 할당할 수 없으며 Metal 카운터에는 측정 대상 앱의 협력이 필요합니다.",
   "Per-process network attribution is unavailable; the rows below do not identify network usage.": "프로세스별 네트워크 할당 정보를 사용할 수 없습니다. 아래 행은 네트워크 사용량을 나타내지 않습니다.",
   "Physical CPU cores": "물리 CPU 코어 수",
   "Physical footprint is macOS memory accounting, not Windows private committed bytes. Open files exclude Mach ports and other kernel objects. Nice is not a Windows priority class or thread QoS.": "물리 메모리 풋프린트는 macOS 메모리 집계이며 Windows 프라이빗 커밋 바이트가 아닙니다. 열린 파일 수에는 Mach 포트와 다른 커널 객체가 포함되지 않습니다. Nice는 Windows 우선순위 클래스나 스레드 QoS가 아닙니다.",
@@ -1316,5 +1314,8 @@
   "{0:g} – {1:g} · {2}": "{0:g} – {1:g} · {2}",
   "Loading saved incidents…": "저장된 인시던트 불러오는 중…",
   "Saved incident library unavailable. Check the folder and try Refresh.": "저장된 인시던트 라이브러리를 사용할 수 없습니다. 폴더를 확인하고 새로 고침을 다시 시도하세요.",
-  "Minute in progress": "진행 중인 분"
+  "Minute in progress": "진행 중인 분",
+  "GPU % uses driver-reported process time; missing counters remain unavailable. Grouped rows show the busiest member.": "GPU %는 드라이버가 보고하는 프로세스 시간을 사용하며, 누락된 카운터는 사용 불가로 표시됩니다. 그룹 행은 사용량이 가장 많은 구성원을 표시합니다.",
+  "GPU %": "GPU %",
+  "Share of observed GPU time in the selected period. Filters do not change the total; missing counters are excluded, so coverage may be partial.": "선택한 기간에 관측된 GPU 시간의 비율입니다. 필터는 합계를 변경하지 않습니다. 누락된 카운터는 제외되므로 관측 범위가 불완전할 수 있습니다."
 }
