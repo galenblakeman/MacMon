@@ -27,7 +27,7 @@ public sealed class CliPreferencesTests
         Assert.That(empty.Status, Is.EqualTo("missing")); Assert.That(empty.Writable, Is.True);
         Assert.That(Directory.Exists(Path.GetDirectoryName(FilePath)), Is.False);
         var preferences = new CliPreferences { Top = 70, Tab = "usage", Grouped = true, Filter = "worker", NoColor = true,
-            ProcessSort = "threads", UsageSort = "io", TrafficSort = "sent", Pins = [Pin(false, "UnixMicroseconds:42:123")] };
+            ProcessSort = "threads", UsageSort = "io", ConnectionSort = "sent", Pins = [Pin(false, "UnixMicroseconds:42:123")] };
         store.Save(preferences, empty); var restored = store.Load();
         Assert.That(restored.Status, Is.EqualTo("ok"));
         Assert.That(JsonSerializer.Serialize(restored.Preferences), Is.EqualTo(JsonSerializer.Serialize(preferences)));
@@ -87,32 +87,32 @@ public sealed class CliPreferencesTests
     public async Task ExplicitFlagsOverrideSavedViewsIncludingFalseAndEmptyValues()
     {
         Save(new() { Top = 75, Tab = "usage", Filter = "saved", Grouped = true, PinnedOnly = true, NoColor = true,
-            ProcessSort = "memory", UsageSort = "io", TrafficSort = "sent" });
+            ProcessSort = "memory", UsageSort = "io", ConnectionSort = "sent" });
         WatchOptions? observed = null;
         var root = CliCommand.Create(output: new StringWriter(), error: new StringWriter(), runWatch: (options, _) =>
             { observed = options; return Task.FromResult(0); });
         Assert.That(await root.Parse(["watch", "--settings", FilePath]).InvokeAsync(), Is.Zero);
-        Assert.That(observed, Is.EqualTo(new WatchOptions(75, "io", "saved", "usage", true, Grouped: true, PinnedOnly: true)));
+        Assert.That(observed, Is.EqualTo(new WatchOptions(75, "io", "saved", "usage", true, Monitoring: new(Traffic: true), Grouped: true, PinnedOnly: true)));
         var result = await root.Parse(["watch", "--settings", FilePath, "--tab", "processes", "--sort", "threads", "--top", "5",
             "--filter", "", "--group", "false", "--pinned-only", "false", "--no-color", "false"]).InvokeAsync();
-        Assert.That(result, Is.Zero); Assert.That(observed, Is.EqualTo(new WatchOptions(5, "threads")));
+        Assert.That(result, Is.Zero); Assert.That(observed, Is.EqualTo(new WatchOptions(5, "threads", Monitoring: new(Traffic: true))));
         Assert.That(Store().Load().Preferences.Top, Is.EqualTo(75)); // parser/callback never writes
     }
 
     [Test]
-    public async Task NoSaveBypassesBothReadsAndWritesAndSavedTrafficTabDoesNotActivateProviders()
+    public async Task LegacyTrafficTabMigratesToConnectionsAndRespectsSavedOptOut()
     {
-        Save(new() { Top = 80, Tab = "traffic", Grouped = true, PinnedOnly = true });
+        Save(new() { Top = 80, Tab = "traffic", TrafficEnabled = false, TrafficSort = "sent", Grouped = true, PinnedOnly = true });
         var bytes = File.ReadAllBytes(FilePath); WatchOptions? observed = null;
         var root = CliCommand.Create(output: new StringWriter(), error: new StringWriter(), runWatch: (options, _) =>
             { observed = options; return Task.FromResult(0); });
         Assert.That(await root.Parse(["watch", "--settings", FilePath]).InvokeAsync(), Is.Zero);
-        Assert.That(observed!.Tab, Is.EqualTo("traffic")); Assert.That(observed.Monitoring, Is.Null); Assert.That(observed.IncludeEndpoints, Is.False);
+        Assert.That(observed!.Tab, Is.EqualTo("connections")); Assert.That(observed.Sort, Is.EqualTo("sent")); Assert.That(observed.Monitoring, Is.Null); Assert.That(observed.IncludeEndpoints, Is.False);
         Assert.That(await root.Parse(["watch", "--settings", FilePath, "--no-settings"]).InvokeAsync(), Is.Zero);
-        Assert.That(observed, Is.EqualTo(new WatchOptions()));
+        Assert.That(observed, Is.EqualTo(new WatchOptions(Monitoring: new(Traffic: true))));
         Assert.That(File.ReadAllBytes(FilePath), Is.EqualTo(bytes));
         Assert.That(await root.Parse(["watch", "--settings", "not-json", "--no-settings"]).InvokeAsync(), Is.Zero);
-        Assert.That(await root.Parse(["watch", "--settings", FilePath, "--tab", "traffic"]).InvokeAsync(), Is.Zero);
+        Assert.That(await root.Parse(["watch", "--settings", FilePath, "--tab", "traffic", "--traffic"]).InvokeAsync(), Is.Zero);
         Assert.That(observed!.Monitoring!.Traffic, Is.True);
     }
 
@@ -193,13 +193,13 @@ public sealed class CliPreferencesTests
     [Test]
     public void PreferencesRetainIndependentSortsAndNeverPersistPauseSelectionOrProviderOptions()
     {
-        var saved = new CliPreferences { ProcessSort = "threads", UsageSort = "io", TrafficSort = "sent", Pins = [Pin(false, "UnixMicroseconds:42:123")] };
+        var saved = new CliPreferences { ProcessSort = "threads", UsageSort = "io", ConnectionSort = "sent", Pins = [Pin(false, "UnixMicroseconds:42:123")] };
         var state = new WatchState(new(Top: 50, NoColor: true), saved, Boot);
         state.Handle(Key('s'), 5); state.Handle(new('\0', ConsoleKey.F4, false, false, false), 5); state.Handle(Key('s'), 5);
         state.Handle(new(' ', ConsoleKey.Spacebar, false, false, false), 5);
         var next = state.CapturePreferences();
         Assert.That(next.ProcessSort, Is.EqualTo("cpu")); Assert.That(next.UsageSort, Is.EqualTo("processes"));
-        Assert.That(next.TrafficSort, Is.EqualTo("sent")); Assert.That(next.NoColor, Is.True);
+        Assert.That(next.ConnectionSort, Is.EqualTo("sent")); Assert.That(next.NoColor, Is.True);
         var text = JsonSerializer.Serialize(next, CliSettingsStore.Json);
         Assert.That(text, Does.Not.Contain("paused").And.Not.Contain("selected").And.Not.Contain("sensors").And.Not.Contain("endpoints"));
     }

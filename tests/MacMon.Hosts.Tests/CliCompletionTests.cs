@@ -46,12 +46,31 @@ public sealed class CliCompletionTests
     }
 
     [Test]
+    public async Task ConnectionsShowsAllMetricsAndWrapsAfterHardware()
+    {
+        await using var monitor = Monitor();
+        await using var lease = await monitor.Runtime.AcquireAsync(default);
+        await monitor.Runtime.CurrentAsync(default);
+        var state = new WatchState(new(Tab: "connections"));
+        var view = new InteractiveWatch.WatchView(monitor, state, false);
+        view.Poll(default);
+        state.Handle(Key('4'), 5);
+        var text = Render(view.Render(100, 28), 100, 28);
+        Assert.That(text, Does.Contain("TCP").And.Contain("UDP").And.Contain("RX/s").And.Contain("TX/s")
+            .And.Contain("Received").And.Contain("Sent").And.Not.Contain("F6"));
+        Assert.That(state.ConnectionSort, Is.EqualTo("sent"));
+        state.Handle(Special(ConsoleKey.F5), 5);
+        state.Handle(Special(ConsoleKey.Tab), 5);
+        Assert.That(state.Tab, Is.EqualTo("processes"));
+    }
+
+    [Test]
     public async Task HelpScrollsAndShortLayoutsKeepTabsAndQuitWithAnActiveFilter()
     {
         await using var monitor = Monitor(); await using var lease = await monitor.Runtime.AcquireAsync(default); await monitor.Runtime.CurrentAsync(default);
         var state = new WatchState(new(Filter: "demo")); var view = new InteractiveWatch.WatchView(monitor, state, false); view.Poll(default);
         var shortText = Render(view.Render(48, 13), 48, 13);
-        Assert.That(shortText, Does.Contain("F1").And.Contain("F6").And.Contain("[Q] quit"));
+        Assert.That(shortText, Does.Contain("F1").And.Contain("F5").And.Contain("[Q] quit"));
         state.Handle(Key('?'), 5); view.Render(80, 16); state.Handle(Special(ConsoleKey.End), 5);
         var last = Render(view.Render(80, 16), 80, 16);
         Assert.That(state.DetailOffset, Is.GreaterThan(0)); Assert.That(last, Does.Contain("separate from the GUI"));
@@ -113,12 +132,12 @@ public sealed class CliCompletionTests
         var network = new ProcessNetworkFrame(frame.ObservedAt, Stopwatch.Frequency, ProcessNetworkQuality.Provisional, readings) { ObservationSessionId = Guid.NewGuid(), Owners = [first, second, other] };
         frame = frame with { Frame = frame.Frame with { Connections = new(sockets, new(true), new(true)), ObservedNetwork = network } };
         var quality = new MacTraffic(network.ObservationSessionId, true, 0, "Provisional", "", "all", []);
-        var table = InteractiveWatch.BuildConnectionGroups(frame, quality, null, 0, false, false, false, "", "received");
+        var table = InteractiveWatch.BuildConnectionGroups(frame, quality, null, 0, false, false, "", "received");
         Assert.That(table.Rows, Has.Count.EqualTo(2)); var combined = table.Rows.Single(row => row.PinIdentity == "path:/App");
         Assert.That(combined.Cells, Is.EqualTo(new[] { "demo (42, 43)", "1", "1", "4", "6", "300", "50" }));
         Assert.That(combined.Details, Does.Not.Contain("127.0.0.1"));
-        var limited = InteractiveWatch.BuildConnectionGroups(frame, quality, null, 60, true, false, false, "", "received");
-        Assert.That(limited.Rows.Single(row => row.PinIdentity == "path:/App").Cells[2], Is.EqualTo("—"));
+        var limited = InteractiveWatch.BuildConnectionGroups(frame, quality, null, 60, false, false, "", "received");
+        Assert.That(limited.Rows.Single(row => row.PinIdentity == "path:/App").Cells[5], Is.EqualTo("—"));
         var state = new WatchState(new(Tab: "connections")); state.SetTable(table, 5); state.Handle(Key('p'), 5);
         Assert.That(state.CapturePreferences().ConnectionPins, Has.Length.EqualTo(1));
     }

@@ -15,7 +15,7 @@ internal sealed partial class WatchState
     internal bool AppsOnly { get; private set; }
     internal bool IncludeWorkers { get; private set; } = true;
     internal int JobStatus { get; private set; }
-    internal string ConnectionSort { get; private set; } = "pid";
+    internal string ConnectionSort { get; private set; } = "receive";
     internal string JobSort { get; private set; } = "cpu";
     internal int ColumnOffset { get; private set; }
     internal void RevealColumn(int position, int slots)

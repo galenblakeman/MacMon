@@ -16,13 +16,13 @@ public static partial class InteractiveWatch
         Func<WatchOptions, CancellationToken, Task<int>>? runWatch)
     {
         var command = new Command("watch", "Interactive monitor with CLI-only saved views and pins; requires a terminal. Press ? for keys.");
-        var monitoring = new MonitoringOptions(command);
+        var monitoring = new MonitoringOptions(command, traffic: true);
         var top = TerminalCommandSupport.Count("--top", "Maximum unpinned process rows; other tabs use a total row limit", 10, 0, 1000);
-        var sort = new Option<string>("--sort") { DefaultValueFactory = _ => "auto", Description = "Initial sort for Processes, Jobs, Connections, Usage or Traffic" };
+        var sort = new Option<string>("--sort") { DefaultValueFactory = _ => "auto", Description = "Initial sort for Processes, Jobs, Connections or Usage" };
         sort.AcceptOnlyFromAmong("auto", "cpu", "memory", "io", "threads", "cpu-time", "processes", "last-active", "receive", "send", "received", "sent", "pid", "name", "tcp", "udp");
         var filter = new Option<string>("--filter") { DefaultValueFactory = _ => "", Description = "Initial public name/PID filter" };
         var tab = new Option<string>("--tab") { DefaultValueFactory = _ => "processes" };
-        tab.AcceptOnlyFromAmong(WatchState.Tabs);
+        tab.AcceptOnlyFromAmong([.. WatchState.Tabs, "traffic"]);
         var settingsPath = new Option<string?>("--settings") { Description = "CLI-only preferences .json path; defaults to MacMon/Cli/preferences.json" };
         var noSave = new Option<bool>("--no-save") { Description = "Load saved preferences without saving interactive changes" };
         var defaults = new Option<bool>("--no-settings") { Description = "Use defaults and explicit flags without reading or writing preferences" };
@@ -54,13 +54,13 @@ public static partial class InteractiveWatch
             bool Explicit(Option option) => parsed.GetResult(option) is { Implicit: false };
             T Pick<T>(Option<T> option, T value) => Explicit(option) ? parsed.GetValue(option)! : value;
             var activeTab = Pick(tab, saved.Tab);
+            if (activeTab == "traffic") activeTab = "connections"; // Legacy launch alias.
             var initialSort = Pick(sort, loaded?.Status == "ok" ? activeTab switch
-                { "processes" => saved.ProcessSort, "usage" => saved.UsageSort, "traffic" => saved.TrafficSort, "jobs" => saved.JobSort, "connections" => saved.ConnectionSort, _ => "auto" } : "auto");
+                { "processes" => saved.ProcessSort, "usage" => saved.UsageSort, "jobs" => saved.JobSort, "connections" => saved.ConnectionSort, _ => "auto" } : "auto");
             if (Explicit(sort) && initialSort == "auto") initialSort = activeTab switch
-                { "processes" => "cpu", "usage" => "cpu-time", "traffic" => "receive", "jobs" => "cpu", "connections" => "pid", _ => "auto" };
+                { "processes" => "cpu", "usage" => "cpu-time", "jobs" => "cpu", "connections" => "receive", _ => "auto" };
             var configuration = monitoring.Read(parsed);
-            // Only the separately saved explicit traffic choice can reactivate its provider; tab selection alone is not persisted activation.
-            if (!monitoring.TrafficExplicit(parsed)) configuration = configuration with { Traffic = saved.TrafficEnabled || Explicit(tab) && activeTab == "traffic" };
+            if (!monitoring.TrafficExplicit(parsed)) configuration = configuration with { Traffic = saved.TrafficEnabled };
             var options = new WatchOptions(Pick(top, saved.Views.GetValueOrDefault(activeTab)?.Top ?? saved.Top), initialSort, Pick(filter, saved.Views.GetValueOrDefault(activeTab)?.Filter ?? saved.Filter),
                 activeTab, Pick(noColor, saved.NoColor), parsed.GetValue(endpoints), configuration == new MacMonitorOptions() ? null : configuration,
                 Pick(group, saved.Grouped), Pick(pinnedOnly, saved.Views.GetValueOrDefault(activeTab)?.PinnedOnly ?? saved.PinnedOnly), recordingOptions, Pick(appsOnly, saved.Views.GetValueOrDefault(activeTab)?.AppsOnly ?? saved.AppsOnly), parsed.GetValue(includePaths));
@@ -231,7 +231,7 @@ public static partial class InteractiveWatch
                     return CliCommand.Table(state.Grouped ? new MacGroupedProcesses("", []) : Array.Empty<MacProcess>(), "unavailable") with { Note = unavailable };
                 return CliCommand.Table(null, unavailable);
             }
-            if (state.Tab is "connections" or "traffic") return ConnectionGroups(current, state.Tab == "traffic");
+            if (state.Tab == "connections") return ConnectionGroups(current);
             if (state.Tab == "processes")
             {
                 if (state.Grouped)

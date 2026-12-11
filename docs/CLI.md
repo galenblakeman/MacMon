@@ -31,11 +31,11 @@ Examples below use `./MacMon.Cli` from that directory. Use `--help` on a command
 
 ## Interactive monitor
 
-Watch requires an interactive ANSI terminal of at least 48 × 13 cells. Larger terminals show resource gauges and histories. Use noninteractive commands when redirecting output. Processes, Jobs, Connections, Usage, Hardware and Traffic each have their own view.
+Watch requires an interactive ANSI terminal of at least 48 × 13 cells. Larger terminals show resource gauges and histories. Use noninteractive commands when redirecting output. The five views are Processes, Jobs, Connections, Usage and Hardware.
 
 | Key | Action |
 | --- | --- |
-| F1–F6 / Tab / Shift+Tab | Switch views |
+| F1–F5 / Tab / Shift+Tab | Switch views |
 | 1–6 / S | Choose numbered sort / cycle sort (Jobs S cycles reported state) |
 | Up/Down, Page Up/Down, Home/End | Select and scroll |
 | Left/Right | Reveal columns; pan full details |
@@ -46,7 +46,7 @@ Watch requires an interactive ANSI terminal of at least 48 × 13 cells. Larger t
 | W / O | Jobs: observed worker totals / cycle sort |
 | Space / `[` / `]` | Live/pause / previous / next retained observation |
 | Alt+Left/Right / U | Move 60 observations / historical Usage period |
-| B / R | Toggle native traffic / refresh Jobs or Hardware; Connections/Traffic R changes period |
+| B / R | Toggle native traffic / refresh Jobs or Hardware; Connections R changes period |
 | ? / Q / Ctrl+C | Help / quit / cancel with exit 130 |
 
 Q always quits. Escape closes help/details before quitting. Terminal screen and
@@ -90,7 +90,11 @@ Grouping uses exact case-sensitive executable paths. Grouped resident memory can
 
 Copy exact IDs from `devices` for `--disk`, `--disk2`, `--interface` and `--gpu`. Disconnected manual selections remain selected with unavailable readings. Disk temperature requires a readable physical disk selected with `--disk` plus sensors. Supported sensor helpers are read-only and need no service installation or administrator prompt.
 
-Sensors and native per-process traffic are optional. B toggles watch traffic; R changes the observed byte period. Traffic counts bytes observed by this host across interfaces, including loopback where available. It is not an Internet speed test or a process-lifetime total. Partial coverage, warm-up and missing baselines remain explicit. Endpoints require `--include-endpoints`; paths require explicit disclosure where supported. Review output before sharing.
+Open **F3 Connections** with `./MacMon.Cli watch --tab connections`. Each executable group shows TCP and UDP counts alongside traffic rates and totals. Keys 1–4 sort by receive rate, send rate, received bytes and sent bytes. Keys 5–6 sort by TCP and UDP count. S cycles through these sorts plus PID and name.
+
+Watch enables traffic by default and honors saved settings. Use `--traffic false` for one launch or press B to toggle collection. R cycles through totals since launch and over the last 1, 5 or 30 minutes. The old `--tab traffic` opens Connections. Sensors remain opt-in.
+
+Traffic counts bytes observed by this host across interfaces, including loopback where available. It is not an Internet speed test or a process-lifetime total. Partial coverage, warm-up and missing baselines remain explicit. Endpoints require `--include-endpoints`; paths require explicit disclosure where supported. Review output before sharing.
 
 ## Record a spike
 

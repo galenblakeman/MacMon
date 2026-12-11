@@ -26,7 +26,7 @@ internal static class SettingsCommand
                     await output.WriteLineAsync(JsonSerializer.Serialize(new
                     {
                         schemaVersion = 1, source = "MacMon.Cli", status, storageStatus = saved.Status, saved.Writable, backup,
-                        data = new { p.Top, p.Tab, p.Filter, p.Grouped, p.PinnedOnly, p.NoColor, p.ProcessSort, p.UsageSort, p.TrafficSort, p.AppsOnly, p.Views, p.IncludeWorkers, p.JobStatus, p.JobSort, p.ConnectionSort, p.JobPins, p.TrafficEnabled, p.TrafficSeconds,
+                        data = new { p.Top, p.Tab, p.Filter, p.Grouped, p.PinnedOnly, p.NoColor, p.ProcessSort, p.UsageSort, p.AppsOnly, p.Views, p.IncludeWorkers, p.JobStatus, p.JobSort, p.ConnectionSort, p.JobPins, p.TrafficEnabled, p.TrafficSeconds,
                             pins = p.Pins.Select(pin => new { pin.Name, pin.Grouped, binding = pin.FollowsExecutable ? "executable" : "bootScopedLifetime" }).ToArray() }
                     }, CliSettingsStore.Json));
                 else TerminalTableRenderer.Render(new(["Storage", "Tab", "Top", "Grouped", "Pins"],

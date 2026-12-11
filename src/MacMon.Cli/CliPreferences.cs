@@ -38,14 +38,15 @@ internal sealed record CliPreferences
     public bool NoColor { get; init; }
     public string ProcessSort { get; init; } = "cpu";
     public string UsageSort { get; init; } = "cpu-time";
-    public string TrafficSort { get; init; } = "receive";
-    public bool TrafficEnabled { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TrafficSort { get; init; } // Legacy Traffic tab only
+    public bool TrafficEnabled { get; init; } = true;
     public int TrafficSeconds { get; init; } = 300;
     public string[] ConnectionPins { get; init; } = [];
     public bool AppsOnly { get; init; }
     public bool IncludeWorkers { get; init; } = true;
     public int JobStatus { get; init; }
-    public string ConnectionSort { get; init; } = "pid";
+    public string ConnectionSort { get; init; } = "receive";
     public string JobSort { get; init; } = "cpu";
     public Dictionary<string, CliViewPreferences> Views { get; init; } = [];
     public string[] JobPins { get; init; } = [];
@@ -54,12 +55,12 @@ internal sealed record CliPreferences
     internal CliPreferences Validated()
     {
         if (Version != 1 || IdentityPolicy != "exact-paths" || Top is < 0 or > 1000 ||
-            !WatchState.Tabs.Contains(Tab) || Filter is null || Filter.Length > 256 || MacText.Safe(Filter) != Filter ||
-            !WatchState.ProcessSorts.Contains(ProcessSort) || !WatchState.UsageSorts.Contains(UsageSort) || !WatchState.TrafficSorts.Contains(TrafficSort) ||
+            (Tab != "traffic" && !WatchState.Tabs.Contains(Tab)) || Filter is null || Filter.Length > 256 || MacText.Safe(Filter) != Filter ||
+            !WatchState.ProcessSorts.Contains(ProcessSort) || !WatchState.UsageSorts.Contains(UsageSort) || TrafficSort is not (null or "receive" or "send" or "received" or "sent") ||
             Pins is null || Pins.Length > 256) throw new InvalidDataException("Invalid or unsupported CLI preferences.");
         if (TrafficSeconds is not (0 or 60 or 300 or 1800) || ConnectionPins is null || ConnectionPins.Length > 256 || ConnectionPins.Distinct(StringComparer.Ordinal).Count() != ConnectionPins.Length || ConnectionPins.Any(key => !CliPin.ValidKey(false, key) || !key.StartsWith("path:", StringComparison.Ordinal))) throw new InvalidDataException("Invalid traffic preferences.");
-        if (ConnectionSort is not ("pid" or "name" or "receive" or "send" or "received" or "sent" or "tcp" or "udp") || JobStatus is < 0 or > 2 || JobSort is not ("cpu" or "memory" or "io" or "name") || Views is null || Views.Count > WatchState.Tabs.Length ||
-            Views.Any(pair => !WatchState.Tabs.Contains(pair.Key) || pair.Value is null || pair.Value.Top is < 0 or > 1000 || pair.Value.Filter is null || pair.Value.Filter.Length > 256 || MacText.Safe(pair.Value.Filter) != pair.Value.Filter))
+        if (!WatchState.ConnectionSorts.Contains(ConnectionSort) || JobStatus is < 0 or > 2 || JobSort is not ("cpu" or "memory" or "io" or "name") || Views is null ||
+            Views.Any(pair => (pair.Key != "traffic" && !WatchState.Tabs.Contains(pair.Key)) || pair.Value is null || pair.Value.Top is < 0 or > 1000 || pair.Value.Filter is null || pair.Value.Filter.Length > 256 || MacText.Safe(pair.Value.Filter) != pair.Value.Filter))
             throw new InvalidDataException("Invalid CLI tab preferences.");
         if (JobPins is null || JobPins.Length + Pins.Length + ConnectionPins.Length > 256 || JobPins.Distinct(StringComparer.Ordinal).Count() != JobPins.Length ||
             JobPins.Any(label => string.IsNullOrWhiteSpace(label) || label.Length > 512 || MacText.Safe(label) != label)) throw new InvalidDataException("Invalid job pins.");
@@ -72,6 +73,14 @@ internal sealed record CliPreferences
                 !CliPin.ValidKey(pin.Grouped, pin.Key) || !targets.Add($"{pin.Grouped}:{(pin.FollowsExecutable ? "" : pin.BootScope)}:{pin.Key}"))
                 throw new InvalidDataException("Invalid saved CLI pin.");
         }
-        return this with { Pins = Pins.ToArray(), Views = new(Views) };
+        var views = new Dictionary<string, CliViewPreferences>(Views);
+        if (views.Remove("traffic", out var legacy) && (Tab == "traffic" || !views.ContainsKey("connections")))
+            views["connections"] = legacy;
+        return this with
+        {
+            Pins = Pins.ToArray(), Views = views, TrafficSort = null,
+            Tab = Tab == "traffic" ? "connections" : Tab,
+            ConnectionSort = Tab == "traffic" ? TrafficSort ?? "receive" : ConnectionSort
+        };
     }
 }

@@ -10,17 +10,17 @@ public static partial class InteractiveWatch
 {
     internal sealed partial class WatchView
     {
-        private TerminalTable ConnectionGroups(PublishedFrame current, bool trafficOnly)
+        private TerminalTable ConnectionGroups(PublishedFrame current)
         {
             var network = current.Frame.ObservedNetwork ?? current.Network;
-            var source = monitor.ProjectTraffic(current, state.TrafficSort, "", 200, includeAll: true,
+            var source = monitor.ProjectTraffic(current, "receive", "", 200, includeAll: true,
                 historical: state.Paused || state.HistoricalSequence is not null).Data as MacTraffic;
             var before = state.TrafficSeconds == 0 ? null : _history.LastOrDefault(frame => frame.Sequence < current.Sequence &&
                 frame.Frame.Full.Timestamp <= current.Frame.Full.Timestamp.AddSeconds(-state.TrafficSeconds)) ?? _history.FirstOrDefault(frame => frame.Sequence < current.Sequence);
             var baseline = before?.Frame.ObservedNetwork ?? before?.Network;
             if (baseline?.ObservationSessionId != network?.ObservationSessionId) baseline = null;
-            var rows = BuildConnectionGroups(current, source, baseline, state.TrafficSeconds, trafficOnly, includeEndpoints,
-                state.AppsOnly, state.Filter, trafficOnly ? state.TrafficSort : state.ConnectionSort);
+            var rows = BuildConnectionGroups(current, source, baseline, state.TrafficSeconds, includeEndpoints,
+                state.AppsOnly, state.Filter, state.ConnectionSort);
             return state.ApplyConnectionPins(rows);
         }
     }
@@ -34,7 +34,7 @@ public static partial class InteractiveWatch
     }
 
     internal static TerminalTable BuildConnectionGroups(PublishedFrame current, MacTraffic? source, ProcessNetworkFrame? baseline,
-        int period, bool trafficOnly, bool endpoints, bool appsOnly, string filter, string sort)
+        int period, bool endpoints, bool appsOnly, string filter, string sort)
     {
         var network = current.Frame.ObservedNetwork ?? current.Network;
         var policy = ProcessIdentityPolicy.ExactPaths;
@@ -62,7 +62,7 @@ public static partial class InteractiveWatch
             }
         var completeRates = source?.Fresh == true && network is not null && (network.Quality & ~(ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.Provisional)) == 0;
         var old = baseline?.Processes.ToLookup(r => (r.Identity, r.ImagePath, r.ExecutableUuid));
-        var values = groups.Values.Where(group => (!trafficOnly || group.Traffic.Count > 0) && (!appsOnly || group.Path.Contains(".app/Contents/MacOS/", StringComparison.Ordinal)))
+        var values = groups.Values.Where(group => !appsOnly || group.Path.Contains(".app/Contents/MacOS/", StringComparison.Ordinal))
             .Where(group => filter.Length == 0 || group.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) || group.Pids.Any(pid => pid.ToString(CultureInfo.InvariantCulture).Contains(filter, StringComparison.Ordinal)) ||
                 endpoints && group.Sockets.Any(s => s.LocalEndpoint.ToString().Contains(filter, StringComparison.OrdinalIgnoreCase) || s.RemoteEndpoint?.ToString().Contains(filter, StringComparison.OrdinalIgnoreCase) == true))
             .Select(group =>
@@ -82,7 +82,7 @@ public static partial class InteractiveWatch
                 var details = "PIDs: " + string.Join(", ", group.Pids.Order()) + "\n" +
                     (endpoints ? string.Join('\n', group.Sockets.Select(s => $"PID {s.ProcessId} · {s.Protocol} · {s.LocalEndpoint} → {s.RemoteEndpoint} · {s.State}")) : "Endpoints omitted; use --include-endpoints.") +
                     "\nTraffic: observed native TCP/UDP, all interfaces; executable groups sum exact paths. Missing baselines remain unavailable.";
-                var cells = trafficOnly ? new[] { group.Name, string.Join(",", group.Pids.Order()), received?.ToString(CultureInfo.InvariantCulture) ?? "—", sent?.ToString(CultureInfo.InvariantCulture) ?? "—", TerminalAppearance.Raw(rx), TerminalAppearance.Raw(tx) } :
+                string[] cells =
                     [$"{group.Name} ({string.Join(", ", group.Pids.Order())})", tcp.ToString(CultureInfo.InvariantCulture), udp.ToString(CultureInfo.InvariantCulture), TerminalAppearance.Raw(rx), TerminalAppearance.Raw(tx), received?.ToString(CultureInfo.InvariantCulture) ?? "—", sent?.ToString(CultureInfo.InvariantCulture) ?? "—"];
                 var row = new TerminalRow(group.Key, cells, details) { PinIdentity = group.Key.StartsWith("path:", StringComparison.Ordinal) ? group.Key : null, PinName = group.Name };
                 return (Row: row, Rx: rx, Tx: tx, Received: received, Sent: sent, Tcp: tcp, Udp: udp, Pid: group.Pids.Min());
@@ -92,8 +92,8 @@ public static partial class InteractiveWatch
         var partial = period > 0 && (baseline is null || network is null || baseline.Frequency != network.Frequency ||
             baseline.TimestampQpc > network.TimestampQpc - period * (double)network.Frequency);
         var periodText = period == 0 ? "since start" : $"last {period / 60} min";
-        return new(trafficOnly ? ["Name", "PIDs", "Received B", "Sent B", "RX B/s", "TX B/s"] : ["Name", "TCP", "UDP", "RX B/s", "TX B/s", "Received B", "Sent B"], ordered.Select(v => v.Row).ToArray(),
-            $"{(trafficOnly ? "Traffic" : "Socket observations")} · {periodText} · {(partial ? "partial coverage · " : "")}" +
+        return new(["Name", "TCP", "UDP", "RX B/s", "TX B/s", "Received B", "Sent B"], ordered.Select(v => v.Row).ToArray(),
+            $"Socket observations · {periodText} · {(partial ? "partial coverage · " : "")}" +
             $"incomplete: {current.Frame.Connections?.Incomplete == true || source?.Quality.Contains("Incomplete", StringComparison.Ordinal) == true} · state {source?.Quality ?? "Disabled/unavailable"} · endpoints {(endpoints ? "included" : "omitted")}");
 
     }

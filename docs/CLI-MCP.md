@@ -42,8 +42,7 @@ write only new files at explicit caller-selected destinations.
 CLI export/record writes explicitly chosen files; watch/settings write CLI-specific preferences, with separate opt-in CLI recording directories. These commands do not open GUI settings,
 write restart history, reset GUI Usage, or install helpers/services. Each running
 host observes its own Usage while sampling; MCP stops collection after the shared
-30-second idle timeout and warms up when a new request arrives. Hardware sensors
-and source-owned per-process traffic are opt-in. Active network probes remain off.
+30-second idle timeout and warms up when a new request arrives. Hardware sensors are opt-in. Interactive watch enables per-process traffic by default. MCP requires explicit opt-in. Active network probes remain off.
 
 CPU is percent of machine capacity. Process memory is resident bytes; process
 I/O is bytes/s across devices. GPU is device-wide utilization. Disk percent is
@@ -193,7 +192,7 @@ dotnet run --project src/MacMon.Cli -c Release -- devices --format json
 dotnet run --project src/MacMon.Cli -c Release -- snapshot --disk 'DISK-ID-FROM-DISCOVERY' --interface 'INTERFACE-ID' --format json
 dotnet run --project src/MacMon.Cli -c Release -- sensors --disk 'PHYSICAL-DISK-ID' --wait 3 --format json
 dotnet run --project src/MacMon.Cli -c Release -- traffic --duration 5 --sort received --format json
-dotnet run --project src/MacMon.Cli -c Release -- watch --sensors --traffic --tab traffic
+dotnet run --project src/MacMon.Cli -c Release -- watch --sensors --tab connections
 ```
 
 The MCP executable accepts the same startup options. For example, launch the
@@ -408,15 +407,15 @@ bottom. Hardware exposes seven specification sections with full detail views
 and asynchronous refresh; serials, mount paths and network addresses remain
 omitted. Endpoint disclosure still requires `--include-endpoints`.
 
-The six views are Processes, Jobs, Connections, Usage, Hardware and Traffic.
+The five views are Processes, Jobs, Connections, Usage and Hardware.
 `--top 0` selects All; finite limits accept 1–1000. T cycles 5/10/15/20/50/All.
 `--group` (alias `--grouped`), `--apps-only`, `--pinned-only`, `--settings PATH`,
 `--no-save`, `--no-color`, `--include-endpoints`, device/sensor/traffic flags and
 optional recording flags are supported. App only means executables inside
 `.app/Contents/MacOS/`, including helpers; it does not mean visible windows.
-Search, Top, App only and Pinned only are independent per tab; process, Connections, Usage,
-Traffic and Job sorts are independent. Non-auto startup sorts are supported for Processes, Jobs, Connections, Usage
-and Traffic. Jobs supports CPU/memory/I/O/name; Connections supports PID/name.
+Search, Top, App only, Pinned only and sort order are saved per applicable tab.
+Jobs supports CPU/memory/I/O/name. Connections supports `receive`, `send`, `received`,
+`sent`, `tcp`, `udp`, `pid` and `name`.
 Use numbered headings or O to sort Jobs. Endpoint search is enabled only with
 `--include-endpoints`; private executable paths never participate in search.
 
@@ -441,18 +440,17 @@ and 16 levels; truncated or missing totals remain unavailable. Worker counts and
 full identities are available in details. These are observed approximate sums,
 not complete launchd responsibility accounting. There are no job-control actions.
 
-Traffic stays in its separate Mac-specific tab. B explicitly toggles this host's
+F3 Connections combines TCP/UDP counts with rates and byte totals. B toggles this host's
 native subscription; it installs no service and does not affect another host.
 R cycles since-start, 1-, 5- and 30-minute counter differences. Missing baselines,
 changed sessions or counter rollback remain unavailable. Rates retain their
 native current/provisional quality, independently of the selected total period.
-Opening a saved Traffic tab does not activate collection; `--traffic`, explicit
-`--tab traffic` or B is required. Sensors remain opt-in through `--sensors`.
+Watch enables traffic by default and honors saved opt-outs. Legacy saved Traffic views and `--tab traffic` open Connections. Sensors remain opt-in through `--sensors`.
 
 | Key | Action |
 | --- | --- |
-| F1–F6 / Tab / Shift+Tab | Switch views |
-| 1–4 / S | Choose numbered sort / cycle sort (Jobs S cycles reported state) |
+| F1–F5 / Tab / Shift+Tab | Switch views |
+| 1–6 / S | Choose numbered sort / cycle sort (Jobs S cycles reported state) |
 | Up/Down, Page Up/Down, Home/End | Select and scroll |
 | Left/Right | Reveal columns; pan full details |
 | Enter / Escape | Open full details / return; search Enter applies and Escape cancels |
@@ -462,7 +460,7 @@ Opening a saved Traffic tab does not activate collection; `--traffic`, explicit
 | W / O | Jobs: observed worker totals / cycle sort |
 | Space / `[` / `]` | Live/pause / previous / next retained observation |
 | Alt+Left/Right / U | Move 60 observations / historical Usage period |
-| B / R | Toggle native traffic / refresh Jobs or Hardware; Traffic R changes period |
+| B / R | Toggle native traffic / refresh Jobs or Hardware; Connections R changes period |
 | ? / Q / Ctrl+C | Help / quit / cancel with exit 130 |
 
 Q always quits. Escape closes help/details before quitting. Terminal screen and
@@ -570,7 +568,7 @@ In watch's Processes tab, `P` pins/unpins the selected individual lifetime or
 executable group and `N` toggles pinned-only mode. `watch --pinned-only` selects
 that mode on startup. Pinned rows have a `*` prefix and stay in insertion order
 before the remaining sorted rows, independent of search. `--top` bounds unpinned
-process rows; pins are additional, so every saved pin remains reachable. Jobs and Connections/Traffic use the same extra-pin rule; other tabs use a total row limit. Pins are limited to 256 across process modes and job labels; switching `G` keeps their separate lists. Jobs P/N pin exact labels in the
+process rows; pins are additional, so every saved pin remains reachable. Jobs and Connections use the same extra-pin rule; other tabs use a total row limit. Pins are limited to 256 across process modes and job labels; switching `G` keeps their separate lists. Jobs P/N pin exact labels in the
 caller's current bootstrap context, independently of process pins; they do not
 assert that a label in another context is the same job lifetime.
 
@@ -593,7 +591,7 @@ per-tab search, row count, App only and Pinned only controls, grouping, color
 choice, independent sorts, Job status/worker controls, traffic activation/period and process/group/job/connection pins. Explicit flags override saved
 values, including false boolean values and an empty search, for that invocation.
 Only controls subsequently changed through the keyboard are saved. Selection, display
-pause, endpoint/path disclosure, device selections, sensor activation and GUI settings are not persisted. Fresh preferences leave traffic disabled. A deliberate saved traffic choice is restored independently of the selected tab; `--traffic false` explicitly disables it for one invocation.
+pause, endpoint/path disclosure, device selections, sensor activation and GUI settings are not persisted. A deliberate saved traffic choice is restored independently of the selected tab; `--traffic false` explicitly disables it for one invocation.
 
 Keyboard changes save after a short debounce and are flushed after terminal
 restoration on Q/Escape, Ctrl+C (exit 130), or a rendering failure. Failed saves
@@ -1052,7 +1050,7 @@ separate gates.
 
 Watch uses WinMon's titanium header, blue selected tabs/rows, cyan key hints, green enabled indicators, gold pinned Jobs, semantic warning colors and neutral panel borders. Resource names sit in rounded panel borders; narrow terminals retain totals and native units. Help and full details scroll. Changing terminal width reveals the active sort column again. Display pause keeps collection, recording and hardware refresh running.
 
-Connections and Traffic group exact executable paths, retain unknown owners by lifetime, and support application filters, executable pins and six sorts. R selects since-start, 1, 5 or 30-minute totals on either tab. Partial periods and missing segment baselines remain explicit. Details include observed process identity/start time and optional `--include-paths`. Current native footprint, file count and nice readings are separately timestamped and never substituted into historical samples.
+Connections groups exact executable paths, retains unknown owners by lifetime, and supports application filters, executable pins and eight sorts. R selects since-start, 1, 5 or 30-minute totals. Partial periods and missing segment baselines remain explicit. Details include observed process identity/start time and optional `--include-paths`. Current native footprint, file count and nice readings are separately timestamped and never substituted into historical samples.
 
 Additional commands:
 

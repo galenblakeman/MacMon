@@ -26,7 +26,7 @@ public static partial class InteractiveWatch
             if (recording is not null) header.Append(" · " + recording.Status, recording.Failure is null ? TerminalAppearance.Accent : TerminalAppearance.Error);
             var lines = new List<IRenderable> { header };
             var tabs = new Paragraph(); var tabWidth = width / WatchState.Tabs.Length;
-            string[] shortTabs = ["Proc", "Jobs", "Conn", "Usage", "H/W", "Net"];
+            string[] shortTabs = ["Proc", "Jobs", "Conn", "Usage", "H/W"];
             foreach (var (tab, index) in WatchState.Tabs.Select((tab, i) => (tab, i)))
             {
                 var label = width < 72 ? shortTabs[index] : CliText.Translate(char.ToUpperInvariant(tab[0]) + tab[1..]);
@@ -52,13 +52,13 @@ public static partial class InteractiveWatch
             var sensorText = !monitor.Options.Sensors ? "Sensors off" : state.HistoricalSequence is not null ? $"Recorded CPU {Number(current?.Frame.Full.Resources.CpuTemperature?.Celsius)}°C · Disk {Number(current?.Frame.Full.Resources.DiskTemperatureCelsius)}°C" :
                 sensors is null ? "Sensors unavailable" : $"CPU {Number(sensors.Cpu?.Celsius)}°C · GPU {Number(sensors.Gpu?.Celsius)}°C · " +
                     (sensors.Fanless == true ? "Fanless" : $"Fan {Number(sensors.Fans.Count > 0 ? sensors.Fans.Max(f => f.Rpm) : null)} RPM");
-            var sort = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "traffic" ? state.TrafficSort : state.Tab == "jobs" ? state.JobSort : state.Tab == "connections" ? state.ConnectionSort : "fixed";
+            var sort = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "jobs" ? state.JobSort : state.Tab == "connections" ? state.ConnectionSort : "fixed";
             lines.Add(TerminalAppearance.Line($"{sensorText} · Traffic {(monitor.Options.Traffic ? "on" : "off")}", width));
             var controls = state.Tab == "hardware" ? "R refresh · Enter specification details" :
                 $"Sort {CliText.SortLabel(sort)} · Top {(state.Top == 0 ? "All" : state.Top)}" + (state.Tab == "processes" ?
                     $" · {(state.Grouped ? "grouped" : "individual")} · G group [{(state.Grouped ? "✓" : " ")}]" : "") +
-                (state.Tab is "processes" or "connections" or "usage" or "traffic" ? $" · A apps [{(state.AppsOnly ? "✓" : " ")}]" : "") +
-                (state.Tab is "processes" or "jobs" ? $" · N pins [{(state.PinnedOnly ? "✓" : " ")}]" : "") +
+                (state.Tab is "processes" or "connections" or "usage" ? $" · A apps [{(state.AppsOnly ? "✓" : " ")}]" : "") +
+                (state.Tab is "processes" or "jobs" or "connections" ? $" · N pins [{(state.PinnedOnly ? "✓" : " ")}]" : "") +
                 (state.Tab == "jobs" ? $" · S {(state.JobStatus == 0 ? "All" : state.JobStatus == 1 ? "Running" : "Not running")} · W workers [{(state.IncludeWorkers ? "✓" : " ")}]" : "");
             lines.Add(TerminalAppearance.Keys(unicode ? controls : controls.Replace("✓", "x", StringComparison.Ordinal), width));
             if (state.Editing || state.Filter.Length > 0) lines.Add(TerminalAppearance.LiteralLine(state.Editing ? CliText.Get("Search") + ": /" + state.Draft + " · [Enter] " + CliText.Get("apply") + " · [Esc] " + CliText.Get("cancel") : CliText.Get("Filter") + ": " + state.Filter, width));
@@ -73,7 +73,7 @@ public static partial class InteractiveWatch
             while (lines.Count < height - 4) lines.Add(new Text(""));
             lines.Add(TerminalAppearance.Line($"{(SettingsSaveFailed ? "Settings save failed; retrying · " : "")}{report.Rows.Count} rows · {state.Tab} · {report.Note}", width, state.PinNotice is null && !SettingsSaveFailed ? TerminalAppearance.ReportStyle(report.Note) : TerminalAppearance.Warning));
             lines.Add(TerminalAppearance.Keys(hidden ? "←/→ more columns · Enter full details · [ / ] history · Space live/pause" : "Enter details · [ / ] history · Alt+←/→ 60 samples · Space live/pause", width));
-            lines.Add(TerminalAppearance.Keys((width >= 130 ? "F1–F6 views · 1–6 sort · / search · T top · G group · P pin · ? help · Q quit" : width >= 90 ? "F1–F6 views · / search · Enter details · ? help · Q quit" : "Tab views · ? help · Q quit"), width));
+            lines.Add(TerminalAppearance.Keys((width >= 130 ? "F1–F5 views · 1–6 sort · / search · T top · G group · P pin · ? help · Q quit" : width >= 90 ? "F1–F5 views · / search · Enter details · ? help · Q quit" : "Tab views · ? help · Q quit"), width));
             return new Rows(lines.Take(height - 1));
         }
 
@@ -84,8 +84,10 @@ public static partial class InteractiveWatch
             var nameIndex = Array.FindIndex(report.Columns, column => column is "Name" or "Label" or "Specification");
             if (nameIndex < 0) nameIndex = 0;
             var others = Enumerable.Range(0, report.Columns.Length).Where(i => i != nameIndex).ToArray();
-            var slots = Math.Max(1, (width - 26) / 16);
-            var activeSort = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "traffic" ? state.TrafficSort : state.Tab == "jobs" ? state.JobSort : state.Tab == "connections" ? state.ConnectionSort : "";
+            var connections = state.Tab == "connections";
+            var cellWidth = connections && width < 128 ? 12 : 16;
+            var slots = connections ? Math.Max(1, (width - 22) / (cellWidth + 1)) : Math.Max(1, (width - 26) / 16);
+            var activeSort = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "jobs" ? state.JobSort : state.Tab == "connections" ? state.ConnectionSort : "";
             var signature = state.Tab + ":" + state.Grouped + ":" + activeSort + ":" + width;
             if (_lastColumnSort != signature)
             {
@@ -96,8 +98,8 @@ public static partial class InteractiveWatch
             var indices = new[] { nameIndex }.Concat(others.Skip(Math.Min(state.ColumnOffset, Math.Max(0, others.Length - 1))).Take(slots)).ToArray();
             hidden = indices.Length < report.Columns.Length;
             var hardware = state.Tab == "hardware";
-            var nameWidth = hardware ? Math.Min(25, width / 3) : width - 3 - (indices.Length - 1) * 17;
-            var numericWidth = hardware ? width - nameWidth - 4 : 16;
+            var nameWidth = hardware ? Math.Min(25, width / 3) : width - 3 - (indices.Length - 1) * (cellWidth + 1);
+            var numericWidth = hardware ? width - nameWidth - 4 : cellWidth;
             var heading = new Paragraph().Append("   ");
             for (var i = 0; i < indices.Length; i++)
             {
@@ -137,10 +139,10 @@ public static partial class InteractiveWatch
 
         private string DisplayHeading(string column)
         {
-            var active = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "traffic" ? state.TrafficSort : state.Tab == "jobs" ? state.JobSort : state.Tab == "connections" ? state.ConnectionSort : "";
+            var active = state.Tab == "processes" ? state.ProcessSort : state.Tab == "usage" ? state.UsageSort : state.Tab == "jobs" ? state.JobSort : state.Tab == "connections" ? state.ConnectionSort : "";
             var (label, sort) = column switch
             {
-                "PID" when state.Tab == "connections" => ("1 PID", "pid"), "Name" when state.Tab == "connections" => ("2 Name", "name"),
+                "Name" when state.Tab == "connections" => ("Name (PIDs)", "name"),
                 "Label" when state.Tab == "jobs" => ("4 Label", "name"), "Last active" => ("4 Last active", "last-active"),
                 "CPU % machine" => ("1 CPU %", "cpu"), "Resident bytes" or "Resident sum bytes" => ("2 Resident", "memory"),
                 "I/O bytes/s" or "I/O sum bytes/s" => ("3 I/O/s", "io"), "Threads" => ("4 Threads", "threads"),
@@ -155,7 +157,7 @@ public static partial class InteractiveWatch
         {
             string T(string text) => CliText.Get(text);
             return ["MacMon · " + T("CLI keyboard help"),
-                $"F1–F6 / Tab / Shift+Tab: {T("Switch views")}",
+                $"F1–F5 / Tab / Shift+Tab: {T("Switch views")}",
                 $"↑↓ PgUp/PgDn Home/End: {T("Select rows and scroll")}",
                 $"←→: {T("Reveal columns")} · Enter: {T("Open full details")} · Esc: {T("Return")}",
                 $"/: {T("Edit search")} · Enter: {T("Apply")} · Esc: {T("Cancel")}",

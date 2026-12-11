@@ -13,7 +13,7 @@ internal sealed partial class WatchState
     internal bool PinnedOnly { get; private set; }
     internal bool NoColor { get; }
     internal string? PinNotice { get; private set; }
-    internal bool IsPinned(TerminalRow row) => row.Key.StartsWith("pin:", StringComparison.Ordinal) || Tab == "jobs" && _jobPins.Contains(row.Key) || Tab is "connections" or "traffic" && row.PinIdentity is { } id && _connectionPins.Contains(id);
+    internal bool IsPinned(TerminalRow row) => row.Key.StartsWith("pin:", StringComparison.Ordinal) || Tab == "jobs" && _jobPins.Contains(row.Key) || Tab == "connections" && row.PinIdentity is { } id && _connectionPins.Contains(id);
     internal int PinCount => _pins.Count(pin => pin.Grouped == Grouped);
     internal void SetProcessSearch(IReadOnlyDictionary<string, string[]> search) => _search = search;
 
@@ -23,7 +23,7 @@ internal sealed partial class WatchState
         return new()
     {
         Top = Top, Tab = Tab, Filter = Filter, Grouped = Grouped, PinnedOnly = PinnedOnly, NoColor = NoColor,
-        ProcessSort = ProcessSort, UsageSort = UsageSort, TrafficSort = TrafficSort, Pins = _pins.ToArray(), AppsOnly = AppsOnly,
+        ProcessSort = ProcessSort, UsageSort = UsageSort, Pins = _pins.ToArray(), AppsOnly = AppsOnly,
         JobPins = _jobPins.ToArray(), ConnectionPins = _connectionPins.ToArray(), TrafficEnabled = TrafficEnabled, TrafficSeconds = TrafficSeconds, Views = new(_views), IncludeWorkers = IncludeWorkers, JobStatus = JobStatus, JobSort = JobSort, ConnectionSort = ConnectionSort
         };
     }

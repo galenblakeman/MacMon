@@ -22,7 +22,7 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
     if pid == 0:
         os.environ['TERM'] = 'xterm-256color'
         os.environ['NO_COLOR'] = '1'
-        args = [str(executable), 'watch', '--no-color', '--sensors', '--traffic']
+        args = [str(executable), 'watch', '--no-color', '--sensors']
         args += ['--settings', str(settings)] if settings is not None else ['--no-settings']
         if recording is not None:
             args += ['--record-directory', str(recording), '--checkpoint-interval', '1']
@@ -100,11 +100,11 @@ def run(executable, interrupt=False, settings=None, restore=False, recording=Non
             key(b't', 'Top All')
             key(b'\x1b[C', 'more columns')
             key(b'\x1bOR', 'Socket observations')
-            key(b'\x1bOS', 'Observed by this watch session')
-            key(b'\x1b[17~', 'Traffic · last 5 min')
+            key(b'4', 'Sort Sent')
             key(b'r', 'last 30 min')
             key(b'b', 'Traffic off')
             key(b'b', 'Traffic on')
+            key(b'\x1bOS', 'Observed by this watch session')
             key(b'\x1bOQ', "Caller's bootstrap context")
             key(b'\x1b[15~', 'Specification')
             key(b'?', 'keyboard help')

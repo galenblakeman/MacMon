@@ -36,7 +36,7 @@ public sealed class WatchTests
             runWatch: (options, _) => { observed = options; return Task.FromResult(0); });
         var good = await root.Parse(["watch", "--no-settings", "--top", "50", "--tab", "usage", "--sort", "io", "--filter", "worker", "--no-color"]).InvokeAsync();
         Assert.That(good, Is.Zero);
-        Assert.That(observed, Is.EqualTo(new WatchOptions(50, "io", "worker", "usage", true)));
+        Assert.That(observed, Is.EqualTo(new WatchOptions(50, "io", "worker", "usage", true, Monitoring: new(Traffic: true))));
         observed = null;
         var bad = await root.Parse(["watch", "--no-settings", "--tab", "hardware", "--sort", "cpu"]).InvokeAsync();
         Assert.Multiple(() => { Assert.That(bad, Is.Not.Zero); Assert.That(observed, Is.Null); });

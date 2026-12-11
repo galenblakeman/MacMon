@@ -23,10 +23,10 @@ internal static class TerminalAppearance
     internal static IRenderable Keys(string text, int width)
     {
         var translated = CliText.Translate(text);
-        var capped = Regex.Replace(translated, @"(?<![\w\[])(?:F1–F6|F[1-6]|1–6|Enter|Space|Esc|Tab|Shift\+Tab|Ctrl\+C|Alt\+←/→|PgUp/PgDn|[AGBNPQRSTWOU?/])(?=\s|:|$)", match => match.Value == "/" && translated[..match.Index].EndsWith("[ ", StringComparison.Ordinal) && translated[(match.Index + match.Length)..].StartsWith(" ]", StringComparison.Ordinal) ? match.Value : "[" + match.Value + "]");
+        var capped = Regex.Replace(translated, @"(?<![\w\[])(?:F1–F5|F[1-5]|1–6|Enter|Space|Esc|Tab|Shift\+Tab|Ctrl\+C|Alt\+←/→|PgUp/PgDn|[AGBNPQRSTWOU?/])(?=\s|:|$)", match => match.Value == "/" && translated[..match.Index].EndsWith("[ ", StringComparison.Ordinal) && translated[(match.Index + match.Length)..].StartsWith(" ]", StringComparison.Ordinal) ? match.Value : "[" + match.Value + "]");
         var value = TerminalText.Fit(capped, width);
         var result = new Paragraph(); var offset = 0;
-        foreach (Match match in Regex.Matches(value, @"\[(?:✓|x| |F1–F6|F[1-6]|1–6|Enter|Space|Esc|Tab|Shift\+Tab|Ctrl\+C|Alt\+←/→|PgUp/PgDn|[AGBNPQRSTWOU?/])\]"))
+        foreach (Match match in Regex.Matches(value, @"\[(?:✓|x| |F1–F5|F[1-5]|1–6|Enter|Space|Esc|Tab|Shift\+Tab|Ctrl\+C|Alt\+←/→|PgUp/PgDn|[AGBNPQRSTWOU?/])\]"))
         {
             result.Append(value[offset..match.Index]);
             result.Append(match.Value, match.Value is "[✓]" or "[x]" ? Live : Key);

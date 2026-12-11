@@ -228,18 +228,18 @@ public sealed class MonitoringTests
     }
 
     [Test]
-    public async Task WatchTrafficTabOptsInAndHasIndependentSort()
+    public async Task WatchConnectionsIncludesTrafficByDefaultAndCyclesAllSorts()
     {
         WatchOptions? captured = null;
         var exit = await CliCommand.Create(output: new StringWriter(), error: new StringWriter(),
             runWatch: (options, _) => { captured = options; return Task.FromResult(0); })
-            .Parse(["watch", "--no-settings", "--tab", "traffic", "--sort", "sent", "--sensors", "--disk", "disk-a"]).InvokeAsync();
+            .Parse(["watch", "--no-settings", "--tab", "connections", "--sort", "sent", "--sensors", "--disk", "disk-a"]).InvokeAsync();
         Assert.That(exit, Is.Zero);
         Assert.That(captured!.Monitoring!.Traffic, Is.True);
         Assert.That(captured.Monitoring.Sensors, Is.True);
         var state = new WatchState(captured);
         state.Handle(new('s', ConsoleKey.S, false, false, false), 10);
-        Assert.That(state.TrafficSort, Is.EqualTo("receive"));
+        Assert.That(state.ConnectionSort, Is.EqualTo("tcp"));
     }
 
     private static MacMonitor Create(Func<IFrameSource> source, TimeSpan? idleTimeout = null) => new(source,
