@@ -281,6 +281,9 @@ public sealed partial class CpuChart : Control
 
     private void DrawPanelSelection(DrawingContext context, ChartPanel panel, Rect plot)
     {
+        // A paused chart keeps its selection after its retained history expires.
+        // Without a final sample there is no time axis on which to place it.
+        if (_samples.Count == 0) return;
         if (SelectedTimestamp is { } selected)
         {
             var x = X(selected, plot);

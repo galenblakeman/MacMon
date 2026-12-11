@@ -17,6 +17,43 @@ namespace MonCore.MacOS.Tests;
 
 public sealed class ResourceChartTests
 {
+    [AvaloniaTest]
+    public void ExpiredPausedHistoryRendersWithoutClearingSelectionAndCanReturnToLive()
+    {
+        var samples = Samples();
+        foreach (var mode in Enum.GetValues<ResourceChartMode>())
+        {
+            var inspection = new HistoryInspection();
+            inspection.Select(samples[60], samples[^1]);
+            var chart = new CpuChart { Mode = mode, VisibleMetrics = 63, FocusMetric = 2,
+                SelectedTimestamp = samples[60].MonotonicTimestamp };
+            chart.Measure(new Size(720, 300));
+            chart.Arrange(new Rect(0, 0, 720, 300));
+            void Render()
+            {
+                using var context = new DrawingGroup().Open();
+                chart.Render(context);
+            }
+
+            chart.Update(inspection.ChartHistory(samples));
+            Assert.DoesNotThrow(Render, $"Selected history in {mode}");
+
+            var next = samples[^1] with { MonotonicTimestamp = samples[^1].MonotonicTimestamp + Stopwatch.Frequency,
+                Timestamp = samples[^1].Timestamp.AddSeconds(1) };
+            var expired = inspection.ChartHistory([next]);
+            Assert.That(expired, Is.Empty);
+            chart.Update(expired);
+            Assert.DoesNotThrow(Render, $"Expired paused history in {mode}");
+            Assert.That(chart.SelectedTimestamp, Is.EqualTo(samples[60].MonotonicTimestamp));
+            Assert.That(inspection.IsHistorical, Is.True);
+
+            inspection.Live();
+            chart.SelectedTimestamp = null;
+            chart.Update(inspection.ChartHistory([next]));
+            Assert.DoesNotThrow(Render, $"Return to Live in {mode}");
+        }
+    }
+
     [Test]
     public void AxisTicksMatchResourceUnitsAndWinMonNetworkPrecision()
     {
