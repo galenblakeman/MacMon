@@ -41,15 +41,7 @@ public sealed class ResourceGaugeHistory
             Valid(r.ReceiveBytesPerSecond), Valid(sample.IsGap ? null : r.DiskActivePercent, 100), Valid(r.GpuPercent, 100), Valid(sample.IsGap ? null : r.SecondaryDiskActivePercent, 100) };
         // A baseline or source change starts a new activity interval, without retaining another device's peak.
         var primaryId = ResourceCharts.LegacyDisk(r) ? r.SecondaryDiskName : r.DiskName;
-        foreach (var old in _samples)
-        {
-            if (_gpuId != r.GpuId || values[4] is null) old.Values[4] = null;
-            if (_networkId != r.NetworkId || values[2] is null) old.Values[2] = null;
-            if (_secondDiskId != r.SecondaryDiskName || values[5] is null) old.Values[5] = null;
-            if (_storageId != primaryId || values[3] is null) old.Values[3] = null;
-        }
-        _gpuId = r.GpuId;
-        _networkId = r.NetworkId; _storageId = primaryId; _secondDiskId = r.SecondaryDiskName;
+        ResetChangedSources(r, primaryId, values);
         string? Native(int metric) => metric switch
         {
             1 => r.UsedMemoryBytes is { } used ? TableUnits.Memory(used) : null,
@@ -105,4 +97,16 @@ public sealed class ResourceGaugeHistory
     public static string Rate(double? value) => TableUnits.IoRate(value);
     public static string NetworkRate(double? value) => TableUnits.IoRate(value);
     public static string LinkSpeed(long bits) => bits >= 1_000_000_000 ? $"{bits / 1e9:F1} Gbps" : $"{bits / 1e6:F1} Mbps";
+    private void ResetChangedSources(ResourceSample r, string primaryId, double?[] values)
+    {
+        foreach (var old in _samples)
+        {
+            if (_gpuId != r.GpuId || values[4] is null) old.Values[4] = null;
+            if (_networkId != r.NetworkId || values[2] is null) old.Values[2] = null;
+            if (_secondDiskId != r.SecondaryDiskName || values[5] is null) old.Values[5] = null;
+            if (_storageId != primaryId || values[3] is null) old.Values[3] = null;
+        }
+        _gpuId = r.GpuId;
+        _networkId = r.NetworkId; _storageId = primaryId; _secondDiskId = r.SecondaryDiskName;
+    }
 }

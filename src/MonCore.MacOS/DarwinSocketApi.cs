@@ -18,7 +18,7 @@ internal sealed unsafe partial class DarwinSocketApi : IMacSocketApi
         {
             var needed = ProcPidInfo(pid, 1, 0, null, 0);
             var error = Marshal.GetLastPInvokeError();
-            if (needed < 0 || needed == 0 && error != 0 || needed % DescriptorSize != 0) return new(false, []);
+            if (InvalidDescriptorLength(needed, error)) return new(false, []);
             if (needed == 0) return new(true, [], OpenFileCount: 0);
             if (needed > MaximumDescriptors * DescriptorSize) return new(false, [], true);
             var capacity = Math.Min(MaximumDescriptors * DescriptorSize, needed + 256 * DescriptorSize);
@@ -26,20 +26,15 @@ internal sealed unsafe partial class DarwinSocketApi : IMacSocketApi
             int written;
             fixed (byte* buffer = _descriptors) written = ProcPidInfo(pid, 1, 0, buffer, _descriptors.Length);
             error = Marshal.GetLastPInvokeError();
-            if (written < 0 || written == 0 && error != 0 || written % DescriptorSize != 0 || written > _descriptors.Length) return new(false, []);
+            if (InvalidDescriptorLength(written, error) || written > _descriptors.Length) return new(false, []);
             if (written == _descriptors.Length) continue; // Never publish a silently truncated descriptor list.
-            var result = new List<int>();
-            for (var offset = 0; offset < written; offset += DescriptorSize)
-                if (BinaryPrimitives.ReadUInt32LittleEndian(_descriptors.AsSpan(offset + 4)) == 2)
-                {
-                    var descriptor = BinaryPrimitives.ReadInt32LittleEndian(_descriptors.AsSpan(offset));
-                    if (descriptor < 0) return new(false, []);
-                    result.Add(descriptor);
-                }
-            return new(true, result.ToArray(), OpenFileCount: (uint)(written / DescriptorSize));
+            return DecodeDescriptors(_descriptors.AsSpan(0, written));
         }
         return new(false, [], true);
     }
+    private static bool InvalidDescriptorLength(int length, int error) =>
+        length < 0 || length == 0 && error != 0 || length % DescriptorSize != 0;
+
     public MacSocketRead ReadSocket(int pid, int descriptor)
     {
         var buffer = stackalloc byte[SocketInfoSize];
@@ -98,4 +93,16 @@ internal sealed unsafe partial class DarwinSocketApi : IMacSocketApi
     private static IPEndPoint? Peer(TransportProtocol transport, IPAddress remote, ushort port) =>
         transport == TransportProtocol.Tcp && port != 0 && !remote.Equals(IPAddress.Any) && !remote.Equals(IPAddress.IPv6Any)
             ? new(remote, port) : null;
+    private static MacDescriptorBatch DecodeDescriptors(ReadOnlySpan<byte> descriptors)
+    {
+        var result = new List<int>();
+        for (var offset = 0; offset < descriptors.Length; offset += DescriptorSize)
+            if (BinaryPrimitives.ReadUInt32LittleEndian(descriptors[(offset + 4)..]) == 2)
+            {
+                var descriptor = BinaryPrimitives.ReadInt32LittleEndian(descriptors[offset..]);
+                if (descriptor < 0) return new(false, []);
+                result.Add(descriptor);
+            }
+        return new(true, result.ToArray(), OpenFileCount: (uint)(descriptors.Length / DescriptorSize));
+    }
 }

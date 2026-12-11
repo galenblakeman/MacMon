@@ -41,19 +41,26 @@ public sealed partial class StartupView : UserControl
             catch (Exception ex) when (ex is IOException or InvalidOperationException)
             { StartupStatus.Text = UiText.Interpolate($"Copy failed: {ex.Message}"); }
         };
-        RevealStartup.Click += (_, _) =>
-        {
-            if (StartupList.SelectedItem is not StartupItem { Path: { Length: > 0 } path } || !File.Exists(path) && !Directory.Exists(path)) return;
-            try
-            {
-                var start = new ProcessStartInfo("/usr/bin/open") { UseShellExecute = false };
-                start.ArgumentList.Add("-R"); start.ArgumentList.Add(path);
-                using var process = Process.Start(start);
-            }
-            catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception)
-            { StartupStatus.Text = UiText.Get("Could not reveal this item in Finder."); }
-        };
+        RevealStartup.Click += (_, _) => RevealSelected();
     }
+    private void RevealSelected()
+    {
+        if (StartupList.SelectedItem is not StartupItem { Path: { Length: > 0 } path }) return;
+        if (!File.Exists(path) && !Directory.Exists(path)) return;
+        RevealPath(path);
+    }
+    private void RevealPath(string path)
+    {
+        try
+        {
+            var start = new ProcessStartInfo("/usr/bin/open") { UseShellExecute = false };
+            start.ArgumentList.Add("-R"); start.ArgumentList.Add(path);
+            using var process = Process.Start(start);
+        }
+        catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception)
+        { StartupStatus.Text = UiText.Get("Could not reveal this item in Finder."); }
+    }
+
     public void SetActive(bool active)
     {
         if (active && !_stopped && (_snapshot is null || DateTimeOffset.Now - _snapshot.ObservedAt > TimeSpan.FromSeconds(30))) _ = Refresh();

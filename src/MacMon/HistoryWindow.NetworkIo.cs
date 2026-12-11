@@ -24,6 +24,10 @@ public sealed partial class HistoryWindow
         var index = range == NetworkIoRange.Entire ? -1 : _workspace.Index;
         if (ReferenceEquals(_networkIoWorkspace, _workspace) && _networkIoIndex == index && _networkIoRange == (int)range && _networkIoLanguage == UiText.Language) return;
         _networkIoWorkspace = _workspace; _networkIoIndex = index; _networkIoRange = (int)range; _networkIoLanguage = UiText.Language;
+        PresentNetworkIo(range);
+    }
+    private void PresentNetworkIo(NetworkIoRange range)
+    {
         var snapshot = NetworkIoInspection.Inspect(_workspace, range);
         NetworkIoSummary.Text = UiText.Format("{0} observations · {1} without traffic · {2} gaps · {3} partial traffic frames", snapshot.Observations, snapshot.Missing, snapshot.Gaps, snapshot.Partial);
         NetworkIoInterfaces.Text = string.Join('\n', snapshot.Interfaces.Select(row => UiText.Format("Interface: {0} · Receive: {1} · Send: {2}",

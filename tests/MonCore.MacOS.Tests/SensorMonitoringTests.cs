@@ -113,7 +113,7 @@ public sealed class SensorMonitoringTests
             Dispatcher.UIThread.RunJobs();
             Assert.That(units.IsEffectivelyVisible, Is.True);
             units.SelectedIndex = 1;
-            Assert.That(window.FindControl<CpuChart>("PreviewActivity")!.Fahrenheit, Is.True);
+            Assert.That(window.FindControl<CpuChart>("PreviewChart")!.Fahrenheit, Is.True);
             Assert.That(saved, Is.Null);
             window.FindControl<Button>("SaveSettings")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();

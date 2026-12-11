@@ -44,18 +44,7 @@ public static class ApplicationMetadataReader
             { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true } };
             foreach (var argument in new[] { "-convert", "json", "-o", "-", "--", file }) process.StartInfo.ArgumentList.Add(argument);
             if (!process.Start()) return ApplicationMetadata.Unavailable;
-            try
-            {
-                var output = ReadBounded(process.StandardOutput, 262144, timeout.Token);
-                var errors = ReadBounded(process.StandardError, 8192, timeout.Token);
-                await Task.WhenAll(output, errors, process.WaitForExitAsync(timeout.Token));
-                return process.ExitCode == 0 ? Parse(await output, DateTimeOffset.UtcNow) : ApplicationMetadata.Unavailable;
-            }
-            catch (Exception ex) when (ex is OperationCanceledException or IOException)
-            {
-                try { if (!process.HasExited) process.Kill(true); } catch (InvalidOperationException) { }
-                return ApplicationMetadata.Unavailable;
-            }
+            return await ReadProcess(process, timeout.Token);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         { return ApplicationMetadata.Unavailable; }
@@ -86,5 +75,20 @@ public static class ApplicationMetadataReader
             return version is null && build is null ? ApplicationMetadata.Unavailable : new(version, build, readAt);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException) { return ApplicationMetadata.Unavailable; }
+    }
+    private static async Task<ApplicationMetadata> ReadProcess(Process process, CancellationToken token)
+    {
+        try
+        {
+            var output = ReadBounded(process.StandardOutput, 262144, token);
+            var errors = ReadBounded(process.StandardError, 8192, token);
+            await Task.WhenAll(output, errors, process.WaitForExitAsync(token));
+            return process.ExitCode == 0 ? Parse(await output, DateTimeOffset.UtcNow) : ApplicationMetadata.Unavailable;
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException)
+        {
+            try { if (!process.HasExited) process.Kill(true); } catch (InvalidOperationException) { }
+            return ApplicationMetadata.Unavailable;
+        }
     }
 }

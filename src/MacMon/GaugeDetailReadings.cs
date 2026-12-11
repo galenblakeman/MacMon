@@ -106,6 +106,11 @@ public static class GaugeDetailReadings
         if (!enabled || sample is null || sample.IsGap || snapshot is not null &&
             (!snapshot.IsFresh(System.Diagnostics.Stopwatch.GetTimestamp()) || snapshot.Status is not (MacSensorStatus.Monitoring or MacSensorStatus.Partial)))
             return unavailable;
+        return SelectFanReading(sample, snapshot, selected, automatic, unavailable);
+    }
+
+    private static ResourceDetailRow SelectFanReading(MonitorSample sample, MacSensorSnapshot? snapshot, string? selected, bool automatic, ResourceDetailRow unavailable)
+    {
         if (selected is not null)
         {
             var matches = sample.Resources.HardwareFans.Where(f => f.SensorId == selected && double.IsFinite(f.Rpm) && f.Rpm >= 0).Take(2).ToArray();
@@ -125,5 +130,4 @@ public static class GaugeDetailReadings
         }));
         return new("Fan", UiText.Format("{0:N0} RPM", fans.Max(fan => fan.Rpm))) { Help = help };
     }
-
 }

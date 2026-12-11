@@ -107,24 +107,7 @@ internal sealed class MacTrafficReader : IMacTrafficReader
             foreach (var message in DarwinTrafficProtocol.Parse(_buffer.AsSpan(0, length)))
             {
                 messages++;
-                if ((message.Flags & 8) != 0) Loss();
-                if (message.Update is { } update) Apply(update);
-                else if (message.Type == 10002)
-                {
-                    if (_sources.Remove(message.Source, out var removed) && !removed.Closing)
-                        Loss();
-                }
-                else if (pending.Contains(message.Context))
-                {
-                    if (message.Type == 1) { rejected.Add(message.Context); pending.Remove(message.Context); }
-                    else if (message.Type == 0 && (message.Flags & 2) != 0)
-                    {
-                        if (query is null) throw new InvalidDataException("Unexpected subscription continuation.");
-                        _transport.Send(query);
-                    }
-                    else if (message.Type == 0) pending.Remove(message.Context);
-                }
-                else if (message.Type == 1) Loss();
+                ProcessMessage(message, pending, rejected, query);
             }
         }
         return rejected;
@@ -295,5 +278,26 @@ internal sealed class MacTrafficReader : IMacTrafficReader
         return new(total.Owner, total.Received, total.Sent,
             measured ? total.ReceivedDelta / elapsed : null, measured ? total.SentDelta / elapsed : null,
             current, total.IntervalReceived, total.IntervalSent);
+    }
+    private void ProcessMessage(MacTrafficMessage message, HashSet<ulong> pending, HashSet<ulong> rejected, byte[]? query)
+    {
+        if ((message.Flags & 8) != 0) Loss();
+        if (message.Update is { } update) Apply(update);
+        else if (message.Type == 10002)
+        {
+            if (_sources.Remove(message.Source, out var removed) && !removed.Closing)
+                Loss();
+        }
+        else if (pending.Contains(message.Context))
+        {
+            if (message.Type == 1) { rejected.Add(message.Context); pending.Remove(message.Context); }
+            else if (message.Type == 0 && (message.Flags & 2) != 0)
+            {
+                if (query is null) throw new InvalidDataException("Unexpected subscription continuation.");
+                _transport!.Send(query);
+            }
+            else if (message.Type == 0) pending.Remove(message.Context);
+        }
+        else if (message.Type == 1) Loss();
     }
 }

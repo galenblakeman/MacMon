@@ -172,14 +172,18 @@ public sealed class MacDiskSensorReader : IMacDiskSensorReader
     }
     internal static MacDiskSensorObservation Parse(string json, MacDiskSensorTarget target, Guid generation, long now, DateTimeOffset utc)
     {
-        if (json.Length > 4096 || generation == Guid.Empty || now <= 0 || target.DeviceId is not { Length: > 0 and <= 256 } || target.DeviceId.Any(char.IsControl))
-            throw new InvalidDataException("Invalid disk sensor envelope.");
+        ValidateEnvelope(json, target, generation, now);
         var wire = JsonSerializer.Deserialize<DiskWire>(json) ?? throw new InvalidDataException("Empty disk sensor response.");
         if (target.DriverRegistryId == 0 || target.MediaRegistryId == 0 || wire.DriverId != target.DriverRegistryId || wire.MediaId != target.MediaRegistryId ||
             wire.Status is not ("Monitoring" or "Unsupported" or "AccessDenied" or "Unavailable") ||
             (wire.Status == "Monitoring" ? !ThermalHistory.IsTemperature(wire.Celsius) : wire.Celsius is not null))
             throw new InvalidDataException("Invalid disk temperature or device identity.");
         return new(target, generation, Enum.Parse<MacDiskSensorStatus>(wire.Status), wire.Celsius, now, utc);
+    }
+    private static void ValidateEnvelope(string json, MacDiskSensorTarget target, Guid generation, long now)
+    {
+        if (json.Length > 4096 || generation == Guid.Empty || now <= 0 || target.DeviceId is not { Length: > 0 and <= 256 } || target.DeviceId.Any(char.IsControl))
+            throw new InvalidDataException("Invalid disk sensor envelope.");
     }
     private sealed record DiskWire(ulong DriverId, ulong MediaId, string Status, double? Celsius);
     public void Dispose()

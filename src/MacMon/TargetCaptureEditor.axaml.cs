@@ -118,7 +118,7 @@ public sealed partial class TargetCaptureEditor : UserControl
     private void ApplyRule()
     {
         if (TargetThreshold.Value is not { } threshold || TargetDuration.Value is not { } seconds ||
-            threshold < TargetThreshold.Minimum || threshold > TargetThreshold.Maximum || seconds < 1 || seconds > 300 || seconds != decimal.Truncate(seconds))
+            !ValidThreshold(threshold, seconds))
         { Reject("Enter a valid threshold and a whole number of seconds from 1 to 300.", TargetThreshold); return; }
         var rule = new CaptureRuleSetting(SelectedMetric, _editingIndex is not { } index || _rules[index].Enabled,
             (double)threshold * (SelectedMetric is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork ? 8 : 1), (int)seconds)
@@ -133,6 +133,9 @@ public sealed partial class TargetCaptureEditor : UserControl
         if (_editingIndex is { } existing) _rules[existing] = rule; else _rules.Add(rule);
         CloseEditor();
     }
+    private bool ValidThreshold(decimal threshold, decimal seconds) =>
+        threshold >= TargetThreshold.Minimum && threshold <= TargetThreshold.Maximum &&
+        seconds >= 1 && seconds <= 300 && seconds == decimal.Truncate(seconds);
     private void Reject(string message, Control field)
     { EditorError.Text = UiText.Get(message); EditorError.IsVisible = true; field.BringIntoView(); field.Focus(); }
     private void CloseEditor()

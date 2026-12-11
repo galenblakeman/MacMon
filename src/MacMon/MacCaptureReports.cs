@@ -87,11 +87,7 @@ public static class MacCaptureReports
         text.AppendLine(UiText.Interpolate($"Memory estimate: {Number(r.MemoryPercent)}% · {r.UsedMemoryBytes?.ToString(CultureInfo.InvariantCulture) ?? "—"} bytes used"));
         text.AppendLine(UiText.Interpolate($"Network {Clean(r.NetworkName)}: receive {Number(r.ReceiveBytesPerSecond)} B/s · send {Number(r.SendBytesPerSecond)} B/s"));
         text.AppendLine(UiText.Interpolate($"Estimated disk I/O activity: primary {Number(r.DiskActivePercent)}% · second {Number(r.SecondaryDiskActivePercent)}% (overlapping operation durations; capped load estimate)"));
-        var legacyDisk = ResourceCharts.LegacyDisk(r);
-        text.AppendLine(UiText.Interpolate($"Primary disk {Clean(legacyDisk ? r.SecondaryDiskName : r.DiskName)}: read {Number(legacyDisk ? r.SecondaryDiskReadBytesPerSecond : r.DiskReadBytesPerSecond)} B/s · write {Number(legacyDisk ? r.SecondaryDiskWriteBytesPerSecond : r.DiskWriteBytesPerSecond)} B/s"));
-        if (!legacyDisk && r.SecondaryDiskName.Length > 0)
-            text.AppendLine(UiText.Interpolate($"Second disk {Clean(r.SecondaryDiskName)}: read {Number(r.SecondaryDiskReadBytesPerSecond)} B/s · write {Number(r.SecondaryDiskWriteBytesPerSecond)} B/s"));
-        if (legacyDisk) text.AppendLine(UiText.Interpolate($"Data volume {Clean(r.DiskName)}: {r.DiskFreeBytes?.ToString(CultureInfo.InvariantCulture) ?? "—"} bytes available"));
+        AppendDisks(text, r);
         foreach (var metric in new[] { 0, 4, 3, 5 })
             text.AppendLine(UiText.Get(ResourceCharts.Names[metric]) + " · " + UiText.Get("Temperature") + ": " + SensorPresentation.Temperature(SensorPresentation.Value(sample, metric)));
         if (r.CpuTemperature is { } cpu) text.AppendLine(UiText.Get(cpu.SensorName) + " · " + cpu.Source);
@@ -169,6 +165,15 @@ public static class MacCaptureReports
         foreach (var path in owned.OrderDescending(StringComparer.Ordinal).Skip(Math.Max(1, retain))) File.Delete(path);
     }
 
+    private static void AppendDisks(StringBuilder text, ResourceSample r)
+    {
+        var legacyDisk = ResourceCharts.LegacyDisk(r);
+        text.AppendLine(UiText.Interpolate($"Primary disk {Clean(legacyDisk ? r.SecondaryDiskName : r.DiskName)}: read {Number(legacyDisk ? r.SecondaryDiskReadBytesPerSecond : r.DiskReadBytesPerSecond)} B/s · write {Number(legacyDisk ? r.SecondaryDiskWriteBytesPerSecond : r.DiskWriteBytesPerSecond)} B/s"));
+        if (!legacyDisk && r.SecondaryDiskName.Length > 0)
+            text.AppendLine(UiText.Interpolate($"Second disk {Clean(r.SecondaryDiskName)}: read {Number(r.SecondaryDiskReadBytesPerSecond)} B/s · write {Number(r.SecondaryDiskWriteBytesPerSecond)} B/s"));
+        if (legacyDisk) text.AppendLine(UiText.Interpolate($"Data volume {Clean(r.DiskName)}: {r.DiskFreeBytes?.ToString(CultureInfo.InvariantCulture) ?? "—"} bytes available"));
+    }
+
     private static string Number(double? value) => value?.ToString("F1", CultureInfo.InvariantCulture) ?? "—";
     private static string Clean(string value) => value.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
 }
@@ -194,4 +199,5 @@ public sealed class CaptureReportWriter
     }
     public bool Enqueue(MacCaptureRecord record, string text) => _queue.Writer.TryWrite((record, text));
     public Task Complete() { _queue.Writer.TryComplete(); return _worker; }
+
 }

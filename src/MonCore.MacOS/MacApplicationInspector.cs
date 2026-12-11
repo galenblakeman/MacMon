@@ -24,11 +24,16 @@ public sealed class MacApplicationInspector
         var application = _applications.Read(expected.ProcessId);
         if (!Matches(expected, _processes.ReadIdentity(expected.ProcessId), _processes.ReadPath(expected.ProcessId))) return null;
         if (application is null) return new(expected.Identity, MacApplicationKind.NotTracked, DateTimeOffset.UtcNow);
+        return DescribeApplication(expected, application);
+    }
+    private static MacApplicationSnapshot? DescribeApplication(ProcessUsage expected, NativeApplicationInfo application)
+    {
         if (application.Terminated || application.ProcessId != expected.ProcessId || application.ExecutablePath != expected.ImagePath ||
             application.ActivationPolicy is < 0 or > 2) return null;
         return new(expected.Identity, application.ActivationPolicy switch
         { 0 => MacApplicationKind.Regular, 1 => MacApplicationKind.Accessory, _ => MacApplicationKind.Background }, DateTimeOffset.UtcNow);
     }
+
     internal static bool Matches(ProcessUsage expected, NativeProcessInfo? actual, string path) =>
         actual is not null && actual.ProcessId == expected.ProcessId && actual.StartMicroseconds < 1_000_000 &&
         (UInt128)actual.StartSeconds * 1_000_000 + actual.StartMicroseconds == (UInt128)expected.CreationTicks &&

@@ -119,9 +119,16 @@ public sealed partial class SettingsWindow
     private async Task ExportPaletteEntries(NamedChartPalette[] entries) => await PaletteOperation(async () =>
     {
         var file = await StorageProvider.SaveFilePickerAsync(new() { Title = UiText.Get("Export palettes"), SuggestedFileName = "MacMon-palettes.json", DefaultExtension = "json", FileTypeChoices = [PaletteFileType] });
-        if (_paletteClosed || file?.TryGetLocalPath() is not { } path) return;
-        await Task.Run(() => ChartPaletteFile.Write(path, entries)); PaletteStatus.Text = UiText.Get("Palettes exported.");
+        if (_paletteClosed) return;
+        await ExportPalettePath(file?.TryGetLocalPath(), entries);
     });
+
+    internal async Task ExportPalettePath(string? path, NamedChartPalette[] entries)
+    {
+        if (_paletteClosed || path is null) return;
+        await Task.Run(() => ChartPaletteFile.Write(path, entries));
+        PaletteStatus.Text = UiText.Get("Palettes exported.");
+    }
 
     private async Task EditPalette(NamedChartPalette? source = null, bool duplicate = false)
     {

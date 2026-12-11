@@ -43,26 +43,7 @@ public sealed class MacHistoryEventReader
     {
         var rows = new List<IncidentEvent>(); var status = IncidentEventCoverageStatus.Complete; var limited = false;
         long bytes = 0;
-        var candidates = new List<(FileInfo File, DateTime Written)>();
-        foreach (var folder in _folders)
-        {
-            token.ThrowIfCancellationRequested();
-            try
-            {
-                var entries = new DirectoryInfo(folder).EnumerateFiles("*", new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false })
-                    .Where(file => new[] { ".ips", ".crash", ".hang", ".spin" }.Contains(file.Extension, StringComparer.OrdinalIgnoreCase))
-                    .Take(4097).ToArray();
-                if (entries.Length > 4096) limited = true;
-                foreach (var file in entries.Take(4096))
-                {
-                    token.ThrowIfCancellationRequested();
-                    try { candidates.Add((file, file.LastWriteTimeUtc)); }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { status = IncidentEventCoverageStatus.Unreadable; }
-                }
-            }
-            catch (DirectoryNotFoundException) { }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { status = IncidentEventCoverageStatus.Unreadable; }
-        }
+        var candidates = ReportCandidates(token, ref status, ref limited);
         if (candidates.Count > MaximumReports) limited = true;
         foreach (var candidate in candidates.OrderByDescending(item => item.Written).Take(MaximumReports))
         {
@@ -175,5 +156,29 @@ public sealed class MacHistoryEventReader
             ? MacDiagnosticReports.Clean(Path.GetFileName(path.GetString()), 64) : "";
         return new(time, "macOS Unified log", kind.Equals("Fault", StringComparison.OrdinalIgnoreCase) || kind == "17" ? 17 : 16,
             IncidentEventLevel.Error, MacDiagnosticReports.Clean((producer.Length > 0 ? producer + " · " : "") + message, 300));
+    }
+    private List<(FileInfo File, DateTime Written)> ReportCandidates(CancellationToken token, ref IncidentEventCoverageStatus status, ref bool limited)
+    {
+        var candidates = new List<(FileInfo File, DateTime Written)>();
+        foreach (var folder in _folders)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                var entries = new DirectoryInfo(folder).EnumerateFiles("*", new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false })
+                    .Where(file => new[] { ".ips", ".crash", ".hang", ".spin" }.Contains(file.Extension, StringComparer.OrdinalIgnoreCase))
+                    .Take(4097).ToArray();
+                if (entries.Length > 4096) limited = true;
+                foreach (var file in entries.Take(4096))
+                {
+                    token.ThrowIfCancellationRequested();
+                    try { candidates.Add((file, file.LastWriteTimeUtc)); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { status = IncidentEventCoverageStatus.Unreadable; }
+                }
+            }
+            catch (DirectoryNotFoundException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { status = IncidentEventCoverageStatus.Unreadable; }
+        }
+        return candidates;
     }
 }

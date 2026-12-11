@@ -176,7 +176,7 @@ public sealed class RemainingParityTests
                 window.FindControl<ListBox>("Sections")!.SelectedIndex = SettingsSection.Appearance;
                 window.FindControl<CheckBox>("PreviewCpuFocus")!.IsChecked = true; Dispatcher.UIThread.RunJobs();
                 Assert.That(window.FindControl<CpuChart>("PreviewChart")!.Mode, Is.EqualTo(ResourceChartMode.Focus));
-                Assert.That(window.FindControl<CpuChart>("PreviewActivity")!.IsVisible, Is.False);
+                Assert.That(window.FindControl<CpuChart>("PreviewChart")!.VisibleMetrics, Is.EqualTo(1));
             }
             finally { window.Close(); }
             var chart = new CpuChart { Mode = ResourceChartMode.Focus, FocusMetric = 3, VisibleMetrics = 63 };

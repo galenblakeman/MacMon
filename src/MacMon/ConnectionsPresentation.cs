@@ -53,16 +53,7 @@ public static class ConnectionsPresentation
     {
         if (capture is null) return [];
         var frame = capture.Connections;
-        var owners = capture.Owners.GroupBy(owner => owner.Identity).ToDictionary(group => group.Key, group => group.First());
-        var entries = (frame?.Available == true ? frame.Connections : []).Where(endpoint => endpoint.Identity is { } id && owners.ContainsKey(id))
-            .Select(endpoint => (Endpoint: endpoint, Owner: owners[endpoint.Identity!.Value]));
-        var rows = entries.GroupBy(entry => Key(entry.Owner), StringComparer.Ordinal).Select(group =>
-        {
-            var members = group.Select(entry => entry.Owner).DistinctBy(owner => owner.Identity).ToArray();
-            var path = members[0].ImagePath;
-            return new ConnectionRow(group.Key, members[0], members, group.Select(entry => entry.Endpoint).ToArray(),
-                path.Length > 0 && pins.Contains(path, StringComparer.Ordinal)) { Incomplete = frame!.PartiallyAvailable };
-        }).ToDictionary(row => row.Key, StringComparer.Ordinal);
+        var rows = EndpointRows(capture, pins);
         foreach (var (key, traffic) in ConnectionTrafficPresentation.Groups(capture, history ?? [], trafficSeconds))
         {
             if (!rows.TryGetValue(key, out var row))
@@ -71,29 +62,44 @@ public static class ConnectionsPresentation
                 row = new(key, owner, traffic.Owners, [], owner.ImagePath.Length > 0 && pins.Contains(owner.ImagePath, StringComparer.Ordinal))
                 { EndpointCountsAvailable = frame?.Available == true, Incomplete = frame?.PartiallyAvailable == true };
             }
-            rows[key] = row with
-            {
-                Members = row.Members.Concat(traffic.Owners).DistinctBy(owner => owner.Identity).ToArray(),
-                TrafficIsRate = trafficSeconds == 0, TrafficIncomplete = traffic.Incomplete,
-                TrafficRetainedSeconds = traffic.RetainedSeconds,
-                ReceivedBytes = traffic.Received, SentBytes = traffic.Sent,
-                ReceiveRateValue = traffic.ReceiveRate, SendRateValue = traffic.SendRate,
-                TrafficWindowLabel = trafficSeconds switch { 1800 => "30 min bytes", 60 => "1 min bytes", 300 => "5 min bytes", 600 => "10 min bytes", _ => "Session bytes" },
-                ReceiveValue = trafficSeconds == 0 ? traffic.ReceiveRate : traffic.Received,
-                SendValue = trafficSeconds == 0 ? traffic.SendRate : traffic.Sent
-            };
+            rows[key] = WithTraffic(row, traffic, trafficSeconds);
         }
         return rows.Values.ToArray();
+    }
+    private static ConnectionRow WithTraffic(ConnectionRow row, ConnectionTrafficGroup traffic, int trafficSeconds)
+    {
+        return row with
+        {
+            Members = row.Members.Concat(traffic.Owners).DistinctBy(owner => owner.Identity).ToArray(),
+            TrafficIsRate = trafficSeconds == 0, TrafficIncomplete = traffic.Incomplete,
+            TrafficRetainedSeconds = traffic.RetainedSeconds,
+            ReceivedBytes = traffic.Received, SentBytes = traffic.Sent,
+            ReceiveRateValue = traffic.ReceiveRate, SendRateValue = traffic.SendRate,
+            TrafficWindowLabel = trafficSeconds switch { 1800 => "30 min bytes", 60 => "1 min bytes", 300 => "5 min bytes", 600 => "10 min bytes", _ => "Session bytes" },
+            ReceiveValue = trafficSeconds == 0 ? traffic.ReceiveRate : traffic.Received,
+            SendValue = trafficSeconds == 0 ? traffic.SendRate : traffic.Sent
+        };
+    }
+    private static Dictionary<string, ConnectionRow> EndpointRows(ConnectionCapture capture, IReadOnlyList<string> pins)
+    {
+        var frame = capture.Connections;
+        var owners = capture.Owners.GroupBy(owner => owner.Identity).ToDictionary(group => group.Key, group => group.First());
+        var entries = (frame?.Available == true ? frame.Connections : []).Where(endpoint => endpoint.Identity is { } id && owners.ContainsKey(id))
+            .Select(endpoint => (Endpoint: endpoint, Owner: owners[endpoint.Identity!.Value]));
+        return entries.GroupBy(entry => Key(entry.Owner), StringComparer.Ordinal).Select(group =>
+        {
+            var members = group.Select(entry => entry.Owner).DistinctBy(owner => owner.Identity).ToArray();
+            var path = members[0].ImagePath;
+            return new ConnectionRow(group.Key, members[0], members, group.Select(entry => entry.Endpoint).ToArray(),
+                path.Length > 0 && pins.Contains(path, StringComparer.Ordinal)) { Incomplete = frame!.PartiallyAvailable };
+        }).ToDictionary(row => row.Key, StringComparer.Ordinal);
     }
     public static ConnectionRow[] Rows(IReadOnlyList<ConnectionRow> all, IReadOnlyList<string> pins, string search,
         bool appsOnly, bool pinnedOnly, int sort, bool ascending, int limit)
     {
         var query = search.Trim();
         var matching = all.Where(row => (!appsOnly || TablePresentation.ApplicationBundle(row.Path) is not null) &&
-            (!pinnedOnly || row.Pinned) && (query.StartsWith("path:", StringComparison.OrdinalIgnoreCase) ? row.Path == query[5..] : query.Length == 0 || row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                row.Path.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Pids.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                row.Endpoints.Any(endpoint => endpoint.LocalEndpoint.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                    endpoint.RemoteEndpoint?.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) == true))).ToArray();
+            (!pinnedOnly || row.Pinned) && Matches(row, query)).ToArray();
         var ranked = matching.Where(row => !row.Pinned);
         double? Value(ConnectionRow row) => sort switch
         { 0 => row.EndpointCountsAvailable ? row.TcpCount : null, 1 => row.EndpointCountsAvailable ? row.UdpCount : null,
@@ -106,6 +112,13 @@ public static class ConnectionsPresentation
         return [.. matching.Where(row => row.Pinned).OrderBy(row => IndexOf(pins, row.Path)),
             .. ordered.ThenBy(row => row.Key, StringComparer.Ordinal).Take(capped == 0 ? int.MaxValue : capped)];
     }
+    private static bool Matches(ConnectionRow row, string query) =>
+        query.StartsWith("path:", StringComparison.OrdinalIgnoreCase) ? row.Path == query[5..] : query.Length == 0 ||
+        row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Path.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+        row.Pids.Contains(query, StringComparison.OrdinalIgnoreCase) || row.Endpoints.Any(endpoint =>
+            endpoint.LocalEndpoint.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            endpoint.RemoteEndpoint?.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) == true);
+
     private static int IndexOf(IReadOnlyList<string> pins, string path)
     {
         for (var i = 0; i < pins.Count; i++) if (pins[i] == path) return i;

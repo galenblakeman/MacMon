@@ -48,24 +48,8 @@ internal sealed class MacProcessReader(IMacProcessApi api, Func<IReadOnlyList<Ma
         var pids = api.EnumeratePids();
         if (pids is null) return new MacProcessBatch([], 0, false);
         var result = new List<MacProcessObservation>(pids.Length);
-        var unavailable = 0;
         var pending = new List<(NativeProcessInfo Info, string Path, long Instant)>();
-        foreach (var pid in pids.Distinct())
-        {
-            if (pid <= 0) continue;
-            var info = api.ReadInfo(pid);
-            var instant = Stopwatch.GetTimestamp();
-            if (info is null || info.ProcessId != pid || info.StartSeconds == 0 ||
-                info.StartMicroseconds >= 1_000_000 ||
-                info.StartSeconds > ((ulong)long.MaxValue - info.StartMicroseconds) / 1_000_000)
-            {
-                unavailable++;
-                continue;
-            }
-
-            var path = api.ReadPath(pid);
-            pending.Add((info, path, instant));
-        }
+        var unavailable = CollectPending(pids, pending);
 
         // All initial identities precede the registry scan; verify again afterwards to reject PID reuse.
         IReadOnlyList<MacGpuClient> clients;
@@ -101,4 +85,26 @@ internal sealed class MacProcessReader(IMacProcessApi api, Func<IReadOnlyList<Ma
     }
 
     public void Dispose() { }
+    private int CollectPending(int[] pids, List<(NativeProcessInfo Info, string Path, long Instant)> pending)
+    {
+        var unavailable = 0;
+        foreach (var pid in pids.Distinct())
+        {
+            if (pid <= 0) continue;
+            var info = api.ReadInfo(pid);
+            var instant = Stopwatch.GetTimestamp();
+            if (info is null || info.ProcessId != pid || info.StartSeconds == 0 ||
+                info.StartMicroseconds >= 1_000_000 ||
+                info.StartSeconds > ((ulong)long.MaxValue - info.StartMicroseconds) / 1_000_000)
+            {
+                unavailable++;
+                continue;
+            }
+
+            var path = api.ReadPath(pid);
+            pending.Add((info, path, instant));
+        }
+
+        return unavailable;
+    }
 }

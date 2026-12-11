@@ -154,18 +154,7 @@ public sealed partial class MainWindow
             }
         }
         finally { _restoringCharts = false; }
-        foreach (var legend in ChartLegend.Children.OfType<Control>())
-            if (legend.Tag is int metric) legend.IsVisible = (metric != 5 || SecondDiskCard.IsVisible) &&
-                (choice.Mode != ResourceChartMode.Temperatures || metric is 0 or 3 or 4 or 5);
-        Chart.VisibleMetrics = MetricSwitches.Select((toggle, i) => toggle.IsChecked == true ? 1 << i : 0).Sum() & (SecondDiskCard.IsVisible ? 63 : 31);
-        if (choice.Mode == ResourceChartMode.Temperatures) Chart.VisibleMetrics &= 57;
-        Chart.FocusMetric = ResourceCharts.Focus(Chart.VisibleMetrics, choice.Focus);
-        if (choice.Mode == ResourceChartMode.Focus && Chart.VisibleMetrics != 0)
-        {
-            _restoringCharts = true;
-            try { ChartModeBox.SelectedIndex = Array.FindIndex(AvailableChartChoices, c => c.Mode == ResourceChartMode.Focus && c.Focus == Chart.FocusMetric); }
-            finally { _restoringCharts = false; }
-        }
+        ApplyChartMetrics(choice);
         ApplyPanelVisibility();
         Chart.InvalidateVisual(); UpdateChartLabels();
     }
@@ -277,5 +266,25 @@ public sealed partial class MainWindow
         ButtonIcon.SetKind(ToggleActivityPanel, _preferences.ActivityPanelCollapsed ? "ChevronUp" : "ChevronDown");
         Avalonia.Automation.AutomationProperties.SetHelpText(ToggleChartPanel, UiText.Get(_preferences.ChartPanelCollapsed ? "Collapsed" : "Expanded"));
         Avalonia.Automation.AutomationProperties.SetHelpText(ToggleActivityPanel, UiText.Get(_preferences.ActivityPanelCollapsed ? "Collapsed" : "Expanded"));
+    }
+    private void ApplyChartMetrics(ChartChoice choice)
+    {
+        UpdateChartLegend(choice.Mode);
+        Chart.VisibleMetrics = MetricSwitches.Select((toggle, i) => toggle.IsChecked == true ? 1 << i : 0).Sum() & (SecondDiskCard.IsVisible ? 63 : 31);
+        if (choice.Mode == ResourceChartMode.Temperatures) Chart.VisibleMetrics &= 57;
+        Chart.FocusMetric = ResourceCharts.Focus(Chart.VisibleMetrics, choice.Focus);
+        if (choice.Mode == ResourceChartMode.Focus && Chart.VisibleMetrics != 0)
+        {
+            _restoringCharts = true;
+            try { ChartModeBox.SelectedIndex = Array.FindIndex(AvailableChartChoices, c => c.Mode == ResourceChartMode.Focus && c.Focus == Chart.FocusMetric); }
+            finally { _restoringCharts = false; }
+        }
+    }
+
+    private void UpdateChartLegend(ResourceChartMode mode)
+    {
+        foreach (var legend in ChartLegend.Children.OfType<Control>())
+            if (legend.Tag is int metric) legend.IsVisible = (metric != 5 || SecondDiskCard.IsVisible) &&
+                (mode != ResourceChartMode.Temperatures || metric is 0 or 3 or 4 or 5);
     }
 }

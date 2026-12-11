@@ -391,15 +391,7 @@ public sealed partial class MainWindow : Window
         }
         finally { _refreshingUsage = false; }
         UpdateUsageSelection();
-        var attribution = new UsageAttribution(_usagePeriod?.NotAttributedTicks ?? 0, _usagePeriod?.MachineBusyTicks ?? 0);
-        UnattributedCpu.Text = attribution.Cpu; UnattributedShare.Text = attribution.Share;
-        var total = _usagePeriod?.Apps.Count.ToString("N0") ?? "—";
-        var active = _usagePeriod is not null && UsageScope.SelectedIndex == 0 && !_inspection.IsHistorical
-            ? _usagePeriod.Apps.Count(app => app.Running > 0).ToString("N0") : "—";
-        UsageStatus.Text = UiText.Get("Total") + ": " + total + " · " + UiText.Get("Active") + ": " + active;
-        if (_usagePeriod is { } visiblePeriod)
-            UsageCoverage.Text += " · " + UiText.Format("{0:g} – {1:g}", visiblePeriod.Since.ToLocalTime(), visiblePeriod.Latest.ToLocalTime());
-        ToolTip.SetTip(UsageStatus, UsageCoverage.Text + "\n" + UiText.Get("Includes exited apps. Busy share uses observed machine CPU time. Missing intervals are excluded; disk I/O excludes network. Historical periods show lifetime observations without live running counts."));
+        UpdateUsageStatus();
     }
 
     private void ObserveCaptures(MonitorSample sample)
@@ -770,17 +762,7 @@ public sealed partial class MainWindow : Window
         _session.Recorded -= Update;
         try { foreach (var entry in restored.Entries) _session.Record(entry.Sample); }
         finally { _session.Recorded += Update; }
-        if ((restart is null ? ordinaryFiles.Investigation : restart.Investigation) is { } investigation && _bootId is not null)
-            _session.RestoreInvestigation(investigation.Rebase(restored.Entries.Where(entry => entry.BootId == _bootId)
-                .Select(entry => entry.Sample).ToArray(), restored.RebasedKeys));
-        if (restart is not null) _session.Usage.Restore(restart.Usage);
-        if (restored.Entries.LastOrDefault() is { } latest)
-        {
-            _inspection.Select(latest.Sample);
-            _operationStatus = restart is null ? UiText.Interpolate($"Restored {restored.Entries.Count} history samples; session Usage starts fresh.")
-                : UiText.Get("Restored history and session usage after updating.");
-        }
-        if (restored.Error is not null) _operationStatus = restored.Error;
+        RestoreInvestigation(restart, ordinaryFiles, restored);
         _captures.AddRange(reports.Select(record => record with { Peak = restored.ResolvePeak(record.Peak) }));
         RefreshCaptures();
         Update();
@@ -836,35 +818,7 @@ public sealed partial class MainWindow : Window
         await _reportWriter.Complete();
         if (_termination is not null) await _termination;
         if (_settingsSave is not null) await _settingsSave;
-        if (MacUpdater.RestartRequested)
-        {
-            var updateHistory = _historyOrigins.Snapshot(_session.History.Samples);
-            var usage = _session.Usage.Export();
-            var updateInvestigation = _session.CaptureInvestigation();
-            try { await Task.Run(() => MacUpdateRestart.Save(_updateRestartPath, _bootId, DateTimeOffset.UtcNow, updateHistory, usage, updateInvestigation)); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Update session could not be saved", ex.Message).ShowDialog<bool>(this); }
-        }
-        if (_preferencesWritable)
-        {
-            var snapshot = PreferencesSnapshot().Normalized(_bootId);
-            var history = _historyOrigins.Snapshot(_session.History.Samples);
-            var investigation = _session.CaptureInvestigation();
-            try
-            {
-                await Task.Run(() =>
-                {
-                    if (_historyWritable)
-                    {
-                        if (snapshot.KeepHistory) MacHistoryFiles.Save(_historyPath, history, investigation);
-                        else MacHistoryFiles.Delete(_historyPath);
-                    }
-                    MacPreferenceStore.Save(_preferencesPath, snapshot);
-                });
-            }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-            { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Preferences or history could not be saved", UiText.Interpolate($"{ex.Message}\nThe app will close without saving these settings.")).ShowDialog<bool>(this); }
-        }
+        await SaveBeforeShutdown();
         _shutdown.Dispose();
         _shutdownComplete = true;
         MacUpdater.CompleteShutdown();
@@ -908,5 +862,65 @@ public sealed partial class MainWindow : Window
         if (error is not null) { LocalDiagnostics.Current?.Write(DiagnosticEvent.CaptureFailed); _operationStatus = UiText.Interpolate($"Capture report failed: {error}"); }
         else if (_captureOptions.Notify && !_closing) MacDesktopIntegration.Notify(UiText.Get("Automatic capture saved"), record.Label);
         RefreshCaptures();
+    }
+    private void UpdateUsageStatus()
+    {
+        var attribution = new UsageAttribution(_usagePeriod?.NotAttributedTicks ?? 0, _usagePeriod?.MachineBusyTicks ?? 0);
+        UnattributedCpu.Text = attribution.Cpu; UnattributedShare.Text = attribution.Share;
+        var total = _usagePeriod?.Apps.Count.ToString("N0") ?? "—";
+        var active = _usagePeriod is not null && UsageScope.SelectedIndex == 0 && !_inspection.IsHistorical
+            ? _usagePeriod.Apps.Count(app => app.Running > 0).ToString("N0") : "—";
+        UsageStatus.Text = UiText.Get("Total") + ": " + total + " · " + UiText.Get("Active") + ": " + active;
+        if (_usagePeriod is { } visiblePeriod)
+            UsageCoverage.Text += " · " + UiText.Format("{0:g} – {1:g}", visiblePeriod.Since.ToLocalTime(), visiblePeriod.Latest.ToLocalTime());
+        ToolTip.SetTip(UsageStatus, UsageCoverage.Text + "\n" + UiText.Get("Includes exited apps. Busy share uses observed machine CPU time. Missing intervals are excluded; disk I/O excludes network. Historical periods show lifetime observations without live running counts."));
+    }
+
+    private void RestoreInvestigation(UpdateRestartResult? restart, MacHistoryFilesResult ordinaryFiles, HistoryLoadResult restored)
+    {
+        if ((restart is null ? ordinaryFiles.Investigation : restart.Investigation) is { } investigation && _bootId is not null)
+            _session.RestoreInvestigation(investigation.Rebase(restored.Entries.Where(entry => entry.BootId == _bootId)
+                .Select(entry => entry.Sample).ToArray(), restored.RebasedKeys));
+        if (restart is not null) _session.Usage.Restore(restart.Usage);
+        if (restored.Entries.LastOrDefault() is { } latest)
+        {
+            _inspection.Select(latest.Sample);
+            _operationStatus = restart is null ? UiText.Interpolate($"Restored {restored.Entries.Count} history samples; session Usage starts fresh.")
+                : UiText.Get("Restored history and session usage after updating.");
+        }
+        if (restored.Error is not null) _operationStatus = restored.Error;
+    }
+
+    private async Task SaveBeforeShutdown()
+    {
+        if (MacUpdater.RestartRequested)
+        {
+            var updateHistory = _historyOrigins.Snapshot(_session.History.Samples);
+            var usage = _session.Usage.Export();
+            var updateInvestigation = _session.CaptureInvestigation();
+            try { await Task.Run(() => MacUpdateRestart.Save(_updateRestartPath, _bootId, DateTimeOffset.UtcNow, updateHistory, usage, updateInvestigation)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Update session could not be saved", ex.Message).ShowDialog<bool>(this); }
+        }
+        if (_preferencesWritable)
+        {
+            var snapshot = PreferencesSnapshot().Normalized(_bootId);
+            var history = _historyOrigins.Snapshot(_session.History.Samples);
+            var investigation = _session.CaptureInvestigation();
+            try
+            {
+                await Task.Run(() =>
+                {
+                    if (_historyWritable)
+                    {
+                        if (snapshot.KeepHistory) MacHistoryFiles.Save(_historyPath, history, investigation);
+                        else MacHistoryFiles.Delete(_historyPath);
+                    }
+                    MacPreferenceStore.Save(_preferencesPath, snapshot);
+                });
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            { LocalDiagnostics.Current?.Write(DiagnosticEvent.SaveFailed, ex); await new ProcessDialog("Preferences or history could not be saved", UiText.Interpolate($"{ex.Message}\nThe app will close without saving these settings.")).ShowDialog<bool>(this); }
+        }
     }
 }

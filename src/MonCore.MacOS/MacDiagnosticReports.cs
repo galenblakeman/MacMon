@@ -65,10 +65,15 @@ public static class MacDiagnosticReports
         try
         {
             var value = JsonSerializer.Deserialize<MacCrashSummary>(item.Message);
-            return value is { Schema: 1, App.Length: > 0 and <= 64, Version.Length: <= 24, Reason.Length: <= 80, Id.Length: <= 36 } &&
-                value.Kind is "Crash" or "Hang" or "Diagnostic" ? value : null;
+            return ValidSummary(value) ? value : null;
         }
         catch (JsonException) { return null; }
+    }
+
+    private static bool ValidSummary(MacCrashSummary? value)
+    {
+        return value is { Schema: 1, App.Length: > 0 and <= 64, Version.Length: <= 24, Reason.Length: <= 80, Id.Length: <= 36 } &&
+            value.Kind is "Crash" or "Hang" or "Diagnostic";
     }
 
     private static IncidentEvent? ParseIps(string content)

@@ -83,15 +83,7 @@ internal static class ChartPaletteFile
         var document = JsonSerializer.Deserialize<Document>(json, Options);
         if (document?.Format != Format || document.Version != 1 || document.Palettes is not { Length: > 0 and <= NamedChartPalette.MaximumPalettes } entries ||
             existing.Count + entries.Length > NamedChartPalette.MaximumPalettes) throw new InvalidDataException(UiText.Get("Invalid or unsupported palette file."));
-        var names = existing.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var result = new List<NamedChartPalette>();
-        foreach (var entry in entries)
-        {
-            if (NamedChartPalette.NormalizeName(entry?.Name) is not { } name || entry?.Colors?.Normalize() is not { } colors)
-                throw new InvalidDataException(UiText.Get("Invalid palette name or color."));
-            result.Add(new(Guid.NewGuid(), NamedChartPalette.UniqueName(name, names), colors));
-        }
-        return result.ToArray();
+        return ReadEntries(entries, existing);
     }
     internal static void Write(string path, IReadOnlyList<NamedChartPalette> entries)
     {
@@ -108,5 +100,17 @@ internal static class ChartPaletteFile
             File.Move(temporary, path, true);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+    private static NamedChartPalette[] ReadEntries(Entry?[] entries, IReadOnlyList<NamedChartPalette> existing)
+    {
+        var names = existing.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var result = new List<NamedChartPalette>();
+        foreach (var entry in entries)
+        {
+            if (NamedChartPalette.NormalizeName(entry?.Name) is not { } name || entry?.Colors?.Normalize() is not { } colors)
+                throw new InvalidDataException(UiText.Get("Invalid palette name or color."));
+            result.Add(new(Guid.NewGuid(), NamedChartPalette.UniqueName(name, names), colors));
+        }
+        return result.ToArray();
     }
 }

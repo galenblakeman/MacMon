@@ -26,16 +26,7 @@ public sealed class MacProcessSuspensions
     public string? Suspend(ProcessUsage process)
     {
         if (!Eligible(process) || Owns(process) || Count >= 32) return "This process cannot be suspended.";
-        // Never stop this monitor's ancestors, which can own its terminal or launch environment.
-        var parent = _api.SelfPid;
-        var visited = new HashSet<int>();
-        while (parent > 1 && visited.Count < 64 && visited.Add(parent))
-        {
-            if (parent == process.ProcessId) return "This process cannot be suspended.";
-            var ancestor = _api.ReadTarget(parent);
-            if (ancestor?.Info.ProcessId != parent) break;
-            parent = ancestor.Info.ParentProcessId;
-        }
+        if (IsAncestor(process.ProcessId)) return "This process cannot be suspended.";
         var target = new MacProcessActions(_api).Prepare(process);
         var snapshot = _api.ReadTarget(process.ProcessId);
         if (target is null || snapshot is null || snapshot.Info.Status is not (2 or 3) ||
@@ -73,4 +64,18 @@ public sealed class MacProcessSuspensions
     private static bool SameLifetime(ProcessUsage selected, MacActionSnapshot current) =>
         current.Info.ProcessId == selected.ProcessId && selected.LifetimeDomain == ProcessLifetimeDomain.UnixMicroseconds &&
         (UInt128)current.Info.StartSeconds * 1000000 + current.Info.StartMicroseconds == (UInt128)selected.CreationTicks;
+    private bool IsAncestor(int pid)
+    {
+        // Never stop this monitor's ancestors, which can own its terminal or launch environment.
+        var parent = _api.SelfPid;
+        var visited = new HashSet<int>();
+        while (parent > 1 && visited.Count < 64 && visited.Add(parent))
+        {
+            if (parent == pid) return true;
+            var ancestor = _api.ReadTarget(parent);
+            if (ancestor?.Info.ProcessId != parent) break;
+            parent = ancestor.Info.ParentProcessId;
+        }
+        return false;
+    }
 }

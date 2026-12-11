@@ -75,6 +75,13 @@ public sealed class DiagnosticLog : IDisposable
     {
         if (!Available || Volatile.Read(ref _disposed) != 0 || !Enum.IsDefined(kind)) return;
         var error = exception is null ? null : Error.Of(exception);
+        if (RepeatCount(kind, error) is not { } repeats) return;
+        _queue.Writer.TryWrite(new(DateTimeOffset.UtcNow, _session, kind, error, repeats, null, kind == DiagnosticEvent.Started ? new(
+            typeof(DiagnosticLog).Assembly.GetName().Version?.ToString() ?? "0", Environment.Version.ToString(),
+            Environment.OSVersion.Version.ToString(), System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture) : null));
+    }
+    private long? RepeatCount(DiagnosticEvent kind, Error? error)
+    {
         long repeats = 0;
         if (kind is DiagnosticEvent.TraceError or DiagnosticEvent.TraceWarning or DiagnosticEvent.SamplingUnavailable or DiagnosticEvent.SaveFailed or DiagnosticEvent.CaptureFailed)
         {
@@ -84,16 +91,14 @@ public sealed class DiagnosticLog : IDisposable
                 if (_repeats.TryGetValue(key, out var previous))
                 {
                     if (Stopwatch.GetElapsedTime(previous.At, now).TotalMinutes < 1)
-                    { _repeats[key] = (previous.At, previous.Repeats + 1); return; }
+                    { _repeats[key] = (previous.At, previous.Repeats + 1); return null; }
                     repeats = previous.Repeats;
                 }
                 if (_repeats.Count >= 128 && !_repeats.ContainsKey(key)) _repeats.Remove(_repeats.Keys.First());
                 _repeats[key] = (now, 0);
             }
         }
-        _queue.Writer.TryWrite(new(DateTimeOffset.UtcNow, _session, kind, error, repeats, null, kind == DiagnosticEvent.Started ? new(
-            typeof(DiagnosticLog).Assembly.GetName().Version?.ToString() ?? "0", Environment.Version.ToString(),
-            Environment.OSVersion.Version.ToString(), System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture) : null));
+        return repeats;
     }
     private async Task WriteLoop()
     {

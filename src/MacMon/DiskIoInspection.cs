@@ -15,14 +15,7 @@ internal static class DiskIoInspection
     internal static DiskIoSnapshot Inspect(IReadOnlyList<MonitorSample> samples, int selectedIndex, DiskIoRange range)
     {
         if (samples.Count == 0) return new(null, null, 0, 0, 0, 0, [], []);
-        selectedIndex = Math.Clamp(selectedIndex, 0, samples.Count - 1);
-        var selected = ProcessRanking.Moment(samples[selectedIndex]);
-        var first = range == DiskIoRange.Selected ? selectedIndex : 0;
-        var last = range == DiskIoRange.Selected ? selectedIndex : samples.Count - 1;
-        var lower = range == DiskIoRange.AroundSelection ? selected - 15 : double.NegativeInfinity;
-        var upper = range == DiskIoRange.AroundSelection ? selected + 15 : double.PositiveInfinity;
-        var observations = Enumerable.Range(first, last - first + 1).Where(index =>
-            ProcessRanking.Moment(samples[index]) >= lower && ProcessRanking.Moment(samples[index]) <= upper).ToArray();
+        var (observations, lower) = ObservationIndexes(samples, selectedIndex, range);
         var processes = new Dictionary<(ProcessLifetimeIdentity, string), List<(ProcessUsage Process, double Seconds, double? Rate)>>();
         var devices = new Dictionary<(string Role, string Name), List<(double? Read, double? Write)>>();
         foreach (var index in observations)
@@ -84,5 +77,17 @@ internal static class DiskIoInspection
             if (previous.IsGap || elapsed is <= 0 or > 2.5) return 0;
         }
         return sample.IntervalSeconds;
+    }
+    private static (int[] Indexes, double Lower) ObservationIndexes(IReadOnlyList<MonitorSample> samples, int selectedIndex, DiskIoRange range)
+    {
+        selectedIndex = Math.Clamp(selectedIndex, 0, samples.Count - 1);
+        var selected = ProcessRanking.Moment(samples[selectedIndex]);
+        var first = range == DiskIoRange.Selected ? selectedIndex : 0;
+        var last = range == DiskIoRange.Selected ? selectedIndex : samples.Count - 1;
+        var lower = range == DiskIoRange.AroundSelection ? selected - 15 : double.NegativeInfinity;
+        var upper = range == DiskIoRange.AroundSelection ? selected + 15 : double.PositiveInfinity;
+        var observations = Enumerable.Range(first, last - first + 1).Where(index =>
+            ProcessRanking.Moment(samples[index]) >= lower && ProcessRanking.Moment(samples[index]) <= upper).ToArray();
+        return (observations, lower);
     }
 }

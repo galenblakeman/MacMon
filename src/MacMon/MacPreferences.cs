@@ -249,16 +249,7 @@ public static class MacPreferenceStore
             var json = File.ReadAllText(path);
             var settings = JsonSerializer.Deserialize<MacPreferences>(json) ?? throw new JsonException("Empty settings.");
             using var document = JsonDocument.Parse(json);
-            if (!document.RootElement.TryGetProperty(nameof(MacPreferences.TabOrderVersion), out _))
-                settings = settings with
-                {
-                    DataTab = settings.DataTab switch { 1 => 2, 2 => 1, _ => settings.DataTab },
-                    DashboardRatio = settings.DashboardRatio == 2 ? 1.15 : settings.DashboardRatio
-                };
-            if (!document.RootElement.TryGetProperty(nameof(MacPreferences.TabOrderVersion), out var tabOrder) || tabOrder.GetInt32() < 2)
-                settings = settings with { DataTab = settings.DataTab switch { 2 => 3, 3 => 2, _ => settings.DataTab }, TabOrderVersion = 2 };
-            if (!document.RootElement.TryGetProperty(nameof(MacPreferences.RetentionSeconds), out _))
-                settings = settings with { RetentionSeconds = settings.HistoryRange switch { 1 => 600, 2 => 1800, 3 => 3600, _ => 120 } };
+            settings = Migrate(settings, document.RootElement);
             if (settings.Version != 1) return new(new MacPreferences().Normalized(bootId), "Settings use an unsupported version; the original file will be preserved.", false);
             return new(settings.Normalized(bootId), DefaultPrimaryDisk: !document.RootElement.TryGetProperty(nameof(MacPreferences.PrimaryDiskId), out _));
         }
@@ -283,6 +274,20 @@ public static class MacPreferenceStore
             File.Move(temporary, path, true);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+    private static MacPreferences Migrate(MacPreferences settings, JsonElement root)
+    {
+        if (!root.TryGetProperty(nameof(MacPreferences.TabOrderVersion), out _))
+            settings = settings with
+            {
+                DataTab = settings.DataTab switch { 1 => 2, 2 => 1, _ => settings.DataTab },
+                DashboardRatio = settings.DashboardRatio == 2 ? 1.15 : settings.DashboardRatio
+            };
+        if (!root.TryGetProperty(nameof(MacPreferences.TabOrderVersion), out var tabOrder) || tabOrder.GetInt32() < 2)
+            settings = settings with { DataTab = settings.DataTab switch { 2 => 3, 3 => 2, _ => settings.DataTab }, TabOrderVersion = 2 };
+        if (!root.TryGetProperty(nameof(MacPreferences.RetentionSeconds), out _))
+            settings = settings with { RetentionSeconds = settings.HistoryRange switch { 1 => 600, 2 => 1800, 3 => 3600, _ => 120 } };
+        return settings;
     }
 }
 

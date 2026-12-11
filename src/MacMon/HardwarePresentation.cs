@@ -53,7 +53,12 @@ public static class HardwarePresentation
 
     private static string? Vendor(string? vendor) => vendor switch { "sppci_vendor_Apple" => "Apple", _ => vendor?.StartsWith("sppci_vendor_", StringComparison.Ordinal) == true ? vendor[13..] : vendor };
     private static string? Bus(string? bus) => bus switch { "spdisplays_builtin" => UiText.Get("Built-in"), "spdisplays_pcie" => "PCIe", _ => bus?.StartsWith("spdisplays_", StringComparison.Ordinal) == true ? null : bus };
-    private static string NetworkType(string type) => UiText.Get(type switch { "Wireless80211" => "Wi-Fi", "Ethernet" or "GigabitEthernet" or "FastEthernetFx" or "FastEthernetT" => "Ethernet", "Loopback" => "Loopback", "Tunnel" => "Tunnel", _ => type });
+    private static readonly IReadOnlyDictionary<string, string> NetworkTypes = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Wireless80211"] = "Wi-Fi", ["Ethernet"] = "Ethernet", ["GigabitEthernet"] = "Ethernet",
+        ["FastEthernetFx"] = "Ethernet", ["FastEthernetT"] = "Ethernet", ["Loopback"] = "Loopback", ["Tunnel"] = "Tunnel"
+    };
+    private static string NetworkType(string type) => UiText.Get(NetworkTypes.GetValueOrDefault(type, type));
 
     public static string Report(string product, HardwareInfoSnapshot snapshot) => product + "\n" +
         UiText.Format("Observed: {0}", snapshot.ObservedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.CurrentCulture)) +

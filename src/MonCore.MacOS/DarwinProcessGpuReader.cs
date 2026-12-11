@@ -60,17 +60,20 @@ internal static class DarwinProcessGpuReader
             if (!before.TryGetValue(client.RegistryId, out var prior) || prior.ProcessId != client.ProcessId ||
                 prior.Layout != client.Layout || prior.Nanoseconds.Count != client.Nanoseconds.Count ||
                 client.Nanoseconds.Count == 0) continue;
-            double clientDelta = 0;
-            var valid = true;
-            for (var i = 0; i < client.Nanoseconds.Count; i++)
-            {
-                if (client.Nanoseconds[i] < prior.Nanoseconds[i]) { valid = false; break; }
-                clientDelta += client.Nanoseconds[i] - prior.Nanoseconds[i];
-            }
-            if (!valid) continue;
+            if (ClientDelta(prior, client) is not { } clientDelta) continue;
             available = true; delta += clientDelta;
         }
         // Concurrent work can exceed 100%; this is observed GPU time, not device utilization.
         return available ? delta / (seconds * 1_000_000_000d) * 100 : null;
+    }
+    private static double? ClientDelta(MacGpuClient prior, MacGpuClient client)
+    {
+        double delta = 0;
+        for (var i = 0; i < client.Nanoseconds.Count; i++)
+        {
+            if (client.Nanoseconds[i] < prior.Nanoseconds[i]) return null;
+            delta += client.Nanoseconds[i] - prior.Nanoseconds[i];
+        }
+        return delta;
     }
 }

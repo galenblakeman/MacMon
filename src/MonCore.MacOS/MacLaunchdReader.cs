@@ -100,16 +100,17 @@ public sealed partial class MacLaunchdReader
                 !int.TryParse(columns[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var status) ||
                 !labels.Add(columns[2]) || jobs.Count >= 20_000)
                 throw new InvalidDataException("Unsupported or incomplete launchctl job rows.");
-            int? pid = null;
-            if (columns[0] != "-")
-            {
-                if (!int.TryParse(columns[0], NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) || parsed <= 0)
-                    throw new InvalidDataException("Invalid launchctl job PID.");
-                pid = parsed;
-            }
+            var pid = ParsePid(columns[0]);
             jobs.Add(new(new(context, columns[2]), pid, status));
         }
         return jobs;
+    }
+    private static int? ParsePid(string value)
+    {
+        if (value == "-") return null;
+        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) || pid <= 0)
+            throw new InvalidDataException("Invalid launchctl job PID.");
+        return pid;
     }
 }
 

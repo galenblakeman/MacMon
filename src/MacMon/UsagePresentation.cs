@@ -76,7 +76,16 @@ public static class UsagePresentation
         var matching = snapshot.Where(app => (!appsOnly || TablePresentation.ApplicationBundle(app.ImagePath) is not null) &&
             (search.Trim().StartsWith("path:", StringComparison.OrdinalIgnoreCase) ? app.ImagePath == search.Trim()[5..] :
                 app.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || app.ImagePath.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
-        var comparer = Comparer<AppUsage>.Create((a, b) =>
+        var comparer = SortComparer(sort, ascending);
+        var apps = matching.OrderBy(app => sort == UsageSort.LastActive && app.LastActive is null ||
+                sort == UsageSort.Gpu && GpuTime(app) is null)
+            .ThenBy(app => app, comparer).ThenBy(app => app.Key, StringComparer.Ordinal);
+        var maximum = TablePresentation.NormalizeLimit(limit);
+        return (maximum == 0 ? apps.AsEnumerable() : apps.Take(maximum)).Select(app => new UsageRow(app, machine) { LatestObservation = latest, Archived = archived, TotalObservedGpuSeconds = totalGpu }).ToArray();
+    }
+    private static Comparer<AppUsage> SortComparer(UsageSort sort, bool ascending)
+    {
+        return Comparer<AppUsage>.Create((a, b) =>
         {
             var compare = sort switch
             {
@@ -89,10 +98,5 @@ public static class UsagePresentation
             };
             return ascending ? compare : -compare;
         });
-        var apps = matching.OrderBy(app => sort == UsageSort.LastActive && app.LastActive is null ||
-                sort == UsageSort.Gpu && GpuTime(app) is null)
-            .ThenBy(app => app, comparer).ThenBy(app => app.Key, StringComparer.Ordinal);
-        var maximum = TablePresentation.NormalizeLimit(limit);
-        return (maximum == 0 ? apps.AsEnumerable() : apps.Take(maximum)).Select(app => new UsageRow(app, machine) { LatestObservation = latest, Archived = archived, TotalObservedGpuSeconds = totalGpu }).ToArray();
     }
 }

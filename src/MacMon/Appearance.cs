@@ -158,21 +158,31 @@ public static class Appearance
         resources["TemperatureStroke"] = new SolidColorBrush(temperature);
         var strokes = Colors(palette, dark, false, theme, custom).All;
         var labels = Colors(palette, dark, true, theme, custom).All;
-        var finish = theme is null ? null : WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
-        resources["MacAccentBrush"] = new SolidColorBrush(Color.Parse(finish?.UiAccent ?? (dark ? (custom is null ? labels[0] : Colors("Classic", true, true).Cpu).ToString() : "#1469B5")));
-        resources["MacButtonSelectedBrush"] = new SolidColorBrush(Color.Parse(finish?.Selected ?? (dark ? "#20262D" : "#1469B5")));
-        resources["MacButtonSelectedTextBrush"] = new SolidColorBrush(Color.Parse(finish?.SelectedText ?? (dark ? "#EDF2F6" : "#FFFFFF")));
-        var segment = Color.Parse(finish?.SegmentSelected ?? (dark ? "#3D4855" : "#1469B5"));
-        var chipText = Color.Parse(finish is null ? (dark ? "#EDF2F6" : "#FFFFFF")
-            : finish.ChipSelectedText ?? (finish.Light ? finish.Text : finish.SelectedText!));
-        resources["MacSegmentSelectedBrush"] = new SolidColorBrush(segment);
-        resources["MacChipSelectedTextBrush"] = new SolidColorBrush(chipText);
+        SetControlPaletteResources(resources, labels, dark, theme, custom);
         var names = new[] { "Cpu", "Memory", "Network", "Storage", "Gpu", "SecondDisk" };
         for (var i = 0; i < names.Length; i++)
         {
             resources[names[i] + "Stroke"] = new SolidColorBrush(strokes[i]);
             resources[names[i] + "Text"] = new SolidColorBrush(labels[i]);
         }
+    }
+    private static void SetControlPaletteResources(IResourceDictionary resources, Color[] labels, bool dark, string? theme, CustomChartPalette? custom)
+    {
+        var finish = theme is null ? null : WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
+        resources["MacAccentBrush"] = new SolidColorBrush(Color.Parse(finish?.UiAccent ?? (dark ? (custom is null ? labels[0] : Colors("Classic", true, true).Cpu).ToString() : "#1469B5")));
+        resources["MacButtonSelectedBrush"] = new SolidColorBrush(Color.Parse(finish?.Selected ?? (dark ? "#20262D" : "#1469B5")));
+        resources["MacButtonSelectedTextBrush"] = new SolidColorBrush(Color.Parse(finish?.SelectedText ?? (dark ? "#EDF2F6" : "#FFFFFF")));
+        SetSegmentPaletteResources(resources, dark, theme);
+    }
+
+    private static void SetSegmentPaletteResources(IResourceDictionary resources, bool dark, string? theme)
+    {
+        var finish = theme is null ? null : WinMonAppearanceCatalog.Finishes.GetValueOrDefault(theme);
+        var segment = Color.Parse(finish?.SegmentSelected ?? (dark ? "#3D4855" : "#1469B5"));
+        var chipText = Color.Parse(finish is null ? (dark ? "#EDF2F6" : "#FFFFFF")
+            : finish.ChipSelectedText ?? (finish.Light ? finish.Text : finish.SelectedText!));
+        resources["MacSegmentSelectedBrush"] = new SolidColorBrush(segment);
+        resources["MacChipSelectedTextBrush"] = new SolidColorBrush(chipText);
     }
 }
 

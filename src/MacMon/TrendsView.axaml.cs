@@ -46,11 +46,7 @@ public sealed partial class TrendsView : UserControl
             if (supplement.Length > 0) TrendSelection.Text += "\n" + supplement;
         }
         else TrendSelection.Text = UiText.Get("No retained observations");
-        TrendProbeDetails.IsVisible = SelectedMetric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send && Selection is not null;
-        TrendProbeSummary.Text = TrendProbeDetails.IsVisible && Selection is { } probeBucket
-            ? probeBucket.NetworkProbes is { Length: > 0 } ? NetworkInvestigation.Minute(probeBucket) : UiText.Get("No probes recorded for this minute.") : "";
-        if (TrendProbeDetails.IsVisible && Selection?.NetworkProbes?.Any(probe => probe.Timeouts > 0) == true)
-            TrendProbeSummary.Text += "\n" + UiText.Get("Timed out; ICMP may be filtered");
+        PresentMinuteProbes();
         SelectionChanged?.Invoke();
     }
     private static string BreakLabel(ResourceTrendBreak reason) => reason switch
@@ -193,4 +189,12 @@ public sealed partial class TrendsView : UserControl
     private static bool CanCopyTrends(ResourceTrendBucket[] buckets, ResourceTrendMetric metric, ResourceTrendMetric[] series) =>
         buckets.Any(bucket => series.Any(bucket.Values.ContainsKey)) ||
         metric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send && buckets.Any(bucket => bucket.NetworkProbes is { Length: > 0 });
+    private void PresentMinuteProbes()
+    {
+        TrendProbeDetails.IsVisible = SelectedMetric is ResourceTrendMetric.Receive or ResourceTrendMetric.Send && Selection is not null;
+        TrendProbeSummary.Text = TrendProbeDetails.IsVisible && Selection is { } probeBucket
+            ? probeBucket.NetworkProbes is { Length: > 0 } ? NetworkInvestigation.Minute(probeBucket) : UiText.Get("No probes recorded for this minute.") : "";
+        if (TrendProbeDetails.IsVisible && Selection?.NetworkProbes?.Any(probe => probe.Timeouts > 0) == true)
+            TrendProbeSummary.Text += "\n" + UiText.Get("Timed out; ICMP may be filtered");
+    }
 }

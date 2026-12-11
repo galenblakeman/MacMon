@@ -39,7 +39,16 @@ public sealed partial class LaunchdView
             if (_stopped) return;
             await Refresh();
             if (_stopped) return;
-            var message = UiText.Get(result.Status switch
+            var message = ControlMessage(result.Status);
+            if (result.Error is { } error) message += "\n\n" + error;
+            await new ProcessDialog("Job action result", job.Id.Label + "\n\n" + message).ShowDialog<bool>(window);
+        }
+        catch (OperationCanceledException) when (_actionStop.IsCancellationRequested) { }
+        finally { _controlling = false; if (!_stopped) UpdateControlButtons(); }
+    }
+    private static string ControlMessage(LaunchdControlStatus status)
+    {
+        return UiText.Get(status switch
             {
                 LaunchdControlStatus.Requested => "Launchd accepted the request. Refresh to observe the resulting job state; completion is not guaranteed.",
                 LaunchdControlStatus.RestartedByPolicy => "A new process lifetime was observed after Stop. Launchd restarted the job under its own policy.",
@@ -48,10 +57,5 @@ public sealed partial class LaunchdView
                 LaunchdControlStatus.RestartIncomplete => "Stop was accepted, but restart could not be confirmed. The job may be stopped or may have restarted automatically. Refresh and inspect it before trying again.",
                 _ => "The job action failed or its outcome is unknown. Refresh to inspect the job. MacMon does not request elevated access."
             });
-            if (result.Error is { } error) message += "\n\n" + error;
-            await new ProcessDialog("Job action result", job.Id.Label + "\n\n" + message).ShowDialog<bool>(window);
-        }
-        catch (OperationCanceledException) when (_actionStop.IsCancellationRequested) { }
-        finally { _controlling = false; if (!_stopped) UpdateControlButtons(); }
     }
 }

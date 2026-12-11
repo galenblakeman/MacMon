@@ -85,14 +85,7 @@ public static class ProcessPresentation
             foreach (var process in sample.Processes)
             {
                 if (!indexes.TryGetValue(keyOf(process), out var row)) continue;
-                double? value = sort switch
-                {
-                    ProcessSort.Gpu => sample.IsGap ? null : process.GpuPercent,
-                    ProcessSort.Memory => process.WorkingSetBytes,
-                    ProcessSort.Threads => process.ThreadCount,
-                    ProcessSort.Io => sample.IsGap ? null : process.IoBytesPerSecond,
-                    _ => sample.IsGap ? null : process.ObservedCpuPercent
-                };
+                var value = TrailValue(sample, process, sort);
                 if (!observed[row]) trails[row][instant] = value;
                 else if (sort == ProcessSort.Gpu)
                     trails[row][instant] = trails[row][instant] is { } prior
@@ -101,6 +94,18 @@ public static class ProcessPresentation
                 observed[row] = true;
             }
         }
+    }
+
+    private static double? TrailValue(MonitorSample sample, ProcessUsage process, ProcessSort sort)
+    {
+        return sort switch
+                {
+                    ProcessSort.Gpu => sample.IsGap ? null : process.GpuPercent,
+                    ProcessSort.Memory => process.WorkingSetBytes,
+                    ProcessSort.Threads => process.ThreadCount,
+                    ProcessSort.Io => sample.IsGap ? null : process.IoBytesPerSecond,
+                    _ => sample.IsGap ? null : process.ObservedCpuPercent
+                };
     }
 
     private static IEnumerable<ProcessRow> MatchingRows(IReadOnlyList<PinnedProcess> pinned, IEnumerable<ProcessUsage> live, ProcessPins pins, bool grouped, bool pinnedOnly, bool canPin, bool appsOnly, string search)

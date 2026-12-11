@@ -70,12 +70,16 @@ public static class RowHistoryText
         foreach (var capture in history.Where(c => ConnectionTrafficPresentation.Moment(c) <= ConnectionTrafficPresentation.Moment(end) &&
             ConnectionTrafficPresentation.Moment(c) >= ConnectionTrafficPresentation.Moment(end) - 30).TakeLast(31))
         {
-            var row = end.Network is not null && capture.Network?.ObservationSessionId == end.Network.ObservationSessionId && !capture.Sample.IsGap &&
-                (capture.Network.Quality & (ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp)) == 0
-                ? ConnectionsPresentation.All(capture, [], trafficSeconds: 0).FirstOrDefault(r => r.Key == target.Key) : null;
+            var row = TrafficRow(target, end, capture);
             Row(text, capture.Sample.Timestamp.ToString("O"), UiText.Get(row is null ? "Unavailable" : row.TrafficIncomplete ? "Incomplete" : "Observed"),
                 Number(row?.ReceiveRateValue), Number(row?.SendRateValue), Number(row?.ReceivedBytes), Number(row?.SentBytes));
         }
         return text.ToString();
+    }
+    private static ConnectionRow? TrafficRow(ConnectionRow target, ConnectionCapture end, ConnectionCapture capture)
+    {
+        return end.Network is not null && capture.Network?.ObservationSessionId == end.Network.ObservationSessionId && !capture.Sample.IsGap &&
+                (capture.Network.Quality & (ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp)) == 0
+                ? ConnectionsPresentation.All(capture, [], trafficSeconds: 0).FirstOrDefault(r => r.Key == target.Key) : null;
     }
 }

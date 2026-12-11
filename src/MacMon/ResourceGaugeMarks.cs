@@ -48,6 +48,10 @@ public sealed class ResourceGaugeMarks : Control
             dc.DrawLine(mark, new(x, 0), new(x, size.Height));
             return;
         }
+        RenderArc(dc, size, level, peak, mark);
+    }
+    private void RenderArc(DrawingContext dc, Size size, double level, double peak, Pen mark)
+    {
         var thickness = Kind == "Needle" ? 6d : 8d;
         var center = new Point(size.Width / 2, size.Height - (Kind == "Needle" ? 4 : 0));
         var across = Math.Max(1, size.Width / 2 - thickness / 2 - 1);

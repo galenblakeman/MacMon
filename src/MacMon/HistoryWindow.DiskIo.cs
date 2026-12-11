@@ -35,8 +35,7 @@ public sealed partial class HistoryWindow
             var recorded = trace is not null && (DiskIoSourceChoice.SelectedIndex == 1 || !ReferenceEquals(trace, _shownTrace));
             var range = (DiskIoRange)Math.Clamp(DiskIoRangeChoice.SelectedIndex, 0, 2);
             var index = recorded || range == DiskIoRange.Entire ? -1 : _workspace.Index;
-            if (ReferenceEquals(_ioWorkspace, _workspace) && ReferenceEquals(_shownTrace, trace) && _ioIndex == index &&
-                _ioRange == (int)range && _ioRecorded == recorded && _ioLanguage == UiText.Language) return;
+            if (DiskIoUnchanged(trace, index, range, recorded)) return;
             _shownTrace = trace; _ioWorkspace = _workspace; _ioIndex = index; _ioRange = (int)range; _ioRecorded = recorded; _ioLanguage = UiText.Language;
             DiskIoSourceChoice.ItemsSource = trace is null ? new[] { UiText.Get("Sampled I/O") } : new[] { UiText.Get("Sampled I/O"), UiText.Get("Recorded trace") };
             DiskIoSourceChoice.SelectedIndex = recorded ? 1 : 0;
@@ -44,26 +43,14 @@ public sealed partial class HistoryWindow
             DiskIoRangeChoice.IsVisible = !recorded;
             SampledIoDetails.IsVisible = !recorded; RecordedIoDetails.IsVisible = recorded;
             if (recorded) { PresentRecordedTrace(trace!); return; }
-            var snapshot = DiskIoInspection.Inspect(_workspace.Samples, _workspace.Index, range);
-            DiskIoSummary.Text = snapshot.Start is { } start && snapshot.End is { } end
-                ? UiText.Format("{0:G} – {1:T} · {2} observations · {3} gaps · {4} omitted/unavailable process rows", start.ToLocalTime(), end.ToLocalTime(), snapshot.Observations, snapshot.Gaps, snapshot.Omitted)
-                : UiText.Get("No retained observations");
-            DiskIoCoverage.Text = UiText.Get("Sampled process I/O spans all devices. Device readings are independent; per-operation counts, file paths and per-disk process attribution were not recorded.");
-            var rows = snapshot.Processes.Select(row => new HistoryProcessIoRow(row.Process.Name, row.Process.ProcessId, row.Process.ImagePath,
-                TableUnits.IoRate(row.Mean), TableUnits.IoRate(row.Peak), TableUnits.IoTotal(row.EstimatedBytes),
-                UiText.Format("{0:F1}s · {1} readings", row.Seconds, row.Readings))).ToArray();
-            ProcessIoList.ItemsSource = rows;
-            var devices = snapshot.Devices.Select(row => new HistoryDeviceIoRow(UiText.Get(row.Role) + " · " +
-                (string.IsNullOrEmpty(row.Name) ? UiText.Get("Unavailable") : UiText.Get(row.Name)), TableUnits.IoRate(row.Read), TableUnits.IoRate(row.Write), row.Readings.ToString())).ToArray();
-            DeviceIoSummary.Text = string.Join('\n', devices.Select(row => row.Device + " · " + UiText.Get("Read rate") + " " + row.Read + " · " + UiText.Get("Write rate") + " " + row.Write));
-            DiskIoProcessCoverage.Text = UiText.Format("{0} of {1} process lifetimes shown · {2} missing I/O readings in shown rows. Estimated bytes use valid measured intervals only; gaps and missing readings are excluded.", rows.Length, snapshot.TotalProcesses, snapshot.Processes.Sum(row => (long)row.Missing));
-            DiskIoEmpty.IsVisible = rows.Length == 0;
-            _diskIoReport = string.Join('\n', DiskIoSummary.Text, DiskIoCoverage.Text, DiskIoProcessCoverage.Text,
-                string.Join('\n', devices.Select(row => $"{row.Device}\t{row.Read}\t{row.Write}\t{row.Observed}")),
-                string.Join('\n', rows.Select(row => $"{row.Name}\t{row.Pid}\t{row.Mean}\t{row.Peak}\t{row.Estimated}\t{row.Observed}\n{row.Path}")));
+            PresentSampledIo(range);
         }
         finally { _updatingDiskIo = false; }
     }
+    private bool DiskIoUnchanged(IncidentDiskTrace? trace, int index, DiskIoRange range, bool recorded) =>
+        ReferenceEquals(_ioWorkspace, _workspace) && ReferenceEquals(_shownTrace, trace) && _ioIndex == index &&
+        _ioRange == (int)range && _ioRecorded == recorded && _ioLanguage == UiText.Language;
+
     private void PresentRecordedTrace(IncidentDiskTrace trace)
     {
         if (trace.Status is not (IncidentDiskTraceStatus.Recorded or IncidentDiskTraceStatus.Shortened))
@@ -86,5 +73,25 @@ public sealed partial class HistoryWindow
         RecordedIoList.ItemsSource = rows;
         _diskIoReport = string.Join('\n', DiskIoSummary.Text, DiskIoCoverage.Text,
             string.Join('\n', rows.Select(row => $"{row.Name}\t{row.Pid}\t{row.Read}\t{row.Write}\t{row.Operations}")));
+    }
+    private void PresentSampledIo(DiskIoRange range)
+    {
+        var snapshot = DiskIoInspection.Inspect(_workspace.Samples, _workspace.Index, range);
+        DiskIoSummary.Text = snapshot.Start is { } start && snapshot.End is { } end
+            ? UiText.Format("{0:G} – {1:T} · {2} observations · {3} gaps · {4} omitted/unavailable process rows", start.ToLocalTime(), end.ToLocalTime(), snapshot.Observations, snapshot.Gaps, snapshot.Omitted)
+            : UiText.Get("No retained observations");
+        DiskIoCoverage.Text = UiText.Get("Sampled process I/O spans all devices. Device readings are independent; per-operation counts, file paths and per-disk process attribution were not recorded.");
+        var rows = snapshot.Processes.Select(row => new HistoryProcessIoRow(row.Process.Name, row.Process.ProcessId, row.Process.ImagePath,
+            TableUnits.IoRate(row.Mean), TableUnits.IoRate(row.Peak), TableUnits.IoTotal(row.EstimatedBytes),
+            UiText.Format("{0:F1}s · {1} readings", row.Seconds, row.Readings))).ToArray();
+        ProcessIoList.ItemsSource = rows;
+        var devices = snapshot.Devices.Select(row => new HistoryDeviceIoRow(UiText.Get(row.Role) + " · " +
+            (string.IsNullOrEmpty(row.Name) ? UiText.Get("Unavailable") : UiText.Get(row.Name)), TableUnits.IoRate(row.Read), TableUnits.IoRate(row.Write), row.Readings.ToString())).ToArray();
+        DeviceIoSummary.Text = string.Join('\n', devices.Select(row => row.Device + " · " + UiText.Get("Read rate") + " " + row.Read + " · " + UiText.Get("Write rate") + " " + row.Write));
+        DiskIoProcessCoverage.Text = UiText.Format("{0} of {1} process lifetimes shown · {2} missing I/O readings in shown rows. Estimated bytes use valid measured intervals only; gaps and missing readings are excluded.", rows.Length, snapshot.TotalProcesses, snapshot.Processes.Sum(row => (long)row.Missing));
+        DiskIoEmpty.IsVisible = rows.Length == 0;
+        _diskIoReport = string.Join('\n', DiskIoSummary.Text, DiskIoCoverage.Text, DiskIoProcessCoverage.Text,
+            string.Join('\n', devices.Select(row => $"{row.Device}\t{row.Read}\t{row.Write}\t{row.Observed}")),
+            string.Join('\n', rows.Select(row => $"{row.Name}\t{row.Pid}\t{row.Mean}\t{row.Peak}\t{row.Estimated}\t{row.Observed}\n{row.Path}")));
     }
 }

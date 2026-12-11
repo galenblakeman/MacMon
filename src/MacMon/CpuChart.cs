@@ -79,14 +79,7 @@ public sealed partial class CpuChart : Control
     public void Navigate(KeyEventArgs e)
     {
         if (e.Handled) return;
-        if (e.KeyModifiers == KeyModifiers.Alt && e.Key is Key.Left or Key.Right)
-        {
-            if (CaptureNavigation.Next(Captures, _samples, SelectedTimestamp, e.Key == Key.Right) is { } capture)
-                CaptureSelected?.Invoke(capture);
-            e.Handled = true; return;
-        }
-        if (e.KeyModifiers != KeyModifiers.None) return;
-        if (e.Key is Key.Escape or Key.End) { LiveRequested?.Invoke(); InvalidateVisual(); e.Handled = true; return; }
+        if (HandleNavigationCommand(e)) return;
         var offset = e.Key switch { Key.Left => -1, Key.Right => 1, Key.Home => int.MinValue, _ => 0 };
         if (offset == 0 || Panels.Length == 0) return;
         if (HistoryInspection.Navigate(_samples, RangeSeconds, SelectedTimestamp, offset) is { } sample)
@@ -148,13 +141,7 @@ public sealed partial class CpuChart : Control
         foreach (var panel in Panels.Where(panel => ResourceCharts.Plot(panel).Contains(point)))
         {
             var plot = ResourceCharts.Plot(panel);
-            var historyEvent = VisibleHistoryEvents(plot).FirstOrDefault(item => Math.Abs(HistoryEventX(item, plot) - point.X) < 7 && Math.Abs(point.Y - plot.Y - 18) < 8);
-            if (historyEvent is not null) { HistoryEventSelected?.Invoke(historyEvent); e.Handled = true; return; }
-            var timeout = HistoryProbeTimeouts.Where(sample => Math.Abs(X(sample.MonotonicTimestamp, plot) - point.X) < 7 && Math.Abs(point.Y - plot.Y - 31) < 6)
-                .MinBy(sample => Math.Abs(X(sample.MonotonicTimestamp, plot) - point.X));
-            if (timeout is not null) { SampleSelected?.Invoke(timeout); InvalidateVisual(); e.Handled = true; return; }
-            var marker = Captures.FirstOrDefault(c => MarkerVisible(c, panel) && Math.Abs(X(c.Peak.MonotonicTimestamp, plot) - point.X) < 7 && point.Y - plot.Y < 14);
-            if (marker is not null) { CaptureSelected?.Invoke(marker); e.Handled = true; return; }
+            if (SelectPlotMarker(plot, panel, point)) { e.Handled = true; return; }
             if (HistoryInspection.Nearest(_samples, RangeSeconds, (point.X - plot.X) / plot.Width) is { } sample)
             {
                 SampleSelected?.Invoke(sample); InvalidateVisual(); e.Handled = true;
@@ -339,7 +326,6 @@ public sealed partial class CpuChart : Control
         if (!compact) Label(context, DetailScale(panel), new(plot.X - 8, center + 2), AxisBrush, true);
         else if (panel.Detail != ChartDetail.None)
             Label(context, DetailScale(panel), new(plot.Right - 4, panel.Bounds.Top + 1), AxisBrush, true);
-
     }
 
     private void DrawValueAxis(DrawingContext context, ChartPanel panel, Rect plot)
@@ -519,5 +505,29 @@ public sealed partial class CpuChart : Control
             using (context.PushOpacity(.08 + .075 * Math.Ceiling(12 * Fraction(value, metric))))
                 context.DrawRectangle(Brush(metric), null, new Rect(x, plot.Y, Math.Max(1, X(end, plot) - x), plot.Height));
         }
+    }
+    private bool HandleNavigationCommand(KeyEventArgs e)
+    {
+        if (e.KeyModifiers == KeyModifiers.Alt && e.Key is Key.Left or Key.Right)
+        {
+            if (CaptureNavigation.Next(Captures, _samples, SelectedTimestamp, e.Key == Key.Right) is { } capture)
+                CaptureSelected?.Invoke(capture);
+            e.Handled = true; return true;
+        }
+        if (e.KeyModifiers != KeyModifiers.None) return true;
+        if (e.Key is Key.Escape or Key.End) { LiveRequested?.Invoke(); InvalidateVisual(); e.Handled = true; return true; }
+        return false;
+    }
+
+    private bool SelectPlotMarker(Rect plot, ChartPanel panel, Point point)
+    {
+        var historyEvent = VisibleHistoryEvents(plot).FirstOrDefault(item => Math.Abs(HistoryEventX(item, plot) - point.X) < 7 && Math.Abs(point.Y - plot.Y - 18) < 8);
+        if (historyEvent is not null) { HistoryEventSelected?.Invoke(historyEvent); return true; }
+        var timeout = HistoryProbeTimeouts.Where(sample => Math.Abs(X(sample.MonotonicTimestamp, plot) - point.X) < 7 && Math.Abs(point.Y - plot.Y - 31) < 6)
+            .MinBy(sample => Math.Abs(X(sample.MonotonicTimestamp, plot) - point.X));
+        if (timeout is not null) { SampleSelected?.Invoke(timeout); InvalidateVisual(); return true; }
+        var marker = Captures.FirstOrDefault(c => MarkerVisible(c, panel) && Math.Abs(X(c.Peak.MonotonicTimestamp, plot) - point.X) < 7 && point.Y - plot.Y < 14);
+        if (marker is not null) { CaptureSelected?.Invoke(marker); return true; }
+        return false;
     }
 }

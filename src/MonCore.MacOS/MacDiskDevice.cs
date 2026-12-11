@@ -60,9 +60,14 @@ internal static class MacDiskSelection
             before.ReadNanoseconds is not { } oldRead || before.WriteNanoseconds is not { } oldWrite ||
             current.ReadNanoseconds is not { } read || current.WriteNanoseconds is not { } write ||
             before.ReadOperations is not { } oldReads || before.WriteOperations is not { } oldWrites ||
-            current.ReadOperations is not { } reads || current.WriteOperations is not { } writes ||
-            read < oldRead || write < oldWrite || reads < oldReads || writes < oldWrites || read == 0 && write == 0)
+            current.ReadOperations is not { } reads || current.WriteOperations is not { } writes)
             return null;
+        return ResponseDelta(oldRead, oldWrite, read, write, oldReads, oldWrites, reads, writes);
+    }
+    private static double? ResponseDelta(ulong oldRead, ulong oldWrite, ulong read, ulong write,
+        ulong oldReads, ulong oldWrites, ulong reads, ulong writes)
+    {
+        if (read < oldRead || write < oldWrite || reads < oldReads || writes < oldWrites || read == 0 && write == 0) return null;
         var operations = (double)(reads - oldReads) + (writes - oldWrites);
         return operations > 0 ? ((double)(read - oldRead) + (write - oldWrite)) / operations / 1e9 : null;
     }
