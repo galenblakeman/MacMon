@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -26,8 +27,10 @@ public sealed class CaptureCardTests
             string? copied = null; MacCaptureRecord? opened = null; var live = 0;
             card.CopyRequested += text => copied = text; card.ReportRequested += report => opened = report; card.LiveRequested += () => live++;
             host.Show();
+            foreach (var theme in new[] { "Light", "Dark" })
             foreach (var language in LocalizationTests.SupportedLanguages)
             {
+                ((App)Application.Current!).ApplyAppearance(theme, "Classic", "Bowl");
                 UiText.Apply(language);
                 card.Update(sample, "exact displayed sample", record); card.ShowAt(anchor); Dispatcher.UIThread.RunJobs();
                 Assert.That(card.IsOpen, Is.True);
@@ -37,8 +40,14 @@ public sealed class CaptureCardTests
                 if (Environment.GetEnvironmentVariable("MACMON_RENDER_OUTPUT") is { } output)
                 {
                     Directory.CreateDirectory(output);
-                    frame!.Save(Path.Combine(output, $"capture-card-{language}.png"), PngBitmapEncoderOptions.Default);
+                    frame!.Save(Path.Combine(output, $"capture-card-{theme}-{language}.png"), PngBitmapEncoderOptions.Default);
                 }
+                Assert.That(card.FindControl<TextBlock>("SnapshotCpu")!.Text, Is.EqualTo(ResourceCharts.Reading(sample, 0)));
+                Assert.That(card.FindControl<TextBlock>("SnapshotMemory")!.Text, Is.EqualTo(ResourceCharts.Reading(sample, 1)));
+                Assert.That(card.FindControl<TextBlock>("CaptureTitle")!.Text, Does.Contain(sample.Timestamp.ToString("HH:mm:ss")));
+                Assert.That(card.FindControl<TextBlock>("SnapshotNetwork")!.Text, Does.Contain("↓").And.Contain("↑"));
+                Assert.That(card.FindControl<StackPanel>("SnapshotSecondaryDisk")!.IsVisible,
+                    Is.EqualTo(!string.IsNullOrEmpty(sample.Resources.SecondaryDiskName)));
                 var copy = card.FindControl<Button>("CopyReading")!;
                 copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.That(copied, Is.EqualTo("exact displayed sample")); Assert.That(card.IsOpen, Is.True);
@@ -50,11 +59,12 @@ public sealed class CaptureCardTests
                 card.Update(sample, "new displayed sample", record with { State = "Saving" });
                 Assert.That(report.IsVisible, Is.False);
                 card.Update(null, null, record);
+                Assert.That(card.FindControl<Avalonia.Controls.Primitives.UniformGrid>("SnapshotReadings")!.IsVisible, Is.False);
                 Assert.That(copy.IsEnabled, Is.False); Assert.That(report.IsVisible, Is.True);
                 card.FindControl<Button>("ResumeLive")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.That(card.IsOpen, Is.False);
             }
-            Assert.That(live, Is.EqualTo(LocalizationTests.SupportedLanguages.Count()));
+            Assert.That(live, Is.EqualTo(2 * LocalizationTests.SupportedLanguages.Count()));
             File.Delete(file); card.Update(sample, "sample", record);
             Assert.That(card.FindControl<Button>("ViewReport")!.IsVisible, Is.False);
         }

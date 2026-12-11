@@ -1,13 +1,60 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:local="using:MacMon" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="MacMon.CaptureCard" MaxWidth="440">
-  <StackPanel Spacing="8">
-    <TextBlock Text="{local:Loc &quot;Captured&quot;}" FontWeight="SemiBold" FontSize="15" />
-    <TextBlock x:Name="CaptureReading" TextWrapping="Wrap" />
-    <WrapPanel>
-      <Button x:Name="CopyReading" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy&quot;}" Margin="0,0,6,4" />
-      <Button x:Name="ResumeLive" local:ButtonIcon.Kind="Start" Content="{local:Loc &quot;Return to Live&quot;}" Margin="0,0,6,4" />
-      <Button x:Name="ViewReport" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Open report&quot;}" Margin="0,0,0,4" />
-    </WrapPanel>
-    <TextBlock Text="{local:Loc &quot;←/→ samples · Home oldest · End/Esc Live · ⌥←/→ Auto&quot;}" Classes="label" FontSize="11" TextWrapping="Wrap" />
+             x:Class="MacMon.CaptureCard" Width="416" MaxWidth="440">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.snapshotLabel">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource MacMutedBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.snapshotValue">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Button.snapshotAction">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel>
+    <Button x:Name="ViewReport" local:ButtonIcon.Kind="Folder" Content="{local:Loc &quot;Open report&quot;}"
+            HorizontalAlignment="Right" FontSize="11" Margin="0,0,0,6" />
+    <TextBlock x:Name="CaptureTitle" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+    <TextBlock x:Name="CaptureReading" Classes="snapshotLabel" Margin="0,3,0,6" TextWrapping="Wrap" />
+    <UniformGrid x:Name="SnapshotReadings" Columns="3">
+      <StackPanel Margin="0,0,6,6">
+        <TextBlock Text="{local:Loc &quot;CPU&quot;}" Classes="snapshotLabel" />
+        <TextBlock x:Name="SnapshotCpu" Classes="snapshotValue" Foreground="{DynamicResource CpuText}" />
+      </StackPanel>
+      <StackPanel Margin="0,0,6,6">
+        <TextBlock Text="{local:Loc &quot;Memory&quot;}" Classes="snapshotLabel" />
+        <TextBlock x:Name="SnapshotMemory" Classes="snapshotValue" Foreground="{DynamicResource MemoryText}" />
+      </StackPanel>
+      <StackPanel Margin="0,0,6,6">
+        <TextBlock Text="{local:Loc &quot;GPU&quot;}" Classes="snapshotLabel" />
+        <TextBlock x:Name="SnapshotGpu" Classes="snapshotValue" Foreground="{DynamicResource GpuText}" />
+      </StackPanel>
+      <StackPanel Margin="0,0,6,6">
+        <TextBlock x:Name="SnapshotDiskName" Classes="snapshotLabel" />
+        <TextBlock x:Name="SnapshotDisk" Classes="snapshotValue" Foreground="{DynamicResource StorageText}" />
+      </StackPanel>
+      <StackPanel x:Name="SnapshotSecondaryDisk" Margin="0,0,6,6">
+        <TextBlock x:Name="SnapshotDisk2Name" Classes="snapshotLabel" />
+        <TextBlock x:Name="SnapshotDisk2" Classes="snapshotValue" Foreground="{DynamicResource SecondDiskText}" />
+      </StackPanel>
+      <StackPanel Margin="0,0,0,6">
+        <TextBlock Text="{local:Loc &quot;Network&quot;}" Classes="snapshotLabel" />
+        <TextBlock x:Name="SnapshotNetwork" Classes="snapshotValue" FontSize="17" Foreground="{DynamicResource NetworkText}" />
+      </StackPanel>
+    </UniformGrid>
+    <Border BorderBrush="{DynamicResource MacGridBrush}" BorderThickness="0,1,0,0" Padding="0,6,0,0">
+      <Grid ColumnDefinitions="*,*">
+        <Button x:Name="CopyReading" local:ButtonIcon.Kind="Copy" Content="{local:Loc &quot;Copy&quot;}" Classes="snapshotAction" />
+        <Button Grid.Column="1" x:Name="ResumeLive" local:ButtonIcon.Kind="Start" Content="{local:Loc &quot;Return to Live&quot;}" Classes="snapshotAction" />
+      </Grid>
+    </Border>
   </StackPanel>
 </UserControl>
