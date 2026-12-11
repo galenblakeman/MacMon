@@ -12,6 +12,10 @@ MacMon brings CPU, memory, disk, network and GPU activity into one macOS dashboa
 
 *Illustrative identities and measurements rendered with MacMon 6.0.2 on December 7, 2026. Images show app content without native macOS window decorations. See the [gallery](docs/example/README.md) for more views and regeneration instructions.*
 
+## Other platforms
+
+[WinMon for Windows](https://github.com/galenblakeman/WinMon) · [LnxMon for Linux](https://github.com/galenblakeman/LnxMon)
+
 ## Get started
 
 Download the ZIP for your Mac from [Releases](https://github.com/galenblakeman/MacMon/releases): `osx-arm64` for Apple Silicon or `osx-x64` for Intel. Choose the host you need:
