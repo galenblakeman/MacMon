@@ -56,9 +56,7 @@ public sealed partial class MacTools
     private MacRecordingOptions IncidentOptions(string filePath, string metric, int duration, double? threshold, int hold,
         string? target = null, string? expectedStartToken = null, string? expectedDomain = null)
     {
-        if (filePath is null || !Path.IsPathFullyQualified(filePath) || duration < 1 || duration > (threshold.HasValue ? 3600 : 300) ||
-            hold < 1 || hold > 300 || hold > duration || (!threshold.HasValue && hold != 1))
-            throw new ArgumentException("Invalid incident capture request.");
+        McpCapturePolicy.Validate(filePath, duration, threshold.HasValue, hold);
         var options = new MacRecordingOptions(filePath, duration, metric, threshold, hold, 30, threshold.HasValue ? 15 : 0)
             { Target = target, ExpectedStartToken = expectedStartToken, ExpectedDomain = expectedDomain }.Validated();
         if (MacIncidentMetric.IsNetwork(options.SelectedMetric()) && !monitor.Options.Traffic)

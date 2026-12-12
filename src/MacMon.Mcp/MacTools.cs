@@ -76,14 +76,8 @@ public sealed partial class MacTools(MacMonitor monitor) : IAsyncDisposable
         try
         {
             var result = await query();
-            var gate = McpObservationEnvelope.Create(result.Publication, monitor.Runtime.UtcNow,
-                result.Publication is { } publication && monitor.Runtime.IsFresh(publication), result.Data,
-                result.Status, result.Count, result.Truncated, result.Historical);
-            var observed = result.Data switch
-            { MacJobs jobs => jobs.ObservedAtUtc, MacHardware hardware => hardware.ObservedAtUtc, _ => gate.TimestampUtc };
-            response = new(1, observed, gate.Status, result.Freshness ?? (result.Historical && result.Publication is null ? "onDemand" : gate.Freshness),
-                gate.CollectionIntervalSeconds, result.IsGap ?? (result.Historical && result.Publication is null ? false : gate.IsGap),
-                gate.UnavailableProcesses, gate.CollectionError, gate.Data, gate.Truncated, gate.ReturnedCount);
+            response = McpResponseProjection.Create(result, monitor.Runtime.UtcNow,
+                result.Publication is { } publication && monitor.Runtime.IsFresh(publication));
         }
         catch (ArgumentException) { response = new(1, monitor.Runtime.UtcNow, "invalidInput", "unavailable", 0, true, 0, null, null); }
         catch (OperationCanceledException) { throw; }
@@ -91,83 +85,5 @@ public sealed partial class MacTools(MacMonitor monitor) : IAsyncDisposable
         return McpResponseBudget.Fit(response, Trim, r => r.Status is "invalidInput" or "busy" or "identityMismatch", Json);
     }
 
-    private static DiagnosticResponse? Trim(DiagnosticResponse response)
-    {
-        object? data = response.Data switch
-        {
-            IReadOnlyList<MacProcess> processes when processes.Count > 0 => processes.Take(processes.Count / 2).ToArray(),
-            MacConnections c when c.Connections.Count > 0 => c with { Connections = c.Connections.Take(c.Connections.Count / 2).ToArray() },
-            MacJobs j when j.Jobs.Count > 0 => j with { Jobs = j.Jobs.Take(j.Jobs.Count / 2).ToArray(), Truncated = true },
-            MacUsage u when u.Apps.Count > 0 => u with { Apps = u.Apps.Take(u.Apps.Count / 2).ToArray() },
-            MacSessionHistory h when h.Points.Count > 0 => TrimSessionHistory(h),
-            MacTrendSummary s when s.Metrics.Count > 0 => s with { Metrics = s.Metrics.Take(s.Metrics.Count / 2).ToArray() },
-            MacPerformance p when p.Trend.Length > 0 => p with { Trend = p.Trend.Take(p.Trend.Length / 2).ToArray() },
-            MacArchivedUsage u when u.Apps.Count > 0 => u with { Apps = u.Apps.Take(u.Apps.Count / 2).ToArray() },
-            MacResourceTrends t when t.Points.Count > 1 => TrimTrends(t),
-            MacIncidentList l when l.Files.Count > 0 => l with { Files = l.Files.Take(l.Files.Count / 2).ToArray() },
-            MacIncident i when i.Points.Count > 0 => TrimIncident(i),
-            MacTraffic t when t.Processes.Count > 0 => t with { Processes = t.Processes.Take(t.Processes.Count / 2).ToArray() },
-            MacDetailedHistory h when h.Points.Count > 0 => TrimHistory(h),
-            MacHistoricalEvents e when e.Events.Count > 0 => TrimEvents(e),
-            MacDiagnosis d when d.Events.Count > 0 => d with { Events = d.Events.Take(d.Events.Count / 2).ToArray() },
-            MacDevices d when d.Disks.Count + d.Interfaces.Count + d.Gpus.Count > 0 => d with
-            { Disks = d.Disks.Take(d.Disks.Count / 2).ToArray(), Interfaces = d.Interfaces.Take(d.Interfaces.Count / 2).ToArray(),
-                Gpus = d.Gpus.Take(d.Gpus.Count / 2).ToArray(), Truncated = true },
-            _ => null
-        };
-        var count = data switch
-        { IReadOnlyList<MacProcess> p => p.Count, MacConnections c => c.Connections.Count, MacJobs j => j.Jobs.Count,
-            MacSessionHistory h => h.Points.Count, MacTrendSummary s => s.Metrics.Count,
-            MacUsage u => u.Apps.Count, MacPerformance p => p.Trend.Length, MacArchivedUsage u => u.Apps.Count,
-            MacResourceTrends t => t.Points.Count, MacIncidentList l => l.Files.Count, MacIncident i => i.Points.Count,
-            MacTraffic t => t.Processes.Count, MacDetailedHistory h => h.Points.Count, MacHistoricalEvents e => e.Events.Count,
-            MacDiagnosis d => d.Measurements.Count + d.Events.Count, MacDevices d => d.Disks.Count + d.Interfaces.Count + d.Gpus.Count, _ => 0 };
-        return data is null ? null : response with { Data = data, Truncated = true, ReturnedCount = count };
-    }
-
-    private static MacSessionHistory? TrimSessionHistory(MacSessionHistory history)
-    {
-        // Keep all retained timestamps: first reduce contributors uniformly, then let the budget
-        // fall back to an explicit unavailable result if even empty points cannot fit.
-        if (!history.Points.Any(point => point.Processes.Count > 0)) return null;
-        return history with { Points = history.Points.Select(point => point with
-            { Processes = point.Processes.Take(point.Processes.Count / 2).ToArray(),
-                ProcessesTruncated = point.ProcessesTruncated || point.Processes.Count > 0 }).ToArray() };
-    }
-
-    private static MacDetailedHistory? TrimHistory(MacDetailedHistory history)
-    {
-        if (history.Points.Count > 1)
-        {
-            var kept = history.Points.Take(Math.Max(1, history.Points.Count / 2)).ToArray();
-            return history with { Points = kept, NextOffset = history.Offset + kept.Length };
-        }
-        var point = history.Points[0];
-        return point.Processes.Count == 0 ? null : history with
-        { Points = [point with { Processes = point.Processes.Take(point.Processes.Count / 2).ToArray(), ProcessesTruncated = true }] };
-    }
-
-    private static MacHistoricalEvents TrimEvents(MacHistoricalEvents events)
-    {
-        var kept = events.Events.Take(events.Events.Count / 2).ToArray();
-        return events with { Events = kept, NextOffset = events.Offset + kept.Length };
-    }
-
-    private static MacResourceTrends TrimTrends(MacResourceTrends trends)
-    {
-        var kept = trends.Points.TakeLast(Math.Max(1, trends.Points.Count / 2)).ToArray();
-        return trends with { Points = kept, NextBeforeUtc = kept[0].MinuteUtc };
-    }
-
-    private static MacIncident? TrimIncident(MacIncident incident)
-    {
-        if (incident.Points.Count > 1)
-        {
-            var kept = incident.Points.Take(Math.Max(1, incident.Points.Count / 2)).ToArray();
-            return incident with { Points = kept, NextOffset = incident.Offset + kept.Length };
-        }
-        var point = incident.Points[0];
-        if (point.Processes.Count == 0) return null;
-        return incident with { Points = [point with { Processes = point.Processes.Take(point.Processes.Count / 2).ToArray(), ProcessesTruncated = true }] };
-    }
+    private static DiagnosticResponse? Trim(DiagnosticResponse response) => McpResponseTrimmer.Trim(response);
 }

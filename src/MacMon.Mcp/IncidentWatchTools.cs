@@ -24,22 +24,26 @@ public sealed partial class MacTools
         string? expectedStartToken = null, string? expectedDomain = null) => Respond(() =>
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (folder is null || !Path.IsPathFullyQualified(folder) || maxCaptures is < 1 or > 20 ||
-            folder.Length > 4096 || folder.Any(char.IsControl)) throw new ArgumentException("Invalid watch folder or capture count.");
+        McpCapturePolicy.ValidateWatchRequest(folder, maxCaptures);
         var options = IncidentOptions(Path.Combine(folder, "probe.mmincident"), metric, maximumSeconds, threshold, holdSeconds, target, expectedStartToken, expectedDomain);
         if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) throw new ArgumentException("Choose a real local folder.");
+        return Task.FromResult(StartWatch(folder, options, maximumSeconds, maxCaptures));
+    });
+
+    private MacResult StartWatch(string folder, MacRecordingOptions options, int maximumSeconds, int maxCaptures)
+    {
         lock (_watchGate)
         {
-            if (_disposed) return Task.FromResult(new MacResult(null, null, "unavailable", Historical: true));
-            if (_watchTask is { IsCompleted: false }) return Task.FromResult(new MacResult(null, _watchState, "busy", Historical: true));
+            if (_disposed) return new(null, null, "unavailable", Historical: true);
+            if (_watchTask is { IsCompleted: false }) return new(null, _watchState, "busy", Historical: true);
             _watchCancellation?.Dispose();
             _watchCancellation = new CancellationTokenSource();
             _watchState = new("running", 0, null, monitor.Runtime.UtcNow);
             var stop = _watchCancellation.Token;
             _watchTask = Task.Run(() => WatchIncidentsAsync(folder, options, maximumSeconds, maxCaptures, stop));
-            return Task.FromResult(new MacResult(null, _watchState, Historical: true));
+            return new(null, _watchState, Historical: true);
         }
-    });
+    }
 
     [McpServerTool(Name = "get_incident_watch_status", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
@@ -77,18 +81,7 @@ public sealed partial class MacTools
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(stop, deadline.Token);
             var started = monitor.Runtime.Now;
             options = await monitor.PinRecordingTargetAsync(options, linked.Token);
-            for (var count = 0; count < maxCaptures; count++)
-            {
-                linked.Token.ThrowIfCancellationRequested();
-                var remaining = (int)Math.Floor(maximumSeconds - monitor.Runtime.Seconds(started, monitor.Runtime.Now));
-                if (remaining < options.HoldSeconds) break;
-                var fileName = $"MacMon-Mcp-{monitor.Runtime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.mmincident";
-                var result = await monitor.RecordAsync(options with
-                    { OutputPath = Path.Combine(folder, fileName), DurationSeconds = remaining }, linked.Token);
-                if (result.Status == "notTriggered") break;
-                if (result.Status != "ok") throw new InvalidOperationException("Recording unavailable.");
-                lock (_watchGate) _watchState = _watchState with { SavedCount = _watchState.SavedCount + 1, LastFileName = fileName };
-            }
+            await RecordWatchCapturesAsync(folder, options, maximumSeconds, maxCaptures, started, linked.Token);
             lock (_watchGate) _watchState = _watchState with { Status = "completed" };
         }
         catch (OperationCanceledException)
@@ -100,6 +93,24 @@ public sealed partial class MacTools
             lock (_watchGate) _watchState = _watchState with { Status = "unavailable" };
         }
     }
+
+    private async Task RecordWatchCapturesAsync(string folder, MacRecordingOptions options, int maximumSeconds,
+        int maxCaptures, long started, CancellationToken stop)
+    {
+        for (var count = 0; count < maxCaptures; count++)
+        {
+            stop.ThrowIfCancellationRequested();
+            var remaining = (int)Math.Floor(maximumSeconds - monitor.Runtime.Seconds(started, monitor.Runtime.Now));
+            if (remaining < options.HoldSeconds) break;
+            var fileName = $"MacMon-Mcp-{monitor.Runtime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.mmincident";
+            var result = await monitor.RecordAsync(options with
+                { OutputPath = Path.Combine(folder, fileName), DurationSeconds = remaining }, stop);
+            if (result.Status == "notTriggered") break;
+            if (result.Status != "ok") throw new InvalidOperationException("Recording unavailable.");
+            lock (_watchGate) _watchState = _watchState with { SavedCount = _watchState.SavedCount + 1, LastFileName = fileName };
+        }
+    }
+
 }
 
 public sealed record MacIncidentWatchState(string Status, int SavedCount, string? LastFileName, DateTimeOffset? StartedUtc);
