@@ -12,17 +12,28 @@ public static partial class InteractiveWatch
     {
         private TerminalTable ConnectionGroups(PublishedFrame current)
         {
-            var network = current.Frame.ObservedNetwork ?? current.Network;
             var source = monitor.ProjectTraffic(current, "receive", "", 200, includeAll: true,
                 historical: state.Paused || state.HistoricalSequence is not null).Data as MacTraffic;
-            var before = state.TrafficSeconds == 0 ? null : _history.LastOrDefault(frame => frame.Sequence < current.Sequence &&
-                frame.Frame.Full.Timestamp <= current.Frame.Full.Timestamp.AddSeconds(-state.TrafficSeconds)) ?? _history.FirstOrDefault(frame => frame.Sequence < current.Sequence);
-            var baseline = before?.Frame.ObservedNetwork ?? before?.Network;
-            if (baseline?.ObservationSessionId != network?.ObservationSessionId) baseline = null;
+            var baseline = TrafficBaseline(_history, current, state.TrafficSeconds);
             var rows = BuildConnectionGroups(current, source, baseline, state.TrafficSeconds, includeEndpoints,
                 state.AppsOnly, state.Filter, state.ConnectionSort);
             return state.ApplyConnectionPins(rows);
         }
+    }
+
+    internal static ProcessNetworkFrame? TrafficBaseline(IReadOnlyList<PublishedFrame> history, PublishedFrame current, int period)
+    {
+        var network = current.Frame.ObservedNetwork ?? current.Network;
+        if (period <= 0 || network is null || network.ObservationSessionId == Guid.Empty ||
+            network.Frequency <= 0 || network.TimestampQpc <= 0) return null;
+        // Native traffic timestamps retain their own monotonic clock even when sample wall time is rebased.
+        var candidates = history.Where(frame => frame.Sequence < current.Sequence)
+            .Select(frame => frame.Frame.ObservedNetwork ?? frame.Network)
+            .Where(frame => frame is not null && frame.ObservationSessionId == network.ObservationSessionId &&
+                frame.Frequency == network.Frequency && frame.TimestampQpc > 0 && frame.TimestampQpc <= network.TimestampQpc)
+            .ToArray();
+        return candidates.LastOrDefault(frame => frame!.TimestampQpc <= network.TimestampQpc - period * (double)network.Frequency)
+            ?? candidates.FirstOrDefault();
     }
 
     private sealed class ConnectionGroup(string key, string name, string path)

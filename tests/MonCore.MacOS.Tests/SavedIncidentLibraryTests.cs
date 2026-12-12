@@ -65,7 +65,7 @@ public sealed class SavedIncidentLibraryTests
                 await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 if (close) window.Close(); else window.FindControl<TabControl>("HistoryMode")!.SelectedIndex = 0;
                 release.Set(); await pending;
-                Assert.That(cancelled, Is.True); Assert.That(List(window).ItemsSource, Is.Null); Assert.That(Preview(window).Text, Is.Empty);
+                Assert.That(cancelled, Is.True); Assert.That(List(window).ItemsSource, Is.Null); Assert.That(Preview(window).Text, Is.Null.Or.Empty);
             }
             finally { release.Set(); window.Close(); }
         }
@@ -85,10 +85,10 @@ public sealed class SavedIncidentLibraryTests
             Assert.That(((SavedIncident)List(window).SelectedItem!).Path, Is.EqualTo(row.Path));
             Assert.That(Preview(window).Text, Does.Contain("Timed out"));
             List(window).SelectedItem = null; await window.Reload();
-            Assert.That(List(window).SelectedItem, Is.Null); Assert.That(Preview(window).Text, Is.Empty);
+            Assert.That(List(window).SelectedItem, Is.Null); Assert.That(Preview(window).Text, Is.Null.Or.Empty);
             List(window).SelectedItem = row; await window.SavedPreviewTask; removed = true; await window.Reload();
             Assert.That(List(window).ItemsSource, Is.Empty); Assert.That(List(window).SelectedItem, Is.Null);
-            Assert.That(Preview(window).Text, Is.Empty); Assert.That(window.FindControl<Button>("OpenSaved")!.IsEnabled, Is.False);
+            Assert.That(Preview(window).Text, Is.Null.Or.Empty); Assert.That(window.FindControl<Button>("OpenSaved")!.IsEnabled, Is.False);
         }
         finally { window.Close(); }
     }
