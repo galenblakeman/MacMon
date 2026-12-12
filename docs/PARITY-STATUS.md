@@ -1,6 +1,31 @@
 # MacMon / WinMon parity acceptance
 
-## Eight-area alignment — December 5, 2026
+## Current follow-up — December 12, 2026
+
+The current checkout is MacMon **6.0.4/build 98**, Avalonia **12.1.4**,
+.NET SDK **10.0.401** (latest-patch roll-forward), runtime **10.0.14**.
+The [December 11 native comparison](comparison/native-macos-2026-12-11.md)
+records historical 6.0.3 evidence, including the original Saved incidents crash.
+The [December 12 follow-up](comparison/native-macos-followup-2026-12-12.md)
+records current changes, native verification and remaining acceptance limits.
+
+Saved incidents Open now passes the Dark/Light native AX regression with the
+existing preview fix. Connection row names and recording-based History thermal
+availability are fixed in the scoped follow-up. The native gate completed with
+1,028 Mac tests passing (one gallery skip), 313 host tests and 27 Python tests;
+the report distinguishes native captures, derived fixtures and untested VoiceOver
+speech. A separate History comparison-row AX naming issue remains.
+
+CLI and MCP are implemented in `src/MacMon.Cli` and `src/MacMon.Mcp`, with
+shared runtime adapters and host regression tests. The deferral statements below
+record initial-release planning; they do not describe current CLI/MCP availability.
+User-facing performance tools remain outside the implemented desktop scope.
+
+All sections below are historical records for their stated dates, versions and
+reference commits; their test counts and completion claims are not current native
+acceptance evidence.
+
+## Historical: Eight-area alignment — December 5, 2026
 
 The current working tree further aligns the eight requested surfaces with local
 WinMon 5.8.3 (`ba9e9a3e6558bada2e53f581d100d552a52113b3`).
@@ -108,7 +133,7 @@ requirements or release blockers.
 This deferral does not include internal benchmarks, performance regression
 checks, or release validation needed to ship the initial desktop app.
 
-## Current parity implementation plan
+## Historical parity implementation plan — December 4, 2026
 
 Target: WinMon 5.8.3, commit `ba9e9a3e6558bada2e53f581d100d552a52113b3`
 (December 4, 2026). The current implementation evidence is recorded in this table
@@ -132,7 +157,7 @@ physical Intel/macOS 15, sleep/wake/reboot/display, actual status-item selection
 Developer ID/notarization/stapling and a signed two-version upgrade remain in
 [RELEASING.md](RELEASING.md).
 
-CLI, MCP and user-facing performance tools remain deferred as specified above.
+At that initial-release planning date, CLI, MCP and user-facing performance tools were deferred; see the current status above for implemented CLI/MCP hosts.
 Each slice requires applicable deterministic tests, native smokes, visual checks
 for visible changes and performance/retention measurements for sampling or history
 changes. Completion is recorded only after verification.

@@ -1,5 +1,7 @@
 # Native MacMon comparison — December 11, 2026
 
+> **Follow-up, December 12, 2026:** This report preserves the original 6.0.3 evidence. See the [6.0.4 native follow-up](native-macos-followup-2026-12-12.md) for subsequent fixes and current verification; the findings below are historical observations.
+
 MacMon 6.0.3 supports the principal live-monitoring and evidence tasks shared with WinMon and LnxMon. Native investigation, incident saving, direct file reopening, and CSV export worked. **Opening an incident from the Saved incidents list crashed the desktop twice**, once in each theme. This is the highest-priority finding. The same file opened through the native file picker and exported successfully, so the evidence was recoverable.
 
 This is a native **macOS** acceptance session, with a documentation and gallery comparison against pinned sibling sources. It is not Windows or Linux native acceptance. Passing automated verification did not catch the native accessibility crash.

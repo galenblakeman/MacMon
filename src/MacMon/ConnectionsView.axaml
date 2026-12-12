@@ -33,7 +33,7 @@
     </Grid>
     <Grid Grid.Row="3">
       <ListBox x:Name="ConnectionList" Classes="dataRows" AutoScrollToSelectedItem="False" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Observed connections&quot;}">
-        <ListBox.ItemTemplate><DataTemplate x:DataType="local:ConnectionRow"><Border Classes="dataRow" ContextRequested="OnContextRequested"><Grid ColumnDefinitions="28,*,100,80,80,85,85,45,45" ToolTip.Tip="{Binding Description}">
+        <ListBox.ItemTemplate><DataTemplate x:DataType="local:ConnectionRow"><Border Classes="dataRow" AutomationProperties.Name="{Binding AccessibilityName}" ContextRequested="OnContextRequested"><Grid ColumnDefinitions="28,*,100,80,80,85,85,45,45" ToolTip.Tip="{Binding Description}">
           <Button Grid.Column="0" Content="{Binding PinAction}" IsEnabled="{Binding CanPin}" Click="OnPinClick" Classes="rowPin" AutomationProperties.Name="{Binding PinActionName}" ToolTip.Tip="{Binding PinActionName}" />
           <Grid Grid.Column="1" ColumnDefinitions="20,*" ColumnSpacing="5"><Image Source="{Binding Icon}" Width="16" Height="16" /><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Pids}" Classes="label" FontSize="10" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
           <local:ProcessSparkline Grid.Column="2" Trail="{Binding TrafficTrail}" Stroke="{DynamicResource NetworkStroke}" Height="24" Margin="6,0" />

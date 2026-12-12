@@ -236,7 +236,10 @@ public sealed partial class HistoryWindow : Window
         MetricChoice.SelectedIndex = Math.Max(0, Array.IndexOf(Metrics, _workspace.Metric));
         var metric = ChartMetrics[MetricChoice.SelectedIndex];
         Timeline.Mode = ThermalMetrics.IsTemperature(_workspace.Metric) ? ResourceChartMode.Temperatures : ResourceChartMode.Focus;
-        Timeline.SensorsEnabled = true; Timeline.Fahrenheit = _fahrenheit;
+        // A recording is independent of today's hardware and collection preferences.
+        // Keep partial recordings visible while leaving missing observations as gaps.
+        Timeline.SensorsEnabled = _workspace.Samples.Any(sample => SensorPresentation.Value(sample, metric) is not null);
+        Timeline.Fahrenheit = _fahrenheit;
         Timeline.ShowHistoryProbeTimeouts = _workspace.Metric == CaptureMetric.Network;
         SelectedProbeDetails.IsVisible = Timeline.ShowHistoryProbeTimeouts;
         SelectedProbeDetails.Text = Timeline.ShowHistoryProbeTimeouts ? NetworkInvestigation.Probe(_workspace.Samples, _workspace.Index) : "";

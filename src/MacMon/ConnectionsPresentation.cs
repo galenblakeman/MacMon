@@ -42,6 +42,18 @@ public sealed record ConnectionRow(string Key, ProcessUsage Owner, IReadOnlyList
     public string PinActionName => !CanPin ? UiText.Get("Pinning requires a readable executable path.") : UiText.Format("{0} {1}", UiText.Get(Pinned ? "Unpin" : "Pin"), Name);
     public bool CanPin => Path.StartsWith('/') && !Path.Any(char.IsControl);
     public string Description => Path.Length == 0 ? UiText.Get("Executable path unavailable; grouped by process lifetime.") : Path;
+    public string AccessibilityName => string.Join(" · ", new[]
+    {
+        Name, UiText.Format("PID {0}", Pids),
+        "TCP " + Available(TcpText), "UDP " + Available(UdpText),
+        Incomplete ? UiText.Get("Partial coverage: some process descriptors or sockets could not be read.") : "",
+        UiText.Format("Receive/s: {0} · Send/s: {1}", Available(ReceiveRateText), Available(SendRateText)),
+        UiText.Get(TrafficWindowLabel), UiText.Get("Received") + " " + Available(ReceivedBytesText),
+        UiText.Get("Sent") + " " + Available(SentBytesText),
+        TrafficIncomplete ? UiText.Get("Incomplete") : ""
+    }.Where(text => text.Length > 0));
+    private static string Available(string text) => text == "—" ? UiText.Get("Unavailable") : text;
+    public override string ToString() => AccessibilityName;
 }
 
 /// <summary>Exact executable grouping; endpoint counts never imply bandwidth or bytes transferred.</summary>
