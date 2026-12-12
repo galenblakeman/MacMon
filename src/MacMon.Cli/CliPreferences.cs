@@ -54,33 +54,75 @@ internal sealed record CliPreferences
 
     internal CliPreferences Validated()
     {
-        if (Version != 1 || IdentityPolicy != "exact-paths" || Top is < 0 or > 1000 ||
-            (Tab != "traffic" && !WatchState.Tabs.Contains(Tab)) || Filter is null || Filter.Length > 256 || MacText.Safe(Filter) != Filter ||
-            !WatchState.ProcessSorts.Contains(ProcessSort) || !WatchState.UsageSorts.Contains(UsageSort) || TrafficSort is not (null or "receive" or "send" or "received" or "sent") ||
-            Pins is null || Pins.Length > 256) throw new InvalidDataException("Invalid or unsupported CLI preferences.");
-        if (TrafficSeconds is not (0 or 60 or 300 or 1800) || ConnectionPins is null || ConnectionPins.Length > 256 || ConnectionPins.Distinct(StringComparer.Ordinal).Count() != ConnectionPins.Length || ConnectionPins.Any(key => !CliPin.ValidKey(false, key) || !key.StartsWith("path:", StringComparison.Ordinal))) throw new InvalidDataException("Invalid traffic preferences.");
-        if (!WatchState.ConnectionSorts.Contains(ConnectionSort) || JobStatus is < 0 or > 2 || JobSort is not ("cpu" or "memory" or "io" or "name") || Views is null ||
-            Views.Any(pair => (pair.Key != "traffic" && !WatchState.Tabs.Contains(pair.Key)) || pair.Value is null || pair.Value.Top is < 0 or > 1000 || pair.Value.Filter is null || pair.Value.Filter.Length > 256 || MacText.Safe(pair.Value.Filter) != pair.Value.Filter))
-            throw new InvalidDataException("Invalid CLI tab preferences.");
-        if (JobPins is null || JobPins.Length + Pins.Length + ConnectionPins.Length > 256 || JobPins.Distinct(StringComparer.Ordinal).Count() != JobPins.Length ||
-            JobPins.Any(label => string.IsNullOrWhiteSpace(label) || label.Length > 512 || MacText.Safe(label) != label)) throw new InvalidDataException("Invalid job pins.");
-        var ids = new HashSet<string>(StringComparer.Ordinal); var targets = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var pin in Pins)
-        {
-            if (pin is null || !Guid.TryParseExact(pin.Id, "D", out _) || !ids.Add(pin.Id) ||
-                pin.Name is null || string.IsNullOrWhiteSpace(pin.Name) || MacText.Safe(pin.Name) != pin.Name ||
-                pin.BootScope is null || !(Guid.TryParseExact(pin.BootScope, "D", out _) || pin.BootScope.StartsWith("session:", StringComparison.Ordinal) && Guid.TryParseExact(pin.BootScope[8..], "D", out _)) ||
-                !CliPin.ValidKey(pin.Grouped, pin.Key) || !targets.Add($"{pin.Grouped}:{(pin.FollowsExecutable ? "" : pin.BootScope)}:{pin.Key}"))
-                throw new InvalidDataException("Invalid saved CLI pin.");
-        }
+        ValidateGeneral();
+        ValidateTraffic();
+        ValidateViews();
+        ValidateJobPins();
+        ValidateProcessPins();
         var views = new Dictionary<string, CliViewPreferences>(Views);
         if (views.Remove("traffic", out var legacy) && (Tab == "traffic" || !views.ContainsKey("connections")))
             views["connections"] = legacy;
         return this with
         {
-            Pins = Pins.ToArray(), Views = views, TrafficSort = null,
+            Pins = Pins.ToArray(),
+            Views = views,
+            TrafficSort = null,
             Tab = Tab == "traffic" ? "connections" : Tab,
             ConnectionSort = Tab == "traffic" ? TrafficSort ?? "receive" : ConnectionSort
         };
     }
+    private void ValidateGeneral()
+    {
+        if (Version != 1 || IdentityPolicy != "exact-paths" || Top is < 0 or > 1000 ||
+            !ValidTab(Tab) || !ValidFilter(Filter) ||
+            !WatchState.ProcessSorts.Contains(ProcessSort) || !WatchState.UsageSorts.Contains(UsageSort) || !ValidTrafficSort(TrafficSort) ||
+            Pins is null || Pins.Length > 256) throw new InvalidDataException("Invalid or unsupported CLI preferences.");
+    }
+
+    private void ValidateTraffic()
+    {
+        if (TrafficSeconds is not (0 or 60 or 300 or 1800) || ConnectionPins is null || ConnectionPins.Length > 256 || ConnectionPins.Distinct(StringComparer.Ordinal).Count() != ConnectionPins.Length || ConnectionPins.Any(key => !CliPin.ValidKey(false, key) || !key.StartsWith("path:", StringComparison.Ordinal))) throw new InvalidDataException("Invalid traffic preferences.");
+    }
+
+    private void ValidateViews()
+    {
+        if (!WatchState.ConnectionSorts.Contains(ConnectionSort) || JobStatus is < 0 or > 2 || !JobSorts.Contains(JobSort) || Views is null ||
+            Views.Any(pair => !ValidView(pair.Key, pair.Value)))
+            throw new InvalidDataException("Invalid CLI tab preferences.");
+    }
+
+    private void ValidateJobPins()
+    {
+        if (JobPins is null || JobPins.Length + Pins.Length + ConnectionPins.Length > 256 || JobPins.Distinct(StringComparer.Ordinal).Count() != JobPins.Length ||
+            JobPins.Any(label => string.IsNullOrWhiteSpace(label) || label.Length > 512 || MacText.Safe(label) != label)) throw new InvalidDataException("Invalid job pins.");
+    }
+
+    private void ValidateProcessPins()
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal); var targets = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var pin in Pins)
+        {
+            ValidatePin(pin, ids, targets);
+        }
+    }
+
+    private static void ValidatePin(CliPin pin, HashSet<string> ids, HashSet<string> targets)
+    {
+        if (pin is null || !Guid.TryParseExact(pin.Id, "D", out _) || !ids.Add(pin.Id) ||
+            pin.Name is null || string.IsNullOrWhiteSpace(pin.Name) || MacText.Safe(pin.Name) != pin.Name ||
+            pin.BootScope is null || !(Guid.TryParseExact(pin.BootScope, "D", out _) || pin.BootScope.StartsWith("session:", StringComparison.Ordinal) && Guid.TryParseExact(pin.BootScope[8..], "D", out _)) ||
+            !CliPin.ValidKey(pin.Grouped, pin.Key) || !targets.Add($"{pin.Grouped}:{(pin.FollowsExecutable ? "" : pin.BootScope)}:{pin.Key}"))
+            throw new InvalidDataException("Invalid saved CLI pin.");
+    }
+
+    private static bool ValidView(string tab, CliViewPreferences? view) => ValidTab(tab) &&
+        view is not null && view.Top is >= 0 and <= 1000 && ValidFilter(view.Filter);
+
+    private static bool ValidTab(string tab) => tab == "traffic" || WatchState.Tabs.Contains(tab);
+    private static bool ValidFilter(string? filter) => filter is not null && filter.Length <= 256 && MacText.Safe(filter) == filter;
+    private static bool ValidTrafficSort(string? sort) => sort is null || TrafficSorts.Contains(sort);
+    private static readonly HashSet<string> TrafficSorts = new(StringComparer.Ordinal) { "receive", "send", "received", "sent" };
+
+    private static readonly HashSet<string> JobSorts = new(StringComparer.Ordinal) { "cpu", "memory", "io", "name" };
+
 }

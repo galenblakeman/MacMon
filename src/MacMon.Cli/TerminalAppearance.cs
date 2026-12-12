@@ -79,14 +79,19 @@ internal static class TerminalAppearance
         return number.ToString("0.#", CultureInfo.CurrentCulture) + " " + units[unit];
     }
     internal static string Rate(double? value) => value is null ? "—" : Bytes(value, false) + "/s";
+    private static readonly HashSet<string> RateColumns = new(StringComparer.Ordinal) { "RX B/s", "TX B/s" };
+    private static readonly HashSet<string> ByteColumns = new(StringComparer.Ordinal) { "Received B", "Sent B" };
+    private static readonly HashSet<string> CountColumns = new(StringComparer.Ordinal) { "Threads", "Workers", "Lifetimes", "Members", "Running", "TCP", "UDP" };
+    private static readonly HashSet<string> TextColumns = new(StringComparer.Ordinal) { "Name", "Label", "Protocol", "State", "Local", "Remote", "Specification", "Value", "Status", "Metric", "Unit" };
+
     internal static string Value(string column, string value)
     {
         if (column == "State") return CliText.Get(value);
         if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) return value;
         if (column.Contains("ticks", StringComparison.Ordinal)) return (number / TimeSpan.TicksPerSecond).ToString("0.#", CultureInfo.CurrentCulture) + " s";
-        if (column.Contains("bytes/s", StringComparison.Ordinal) || column is "RX B/s" or "TX B/s") return Rate(number);
-        if (column.Contains("bytes", StringComparison.OrdinalIgnoreCase) || column is "Received B" or "Sent B") return Bytes(number, column.StartsWith("Resident", StringComparison.Ordinal) || column == "Memory bytes");
-        if (column is "Threads" or "Workers" or "Lifetimes" or "Members" or "Running" or "TCP" or "UDP") return number.ToString("N0", CultureInfo.CurrentCulture);
+        if (column.Contains("bytes/s", StringComparison.Ordinal) || RateColumns.Contains(column)) return Rate(number);
+        if (column.Contains("bytes", StringComparison.OrdinalIgnoreCase) || ByteColumns.Contains(column)) return Bytes(number, column.StartsWith("Resident", StringComparison.Ordinal) || column == "Memory bytes");
+        if (CountColumns.Contains(column)) return number.ToString("N0", CultureInfo.CurrentCulture);
         if (column.Contains("CPU", StringComparison.Ordinal) || column == "Share %") return Number(number);
         return value;
     }
@@ -96,7 +101,8 @@ internal static class TerminalAppearance
         var redirected = Console.IsOutputRedirected || !ReferenceEquals(output, Console.Out);
         var console = AnsiConsole.Create(new AnsiConsoleSettings
         {
-            Out = new AnsiConsoleOutput(output), Ansi = redirected ? AnsiSupport.No : AnsiSupport.Detect,
+            Out = new AnsiConsoleOutput(output),
+            Ansi = redirected ? AnsiSupport.No : AnsiSupport.Detect,
             ColorSystem = noColor || Environment.GetEnvironmentVariable("NO_COLOR") is not null ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect
         });
         var table = new Table();
@@ -106,7 +112,7 @@ internal static class TerminalAppearance
                 .Replace("Resident bytes", "Resident", StringComparison.Ordinal).Replace("I/O bytes/s", "I/O/s", StringComparison.Ordinal).Replace("I/O bytes", "I/O", StringComparison.Ordinal);
             var color = column.StartsWith("CPU", StringComparison.Ordinal) ? Resources[0] : column.StartsWith("Resident", StringComparison.Ordinal) ? Resources[1] : column.StartsWith("I/O", StringComparison.Ordinal) ? Resources[2] : Key.Foreground;
             var heading = new TableColumn(new Text(CliText.Translate(label), new Style(color))).NoWrap();
-            if (column is not ("Name" or "Label" or "Protocol" or "State" or "Local" or "Remote" or "Specification" or "Value" or "Status" or "Metric" or "Unit")) heading.RightAligned();
+            if (!TextColumns.Contains(column)) heading.RightAligned();
             table.AddColumn(heading);
         }
         foreach (var row in report.Rows) table.AddRow(row.Cells.Select((cell, i) => (IRenderable)new Text(Value(report.Columns[i], TerminalText.SafeText(cell)))).ToArray());
@@ -121,10 +127,8 @@ internal static class TerminalAppearance
         if (current is null) return Enumerable.Range(0, lines).Select(i => (IRenderable)Line(i == 0 ? "Resources unavailable · waiting for baseline" : "", width)).ToArray();
         var r = current.Resources;
         var visible = history.Where(s => ProcessRanking.Moment(s) <= ProcessRanking.Moment(current) && ProcessRanking.Moment(s) >= ProcessRanking.Moment(current) - 60).ToArray();
-        double?[] Values(MonitorSample sample) => [sample.TotalCpuPercent, sample.Resources.MemoryPercent, sample.Resources.DiskName == r.DiskName ? sample.Resources.DiskActivePercent : null,
-            sample.Resources.NetworkId == r.NetworkId ? sample.Resources.ReceiveBytesPerSecond : null, sample.Resources.GpuId == r.GpuId ? sample.Resources.GpuPercent : null];
-        var scale = Math.Max(1000, visible.Select(s => Values(s)[3] ?? 0).DefaultIfEmpty(0).Max() * 1.1);
-        var values = Values(current);
+        var scale = Math.Max(1000, visible.Select(s => SummaryValues(s, current)[3] ?? 0).DefaultIfEmpty(0).Max() * 1.1);
+        var values = SummaryValues(current, current);
         string[] titles = ["CPU", "Memory", $"Disk {r.DiskName}", "Network · download", "GPU · device"];
         string[] readouts = [Number(values[0]) + "%", Number(values[1]) + "%", Number(values[2]) + "%", Rate(values[3]), Number(values[4]) + "%"];
         string[] details = [r.CpuClockMhz is { } mhz ? (mhz / 1000).ToString("0.##", CultureInfo.InvariantCulture) + " GHz estimate" : "Clock unavailable",
@@ -143,23 +147,12 @@ internal static class TerminalAppearance
         }
         if (lines == 5)
             return Enumerable.Range(0, 5).Select(i => (IRenderable)Line($"{Fit(titles[i], 20)} {Fit(readouts[i], 12, true)} {TerminalChartPrimitives.Gauge(i == 3 ? values[i] / scale * 100 : values[i], 10, unicode, "—")} {details[i]}", width, new Style(Resources[i]))).ToArray();
-        var panelWidth = (width - 4) / 5;
-        var cells = new string[5][];
-        for (var i = 0; i < 5; i++)
-        {
-            var inner = panelWidth - 2;
-            var series = visible.Select(sample => Values(sample)[i]).ToArray();
-            var memory = series.OfType<double>().ToArray();
-            var min = i == 1 && memory.Length > 0 ? Math.Max(0, Math.Min(95, Math.Floor(memory.Min()))) : 0;
-            var max = i == 1 && memory.Length > 0 ? Math.Min(100, Math.Max(min + 5, Math.Ceiling(memory.Max()))) : i == 3 ? scale : 100;
-            string Box(string text) => "│ " + Fit(text, inner - 2) + " │";
-            var caption = i == 1 ? $"60s {min:0.#}–{max:0.#}%" : i == 3 ? $"60s · max {Rate(scale)}" : i == 2 ? "60s · est I/O activity" : "60 seconds";
-            cells[i] = ["╭" + Fit(" " + CliText.Translate(titles[i]) + " ", inner).TrimEnd().PadRight(inner, '─') + "╮",
-                Box(readouts[i]), Box(TerminalChartPrimitives.Gauge(i == 3 ? values[i] / scale * 100 : values[i], inner - 2, unicode, "—")),
-                Box(details[i]), Box(TerminalChartPrimitives.Sparkline(visible, series, max, inner - 2, unicode, min)),
-                Box(caption), "╰" + new string('─', inner) + "╯"];
+        var cells = Enumerable.Range(0, 5).Select(i => SummaryPanel(i, width, visible, current, values, titles, readouts, details, scale, unicode)).ToArray();
+        return RenderSummaryPanels(cells, unicode);
+    }
 
-        }
+    private static IReadOnlyList<IRenderable> RenderSummaryPanels(string[][] cells, bool unicode)
+    {
         return Enumerable.Range(0, 7).Select(line =>
         {
             var paragraph = new Paragraph();
@@ -174,4 +167,26 @@ internal static class TerminalAppearance
             return (IRenderable)paragraph;
         }).ToArray();
     }
+    private static double?[] SummaryValues(MonitorSample sample, MonitorSample current) =>
+        [sample.TotalCpuPercent, sample.Resources.MemoryPercent, sample.Resources.DiskName == current.Resources.DiskName ? sample.Resources.DiskActivePercent : null,
+            sample.Resources.NetworkId == current.Resources.NetworkId ? sample.Resources.ReceiveBytesPerSecond : null,
+            sample.Resources.GpuId == current.Resources.GpuId ? sample.Resources.GpuPercent : null];
+
+    private static string[] SummaryPanel(int i, int width, MonitorSample[] visible, MonitorSample current, double?[] values, string[] titles, string[] readouts, string[] details, double scale, bool unicode)
+    {
+        var panelWidth = (width - 4) / 5;
+        var inner = panelWidth - 2;
+        var series = visible.Select(sample => SummaryValues(sample, current)[i]).ToArray();
+        var memory = series.OfType<double>().ToArray();
+        var min = i == 1 && memory.Length > 0 ? Math.Max(0, Math.Min(95, Math.Floor(memory.Min()))) : 0;
+        var max = i == 1 && memory.Length > 0 ? Math.Min(100, Math.Max(min + 5, Math.Ceiling(memory.Max()))) : i == 3 ? scale : 100;
+        string Box(string text) => "│ " + Fit(text, inner - 2) + " │";
+        var caption = i == 1 ? $"60s {min:0.#}–{max:0.#}%" : i == 3 ? $"60s · max {Rate(scale)}" : i == 2 ? "60s · est I/O activity" : "60 seconds";
+        return ["╭" + Fit(" " + CliText.Translate(titles[i]) + " ", inner).TrimEnd().PadRight(inner, '─') + "╮",
+                Box(readouts[i]), Box(TerminalChartPrimitives.Gauge(i == 3 ? values[i] / scale * 100 : values[i], inner - 2, unicode, "—")),
+                Box(details[i]), Box(TerminalChartPrimitives.Sparkline(visible, series, max, inner - 2, unicode, min)),
+                Box(caption), "╰" + new string('─', inner) + "╯"];
+
+    }
+
 }

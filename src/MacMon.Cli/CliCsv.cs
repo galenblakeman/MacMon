@@ -23,11 +23,18 @@ internal static class CliCsv
 
     internal static void Write(TextWriter writer, MacResult result, DateTimeOffset observed, string freshness)
     {
-        var metadata = new { SchemaVersion = 1, TimestampUtc = observed.ToUniversalTime(), result.Status, Freshness = freshness,
+        var metadata = new
+        {
+            SchemaVersion = 1,
+            TimestampUtc = observed.ToUniversalTime(),
+            result.Status,
+            Freshness = freshness,
             CollectionIntervalSeconds = result.Publication?.Frame.Full.IntervalSeconds ?? 0,
             IsGap = result.IsGap ?? result.Publication?.Frame.Full.IsGap ?? !result.Historical,
-            UnavailableProcesses = result.Publication?.Frame.Full.UnavailableProcesses ?? 0, result.Truncated,
-            ReturnedCount = result.Data is null ? 0 : result.Count };
+            UnavailableProcesses = result.Publication?.Frame.Full.UnavailableProcesses ?? 0,
+            result.Truncated,
+            ReturnedCount = result.Data is null ? 0 : result.Count
+        };
         var rows = Select(result.Data);
         WriteRows(writer, rows, metadata, default);
     }
@@ -36,28 +43,51 @@ internal static class CliCsv
     {
         if (kind == "resources")
             return WriteRows(writer, Set(saved.Samples.Select((sample, index) => new
-            { Index = index, TimestampUtc = sample.Timestamp.ToUniversalTime(), sample.IntervalSeconds, sample.IsGap,
-                sample.UnavailableProcesses, sample.CompactedProcesses, System = MacSystem.From(sample) })),
+            {
+                Index = index,
+                TimestampUtc = sample.Timestamp.ToUniversalTime(),
+                sample.IntervalSeconds,
+                sample.IsGap,
+                sample.UnavailableProcesses,
+                sample.CompactedProcesses,
+                System = MacSystem.From(sample)
+            })),
                 new { SchemaVersion = 1, Source = saved.Source, Kind = kind }, token);
         var metadata = new { SchemaVersion = 1, Source = saved.Source, Kind = kind, EvidenceStatus = saved.EvidenceStatus, Scope = "Retained observations only; missing coverage is not zero activity" };
         if (kind == "connections") return WriteRows(writer, Set(saved.Connections), metadata, token);
         if (kind == "traffic") return WriteRows(writer, Set(saved.Traffic), metadata, token);
         if (kind == "jobs") return WriteRows(writer, SavedJobRows(saved, token), metadata, token);
-        if (kind == "usage")
-        {
-            var usage = new MonCore.Monitoring.UsageHistory(3600, identityPolicy: MonCore.Monitoring.ProcessIdentityPolicy.ExactPaths);
-            foreach (var sample in saved.Samples) { token.ThrowIfCancellationRequested(); usage.Add(sample); }
-            var period = saved.Samples.Count > 0 ? usage.Query(saved.Samples[^1], 3600) : null;
-            return WriteRows(writer, Set(period?.Apps.Select(app => new { Name = MacText.Safe(app.Name), app.CpuTicks, app.IoBytes, app.Lifetimes, app.Running,
-                LastActiveUtc = app.LastActive?.Timestamp.ToUniversalTime() }) ?? [], new { Complete = period?.Complete, MachineBusyTicks = period?.MachineBusyTicks, SinceUtc = period?.Since, UntilUtc = period?.Latest }), metadata, token);
-        }
+        if (kind == "usage") return WriteUsage(writer, saved, metadata, token);
         return WriteRows(writer, Set(saved.Samples.SelectMany((sample, index) => sample.Processes.Count == 0
             ? [new { Index = index, TimestampUtc = sample.Timestamp.ToUniversalTime(), sample.IntervalSeconds, sample.IsGap,
                 sample.UnavailableProcesses, sample.CompactedProcesses, Process = (MacProcess?)null }]
-            : sample.Processes.Select(process => new { Index = index, TimestampUtc = sample.Timestamp.ToUniversalTime(),
-                sample.IntervalSeconds, sample.IsGap, sample.UnavailableProcesses, sample.CompactedProcesses,
-                Process = (MacProcess?)MacProcess.From(process) }))),
+            : sample.Processes.Select(process => new
+            {
+                Index = index,
+                TimestampUtc = sample.Timestamp.ToUniversalTime(),
+                sample.IntervalSeconds,
+                sample.IsGap,
+                sample.UnavailableProcesses,
+                sample.CompactedProcesses,
+                Process = (MacProcess?)MacProcess.From(process)
+            }))),
             new { SchemaVersion = 1, Source = saved.Source, Kind = kind }, token);
+    }
+
+    private static int WriteUsage(TextWriter writer, MacSavedSamples saved, object metadata, CancellationToken token)
+    {
+        var usage = new MonCore.Monitoring.UsageHistory(3600, identityPolicy: MonCore.Monitoring.ProcessIdentityPolicy.ExactPaths);
+        foreach (var sample in saved.Samples) { token.ThrowIfCancellationRequested(); usage.Add(sample); }
+        var period = saved.Samples.Count > 0 ? usage.Query(saved.Samples[^1], 3600) : null;
+        return WriteRows(writer, Set(period?.Apps.Select(app => new
+        {
+            Name = MacText.Safe(app.Name),
+            app.CpuTicks,
+            app.IoBytes,
+            app.Lifetimes,
+            app.Running,
+            LastActiveUtc = app.LastActive?.Timestamp.ToUniversalTime()
+        }) ?? [], new { Complete = period?.Complete, MachineBusyTicks = period?.MachineBusyTicks, SinceUtc = period?.Since, UntilUtc = period?.Latest }), metadata, token);
     }
 
     private sealed record SavedJobMetric(DateTimeOffset TimestampUtc, string Scope, MacIdentity? Identity, MacJobMetrics Job);
@@ -86,34 +116,98 @@ internal static class CliCsv
     }
 
     private static Rows Set<T>(IEnumerable<T> rows, object? context = null) => new(typeof(T), rows.Cast<object>(), context);
-    private static Rows Select(object? data) => data switch
+    private static readonly Dictionary<Type, Func<object, Rows>> Projections = new()
     {
-        MacCrashReport c => Set(c.Groups, new { c.SinceUtc, c.UntilUtc, c.Limited, c.Coverage }),
-        MacSnapshot s => Set(s.Processes, new { s.System }),
-        MacGroupedSnapshot s => Set(s.Processes.Groups, new { s.System, s.Processes.Scope }),
-        MacGroupedProcesses g => Set(g.Groups, new { g.Scope }),
-        IReadOnlyList<MacProcess> p => Set(p),
-        MacUsage u => Set(u.Apps, new { u.SinceUtc, u.Scope }),
-        MacJobMetricsReport j => Set(j.Jobs, new { j.ObservedAtUtc, j.Scope, j.IncludeWorkers, j.Available, j.UserId, j.Manager, j.Truncated }),
-        MacJobs j => Set(j.Jobs, new { j.ObservedAtUtc, j.Scope, j.UserId, j.Manager, j.Available, j.Truncated }),
-        MacConnections c => Set(c.Connections, new { c.Available, c.Incomplete, c.UnavailableProcesses,
-            c.UnavailableSockets, c.ScanLimitReached, c.EndpointsIncluded }),
-        MacTraffic t => Set(t.Processes, new { t.SessionId, t.Fresh, t.AgeSeconds, t.Quality, t.IncompleteReasons, t.Scope }),
-        MacArchivedUsage u => Set(u.Apps, new { u.TimeZone, u.StartDate, u.EndDate, u.SinceUtc, u.UntilUtc,
-            u.ObservedSeconds, u.Coverage, u.MachineBusyTicks, u.NotAttributedTicks }),
-        MacResourceTrends t => Set(t.Points, new { t.Metric, t.Unit, t.Aggregation, t.SinceUtc, t.UntilUtc,
-            t.Coverage, t.ObservedSeconds, t.WeightedAverage, t.TargetsChanged, t.NextBeforeUtc }),
-        MacIncidentList l => Set(l.Files, new { l.ScanLimited, l.OmittedNames }),
-        MacIncident i => Set(i.Points, new { i.Version, i.Metric, i.TotalObservations, i.Offset, i.NextOffset,
-            i.SavedEventCount, i.EventsLimited, i.EventCoverage, i.OmittedData }),
-        MacDetailedHistory h => Set(h.Points, new { h.RequestedStartUtc, h.RequestedEndUtc, h.RetainedStartUtc,
-            h.RetainedEndUtc, h.MatchingObservations, h.Offset, h.NextOffset, h.InvestigationStatus, h.OmittedData }),
-        MacHistoricalEvents e => Set(e.Events, new { e.SinceUtc, e.UntilUtc, e.Coverage, e.SourceLimited,
-            e.Counts, e.MatchingEvents, e.Offset, e.NextOffset, e.OmittedData }),
-        // Single-object results keep nested lists/dictionaries in quoted JSON cells, without losing their structure.
-        null => Set(Array.Empty<object>()),
-        _ => new(data.GetType(), [data])
+        [typeof(MacCrashReport)] = Project<MacCrashReport>(value => Set(value.Groups, new { value.SinceUtc, value.UntilUtc, value.Limited, value.Coverage })),
+        [typeof(MacSnapshot)] = Project<MacSnapshot>(value => Set(value.Processes, new { value.System })),
+        [typeof(MacGroupedSnapshot)] = Project<MacGroupedSnapshot>(value => Set(value.Processes.Groups, new { value.System, value.Processes.Scope })),
+        [typeof(MacGroupedProcesses)] = Project<MacGroupedProcesses>(value => Set(value.Groups, new { value.Scope })),
+        [typeof(MacUsage)] = Project<MacUsage>(value => Set(value.Apps, new { value.SinceUtc, value.Scope })),
+        [typeof(MacJobMetricsReport)] = Project<MacJobMetricsReport>(value => Set(value.Jobs, new { value.ObservedAtUtc, value.Scope, value.IncludeWorkers, value.Available, value.UserId, value.Manager, value.Truncated })),
+        [typeof(MacJobs)] = Project<MacJobs>(value => Set(value.Jobs, new { value.ObservedAtUtc, value.Scope, value.UserId, value.Manager, value.Available, value.Truncated })),
+        [typeof(MacConnections)] = Project<MacConnections>(value => Set(value.Connections, new
+        {
+            value.Available,
+            value.Incomplete,
+            value.UnavailableProcesses,
+            value.UnavailableSockets,
+            value.ScanLimitReached,
+            value.EndpointsIncluded
+        })),
+        [typeof(MacTraffic)] = Project<MacTraffic>(value => Set(value.Processes, new { value.SessionId, value.Fresh, value.AgeSeconds, value.Quality, value.IncompleteReasons, value.Scope })),
+        [typeof(MacArchivedUsage)] = Project<MacArchivedUsage>(value => Set(value.Apps, new
+        {
+            value.TimeZone,
+            value.StartDate,
+            value.EndDate,
+            value.SinceUtc,
+            value.UntilUtc,
+            value.ObservedSeconds,
+            value.Coverage,
+            value.MachineBusyTicks,
+            value.NotAttributedTicks
+        })),
+        [typeof(MacResourceTrends)] = Project<MacResourceTrends>(value => Set(value.Points, new
+        {
+            value.Metric,
+            value.Unit,
+            value.Aggregation,
+            value.SinceUtc,
+            value.UntilUtc,
+            value.Coverage,
+            value.ObservedSeconds,
+            value.WeightedAverage,
+            value.TargetsChanged,
+            value.NextBeforeUtc
+        })),
+        [typeof(MacIncidentList)] = Project<MacIncidentList>(value => Set(value.Files, new { value.ScanLimited, value.OmittedNames })),
+        [typeof(MacIncident)] = Project<MacIncident>(value => Set(value.Points, new
+        {
+            value.Version,
+            value.Metric,
+            value.TotalObservations,
+            value.Offset,
+            value.NextOffset,
+            value.SavedEventCount,
+            value.EventsLimited,
+            value.EventCoverage,
+            value.OmittedData
+        })),
+        [typeof(MacDetailedHistory)] = Project<MacDetailedHistory>(value => Set(value.Points, new
+        {
+            value.RequestedStartUtc,
+            value.RequestedEndUtc,
+            value.RetainedStartUtc,
+            value.RetainedEndUtc,
+            value.MatchingObservations,
+            value.Offset,
+            value.NextOffset,
+            value.InvestigationStatus,
+            value.OmittedData
+        })),
+        [typeof(MacHistoricalEvents)] = Project<MacHistoricalEvents>(value => Set(value.Events, new
+        {
+            value.SinceUtc,
+            value.UntilUtc,
+            value.Coverage,
+            value.SourceLimited,
+            value.Counts,
+            value.MatchingEvents,
+            value.Offset,
+            value.NextOffset,
+            value.OmittedData
+        })),
     };
+    private static Func<object, Rows> Project<T>(Func<T, Rows> project) => data => project((T)data);
+
+    private static Rows Select(object? data)
+    {
+        if (data is null) return Set(Array.Empty<object>());
+        if (Projections.TryGetValue(data.GetType(), out var project)) return project(data);
+        if (data is IReadOnlyList<MacProcess> processes) return Set(processes);
+        // Single-object results keep nested lists/dictionaries in quoted JSON cells.
+        return new(data.GetType(), [data]);
+    }
 
     private static int WriteRows(TextWriter writer, Rows rows, object metadata, CancellationToken token)
     {

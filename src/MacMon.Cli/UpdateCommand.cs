@@ -43,7 +43,7 @@ internal static class UpdateCommand
         }
         root.Add(command);
     }
-    private static async Task<bool> VerifyAsync(string key, string signature, byte[] manifest, CancellationToken token)
+    internal static async Task<bool> VerifyAsync(string key, string signature, byte[] manifest, CancellationToken token)
     {
         var helper = Path.Combine(AppContext.BaseDirectory, "MacMonCliUpdateVerifier");
         if (!OperatingSystem.IsMacOS() || !File.Exists(helper)) throw new IOException("The native CLI signature verifier is unavailable.");

@@ -21,18 +21,25 @@ public static partial class InteractiveWatch
             _nativeDetailGeneration = state.DetailGeneration;
             if (state.HistoricalSequence is not null) { state.AppendNativeDetails(["Historical observation: current native details are not projected onto this sample."]); return true; }
             var generation = state.DetailGeneration;
-            _nativeDetails = Task.Run(() =>
-            {
-                try
-                {
-                    var read = OperatingSystem.IsMacOS() ? new MonCore.MacOS.MacProcessInspector().Read(process) : null;
-                    return (generation, read is null ? new[] { "Current native details unavailable; lifetime/path verification did not match or access was denied." } :
-                        new[] { $"Current native acquisition: {read.ObservedAt:O}", $"Physical footprint: {TerminalAppearance.Bytes(read.PhysicalFootprintBytes)}", $"Open files: {read.OpenFileCount?.ToString() ?? "—"}", $"Unix nice: {read.Nice?.ToString() ?? "—"}" });
-                }
-                catch { return (generation, new[] { "Current native details unavailable." }); }
-            });
+            _nativeDetails = Task.Run(() => ReadNativeDetails(process, generation));
             return changed;
         }
+        private static (int Generation, string[] Lines) ReadNativeDetails(ProcessUsage process, int generation)
+        {
+            try
+            {
+                var read = OperatingSystem.IsMacOS() ? new MonCore.MacOS.MacProcessInspector().Read(process) : null;
+                return (generation, NativeDetailLines(read));
+            }
+            catch { return (generation, new[] { "Current native details unavailable." }); }
+        }
+
+        internal static string[] NativeDetailLines(MonCore.MacOS.MacProcessInspection? read)
+        {
+            return read is null ? new[] { "Current native details unavailable; lifetime/path verification did not match or access was denied." } :
+                new[] { $"Current native acquisition: {read.ObservedAt:O}", $"Physical footprint: {TerminalAppearance.Bytes(read.PhysicalFootprintBytes)}", $"Open files: {read.OpenFileCount?.ToString() ?? "—"}", $"Unix nice: {read.Nice?.ToString() ?? "—"}" };
+        }
+
     }
 
     internal static string ProcessDetails(ProcessUsage? process, DateTimeOffset observed, bool paths)

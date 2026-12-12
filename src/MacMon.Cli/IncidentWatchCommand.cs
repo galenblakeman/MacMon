@@ -29,34 +29,40 @@ internal static class IncidentWatchCommand
             var directory = Path.GetFullPath(parsed.GetValue(folder)!);
             if (!Directory.Exists(directory) || new DirectoryInfo(directory).LinkTarget is not null) throw new ArgumentException("Choose an existing real directory.");
             var request = new MacRecordingOptions(Path.Combine(directory, "probe.mmincident"), 3600, parsed.GetValue(metric)!, parsed.GetValue(threshold), parsed.GetValue(hold), parsed.GetValue(before), parsed.GetValue(after), parsed.GetValue(events))
-                { Target = parsed.GetValue(target), IncludeEndpoints = parsed.GetValue(endpoints) }.Validated();
+            { Target = parsed.GetValue(target), IncludeEndpoints = parsed.GetValue(endpoints) }.Validated();
             using var retained = new CliIncidentFolder(directory, parsed.GetValue(keep));
             await using var monitor = create(); monitor.Configure(monitoring.Read(parsed));
             using var deadline = new CancellationTokenSource(); if (parsed.GetValue(maximum) > 0) deadline.CancelAfter(TimeSpan.FromSeconds(parsed.GetValue(maximum)));
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, deadline.Token);
             await using var lease = await monitor.Runtime.AcquireAsync(linked.Token);
             request = await monitor.PinRecordingTargetAsync(request, linked.Token);
-            var saved = 0;
-            try
-            {
-                while (parsed.GetValue(count) == 0 || saved < parsed.GetValue(count))
-                {
-                    linked.Token.ThrowIfCancellationRequested();
-                    var path = retained.NextPath();
-                    var result = await monitor.RecordAsync(request with { OutputPath = path }, linked.Token);
-                    if (result.Status == "notTriggered") continue;
-                    if (result.Status != "ok") { await error.WriteLineAsync("Incident watch could not acquire complete evidence."); return 1; }
-                    retained.Retain(path); saved++;
-                    await output.WriteLineAsync(path);
-                    if (parsed.GetValue(count) > 0 && saved >= parsed.GetValue(count)) break;
-                    if (parsed.GetValue(cooldown) > 0) await Task.Delay(TimeSpan.FromSeconds(parsed.GetValue(cooldown)), linked.Token);
-                }
-            }
-            catch (OperationCanceledException) when (deadline.IsCancellationRequested && !token.IsCancellationRequested) { }
-            token.ThrowIfCancellationRequested(); return 0;
+            return await CaptureLoop(monitor, retained, request, parsed.GetValue(count), parsed.GetValue(cooldown), output, error, token, deadline, linked.Token);
         }, _ => "Incident watch failed; check thresholds, folder access and writer ownership. Existing captures are preserved.");
         return command;
     }
+    private static async Task<int> CaptureLoop(MacMonitor monitor, CliIncidentFolder retained, MacRecordingOptions request, int count, int cooldown,
+        TextWriter output, TextWriter error, CancellationToken token, CancellationTokenSource deadline, CancellationToken linkedToken)
+    {
+        var saved = 0;
+        try
+        {
+            while (count == 0 || saved < count)
+            {
+                linkedToken.ThrowIfCancellationRequested();
+                var path = retained.NextPath();
+                var result = await monitor.RecordAsync(request with { OutputPath = path }, linkedToken);
+                if (result.Status == "notTriggered") continue;
+                if (result.Status != "ok") { await error.WriteLineAsync("Incident watch could not acquire complete evidence."); return 1; }
+                retained.Retain(path); saved++;
+                await output.WriteLineAsync(path);
+                if (count > 0 && saved >= count) break;
+                if (cooldown > 0) await Task.Delay(TimeSpan.FromSeconds(cooldown), linkedToken);
+            }
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !token.IsCancellationRequested) { }
+        token.ThrowIfCancellationRequested(); return 0;
+    }
+
 }
 
 internal sealed class CliIncidentFolder : IDisposable

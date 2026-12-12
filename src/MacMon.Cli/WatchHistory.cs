@@ -26,6 +26,13 @@ public static partial class InteractiveWatch
                 _latestSequence = frame.Sequence; _retained.Add(frame);
                 if (frame.Sequence > _usageSequence) { _usageHistory.Add(frame.Frame.Full); _usageSequence = frame.Sequence; }
             }
+            TrimRetainedFrames();
+            _history = _retained.ToArray();
+            if (!state.Paused && _history.Length > 0) { _current = _history[^1]; _usage = monitor.Runtime.ReadUsage(); }
+            return true;
+        }
+        private void TrimRetainedFrames()
+        {
             var entries = _retained.Sum(RetainedEntries);
             while (_retained.Count > 1 && (_retained.Count > 1800 || entries > 500_000 ||
                 ProcessRanking.Moment(_retained[^1].Frame.Full) - ProcessRanking.Moment(_retained[0].Frame.Full) > 1800))
@@ -34,10 +41,8 @@ public static partial class InteractiveWatch
                 entries -= RetainedEntries(first);
                 _retained.RemoveAt(0);
             }
-            _history = _retained.ToArray();
-            if (!state.Paused && _history.Length > 0) { _current = _history[^1]; _usage = monitor.Runtime.ReadUsage(); }
-            return true;
         }
+
         private static long RetainedEntries(PublishedFrame frame)
         {
             var network = frame.Frame.ObservedNetwork ?? frame.Network;

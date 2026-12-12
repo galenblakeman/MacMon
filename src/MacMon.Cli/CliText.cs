@@ -21,6 +21,11 @@ internal static class CliText
             throw new ArgumentException("Unsupported language. Use en, es, de, fr, ja, ko, pl, pt-BR, ru or zh-Hans.");
         CultureInfo.CurrentUICulture = culture;
         if (language is not null and not "System") CultureInfo.CurrentCulture = culture;
+        LoadCatalog(selected);
+    }
+
+    private static void LoadCatalog(string selected)
+    {
         if (Catalogs.ContainsKey(selected)) return;
         using var stream = typeof(CliText).Assembly.GetManifestResourceStream($"MacMon.Cli.Localization.{selected}.json");
         Catalogs[selected] = stream is null ? [] : JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? [];
@@ -42,7 +47,25 @@ internal static class CliText
         // Only controlled UI labels are translated; row values and protocol identifiers bypass this path.
         return Regex.Replace(text, @"\b(?:pinned only|more columns|full details|specification details|not observed|unavailable|incomplete|endpoints|included|omitted|Observed|Pins|Processes|Connections|Hardware|Memory|Network|Traffic|History|Settings|Search|Filter|Sort|Top|All|CPU|GPU|Disk|Jobs|Usage|Name|State|Threads|Workers|Running|Paused|Live|Help|Details|Refresh|Unavailable|Enabled|Disabled|Individual|Grouped|Resident|Received|Sent|rows|fixed|grouped|individual|pins|group|apps|workers|views|sort|search|top|help|quit|refresh|details|scroll|pan|back|apply|cancel|history|on|off)\b|live/pause", match => Get(match.Value));
     }
-    internal static string SortLabel(string sort) => Get(sort switch { "cpu" => "CPU", "memory" => "Memory", "io" => "I/O", "threads" => "Threads", "name" => "Name", "pid" => "PID", "receive" => "RX/s", "send" => "TX/s", "tcp" => "TCP", "udp" => "UDP", "received" => "Received", "sent" => "Sent", "cpu-time" => "CPU time", "processes" => "Processes", "last-active" => "Last active", _ => sort });
+    private static readonly Dictionary<string, string> SortLabelLabels = new(StringComparer.Ordinal)
+    {
+        ["cpu"] = "CPU",
+        ["memory"] = "Memory",
+        ["io"] = "I/O",
+        ["threads"] = "Threads",
+        ["name"] = "Name",
+        ["pid"] = "PID",
+        ["receive"] = "RX/s",
+        ["send"] = "TX/s",
+        ["tcp"] = "TCP",
+        ["udp"] = "UDP",
+        ["received"] = "Received",
+        ["sent"] = "Sent",
+        ["cpu-time"] = "CPU time",
+        ["processes"] = "Processes",
+        ["last-active"] = "Last active",
+    };
+    internal static string SortLabel(string sort) => Get(SortLabelLabels.GetValueOrDefault(sort, sort));
     internal static string DetailLine(string line)
     {
         // OS values, names and paths after a label are never translated as UI words.
