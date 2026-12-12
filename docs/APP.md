@@ -6,7 +6,7 @@ Use the desktop dashboard to find busy apps, compare resources at the same momen
 
 ## Start with a task
 
-- **Find a slowdown now:** sort Processes by CPU, resident memory or disk I/O. Select a row for Properties; switch to Grouped to compare exact executables.
+- **Find a slowdown now:** sort Processes by CPU, GPU %, resident memory or disk I/O. Select a row for Properties; switch to Grouped to compare exact executables.
 - **Investigate a spike that passed:** enter Capture, select its moment on the chart and inspect retained processes. Open History for before/during/after comparisons.
 - **Keep evidence:** use History → Save incident before the observations expire, or configure Automatic captures for a recurring threshold. Review saved files before sharing.
 - **Check network activity:** open Connections, then enable optional Process traffic in Preferences if you need per-app rates. Endpoints and traffic measurements have separate coverage.
@@ -81,7 +81,7 @@ acceptance remain separate from this Mac’s native validation.
 
 ## Find the process behind a spike
 
-Rank processes by **CPU**, **resident memory**, **disk I/O**, **threads**, **name** or **PID**. CPU readings use a five-second average; row histories show 30 seconds of recorded intervals for the selected metric. Histories share a scale across visible rows and leave gaps when readings are missing.
+Rank processes by **CPU**, **GPU %**, **resident memory**, **disk I/O**, **threads**, **name** or **PID**. CPU readings use a five-second average; row histories show 30 seconds of recorded intervals for the selected metric. Histories share a scale across visible rows and leave gaps when readings are missing.
 
 Switch between **Individual** processes and **Grouped** executables. Groups use exact executable paths. Grouped memory is a resident sum and can count shared pages more than once.
 
@@ -298,7 +298,7 @@ properties. CSVs and copied details can contain addresses and executable paths.
 
 ## See what used your Mac this session
 
-Choose **Usage** to see observed CPU time and disk I/O by executable since MacMon started, including apps that have exited. Rows show CPU share, seen/running process counts and last activity. **Not attributed** holds machine busy time that cannot be assigned to an app; missing intervals are excluded.
+Choose **Usage** to see observed CPU time and disk I/O by executable since MacMon started, including apps that have exited. Rows show CPU share, GPU %, seen/running process counts and last activity. GPU % is the executable’s share of total observed GPU time for the selected period, including apps hidden by search or row limits. It differs from current process GPU utilization and the device gauge. Missing GPU observations remain unavailable. **Not attributed** holds machine busy time that cannot be assigned to an app; missing intervals are excluded.
 
 ![MacMon Usage view with illustrative session totals and app rankings](example/example_usage.png)
 
@@ -344,7 +344,7 @@ CSV columns and stored identifiers stay invariant when the UI language changes. 
 
 ## Menu bar and window recovery
 
-The native top menu provides **File → Open incident… (⌘O), Export CSV… (⌘E), Preferences… (⌘P)**; **View → Full view, Compact view, Keep on top, History (F7)**; **Tools → Hardware info (⌘⇧I)**; and **Help → MacMon Guide (F1), Keyboard shortcuts, About MacMon**. The shortcuts dialog groups actions and Mac key badges into Global, Main window, History and chart sections, with a scrolling list and a persistent Close footer. Preferences (⌘P) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. Development CLI and MCP hosts provide monitoring and opt-in incident recording, including interactive CLI `watch` with keyboard navigation; see [CLI and MCP development](CLI-MCP.md). CLI also supports executable grouping, watch pins and separate saved view preferences, raw-unit CSV output, bounded/threshold incident recording and opt-in resumable watch checkpoints/trends. Saved history and incidents can be exported atomically to CSV. Device selection, opt-in hardware sensors and native per-app traffic are available in CLI and MCP. Saved Usage, resource trends, detailed history and incidents can be queried without modifying GUI archives. Both hosts also expose bounded native historical events and Mac-specific symptom diagnosis with coverage and next checks. MCP additionally exposes recorder status, multi-metric trend summaries, retained session history, saved-incident comparison and a bounded background incident watcher. Recording requires an explicit destination and never overwrites files. MCP rules can target a pinned process lifetime, exact app/executable, or verified caller-context launchd job host. App/job rules support CPU, resident MiB and opt-in network Mbps with missing-data and identity boundaries preserved.
+The native top menu provides **File → Open incident… (⌘O), Export CSV… (⌘E), Preferences… (⌘P)**; **View → Full view, Compact view, Keep on top, History (F7)**; **Tools → Hardware info (⌘⇧I)**; and **Help → MacMon Guide (F1), Keyboard shortcuts, About MacMon**. The shortcuts dialog groups actions and Mac key badges into Global, Main window, History and chart sections, with a scrolling list and a persistent Close footer. Preferences (⌘P) and Quit remain in the standard MacMon application menu. ⌘⇧M toggles compact view; Escape returns to full view. CLI and MCP hosts provide monitoring and opt-in incident recording, including interactive CLI `watch` with keyboard navigation; see [CLI and MCP development](CLI-MCP.md). CLI also supports executable grouping, watch pins and separate saved view preferences, raw-unit CSV output, bounded/threshold incident recording and opt-in resumable watch checkpoints/trends. Saved history and incidents can be exported atomically to CSV. Device selection and opt-in hardware sensors are available in CLI and MCP. CLI watch combines socket counts and traffic in Connections and enables traffic with fresh settings; saved opt-outs and `--traffic false` are honored. Other CLI traffic queries and MCP require explicit traffic collection. Saved Usage, resource trends, detailed history and incidents can be queried without modifying GUI archives. Both hosts also expose bounded native historical events and Mac-specific symptom diagnosis with coverage and next checks. MCP additionally exposes recorder status, multi-metric trend summaries, retained session history, saved-incident comparison and a bounded background incident watcher. Recording requires an explicit destination and never overwrites files. MCP rules can target a pinned process lifetime, exact app/executable, or verified caller-context launchd job host. App/job rules support CPU, resident MiB and opt-in network Mbps with missing-data and identity boundaries preserved.
 
 In **Preferences → General**, enable the menu-bar icon to show/hide MacMon, switch Full/Compact views, open Hardware/Preferences or quit. Its menu and tooltip show the latest live CPU and memory readings. Optional minimize-to-menu and close-to-menu choices keep monitoring in the background only when a native menu is available. Quit saves and exits normally; the Dock and global shortcut can reveal the window.
 
@@ -412,6 +412,8 @@ Use the [CLI guide](CLI.md) for terminal monitoring and saved-file exports, or t
 
 
 ## Startup
+
+![Illustrative login items and launchd configuration](example/example_startup.png)
 
 The **Startup** tab lists legacy session login items and launchd property lists from
 `~/Library/LaunchAgents`, `/Library/LaunchAgents`, `/Library/LaunchDaemons` and the

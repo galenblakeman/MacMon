@@ -85,14 +85,14 @@ Grouping uses exact case-sensitive executable paths. Grouped resident memory can
 ./MacMon.Cli devices --format json
 ./MacMon.Cli sensors --wait 3 --format json
 ./MacMon.Cli traffic --duration 5 --sort received --format json
-./MacMon.Cli watch --sensors --traffic
+./MacMon.Cli watch --sensors --tab connections
 ```
 
 Copy exact IDs from `devices` for `--disk`, `--disk2`, `--interface` and `--gpu`. Disconnected manual selections remain selected with unavailable readings. Disk temperature requires a readable physical disk selected with `--disk` plus sensors. Supported sensor helpers are read-only and need no service installation or administrator prompt.
 
 Open **F3 Connections** with `./MacMon.Cli watch --tab connections`. Each executable group shows TCP and UDP counts alongside traffic rates and totals. Keys 1–4 sort by receive rate, send rate, received bytes and sent bytes. Keys 5–6 sort by TCP and UDP count. S cycles through these sorts plus PID and name.
 
-Watch enables traffic by default and honors saved settings. Use `--traffic false` for one launch or press B to toggle collection. R cycles through totals since launch and over the last 1, 5 or 30 minutes. The old `--tab traffic` opens Connections. Sensors remain opt-in.
+Watch enables traffic by default and honors saved settings. Use `--traffic false` for one launch or press B to toggle collection. R cycles through totals since launch and over the last 1, 5 or 30 minutes; fresh settings select five minutes. Shorter retained coverage is marked partial. The old `--tab traffic` opens Connections. Sensors remain opt-in.
 
 Traffic counts bytes observed by this host across interfaces, including loopback where available. It is not an Internet speed test or a process-lifetime total. Partial coverage, warm-up and missing baselines remain explicit. Endpoints require `--include-endpoints`; paths require explicit disclosure where supported. Review output before sharing.
 

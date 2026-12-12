@@ -445,7 +445,7 @@ native subscription; it installs no service and does not affect another host.
 R cycles since-start, 1-, 5- and 30-minute counter differences. Missing baselines,
 changed sessions or counter rollback remain unavailable. Rates retain their
 native current/provisional quality, independently of the selected total period.
-Watch enables traffic by default and honors saved opt-outs. Legacy saved Traffic views and `--tab traffic` open Connections. Sensors remain opt-in through `--sensors`.
+Fresh watch preferences enable traffic and select five-minute totals. Watch honors saved opt-outs. Legacy saved Traffic views and `--tab traffic` open Connections. Sensors remain opt-in through `--sensors`.
 
 | Key | Action |
 | --- | --- |

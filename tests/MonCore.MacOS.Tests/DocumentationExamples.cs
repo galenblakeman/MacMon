@@ -33,7 +33,7 @@ public sealed class DocumentationExamples
             frame.Save(Path.Combine(output, "example_" + name + ".png"), PngBitmapEncoderOptions.Default);
         }
         foreach (var name in new[] { "individual", "grouped", "pinned", "pinned_only", "apps_only", "small_multiples",
-                     "focus_network", "heatmap", "jobs", "usage", "light", "neon", "arcade", "tropical" })
+                     "focus_network", "heatmap", "jobs", "usage", "startup", "light", "neon", "arcade", "tropical" })
         {
             var main = new MainWindow();
             UiText.Apply("en");
@@ -46,7 +46,8 @@ public sealed class DocumentationExamples
             Get<CompactView>("CompactPanel").IsVisible = false;
             Get<Border>("SecondDiskCard").IsVisible = false;
             Get<Avalonia.Controls.Primitives.UniformGrid>("ResourceCards").Columns = 5;
-            Get<TabControl>("DataTabs").SelectedIndex = name == "jobs" ? 1 : name == "usage" ? 3 : 0;
+            Get<StartupView>("StartupPanel").Stop().GetAwaiter().GetResult();
+            Get<TabControl>("DataTabs").SelectedIndex = name == "jobs" ? 1 : name == "usage" ? 3 : name == "startup" ? 4 : 0;
             Get<LaunchdView>("JobsView").SetActive(false);
             Get<RadioButton>("Range2").IsChecked = true;
             Get<ComboBox>("ChartModeBox").SelectedIndex = name == "small_multiples" ? 1 : name == "heatmap" ? 2 : name == "focus_network" ? 7 : 0;
@@ -90,7 +91,7 @@ public sealed class DocumentationExamples
                 foreach (var sample in history) ledger.Add(sample);
                 Get<ListBox>("UsageList").ItemsSource = UsagePresentation.Rows(ledger, "", UsageSort.Cpu);
                 Get<TextBlock>("UsageStatus").Text = "Illustrative session · 2 minutes";
-                Get<TextBlock>("UsageCoverage").Text = "Illustrative session · observed intervals · December 7, 2026 · 2 minutes";
+                Get<TextBlock>("UsageCoverage").Text = "Illustrative session · observed intervals · December 11, 2026 · 2 minutes";
             }
             var shell = main.Content; main.Content = null;
             var window = new Window { Width = 1000, Height = 900, Content = shell };
@@ -105,13 +106,26 @@ public sealed class DocumentationExamples
                     Get<TextBlock>("ProcessCountLabel").Text = "Processes 12 · observed threads 186";
                     Get<TextBlock>("SelectionLabel").Text = "CPU averaged over 5 seconds · resident memory · disk I/O";
                     Get<Button>("ChartViewButton").IsEnabled = true;
+                    if (name == "startup")
+                    {
+                        var view = Get<StartupView>("StartupPanel");
+                        view.FindControl<ListBox>("StartupList")!.ItemsSource = new StartupItem[]
+                        {
+                            new("File Sync", "", "Login item", "User", "Configured", "At login", "/Applications/ExampleSync.app", ""),
+                            new("Example updater", "com.example.updater", "Launch agent", "User", "Configured", "Run at load", "/Users/example/Library/LaunchAgents/com.example.updater.plist", "/Applications/ExampleUpdater.app/Contents/MacOS/ExampleUpdater"),
+                            new("Example backup", "com.example.backup", "Launch daemon", "Local", "Configured", "Scheduled", "/Library/LaunchDaemons/com.example.backup.plist", "/Library/Example/backup")
+                        };
+                        view.FindControl<TextBlock>("StartupEmpty")!.IsVisible = false;
+                        view.FindControl<TextBlock>("StartupStatus")!.Text = "Illustrative configuration · no native inventory read";
+                        Get<TextBlock>("StartupSummary").Text = "3 startup items";
+                    }
                     if (name == "usage")
                     {
                         var ledger = new UsageLedger(history[0].Timestamp, MacFrameSource.IdentityPolicy);
                         foreach (var sample in history) ledger.Add(sample);
                         Get<ListBox>("UsageList").ItemsSource = UsagePresentation.Rows(ledger, "", UsageSort.Cpu);
                         Get<TextBlock>("UsageStatus").Text = "Illustrative session · 2 minutes";
-                        Get<TextBlock>("UsageCoverage").Text = "Illustrative session · observed intervals · December 7, 2026 · 2 minutes";
+                        Get<TextBlock>("UsageCoverage").Text = "Illustrative session · observed intervals · December 11, 2026 · 2 minutes";
                     }
                 });
             }
@@ -136,10 +150,11 @@ public sealed class DocumentationExamples
     {
         string[] names = ["Web Browser", "Web Browser Helper", "Code Editor", "Build Worker", "WindowServer", "Terminal", "Music", "File Sync", "Preview", "Indexer", "MacMon", "Background Agent"];
         return Enumerable.Range(0, 121).Select(second => new MonitorSample(
-            new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero).AddSeconds(second),
+            new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero).AddSeconds(second),
             35 + 23 * Math.Sin(second / 12d), names.Select((name, i) => new ProcessUsage(400 + i, (400 + i) * 1000, name,
                 .35 * (12 - i) * (1.1 + .6 * Math.Sin(second / 9d + i)), (ulong)(120 + (12 - i) * 55) << 20)
             { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = i == 4 ? "/System/Library/WindowServer" : $"/Applications/Example{(i == 1 ? 0 : i)}.app/Contents/MacOS/Example",
+                GpuPercent = i == 3 ? null : .2 * (12 - i) * (1 + .5 * Math.Sin(second / 10d + i)),
                 ThreadCount = 10 + i, IoBytesPerSecond = (12 - i) * 18000, CpuAvailable = true }).ToArray(), 0,
             MonotonicTimestamp: (second + 1L) * Stopwatch.Frequency)
         { IndependentProcessReadings = true, IntervalSeconds = 1, IntervalCpuTicks = 4 * TimeSpan.TicksPerSecond,

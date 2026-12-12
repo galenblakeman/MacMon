@@ -10,7 +10,7 @@ MacMon brings CPU, memory, disk, network and GPU activity into one macOS dashboa
 
 ![MacMon dashboard with live resource gauges, shared history and individual process rankings](docs/example/example_individual.png)
 
-*Illustrative identities and measurements rendered with MacMon 6.0.2 on December 7, 2026. Images show app content without native macOS window decorations. See the [gallery](docs/example/README.md) for more views and regeneration instructions.*
+*Illustrative identities and measurements rendered with MacMon 6.0.3 on December 11, 2026. Images show app content without native macOS window decorations. See the [gallery](docs/example/README.md) for more views and regeneration instructions.*
 
 ## Other platforms
 
@@ -40,6 +40,7 @@ Monitoring uses your account's permissions without administrator access. Each ru
 
 - **Compare resources at one moment.** Live gauges and Overlay, Small multiples, Heatmap, Logical processors and Focus charts share retained observations. Disk percent estimates I/O activity; Network shows decimal byte rates. Optional supported sensors add CPU, GPU and physical-disk temperatures and named fan speeds.
 - **Find the busy app.** Rank individual processes or exact executable groups by CPU, GPU, resident memory, disk I/O or threads. Search, filter app bundles and pin rows above the rankings. Inspect properties or use confirmed process actions on eligible live targets.
+- **Review startup configuration.** Startup lists legacy login items and launchd files. Use Login Items settings for modern background items and approval; configuration does not establish that an item is running.
 - **Follow launchd jobs.** Inspect loaded jobs in your bootstrap context, verify their direct process readings and optionally include observed workers. Expand worker trees or use confirmed Start, Stop and Restart actions.
 - **Investigate network activity.** Connections shows observed endpoints and coverage. Opt in to Process traffic for per-app rates and retained traffic histories; Usage accounts for observed CPU time and disk I/O by executable, with GPU % showing each executable’s share of observed GPU time.
 - **Keep a spike.** Open History for before/during/after comparisons, contributors, native events and longer trends. Save an incident, configure an automatic capture rule or export retained CSV evidence. Missing observations remain gaps.
@@ -66,11 +67,14 @@ From an extracted CLI directory:
 
 ```sh
 ./MacMon.Cli watch --group --top 20
+./MacMon.Cli watch --tab connections
 ./MacMon.Cli snapshot --format json
 ./MacMon.Cli diagnose --symptom slow --format json
 ./MacMon.Cli record --output /tmp/macmon-sample.mmincident --duration 30
 ./MacMon.Cli incident inspect /tmp/macmon-sample.mmincident --peak --format json
 ```
+
+Watch has five views: Processes, Jobs, Connections, Usage and Hardware. Connections combines socket counts with per-app traffic rates and totals. Traffic starts enabled for fresh watch settings; press B to toggle it or pass `--traffic false`. Saved opt-outs are honored. Sensors require `--sensors`.
 
 Use a new recording filename in an existing folder. Saved evidence may include private process names and paths; review it before sharing. See the [CLI guide](docs/CLI.md) for keyboard controls, recording, saved preferences and exports.
 

@@ -39,7 +39,7 @@ Client configuration formats differ; use those same command and argument values 
 
 After connecting, confirm that the client discovers 26 tools, then request `get_system_snapshot` and inspect its status, freshness and coverage. A successful connection does not guarantee every native counter is available.
 
-To opt in to sensors and per-process traffic, set `args` to `["--sensors", "--traffic"]`. Optional `--disk`, `--disk2`, `--interface` and `--gpu` arguments take exact IDs from `get_monitored_devices`. Device configuration is fixed when collection first starts; restart the server to change it. A selected physical disk is needed for supported disk temperatures. Neither provider installs a service or requests administrator access.
+MCP traffic remains opt-in, independently of CLI watch preferences. To opt in to sensors and per-process traffic, set `args` to `["--sensors", "--traffic"]`. Optional `--disk`, `--disk2`, `--interface` and `--gpu` arguments take exact IDs from `get_monitored_devices`. Device configuration is fixed when collection first starts; restart the server to change it. A selected physical disk is needed for supported disk temperatures. Neither provider installs a service or requests administrator access.
 
 ## Start with a symptom
 
