@@ -290,3 +290,11 @@ memory/disk supplements adapt `UpdateTrendSelectionText`, `TrendBreakText` and
 MacMon preserves independent missing readings, prevents conflicting disk identities
 from being combined, and uses the frozen archive end for minute completion.
 The existing MIT license applies.
+
+
+The captured-reading card follows WinMon commit
+`78839c2664aafe4dfc1016da464dce008d8739f8`, `MainWindow.xaml` and
+`MainWindow.Snapshot.cs`: the report banner, three-column resource order,
+small labels, large resource-colored values, scrollable body and divided action
+footer. `CaptureCard.axaml` adds retained macOS secondary readings below the
+values. The existing MIT license applies. Chart hover previews remain disabled.

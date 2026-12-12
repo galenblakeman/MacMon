@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
@@ -23,6 +24,7 @@ public sealed partial class ConnectionsView : UserControl
     public int EffectiveSortIndex => TrafficSortingAvailable || _preferredSort < 3 ? _preferredSort : 0;
     private bool TrafficSortingAvailable => _historical ? _capture?.Network is not null : TrafficMonitoringEnabled;
     private ConnectionRow[] _all = [];
+    private readonly ObservableCollection<ConnectionRow> _displayed = [];
     private IReadOnlyList<ConnectionCapture> _trafficHistory = [];
     public int TrafficDisplayIndex { get => Math.Clamp(ConnectionTrafficDisplay.SelectedIndex, 0, 3); set => ConnectionTrafficDisplay.SelectedIndex = Math.Clamp(value, 0, 3); }
     private int TrafficSeconds => TrafficDisplayIndex switch { 0 => 60, 1 => 300, 2 => 1800, _ => -1 };
@@ -64,6 +66,7 @@ public sealed partial class ConnectionsView : UserControl
     public ConnectionsView()
     {
         InitializeComponent();
+        ConnectionList.ItemsSource = _displayed;
         RowLimitChoice.Populate(ConnectionLimit);
         ConnectionLimit.SelectedIndex = Array.IndexOf(TablePresentation.Limits, 10);
         ConnectionSort.ItemsSource = new[] { "TCP count", "UDP count", "Name", "Receive/s", "Send/s", "Received", "Sent" };
@@ -196,7 +199,9 @@ public sealed partial class ConnectionsView : UserControl
     }
     private void OnContextRequested(object? sender, ContextRequestedEventArgs args)
     {
-        if (sender is not Control { DataContext: ConnectionRow row } target || _capture is not { } capture) return;
+        if (sender is not Control { DataContext: ConnectionRow displayed } target || _capture is not { } capture) return;
+        // A menu keeps the observation at which it opened while live rows refresh.
+        var row = displayed with { };
         _selected = row.Key; Rebuild();
         var historical = _historical;
         var history = _trafficHistory.ToArray();
@@ -229,8 +234,8 @@ public sealed partial class ConnectionsView : UserControl
         _rebuilding = true;
         try
         {
-            ConnectionList.ItemsSource = rows;
-            ConnectionList.SelectedItem = rows.FirstOrDefault(row => row.Key == _selected);
+            LiveRows.Reconcile(_displayed, rows, row => row.Key, (prior, next) => prior.Refresh(next));
+            ConnectionList.SelectedItem = _displayed.FirstOrDefault(row => row.Key == _selected);
         }
         finally { _rebuilding = false; }
     }

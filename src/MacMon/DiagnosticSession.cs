@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Runtime.InteropServices;
 using Avalonia.Threading;
+using MonCore.Monitoring;
 
 namespace MacMon;
 
@@ -9,6 +11,17 @@ internal static class DiagnosticSession
 {
     internal static bool Active { get; private set; }
     private static int _seconds;
+    private sealed record SampleHealth(long Samples, long Gaps, double MaximumIntervalSeconds, long LatestTimestamp);
+    private static SampleHealth _health = new(0, 0, 0, 0);
+    internal static void Observe(MonitorSample sample)
+    {
+        var prior = Volatile.Read(ref _health);
+        Volatile.Write(ref _health, new(prior.Samples + 1,
+            prior.Gaps + (prior.Samples > 0 && sample.IsGap ? 1 : 0),
+            Math.Max(prior.MaximumIntervalSeconds, prior.LatestTimestamp > 0
+                ? (sample.MonotonicTimestamp - prior.LatestTimestamp) / (double)Stopwatch.Frequency : 0),
+            sample.MonotonicTimestamp));
+    }
     internal static void Configure(string[] args)
     {
         string? Value(string name)
@@ -34,8 +47,10 @@ internal static class DiagnosticSession
             process.Refresh();
             var elapsed = Stopwatch.GetElapsedTime(began).TotalSeconds;
             var state = window.DiagnosticState();
+            var health = Volatile.Read(ref _health);
             readings.Add(new(elapsed, process.TotalProcessorTime.TotalMilliseconds, process.WorkingSet64,
-                GC.GetTotalMemory(false), state));
+                GC.GetTotalMemory(false), state, ReapedChildCpuMilliseconds(), health,
+                health.LatestTimestamp > 0 ? Stopwatch.GetElapsedTime(health.LatestTimestamp).TotalSeconds : null));
             if (elapsed >= _seconds) { timer.Stop(); window.Close(); }
         };
         window.Closed += (_, _) =>
@@ -46,7 +61,17 @@ internal static class DiagnosticSession
         };
         timer.Start();
     }
-    private sealed record Reading(double Seconds, double CpuMilliseconds, long ResidentBytes, long ManagedBytes, DiagnosticState State);
+    // Darwin 64-bit rusage: two 16-byte timevals followed by fourteen opaque longs.
+    [StructLayout(LayoutKind.Sequential, Size = 16)]
+    private struct TimeValue { public long Seconds; public int Microseconds; }
+    [StructLayout(LayoutKind.Sequential, Size = 144)]
+    private struct ResourceUsage { public TimeValue User; public TimeValue System; }
+    [DllImport("/usr/lib/libSystem.B.dylib", EntryPoint = "getrusage")]
+    private static extern int GetResourceUsage(int who, out ResourceUsage usage);
+    private static double? ReapedChildCpuMilliseconds() => OperatingSystem.IsMacOS() && GetResourceUsage(-1, out var usage) == 0
+        ? (usage.User.Seconds + usage.System.Seconds) * 1000d + (usage.User.Microseconds + usage.System.Microseconds) / 1000d : null;
+    private sealed record Reading(double Seconds, double CpuMilliseconds, long ResidentBytes, long ManagedBytes, DiagnosticState State,
+        double? ReapedChildCpuMilliseconds, SampleHealth Sampling, double? LatestSampleAgeSeconds);
 }
 
 internal sealed record DiagnosticState(int Tab, int ResourceSamples, int ConnectionSamples, int NetworkOwners,

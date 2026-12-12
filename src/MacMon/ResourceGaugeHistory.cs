@@ -60,11 +60,20 @@ public sealed class ResourceGaugeHistory
     {
         if (_latest is not { } current) return;
         var values = current.Values;
+        var peaks = new Observation?[values.Length];
+        foreach (var entry in _samples)
+        {
+            if ((current.Time - entry.Time) / (double)Stopwatch.Frequency > WindowSeconds) continue;
+            for (var index = 0; index < values.Length; index++)
+                if (values[index] is not null && entry.Values[index] is { } candidate &&
+                    (peaks[index] is not { } prior || candidate > prior.Values[index] ||
+                        candidate == prior.Values[index] && entry.Time >= prior.Time))
+                    peaks[index] = entry;
+        }
         Readings = Enumerable.Range(0, ResourceCharts.Names.Length).Select(index =>
         {
             if (values[index] is not { } value) return GaugeReading.Empty with { WindowSeconds = WindowSeconds };
-            var peakSample = _samples.Where(entry => (current.Time - entry.Time) / (double)Stopwatch.Frequency <= WindowSeconds && entry.Values[index] is not null)
-                .MaxBy(entry => (entry.Values[index]!.Value, entry.Time))!;
+            var peakSample = peaks[index]!;
             var peak = peakSample.Values[index]!.Value;
             var maximum = IsPercent(index) ? 100 : index == 2 ? NetworkMaximum(peak) : RateMaximum(peak);
             return new GaugeReading(value, peak, maximum, IsPercent(index) ? $"{value:F1}%" : index == 2 ? NetworkRate(value) : Rate(value),

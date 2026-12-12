@@ -98,7 +98,12 @@ internal static class PresentationBenchmark
 
     private static void Measure<T>(string label, Func<T[]> operation)
     {
-        for (var i = 0; i < 20; i++) operation();
+        // Twenty fast calls can finish before tiered JIT promotes a hot method,
+        // making a cheaper implementation appear slower than the baseline.
+        var warmup = Stopwatch.GetTimestamp();
+        var iterations = 0;
+        do { operation(); iterations++; }
+        while (iterations < 20 || Stopwatch.GetElapsedTime(warmup).TotalSeconds < 1);
         var times = new List<double>();
         var allocations = new List<long>();
         for (var batch = 0; batch < 7; batch++)

@@ -39,6 +39,27 @@ public sealed class ResourceGaugeTests
     }
 
     [Test]
+    public void EqualPeaksUseNewestObservationAndWindowChangesRecomputeEachResource()
+    {
+        var history = new ResourceGaugeHistory();
+        var first = Sample(0, 90, rate: 8192);
+        var repeated = Sample(1, 90, rate: 4096);
+        history.Observe(first);
+        history.Observe(repeated);
+        Assert.That(history.Readings[0].PeakTimestamp, Is.EqualTo(repeated.Timestamp));
+        Assert.That(history.Readings[0].PeakAgeSeconds, Is.Zero);
+        Assert.That(history.Readings[2].PeakTimestamp, Is.EqualTo(first.Timestamp));
+        for (var second = 2; second <= 62; second++) history.Observe(Sample(second));
+        history.WindowSeconds = 60;
+        Assert.That(history.Readings[0].Peak, Is.EqualTo(25));
+        Assert.That(history.Readings[2].Peak, Is.EqualTo(1024));
+        history.WindowSeconds = 120;
+        Assert.That(history.Readings[0].Peak, Is.EqualTo(90));
+        Assert.That(history.Readings[0].PeakTimestamp, Is.EqualTo(repeated.Timestamp));
+        Assert.That(history.Readings[2].Peak, Is.EqualTo(8192));
+    }
+
+    [Test]
     public void SourceChangesBaselinesAndInvalidNumbersDoNotPretendToBeZero()
     {
         var history = new ResourceGaugeHistory();

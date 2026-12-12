@@ -8,6 +8,7 @@ namespace MacMon.Cli;
 internal static class CliText
 {
     private static readonly Dictionary<string, Dictionary<string, string>> Catalogs = new(StringComparer.OrdinalIgnoreCase);
+    private static bool _initialized;
     internal static readonly string[] Languages = ["en", "es", "de", "fr", "ja", "ko", "pl", "pt-BR", "ru", "zh-Hans"];
     internal static string Language { get; private set; } = "en";
     internal static void Apply(string? language)
@@ -21,20 +22,29 @@ internal static class CliText
             throw new ArgumentException("Unsupported language. Use en, es, de, fr, ja, ko, pl, pt-BR, ru or zh-Hans.");
         CultureInfo.CurrentUICulture = culture;
         if (language is not null and not "System") CultureInfo.CurrentCulture = culture;
-        LoadCatalog(selected);
+        _initialized = true;
     }
 
     private static void LoadCatalog(string selected)
     {
         if (Catalogs.ContainsKey(selected)) return;
         using var stream = typeof(CliText).Assembly.GetManifestResourceStream($"MacMon.Cli.Localization.{selected}.json");
-        Catalogs[selected] = stream is null ? [] : JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? [];
+        Catalogs[selected] = stream is null ? [] : ReadCatalog(stream);
         using var terminal = typeof(CliText).Assembly.GetManifestResourceStream($"MacMon.Cli.TerminalLocalization.{selected}.json");
-        if (terminal is not null) foreach (var pair in JsonSerializer.Deserialize<Dictionary<string, string>>(terminal) ?? []) Catalogs[selected][pair.Key] = pair.Value;
+        if (terminal is not null) foreach (var pair in ReadCatalog(terminal)) Catalogs[selected][pair.Key] = pair.Value;
+    }
+    private static Dictionary<string, string> ReadCatalog(Stream stream)
+    {
+        using var document = JsonDocument.Parse(stream);
+        var catalog = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var entry in document.RootElement.EnumerateObject()) catalog[entry.Name] = entry.Value.GetString()!;
+        return catalog;
     }
     internal static string Get(string text)
     {
-        if (!Catalogs.ContainsKey(Language)) Apply(null);
+        if (!_initialized) Apply(null);
+        // Help and protocol-only invocations need no catalog until a label is requested.
+        LoadCatalog(Language);
         return Catalogs[Language].GetValueOrDefault(text, text);
     }
     internal static string Translate(string text)

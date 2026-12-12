@@ -1,4 +1,6 @@
 using System.Text;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media;
 using MonCore.MacOS;
 using MonCore.Monitoring;
@@ -6,25 +8,48 @@ using MonCore.Monitoring;
 namespace MacMon;
 
 public sealed record ConnectionRow(string Key, ProcessUsage Owner, IReadOnlyList<ProcessUsage> Members,
-    IReadOnlyList<NetworkConnection> Endpoints, bool Pinned)
+    IReadOnlyList<NetworkConnection> Endpoints, bool Pinned) : INotifyPropertyChanged
 {
+    public ProcessUsage Owner { get; set; } = Owner;
+    public IReadOnlyList<ProcessUsage> Members { get; set; } = Members;
+    public IReadOnlyList<NetworkConnection> Endpoints { get; set; } = Endpoints;
+    public bool Pinned { get; set; } = Pinned;
+    public event PropertyChangedEventHandler? PropertyChanged;
+    // A presentation clone must not retain another row's UI subscriptions.
+    private ConnectionRow(ConnectionRow original)
+    {
+        Key = original.Key;
+        Refresh(original);
+    }
+    [MemberNotNull(nameof(Owner), nameof(Members), nameof(Endpoints), nameof(TrafficTrail), nameof(TrafficWindowLabel))]
+    internal void Refresh(ConnectionRow next)
+    {
+        Owner = next.Owner; Members = next.Members; Endpoints = next.Endpoints; Pinned = next.Pinned;
+        Incomplete = next.Incomplete; EndpointCountsAvailable = next.EndpointCountsAvailable;
+        TrafficIncomplete = next.TrafficIncomplete; TrafficIsRate = next.TrafficIsRate;
+        ReceiveRateValue = next.ReceiveRateValue; SendRateValue = next.SendRateValue;
+        ReceiveValue = next.ReceiveValue; SendValue = next.SendValue;
+        ReceivedBytes = next.ReceivedBytes; SentBytes = next.SentBytes; TrafficTrail = next.TrafficTrail;
+        TrafficWindowLabel = next.TrafficWindowLabel; TrafficRetainedSeconds = next.TrafficRetainedSeconds;
+        PropertyChanged?.Invoke(this, new(null));
+    }
     public string Name => Owner.AppName.Length > 0 ? Owner.AppName : Owner.Name;
     public string Path => Owner.ImagePath;
     public IImage? Icon => ApplicationIcons.For(Path);
     public string Pids => string.Join(", ", Members.Select(p => p.ProcessId).Distinct().Order());
-    public bool Incomplete { get; init; }
-    public bool EndpointCountsAvailable { get; init; } = true;
-    public bool TrafficIncomplete { get; init; }
-    public bool TrafficIsRate { get; init; } = true;
-    public double? ReceiveRateValue { get; init; }
-    public double? SendRateValue { get; init; }
-    public double? ReceiveValue { get; init; }
-    public double? SendValue { get; init; }
-    public long? ReceivedBytes { get; init; }
-    public long? SentBytes { get; init; }
-    public ProcessTrail TrafficTrail { get; init; } = new([]);
-    public string TrafficWindowLabel { get; init; } = "Session bytes";
-    public double? TrafficRetainedSeconds { get; init; }
+    public bool Incomplete { get; set; }
+    public bool EndpointCountsAvailable { get; set; } = true;
+    public bool TrafficIncomplete { get; set; }
+    public bool TrafficIsRate { get; set; } = true;
+    public double? ReceiveRateValue { get; set; }
+    public double? SendRateValue { get; set; }
+    public double? ReceiveValue { get; set; }
+    public double? SendValue { get; set; }
+    public long? ReceivedBytes { get; set; }
+    public long? SentBytes { get; set; }
+    public ProcessTrail TrafficTrail { get; set; } = new([]);
+    public string TrafficWindowLabel { get; set; } = "Session bytes";
+    public double? TrafficRetainedSeconds { get; set; }
     public string ReceiveRateText => ReceiveRateValue is { } value ? (TrafficIncomplete ? "≈ " : "") + TableUnits.IoRate(value) : "—";
     public string SendRateText => SendRateValue is { } value ? (TrafficIncomplete ? "≈ " : "") + TableUnits.IoRate(value) : "—";
     public string ReceivedBytesText => ReceivedBytes is { } value ? (TrafficIncomplete ? "≈ " : "") + TableUnits.IoTotal(value) : "—";
@@ -95,16 +120,40 @@ public static class ConnectionsPresentation
     private static Dictionary<string, ConnectionRow> EndpointRows(ConnectionCapture capture, IReadOnlyList<string> pins)
     {
         var frame = capture.Connections;
-        var owners = capture.Owners.GroupBy(owner => owner.Identity).ToDictionary(group => group.Key, group => group.First());
-        var entries = (frame?.Available == true ? frame.Connections : []).Where(endpoint => endpoint.Identity is { } id && owners.ContainsKey(id))
-            .Select(endpoint => (Endpoint: endpoint, Owner: owners[endpoint.Identity!.Value]));
-        return entries.GroupBy(entry => Key(entry.Owner), StringComparer.Ordinal).Select(group =>
+        var rows = new Dictionary<string, ConnectionRow>(StringComparer.Ordinal);
+        if (frame?.Available != true) return rows;
+        var owners = new Dictionary<ProcessLifetimeIdentity, (ProcessUsage Owner, EndpointGroup? Group)>();
+        foreach (var owner in capture.Owners)
+            owners.TryAdd(owner.Identity, (owner, null));
+        var groups = new Dictionary<string, EndpointGroup>(StringComparer.Ordinal);
+        foreach (var endpoint in frame.Connections)
         {
-            var members = group.Select(entry => entry.Owner).DistinctBy(owner => owner.Identity).ToArray();
+            if (endpoint.Identity is not { } identity || !owners.TryGetValue(identity, out var entry)) continue;
+            var group = entry.Group;
+            if (group is null)
+            {
+                var key = Key(entry.Owner);
+                if (!groups.TryGetValue(key, out group)) groups.Add(key, group = new());
+                // Each lifetime enters its group only on its first endpoint. Keep
+                // the association for later endpoints without rehashing the path.
+                group.Members.Add(entry.Owner);
+                owners[identity] = (entry.Owner, group);
+            }
+            group.Endpoints.Add(endpoint);
+        }
+        foreach (var (key, group) in groups)
+        {
+            var members = group.Members.ToArray();
             var path = members[0].ImagePath;
-            return new ConnectionRow(group.Key, members[0], members, group.Select(entry => entry.Endpoint).ToArray(),
-                path.Length > 0 && pins.Contains(path, StringComparer.Ordinal)) { Incomplete = frame!.PartiallyAvailable };
-        }).ToDictionary(row => row.Key, StringComparer.Ordinal);
+            rows.Add(key, new(key, members[0], members, group.Endpoints.ToArray(),
+                path.Length > 0 && pins.Contains(path, StringComparer.Ordinal)) { Incomplete = frame.PartiallyAvailable });
+        }
+        return rows;
+    }
+    private sealed class EndpointGroup
+    {
+        internal readonly List<ProcessUsage> Members = [];
+        internal readonly List<NetworkConnection> Endpoints = [];
     }
     public static ConnectionRow[] Rows(IReadOnlyList<ConnectionRow> all, IReadOnlyList<string> pins, string search,
         bool appsOnly, bool pinnedOnly, int sort, bool ascending, int limit)

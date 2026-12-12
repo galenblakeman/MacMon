@@ -223,7 +223,7 @@ public sealed partial class MainWindow
             _cardLanguage = UiText.Language;
             _cardText = sample is null ? null : CaptureText(sample);
         }
-        _captureCard.Update(sample, _cardText, report);
+        _captureCard.Update(sample, _cardText, report, _preferences.Fahrenheit);
     }
     private string CaptureText(MonCore.Monitoring.MonitorSample sample)
     {

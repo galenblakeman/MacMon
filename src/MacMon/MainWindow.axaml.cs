@@ -83,6 +83,7 @@ public sealed partial class MainWindow : Window
         _reportWriter = new CaptureReportWriter((record, error) =>
             Dispatcher.UIThread.Post(() => CompleteCaptureReport(record, error)));
         _session.LiveSampleRecorded += _gaugeHistory.Observe;
+        if (DiagnosticSession.Active) _session.LiveSampleRecorded += DiagnosticSession.Observe;
         ResourceCards.Columns = 5;
         _session.LiveSampleRecorded += ObserveCaptures;
         _session.LiveSampleRecorded += JobsView.ObserveLiveSample;

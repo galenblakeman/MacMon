@@ -4516,3 +4516,22 @@ Logs/renders are under `artifacts/handoff/`; the accepted run is `verify-final.l
 SDK, checksums and rebuild instructions. Intel runtime acceptance and the shared
 fix's Windows desktop/Store/UI/performance checks remain outstanding. Package
 archives remain local development artifacts; rebuild them from the pinned sources.
+
+
+### Captured chart readings
+
+`CaptureCard` keeps the WinMon three-column CPU/Memory/GPU, Disk/Disk 2/Network
+order, with 11-point secondary readings below the resource-colored primary
+values. Its bounded, scrollable body preserves the title/report banner and action
+footer. With Disk 2 absent the remaining cards flow into the available cells.
+CPU frequency/temperature reuse `SensorPresentation.CpuSubtitle`; memory shows
+retained used/total bytes, GPU shows recorded temperature/shared memory, disks
+show independent read/write rates, latency and temperature, and network shows
+the recorded interface and upload in the regular secondary style beneath the
+colored download reading. All values come from the selected `MonitorSample`, never
+live adapter metadata. The current temperature-unit preference is passed when
+refreshing the card, including language/settings changes. Interval gaps suppress
+CPU frequency, temperatures and disk rates/latency while retained memory remains
+a point observation. Legacy aggregate disk counters are presented under Disk.
+Chart hover previews remain disabled. Capture-card tests cover retained readings,
+units, gaps, missing/legacy fields, actions and localized light/dark renders.

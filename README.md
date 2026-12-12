@@ -45,6 +45,11 @@ Monitoring uses your account's permissions without administrator access. Each ru
 - **Investigate network activity.** Connections shows observed endpoints and coverage. Opt in to Process traffic for per-app rates and retained traffic histories; Usage accounts for observed CPU time and disk I/O by executable, with GPU % showing each executable’s share of observed GPU time.
 - **Keep a spike.** Open History for before/during/after comparisons, contributors, native events and longer trends. Save an incident, configure an automatic capture rule or export retained CSV evidence. Missing observations remain gaps.
 
+Click a chart to inspect a captured moment. The capture card shows CPU frequency
+and temperature beneath CPU usage, used/total memory, GPU temperature and shared
+memory, disk read/write rates with latency and temperature, and the network
+interface. Readings stay tied to the selected sample; unavailable values show a dash.
+
 The activity tabs are **Processes → Jobs → Connections → Usage → Startup**. Their Top/All row limit and search are shared; sorts and other filters are specific to each view. See the [App guide](docs/APP.md) for measurement definitions, controls and capture workflows.
 
 | Small multiples | Focus: Network |

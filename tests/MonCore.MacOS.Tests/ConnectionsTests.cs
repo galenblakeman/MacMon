@@ -45,6 +45,84 @@ public sealed class ConnectionsTests
         Assert.That(ConnectionsPresentation.All(null, []), Is.Empty);
     }
     [Test]
+    public void EndpointGroupingKeepsFirstOwnerAndEndpointOrderWithoutJoiningReusedPids()
+    {
+        var capture = Fixture();
+        var first = capture.Owners[0];
+        var second = capture.Owners[1];
+        var firstEndpoint = capture.Connections!.Connections[0];
+        var secondEndpoint = capture.Connections.Connections[1];
+        var reused = new NetworkConnection(first.ProcessId, first.CreationTicks + 1,
+            TransportProtocol.Tcp, new(IPAddress.Loopback, 49999)) { LifetimeDomain = first.LifetimeDomain };
+        var endpoints = new[] { secondEndpoint, firstEndpoint, firstEndpoint, reused };
+        capture = capture with
+        {
+            Owners = [first, first with { ImagePath = "/wrong", Name = "duplicate" }, second],
+            Connections = capture.Connections with { Connections = endpoints }
+        };
+        var row = ConnectionsPresentation.All(capture, [first.ImagePath]).Single();
+        Assert.That(row.Owner, Is.SameAs(second), "The first endpoint determines the representative owner");
+        Assert.That(row.Members, Is.EqualTo(new[] { second, first }));
+        Assert.That(row.Endpoints, Is.EqualTo(new[] { secondEndpoint, firstEndpoint, firstEndpoint }));
+        Assert.That(row.TcpCount, Is.EqualTo(2), "Repeated socket observations must be preserved");
+        Assert.That(row.UdpCount, Is.EqualTo(1));
+        Assert.That(row.Pinned, Is.True);
+        Assert.That(row.Incomplete, Is.True);
+    }
+
+    [Test]
+    public void PresentationCopiesDoNotShareLiveBindingSubscriptions()
+    {
+        var original = ConnectionsPresentation.All(Fixture(), [])[0];
+        var notifications = 0;
+        original.PropertyChanged += (_, _) => notifications++;
+        var copy = original with { ReceiveRateValue = 123, TrafficIncomplete = true };
+        copy.Refresh(copy with { ReceivedBytes = 456 });
+        Assert.That(notifications, Is.Zero);
+        original.Refresh(copy);
+        Assert.That(notifications, Is.EqualTo(1));
+        Assert.That(original.ReceiveRateValue, Is.EqualTo(123));
+        Assert.That(original.ReceivedBytes, Is.EqualTo(456));
+        Assert.That(original.TrafficIncomplete, Is.True);
+    }
+
+    [AvaloniaTest]
+    public void LiveRefreshRetainsRowControlsSelectionAndUpdatesBoundReadings()
+    {
+        var view = new ConnectionsView();
+        view.Restore(new MacPreferences { ConnectionLimit = 0, ConnectionSort = 0 });
+        var window = new Window { Content = view, Width = 1000, Height = 700 };
+        try
+        {
+            window.Show();
+            var capture = Fixture();
+            view.Update(capture, capture.Sample, false);
+            Dispatcher.UIThread.RunJobs();
+            var list = view.FindControl<ListBox>("ConnectionList")!;
+            var source = list.ItemsSource;
+            var row = ((IEnumerable<ConnectionRow>)source!).Single(item => item.Owner.ProcessId == 101);
+            list.SelectedItem = row;
+            var index = list.Items.IndexOf(row);
+            var container = list.ContainerFromIndex(index)!;
+            var border = container.GetVisualDescendants().OfType<Border>().Single(item => item.Classes.Contains("dataRow"));
+            var owners = capture.Owners.Select(owner => owner.ProcessId == 101 ? owner with { AppName = "Updated app" } : owner).ToArray();
+            var next = capture with { Owners = owners };
+            view.Update(next, next.Sample, false);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(list.ItemsSource, Is.SameAs(source));
+            Assert.That(list.SelectedItem, Is.SameAs(row));
+            Assert.That(row.Name, Is.EqualTo("Updated app"));
+            Assert.That(list.ContainerFromIndex(index), Is.SameAs(container));
+            Assert.That(border.GetVisualDescendants().OfType<TextBlock>().Any(item => item.Text == "Updated app"), Is.True);
+            view.Update(capture with { Connections = null }, capture.Sample, false);
+            Assert.That(list.Items, Is.Empty);
+            view.Update(capture, capture.Sample, false);
+            Assert.That(list.SelectedItem, Is.Not.Null, "The selected executable returns after an unavailable observation");
+        }
+        finally { window.Close(); }
+    }
+
+    [Test]
     public void PinsPrecedeTopWithoutDuplicatesAndSearchMatchesEndpointsAndProcesses()
     {
         var capture = Fixture();

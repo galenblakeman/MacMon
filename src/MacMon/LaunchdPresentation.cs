@@ -146,9 +146,15 @@ public static class LaunchdPresentation
     private static LaunchdRow[] LimitRows(IEnumerable<LaunchdRow> sorted, int limit)
     {
         var maximum = TablePresentation.NormalizeLimit(limit);
-        var pinned = sorted.Where(row => row.Pinned);
-        var unpinned = sorted.Where(row => !row.Pinned);
-        return pinned.Concat(maximum == 0 ? unpinned : unpinned.Take(maximum)).ToArray();
+        var pinned = new List<LaunchdRow>();
+        var unpinned = new List<LaunchdRow>();
+        // Enumerate once: the source builds rows, worker metrics and the sorted ranking.
+        // Keep scanning after the limit so lower-ranked pins remain visible.
+        foreach (var row in sorted.ToArray())
+            if (row.Pinned) pinned.Add(row);
+            else if (maximum == 0 || unpinned.Count < maximum) unpinned.Add(row);
+        pinned.AddRange(unpinned);
+        return pinned.ToArray();
     }
 
     private static void AddTrails(LaunchdRow[] shown, IReadOnlyList<MonitorSample>? history, MonitorSample? live,
