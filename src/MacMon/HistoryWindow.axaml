@@ -148,7 +148,7 @@
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
           <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
             <TextBlock x:Name="SavedPreview" TextWrapping="Wrap"
-                       ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite" />
+                       ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" />
           </ScrollViewer>
           <Button Grid.Column="1" x:Name="OpenSaved" Content="{local:Loc &quot;Open&quot;}" VerticalAlignment="Bottom" IsEnabled="False" />
         </Grid>

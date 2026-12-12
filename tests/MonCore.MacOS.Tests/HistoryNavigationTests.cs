@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -241,6 +243,59 @@ public sealed class HistoryNavigationTests
             Assert.That(window.FindControl<TextBlock>("SavedPreview")!.Text, Is.Empty);
         }
         finally { release.Set(); window.Close(); folder.Delete(true); }
+    }
+
+    [AvaloniaTest]
+    [TestCase("Open")]
+    [TestCase("Refresh")]
+    [TestCase("Deselect")]
+    [TestCase("Close")]
+    public async Task ClearingSavedPreviewDoesNotSupplyAnEmptyNativeLiveAnnouncement(string action)
+    {
+        var folder = Directory.CreateTempSubdirectory("preview-accessibility-");
+        var saved = Workspace(Sample(29), Sample(), Sample(31));
+        saved.Select(1);
+        var file = IncidentLibrary.Save(saved, folder.FullName);
+        var window = new HistoryWindow(Workspace(Sample(90)), [folder.FullName]);
+        window.Show(); Mode(window, 2); await window.SavedLibraryTask;
+        try
+        {
+            var list = window.FindControl<ListBox>("SavedIncidents")!;
+            var preview = window.FindControl<TextBlock>("SavedPreview")!;
+            var peer = ControlAutomationPeer.CreatePeerForElement(preview)!;
+            list.SelectedItem = list.ItemsSource!.Cast<SavedIncident>().Single(row => row.Path == file);
+            await window.SavedPreviewTask;
+            Assert.That(AutomationProperties.GetLiveSetting(preview), Is.EqualTo(AutomationLiveSetting.Polite));
+            Assert.That(peer.GetName(), Does.Contain(Sample().Timestamp.ToLocalTime().ToString("F")),
+                "Populated previews must remain available to assistive technology");
+
+            // Observe the intermediate clear too: Refresh can immediately start a
+            // replacement preview, but the empty announcement must never be queued.
+            var clearedSettings = new List<AutomationLiveSetting>();
+            preview.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TextBlock.TextProperty && string.IsNullOrEmpty(preview.Text))
+                    clearedSettings.Add(peer.GetLiveSetting());
+            };
+            switch (action)
+            {
+                case "Open":
+                    await window.LoadSavedIncident(file);
+                    Assert.That(window.FindControl<TabControl>("HistoryMode")!.SelectedIndex, Is.Zero);
+                    Assert.That(window.FindControl<Slider>("ObservationSlider")!.Value, Is.EqualTo(1));
+                    Assert.That(window.FindControl<TextBlock>("Source")!.Text, Is.EqualTo("Saved incident · read only"));
+                    break;
+                case "Refresh":
+                    await window.Reload(); await window.SavedPreviewTask;
+                    break;
+                case "Deselect": list.SelectedItem = null; break;
+                case "Close": window.Close(); break;
+            }
+            Assert.That(clearedSettings, Is.Not.Empty);
+            Assert.That(clearedSettings, Is.All.EqualTo(AutomationLiveSetting.Off),
+                "An empty native name must not announce; the macOS bridge converts it to a nil NSDictionary value");
+        }
+        finally { window.Close(); folder.Delete(true); }
     }
 
     [AvaloniaTest]

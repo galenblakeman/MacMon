@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using MonCore.Monitoring;
 
@@ -66,7 +67,17 @@ public sealed partial class HistoryWindow
     private void CancelPreview()
     {
         _previewRead?.Cancel();
-        SavedPreview.Text = "";
+        SetPreview("");
+    }
+
+    private void SetPreview(string? text)
+    {
+        // Avalonia 12.1's macOS bridge cannot announce an empty name: it becomes
+        // a nil NSDictionary value. Disable announcements before clearing text;
+        // populated previews retain their polite accessibility announcements.
+        AutomationProperties.SetLiveSetting(SavedPreview,
+            string.IsNullOrEmpty(text) ? AutomationLiveSetting.Off : AutomationLiveSetting.Polite);
+        SavedPreview.Text = text;
     }
 
     private async Task PreviewSelectedIncident()
@@ -76,7 +87,7 @@ public sealed partial class HistoryWindow
         if (_closed || HistoryMode.SelectedIndex != 2 || SavedIncidents.SelectedItem is not SavedIncident saved) return;
         using var cancellation = new CancellationTokenSource();
         _previewRead = cancellation;
-        SavedPreview.Text = UiText.Get("Loading incident preview…");
+        SetPreview(UiText.Get("Loading incident preview…"));
         try
         {
             // Serializing reads bounds decoded bundle memory even during rapid selection changes.
@@ -84,7 +95,7 @@ public sealed partial class HistoryWindow
             try
             {
                 var recording = await Task.Run(() => _loadIncident(saved.Path), cancellation.Token);
-                if (!cancellation.IsCancellationRequested && !_closed) SavedPreview.Text = IncidentSummary(recording);
+                if (!cancellation.IsCancellationRequested && !_closed) SetPreview(IncidentSummary(recording));
             }
             finally { _previewSlot.Release(); }
         }
@@ -92,7 +103,7 @@ public sealed partial class HistoryWindow
         catch (Exception ex) when (HistoryTrendNavigation.IsReadError(ex))
         {
             if (!cancellation.IsCancellationRequested && !_closed)
-                SavedPreview.Text = UiText.Get("Incident preview unavailable. The file may have moved or could not be read.");
+                SetPreview(UiText.Get("Incident preview unavailable. The file may have moved or could not be read."));
         }
         finally { if (ReferenceEquals(_previewRead, cancellation)) _previewRead = null; }
     }
