@@ -59,6 +59,49 @@ public sealed class RecordingTests
     }
 
     [Test]
+    public async Task ExistingCompanionIsRejectedBeforeSampling()
+    {
+        var companion = FilePath + MacCliEvidence.Suffix;
+        File.WriteAllText(companion, "independent evidence");
+        var created = 0;
+        await using var monitor = Monitor(() => { created++; return new Source(); });
+        Assert.ThrowsAsync<IOException>(() => monitor.RecordAsync(new(FilePath, 1), default));
+        Assert.That(created, Is.Zero);
+        Assert.That(File.ReadAllText(companion), Is.EqualTo("independent evidence"));
+        Assert.That(File.Exists(FilePath), Is.False);
+        Assert.That(Directory.GetDirectories(_folder), Is.Empty);
+    }
+
+    [Test]
+    public async Task CompanionCreatedDuringCollectionIsPreserved()
+    {
+        var companion = FilePath + MacCliEvidence.Suffix;
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var monitor = Monitor(() => new Source(() => entered.TrySetResult()));
+        var pending = monitor.RecordAsync(new(FilePath, 1), default);
+        await entered.Task;
+        File.WriteAllText(companion, "independent evidence");
+        Assert.ThrowsAsync<IOException>(async () => await pending);
+        Assert.That(File.ReadAllText(companion), Is.EqualTo("independent evidence"));
+        Assert.That(File.Exists(FilePath), Is.False);
+        Assert.That(Directory.GetDirectories(_folder), Is.Empty);
+    }
+
+    [Test]
+    public async Task ExplicitOverwriteReplacesTheIncidentAndItsCompanion()
+    {
+        File.WriteAllText(FilePath, "old incident");
+        var companion = FilePath + MacCliEvidence.Suffix;
+        File.WriteAllText(companion, "old companion");
+        await using var monitor = Monitor();
+        var result = await monitor.RecordAsync(new(FilePath, 1, Overwrite: true), default);
+        Assert.That(result.Status, Is.EqualTo("ok"));
+        Assert.That(IncidentRecording.Load(FilePath).Observations, Is.Not.Empty);
+        Assert.That(MacCliEvidence.Read(companion, MacRecordingFiles.Revision(FilePath)!, default), Is.Not.Null);
+        Assert.That(Directory.GetDirectories(_folder), Is.Empty);
+    }
+
+    [Test]
     public async Task TimeoutAndCancellationPreserveExistingEvidenceAndCleanStaging()
     {
         File.WriteAllText(FilePath, "keep");

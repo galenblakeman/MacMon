@@ -16,6 +16,7 @@ public sealed partial class MacMonitor
         try
         {
             MacRecordingFiles.CheckDestination(options.OutputPath, options.Overwrite);
+            MacRecordingFiles.CheckDestination(options.OutputPath + MacCliEvidence.Suffix, options.Overwrite);
             using var destination = MacRecordingFiles.Lock(options.OutputPath + ".record.lock");
             var revision = MacRecordingFiles.Revision(options.OutputPath);
             await using var lease = await Runtime.AcquireAsync(token);

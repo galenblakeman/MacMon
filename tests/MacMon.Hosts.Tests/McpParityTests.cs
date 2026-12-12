@@ -60,6 +60,28 @@ public sealed class McpParityTests
     }
 
     [Test]
+    public async Task RetainedHistoryReportsContributorTruncationBelowTheResponseBudget()
+    {
+        await using var monitor = Monitor(() => new Source(3));
+        await using var tools = new MacTools(monitor);
+        await using var lease = await monitor.Runtime.AcquireAsync(default);
+        await monitor.Runtime.CurrentAsync(default);
+        foreach (var (top, pid, truncated) in new (int Top, int? Pid, bool Truncated)[]
+            { (1, null, true), (3, null, false), (1, 42, false), (1, 99, false) })
+        {
+            var result = await tools.GetPerformanceHistory(top: top, pid: pid,
+                expectedStartToken: pid.HasValue ? "123" : null,
+                expectedDomain: pid.HasValue ? "UnixMicroseconds" : null);
+            Assert.That(JsonSerializer.SerializeToUtf8Bytes(result, MacTools.Json).Length, Is.LessThan(256 * 1024));
+            var envelope = result.StructuredContent!.Value;
+            var points = envelope.GetProperty("data").GetProperty("points").EnumerateArray().ToArray();
+            Assert.That(points, Is.Not.Empty);
+            Assert.That(points.Any(point => point.GetProperty("processesTruncated").GetBoolean()), Is.EqualTo(truncated));
+            Assert.That(envelope.GetProperty("truncated").GetBoolean(), Is.EqualTo(truncated));
+        }
+    }
+
+    [Test]
     public async Task RetainedHistoryBudgetTrimsContributorsWithoutDroppingTimestamps()
     {
         await using var monitor = Monitor(() => new Source(20, new string('測', 512))); await using var tools = new MacTools(monitor);

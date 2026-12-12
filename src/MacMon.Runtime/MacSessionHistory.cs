@@ -27,6 +27,7 @@ public sealed partial class MacMonitor
             new MacSessionHistory(selected.RequestedStartUtc, selected.RequestedEndUtc,
                 selected.RetainedStartUtc, selected.RetainedEndUtc, points),
             points.Length > 0 && selected.TargetObserved ? "ok" : "notObserved", points.Length,
+            Truncated: points.Any(point => point.ProcessesTruncated),
             Historical: true, Freshness: "historical", IsGap: points.Length == 0 || points.Any(point => point.IsGap));
     }
 }

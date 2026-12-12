@@ -62,10 +62,10 @@ internal static class MacRecordingFiles
                 if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(staged, UnixFileMode.UserRead | UnixFileMode.UserWrite);
                 using var flush = new FileStream(staged, FileMode.Open, FileAccess.ReadWrite, FileShare.None); flush.Flush(true);
             }
-            token.ThrowIfCancellationRequested(); CheckDestination(path, overwrite); CheckDestination(path + MacCliEvidence.Suffix, true);
+            token.ThrowIfCancellationRequested(); CheckDestination(path, overwrite); CheckDestination(path + MacCliEvidence.Suffix, overwrite);
             if (Revision(path) != expectedRevision) throw new IOException("Recording changed during collection.");
             // Publication has no cancellation point between these renames. Digest mismatch makes an orphan sidecar unusable if the source rename fails.
-            File.Move(sidecar, path + MacCliEvidence.Suffix, true);
+            File.Move(sidecar, path + MacCliEvidence.Suffix, overwrite);
             File.Move(file, path, overwrite);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
