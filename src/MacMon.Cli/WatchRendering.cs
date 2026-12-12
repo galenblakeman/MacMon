@@ -59,8 +59,11 @@ public static partial class InteractiveWatch
         private Paragraph RenderHeader(int width)
         {
             var statusStyle = _notice.StartsWith("FAILED", StringComparison.Ordinal) ? TerminalAppearance.Error : _notice == "LIVE" ? TerminalAppearance.Live : TerminalAppearance.Warning;
-            var header = new Paragraph().Append(TerminalText.Fit($"MacMon {TerminalAppearance.Version} · {MacText.Safe(Environment.MachineName)} · ", Math.Max(1, width - 18)), TerminalAppearance.Accent)
-                .Append(TerminalText.Fit((_notice.StartsWith("HISTORY ", StringComparison.Ordinal) ? CliText.Get("History").ToUpper(System.Globalization.CultureInfo.CurrentUICulture) + _notice[7..] : CliText.Get(_notice)), 17), statusStyle);
+            var status = _notice.StartsWith("HISTORY ", StringComparison.Ordinal) ? CliText.Get("History").ToUpper(System.Globalization.CultureInfo.CurrentUICulture) + _notice[7..] : CliText.Get(_notice);
+            if (_notice == "LIVE") status += $" {DateTime.Now:T}";
+            var statusWidth = _notice == "LIVE" ? Math.Max(17, status.Length) : 17;
+            var header = new Paragraph().Append(TerminalText.Fit($"MacMon {TerminalAppearance.Version} · {MacText.Safe(Environment.MachineName)} · ", Math.Max(1, width - statusWidth - 1)), TerminalAppearance.Accent)
+                .Append(TerminalText.Fit(status, statusWidth), statusStyle);
             if (recording is not null) header.Append(" · " + recording.Status, recording.Failure is null ? TerminalAppearance.Accent : TerminalAppearance.Error);
             return header;
         }
