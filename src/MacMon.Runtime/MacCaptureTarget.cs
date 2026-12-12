@@ -77,6 +77,10 @@ internal sealed class MacCaptureTarget(MacRecordingOptions options)
 
 public static class MacIncidentMetric
 {
+    // Desktop captures keep a general chart selection separately from the triggering measurement.
+    internal static CaptureMetric SavedMetric(IncidentRecording recording) =>
+        new MacRecordingOptions("saved.mmincident", Metric: (recording.Trigger?.Metric ?? recording.Metric).ToString()).SelectedMetric();
+
     public static bool IsApplication(CaptureMetric metric) => metric is CaptureMetric.ApplicationCpu or CaptureMetric.ApplicationMemory or CaptureMetric.ApplicationNetwork;
     public static bool IsJob(CaptureMetric metric) => metric is CaptureMetric.ServiceCpu or CaptureMetric.ServiceMemory or CaptureMetric.ServiceNetwork;
     public static bool IsTargeted(CaptureMetric metric) => metric == CaptureMetric.Process || IsApplication(metric) || IsJob(metric);

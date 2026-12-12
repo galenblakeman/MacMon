@@ -16,8 +16,8 @@ public sealed partial class MacArchives
             var left = IncidentRecording.Load(first); token.ThrowIfCancellationRequested(); RequireMacRecording(left);
             var right = IncidentRecording.Load(second); token.ThrowIfCancellationRequested(); RequireMacRecording(right);
             if (left.Observations.Length == 0 || right.Observations.Length == 0) return Task.FromResult(Historical("notObserved", gap: true));
-            var leftMetric = left.Trigger is { } lt && MacIncidentMetric.IsTargeted(lt.Metric) ? lt.Metric : left.Metric;
-            var rightMetric = right.Trigger is { } rt && MacIncidentMetric.IsTargeted(rt.Metric) ? rt.Metric : right.Metric;
+            var leftMetric = MacIncidentMetric.SavedMetric(left);
+            var rightMetric = MacIncidentMetric.SavedMetric(right);
             if (selected is null && leftMetric != rightMetric)
                 return Task.FromResult(Historical("invalidInput", gap: true));
             var common = selected ?? leftMetric;

@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using MacMon.Runtime;
 using MonCore.Monitoring;
 
 namespace MacMon;
@@ -92,7 +93,7 @@ internal sealed class AutomaticIncidentRecorder
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(item.Path)!);
-                item.Recording.Save(item.Path, overwrite: false);
+                MacEvidenceFiles.SaveIncident(item.Path, item.Recording, overwrite: false);
                 PruneOwnedIncidents(Path.GetDirectoryName(item.Path)!);
                 _finished(item.Id, item.Path, null);
             }

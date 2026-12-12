@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using MacMon.Runtime;
 using MonCore.Monitoring;
 
 namespace MacMon;
@@ -24,7 +25,7 @@ internal static class MacHistoryFiles
     {
         using var lease = Lease(path);
         MacHistoryStore.Save(path, entries);
-        investigation?.SaveArchive(Sidecar(path), Digest(path));
+        if (investigation is not null) MacEvidenceFiles.SaveInvestigation(Sidecar(path), investigation, Digest(path));
     }
     internal static void Delete(string path)
     {

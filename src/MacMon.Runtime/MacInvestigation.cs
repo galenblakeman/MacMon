@@ -48,7 +48,7 @@ public sealed partial class MacArchives
             {
                 var incident = IncidentRecording.Load(path); RequireMacRecording(incident);
                 events = incident.WindowsEvents; owners = incident.Observations.SelectMany(o => o.Owners).ToArray();
-                trigger = incident.Trigger; frequency = incident.Frequency; selectedMetric = requestedMetric ?? (incident.Trigger is { } scoped && MacIncidentMetric.IsTargeted(scoped.Metric) ? scoped.Metric : incident.Metric);
+                trigger = incident.Trigger; frequency = incident.Frequency; selectedMetric = requestedMetric ?? MacIncidentMetric.SavedMetric(incident);
                 samples = incident.Observations.Select(frame => frame.Sample).ToArray(); selected = incident.SelectedIndex;
                 networks = incident.Observations.Where(frame => frame.Network is not null).ToDictionary(frame => SampleKey.Of(frame.Sample), frame => frame.Network!);
             }

@@ -22,6 +22,9 @@ public sealed class CorrelatedHistoryTests
         try
         {
             MacHistoryFiles.Save(path, samples.Select(sample => new MacHistoryEntry(sample, "boot-a")).ToArray(), session.CaptureInvestigation());
+            if (!OperatingSystem.IsWindows())
+                foreach (var file in new[] { path, MacHistoryFiles.Sidecar(path) })
+                    Assert.That(File.GetUnixFileMode(file), Is.EqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite));
             var files = MacHistoryFiles.Load(path, 1800, DateTimeOffset.UtcNow, 100 * Stopwatch.Frequency);
             Assert.That(files.History.Error, Is.Null); Assert.That(files.Investigation, Is.Not.Null);
             var restored = Session(); foreach (var entry in files.History.Entries) restored.Record(entry.Sample);

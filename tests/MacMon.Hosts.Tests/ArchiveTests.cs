@@ -435,6 +435,75 @@ public sealed class ArchiveTests
         Assert.That((await tools.CompareIncidentBundles(first, second, "ApplicationCpu")).StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
     }
 
+    [TestCase(CaptureMetric.CpuTemperature, "celsius", 90)]
+    [TestCase(CaptureMetric.GpuTemperature, "celsius", 85)]
+    [TestCase(CaptureMetric.PrimaryDiskTemperature, "celsius", 60)]
+    [TestCase(CaptureMetric.SecondaryDiskTemperature, "celsius", 55)]
+    [TestCase(CaptureMetric.PrimaryDiskLatency, "milliseconds", 25)]
+    [TestCase(CaptureMetric.SecondaryDiskLatency, "milliseconds", 30)]
+    public async Task DesktopTriggerMetricSurvivesInspectionAndComparison(CaptureMetric metric, string unit, double value)
+    {
+        var sample = Sample(Start, 0) with { Resources = new()
+        {
+            CpuTemperature = new(Guid.NewGuid(), "CPU", "CPU", "cpu", "CPU", 90, "AppleSMC"),
+            GpuId = "gpu", GpuThermals = [new("gpu", "GPU", 85, null, null, null, null)],
+            DiskName = "Disk A", SecondaryDiskName = "Disk B",
+            DiskTemperatureCelsius = 60, SecondaryDiskTemperatureCelsius = 55,
+            DiskResponseSeconds = .025, SecondaryDiskResponseSeconds = .030
+        } };
+        // The desktop saves the general chart metric and the precise trigger separately.
+        var chart = metric switch
+        {
+            CaptureMetric.CpuTemperature => CaptureMetric.Cpu,
+            CaptureMetric.GpuTemperature => CaptureMetric.Gpu,
+            CaptureMetric.PrimaryDiskTemperature or CaptureMetric.PrimaryDiskLatency => CaptureMetric.PrimaryDisk,
+            _ => CaptureMetric.SecondaryDisk
+        };
+        var recording = new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
+            [new(sample, null, [], null, null)], chart, 0)
+        { Trigger = new(metric, value - 1, 1, value, "", null, null) };
+        var first = Path.Combine(_folder, "thermal.mmincident"); var second = Path.Combine(_folder, "copy.mmincident");
+        recording.Save(first, false); recording.Save(second, false);
+        await using var monitor = Monitor(); await using var tools = new MacTools(monitor);
+        var read = (await tools.ReadIncidentBundle(first)).StructuredContent!.Value;
+        Assert.That(read.GetProperty("status").GetString(), Is.EqualTo("ok"));
+        Assert.That(read.GetProperty("data").GetProperty("metric").GetString(), Is.EqualTo(metric.ToString()));
+        var comparison = (await tools.CompareIncidentBundles(first, second)).StructuredContent!.Value;
+        Assert.That(comparison.GetProperty("status").GetString(), Is.EqualTo("ok"));
+        var data = comparison.GetProperty("data");
+        Assert.That(data.GetProperty("metric").GetString(), Is.EqualTo(metric.ToString()));
+        Assert.That(data.GetProperty("unit").GetString(), Is.EqualTo(unit));
+        Assert.That(data.GetProperty("first").GetProperty("peak").GetDouble(), Is.EqualTo(value));
+        var output = new StringWriter();
+        Assert.That(await CliCommand.Create(Monitor, output, new StringWriter()).Parse(
+            ["incident", "inspect", first, "--format", "json"]).InvokeAsync(), Is.Zero);
+        using var inspect = JsonDocument.Parse(output.ToString());
+        var investigation = inspect.RootElement.GetProperty("data");
+        Assert.That(investigation.GetProperty("metric").GetString(), Is.EqualTo(metric.ToString()));
+        Assert.That(investigation.GetProperty("resourceUnit").GetString(), Is.EqualTo(unit));
+        Assert.That(investigation.GetProperty("selectedValue").GetDouble(), Is.EqualTo(value));
+        var explicitCpu = (MacIncidentComparison)(await monitor.Archives.CompareIncidentsAsync(first, second, "Cpu", default)).Data!;
+        Assert.That(explicitCpu.Metric, Is.EqualTo("Cpu"));
+        Assert.That(explicitCpu.First.Peak, Is.EqualTo(50));
+    }
+
+    [Test]
+    public void PrivateIncidentPublicationPreservesExistingEvidenceOnFailureAndReplacesPublicPermissions()
+    {
+        var path = SaveIncident(); var original = File.ReadAllBytes(path); var recording = IncidentRecording.Load(path);
+        Assert.Throws<IOException>(() => MacEvidenceFiles.SaveIncident(path, recording, overwrite: false));
+        Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
+        Assert.Throws<InvalidDataException>(() => MacEvidenceFiles.SaveIncident(path, recording with { SelectedIndex = -1 }));
+        Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
+        Assert.That(Directory.GetDirectories(_folder, ".macmon-recording-*"), Is.Empty);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        MacEvidenceFiles.SaveIncident(path, recording);
+        Assert.That(IncidentRecording.Load(path).SelectedIndex, Is.EqualTo(recording.SelectedIndex));
+        if (!OperatingSystem.IsWindows())
+            Assert.That(File.GetUnixFileMode(path), Is.EqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite));
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

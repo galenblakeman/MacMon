@@ -146,6 +146,8 @@ public sealed class IncidentSaveTests
             };
             await window.Save(folder.FullName);
             var saved = IncidentRecording.Load(path);
+            if (!OperatingSystem.IsWindows())
+                Assert.That(File.GetUnixFileMode(path), Is.EqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite));
             Assert.That(saved.Observations, Has.Length.EqualTo(121));
             Assert.That(saved.SelectedIndex, Is.EqualTo(60));
             Assert.That(saved.Observations[saved.SelectedIndex].Sample.Timestamp, Is.EqualTo(Start.AddSeconds(400)));

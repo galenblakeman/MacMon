@@ -26,6 +26,9 @@ public sealed class AutomaticIncidentTests
             await recorder.Complete();
             Assert.That(failure, Is.Null);
             var saved = IncidentRecording.Load(AutomaticIncidentRecorder.PathFor(record));
+            if (!OperatingSystem.IsWindows())
+                Assert.That(File.GetUnixFileMode(AutomaticIncidentRecorder.PathFor(record)),
+                    Is.EqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite));
             Assert.That(saved.Observations[0].Sample.Timestamp, Is.EqualTo(Sample(8).Timestamp));
             Assert.That(saved.Observations[^1].Sample.Timestamp, Is.EqualTo(Sample(70).Timestamp));
             Assert.That(saved.Observations[saved.SelectedIndex].Sample.Timestamp, Is.EqualTo(fired.Peak.Timestamp));

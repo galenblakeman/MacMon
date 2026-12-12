@@ -156,7 +156,7 @@ public sealed partial class MacArchives
             }).ToArray();
             var next = offset + points.Length < recording.Observations.Length ? (int?)(offset + points.Length) : null;
             return Task.FromResult(Historical(points.Length > 0 ? "ok" : "notObserved", new MacIncident(recording.Version,
-                MacIncidentMetric.Name(recording.Trigger is { } trigger && MacIncidentMetric.IsTargeted(trigger.Metric) ? trigger.Metric : recording.Metric), recording.SelectedIndex, recording.Observations.Length,
+                MacIncidentMetric.Name(MacIncidentMetric.SavedMetric(recording)), recording.SelectedIndex, recording.Observations.Length,
                 recording.Observations.FirstOrDefault()?.Sample.Timestamp.ToUniversalTime(),
                 recording.Observations.LastOrDefault()?.Sample.Timestamp.ToUniversalTime(), offset, next,
                 recording.Trigger is not null, recording.WindowsEvents.Events.Count > 0, recording.DiskTrace is not null,

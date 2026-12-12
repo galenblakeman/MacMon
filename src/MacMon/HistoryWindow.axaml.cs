@@ -1,4 +1,5 @@
 using System.Globalization;
+using MacMon.Runtime;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -182,7 +183,7 @@ public sealed partial class HistoryWindow : Window
             var choice = ShowIncidentSave is { } show ? await show(dialog) : await dialog.ShowDialog<IncidentSaveSelection?>(this);
             if (choice is null || _closed) return;
             var recording = IncidentSaveRange.Slice(SnapshotWithEvents(workspace, snapshot), choice.SecondsBeforeAndAfter);
-            await Task.Run(() => recording.Save(choice.Path, choice.Overwrite));
+            await Task.Run(() => MacEvidenceFiles.SaveIncident(choice.Path, recording, choice.Overwrite));
             SaveFolder = Path.GetDirectoryName(choice.Path)!;
             _libraryFolders = _libraryFolders.Append(SaveFolder).Distinct(StringComparer.Ordinal).ToArray();
             OperationStatus.Text = UiText.Get("Incident saved"); await (SavedLibraryTask = RefreshLibrary());
@@ -199,7 +200,7 @@ public sealed partial class HistoryWindow : Window
                 SuggestedFileName = $"MacMon-{DateTimeOffset.Now:yyyyMMdd-HHmmss}.mmincident", FileTypeChoices = [FileType], DefaultExtension = "mmincident" });
             if (file?.TryGetLocalPath() is not { } path) return;
             var recording = SnapshotWithEvents(workspace, snapshot);
-            await Task.Run(() => recording.Save(path));
+            await Task.Run(() => MacEvidenceFiles.SaveIncident(path, recording));
             OperationStatus.Text = UiText.Get("Incident saved");
         });
     }

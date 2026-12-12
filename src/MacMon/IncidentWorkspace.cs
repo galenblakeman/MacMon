@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MacMon.Runtime;
 using MonCore.Monitoring;
 
 namespace MacMon;
@@ -82,7 +83,7 @@ internal static class IncidentLibrary
         folder ??= Folder;
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, $"MacMon-{DateTimeOffset.UtcNow:yyyyMMddTHHmmssfffZ}-{Guid.NewGuid():N}.mmincident");
-        workspace.Snapshot().Save(path, overwrite: false);
+        MacEvidenceFiles.SaveIncident(path, workspace.Snapshot(), overwrite: false);
         return path;
     }
 }
