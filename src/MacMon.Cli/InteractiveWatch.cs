@@ -195,7 +195,7 @@ public static partial class InteractiveWatch
         private PublishedFrame? _current;
         private PublishedUsage? _usage;
         private PublishedFrame[] _history = [];
-        private MacResult? _jobs, _hardware;
+        private MacResult? _jobs, _displayedJobs, _hardware;
         private Task<MacResult>? _jobsRead, _hardwareRead;
         private long _jobsAttempt;
         private string? _jobsFilter;
@@ -209,11 +209,16 @@ public static partial class InteractiveWatch
             if (state.TrafficToggleRequested)
             { state.TrafficToggleRequested = false; monitor.SetTrafficEnabled(state.TrafficEnabled); }
             var jobsCompleted = Complete(ref _jobsRead, ref _jobs);
-            if (jobsCompleted && _jobs is not null && _current is not null)
+            if (jobsCompleted && _jobs is not null)
             {
-                _jobHistory.Add((_current.Sequence, _jobs));
+                // An inventory completed after the latest frame must not be assigned to that older frame.
+                var sequence = _jobs.Data is MacJobs jobs
+                    ? _history.FirstOrDefault(frame => frame.Frame.Full.Timestamp >= jobs.ObservedAtUtc)?.Sequence ?? _latestSequence + 1
+                    : _latestSequence + 1;
+                _jobHistory.Add((sequence, _jobs));
                 if (_jobHistory.Count > 360) _jobHistory.RemoveAt(0);
             }
+            if (!state.Paused) _displayedJobs = _jobs;
             var dirty = nativeDetails | (!state.Paused && observed) | jobsCompleted | Complete(ref _hardwareRead, ref _hardware);
             var refresh = state.RefreshRequested;
             state.RefreshRequested = false;
@@ -252,7 +257,7 @@ public static partial class InteractiveWatch
             if (state.Tab == "hardware") return CurrentHardwareTable();
             if (state.Tab == "jobs")
             {
-                var inventory = state.HistoricalSequence is { } sequence ? _jobHistory.LastOrDefault(item => item.Sequence <= sequence).Result : _jobs;
+                var inventory = state.HistoricalSequence is { } sequence ? _jobHistory.LastOrDefault(item => item.Sequence <= sequence).Result : state.Paused ? _displayedJobs : _jobs;
                 return JobTable(inventory, current);
             }
             if (current is null || !live && !state.Paused)

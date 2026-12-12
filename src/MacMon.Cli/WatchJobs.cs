@@ -25,26 +25,37 @@ public static partial class InteractiveWatch
 
     }
 
+    internal sealed record ProjectedJob(MacJobMetrics Metrics, TerminalRow Row);
+
     internal static TerminalTable JobsTable(MacJobs jobs, MonitorSample? sample, IReadOnlyDictionary<MacIdentity, MacProcess> ranked,
+        string sort, int status, bool workers, string filter, int top) =>
+        JobsTable(jobs, sample, workers, ProjectJobs(jobs, sample, ranked, sort, status, workers, filter, top));
+
+    internal static TerminalTable JobsTable(MacJobs jobs, MonitorSample? sample, bool workers, IReadOnlyList<ProjectedJob> rows) =>
+        new(["Label", "PID", "State", "CPU % machine", "Resident bytes", "I/O bytes/s", "Workers", "Last exit"],
+            rows.Select(row => row.Row).ToArray(),
+            $"Caller's bootstrap context only · {(sample is null ? "metrics unavailable" : workers ? "observed host + worker sums" : "verified direct hosts")} · {(jobs.Truncated ? "inventory truncated" : "no job controls")}");
+
+    internal static IReadOnlyList<ProjectedJob> ProjectJobs(MacJobs jobs, MonitorSample? sample, IReadOnlyDictionary<MacIdentity, MacProcess> ranked,
         string sort, int status, bool workers, string filter, int top)
     {
         var processes = sample?.Processes.ToDictionary(p => p.Identity) ?? [];
         var children = sample?.Processes.ToLookup(p => p.ParentProcessId);
         var roots = jobs.Jobs.Where(j => j.Identity is not null).Select(j => j.Identity!).ToHashSet();
-        var rows = new List<(TerminalRow Row, double? Cpu, ulong? Resident, double? Io)>();
+        var rows = new List<ProjectedJob>();
         foreach (var job in jobs.Jobs)
         {
             if (!MatchesJob(job, status, filter)) continue;
             var members = JobMembers(job, processes, children, roots, workers, out var truncated);
             var (cpu, resident, io) = JobTotals(members, truncated, ranked);
-            var row = JobRow(job, members, truncated, cpu, resident, io);
-            rows.Add((row, cpu, resident, io));
+            var metrics = new MacJobMetrics(job.Label, job.Pid, job.Pid is null ? "Not running" : "Running",
+                cpu, resident, io, Math.Max(0, members.Count - 1), job.LastExitStatus) { Identity = job.Identity };
+            rows.Add(new(metrics, JobRow(job, members, truncated, cpu, resident, io)));
         }
-        var ordered = sort == "name" ? rows.OrderBy(row => row.Row.Key, StringComparer.Ordinal) :
-            rows.OrderByDescending(row => sort == "memory" ? row.Resident : sort == "io" ? row.Io : row.Cpu).ThenBy(row => row.Row.Key, StringComparer.Ordinal);
-        return new(["Label", "PID", "State", "CPU % machine", "Resident bytes", "I/O bytes/s", "Workers", "Last exit"],
-            ordered.Take(top == 0 ? int.MaxValue : top).Select(row => row.Row).ToArray(),
-            $"Caller's bootstrap context only · {(sample is null ? "metrics unavailable" : workers ? "observed host + worker sums" : "verified direct hosts")} · {(jobs.Truncated ? "inventory truncated" : "no job controls")}");
+        var ordered = sort == "name" ? rows.OrderBy(row => row.Metrics.Label, StringComparer.Ordinal) :
+            rows.OrderByDescending(row => sort == "memory" ? row.Metrics.ResidentBytes : sort == "io" ? row.Metrics.IoBytesPerSecond : row.Metrics.CpuPercent)
+                .ThenBy(row => row.Metrics.Label, StringComparer.Ordinal);
+        return ordered.Take(top == 0 ? int.MaxValue : top).ToArray();
     }
     private static bool MatchesJob(MacJob job, int status, string filter)
     {

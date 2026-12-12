@@ -76,9 +76,12 @@ internal static class CliCsv
 
     private static int WriteUsage(TextWriter writer, MacSavedSamples saved, object metadata, CancellationToken token)
     {
-        var usage = new MonCore.Monitoring.UsageHistory(3600, identityPolicy: MonCore.Monitoring.ProcessIdentityPolicy.ExactPaths);
+        var seconds = saved.Samples.Count == 0 ? 1 : Math.Max(1, checked((int)Math.Ceiling(
+            MonCore.Monitoring.ProcessRanking.Moment(saved.Samples[^1]) - MonCore.Monitoring.ProcessRanking.Moment(saved.Samples[0]) +
+            Math.Max(0, saved.Samples[0].IntervalSeconds))));
+        var usage = new MonCore.Monitoring.UsageHistory(Math.Max(checked(seconds + 1), saved.Samples.Count), identityPolicy: MonCore.Monitoring.ProcessIdentityPolicy.ExactPaths);
         foreach (var sample in saved.Samples) { token.ThrowIfCancellationRequested(); usage.Add(sample); }
-        var period = saved.Samples.Count > 0 ? usage.Query(saved.Samples[^1], 3600) : null;
+        var period = saved.Samples.Count > 0 ? usage.Query(saved.Samples[^1], seconds) : null;
         return WriteRows(writer, Set(period?.Apps.Select(app => new
         {
             Name = MacText.Safe(app.Name),
@@ -102,15 +105,8 @@ internal static class CliCsv
             var history = sample is null ? [] : saved.Samples.Where(s => s.MonotonicTimestamp <= sample.MonotonicTimestamp).ToArray();
             var ranked = sample is null ? new Dictionary<MacIdentity, MacProcess>() : MonCore.Headless.HeadlessQueries.ListProcesses(history, MonCore.Monitoring.ProcessSort.Cpu, "", 0, MonCore.Monitoring.ProcessIdentityPolicy.ExactPaths).Processes
                 .Select(MacProcess.From).ToDictionary(p => p.Identity);
-            var table = InteractiveWatch.JobsTable(inventory.Inventory, sample, ranked, "name", 0, false, "", 0);
-            double? Numeric(string value) => double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
-            foreach (var row in table.Rows)
-            {
-                var original = inventory.Inventory.Jobs.First(j => j.Label == row.Key);
-                rows.Add(new(inventory.TimestampUtc, inventory.Inventory.Scope, original.Identity,
-                    new(row.Cells[0], original.Pid, row.Cells[2], Numeric(row.Cells[3]), ulong.TryParse(row.Cells[4], out var memory) ? memory : null,
-                        Numeric(row.Cells[5]), int.Parse(row.Cells[6], System.Globalization.CultureInfo.InvariantCulture), original.LastExitStatus)));
-            }
+            var projected = InteractiveWatch.ProjectJobs(inventory.Inventory, sample, ranked, "name", 0, false, "", 0);
+            rows.AddRange(projected.Select(row => new SavedJobMetric(inventory.TimestampUtc, inventory.Inventory.Scope, row.Metrics.Identity, row.Metrics)));
         }
         return Set(rows);
     }

@@ -31,18 +31,16 @@ internal static class JobsCommand
             if (inventory.Data is not MacJobs jobs || !jobs.Available || frame is null || !monitor.Runtime.IsFresh(frame))
                 return await CliCommand.WriteAsync(inventory with { Status = "unavailable" }, monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));
             var ranked = InteractiveWatch.Processes(monitor.Runtime.ReadAfter(0), frame, "cpu", "", 0).ToDictionary(p => p.Identity);
-            var table = InteractiveWatch.JobsTable(jobs, frame.Frame.Full, ranked, parsed.GetValue(sort)!, parsed.GetValue(status) switch { "running" => 1, "stopped" => 2, _ => 0 }, parsed.GetValue(workers), parsed.GetValue(filter)!, 0);
-            var truncated = parsed.GetValue(top) > 0 && table.Rows.Count > parsed.GetValue(top);
-            if (truncated) table = table with { Rows = table.Rows.Take(parsed.GetValue(top)).ToArray() };
-            var data = new MacJobMetricsReport(jobs.ObservedAtUtc, jobs.Scope, parsed.GetValue(workers), table.Rows.Select(row => new MacJobMetrics(row.Cells[0], int.TryParse(row.Cells[1], out var pid) ? pid : null,
-                row.Cells[2], Read(row.Cells[3]), ulong.TryParse(row.Cells[4], out var rss) ? rss : null, Read(row.Cells[5]), int.Parse(row.Cells[6], System.Globalization.CultureInfo.InvariantCulture), int.Parse(row.Cells[7], System.Globalization.CultureInfo.InvariantCulture)) { Identity = jobs.Jobs.FirstOrDefault(j => j.Label == row.Key)?.Identity }).ToArray())
+            var rows = InteractiveWatch.ProjectJobs(jobs, frame.Frame.Full, ranked, parsed.GetValue(sort)!, parsed.GetValue(status) switch { "running" => 1, "stopped" => 2, _ => 0 }, parsed.GetValue(workers), parsed.GetValue(filter)!, 0);
+            var truncated = parsed.GetValue(top) > 0 && rows.Count > parsed.GetValue(top);
+            if (truncated) rows = rows.Take(parsed.GetValue(top)).ToArray();
+            var data = new MacJobMetricsReport(jobs.ObservedAtUtc, jobs.Scope, parsed.GetValue(workers), rows.Select(row => row.Metrics).ToArray())
             { Available = jobs.Available, UserId = jobs.UserId, Manager = jobs.Manager, Truncated = truncated };
-            if (parsed.GetValue(format) == "table") { TerminalAppearance.RenderReport(table, output, parsed.GetValue(noColor)); return 0; }
+            if (parsed.GetValue(format) == "table") { TerminalAppearance.RenderReport(InteractiveWatch.JobsTable(jobs, frame.Frame.Full, parsed.GetValue(workers), rows), output, parsed.GetValue(noColor)); return 0; }
             return await CliCommand.WriteAsync(new(frame, data, Count: data.Jobs.Count, Truncated: data.Truncated, Historical: true, Freshness: "recentObservation"), monitor, output, parsed.GetValue(format)!, parsed.GetValue(noColor));
         }, _ => "Jobs query failed; check query bounds and caller bootstrap-context access.");
         root.Add(command);
     }
-    private static double? Read(string value) => double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
 }
 
 public sealed record MacJobMetrics(string Label, int? Pid, string State, double? CpuPercent, ulong? ResidentBytes, double? IoBytesPerSecond, int ObservedWorkers, int LastExitStatus)
