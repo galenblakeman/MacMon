@@ -4535,3 +4535,37 @@ CPU frequency, temperatures and disk rates/latency while retained memory remains
 a point observation. Legacy aggregate disk counters are presented under Disk.
 Chart hover previews remain disabled. Capture-card tests cover retained readings,
 units, gaps, missing/legacy fields, actions and localized light/dark renders.
+
+## Background resource collector
+
+`MacMon.Collector` is a self-contained per-user launch agent. `MacResourceTrendSampler`
+uses the Darwin system reader without process/connection enumeration, traffic,
+sensors, probes, CPU frequency or GPU power collection. `MacBackgroundRecorder`
+serializes sampling and snapshots; recent and minute writes are independent and
+bounded to one pending snapshot each. It retains its exclusive writer lease through
+final flush. SIGTERM allows eight seconds for shutdown within launchd's ten-second
+exit deadline. Health publication stays independent of checkpoint duration.
+
+`MacBackgroundHistory` reads committed files without provisioning or repairing them.
+Its storage validates private directory permissions, native uid ownership and
+symlinks. `tools/check-background-layout.c` checks the Darwin stat ABI for both
+architectures. Clear unregisters the agent, awaits writer exclusion and removes
+recognized files under the same lease; generation checks invalidate late readers.
+Mac history format 8 stores resource-only provenance and reads versions 1–7.
+Incident export uses the updated portable codec. `MacBackgroundMerge` adapts the
+portable interval merge to macOS sleep gaps and boot metadata while preserving
+saved desktop keys. It does not replay imported readings into live notifications,
+Usage, incidents or the session trend writer. Startup schedules one bounded
+checkpoint handoff read rather than ongoing IPC or history streaming.
+
+The Preferences page uses the existing Swift Service Management bridge with a
+separate agent registration from main-app Open at login. Sparkle shutdown suspends
+an enabled collector before replacement and requests resumption on the next launch;
+a failed stop cancels installation. Explicit user enable/disable cancels a pending
+update resume request. Signed lifecycle acceptance remains a separate gate.
+
+`tools/package-app.sh` bundles the LaunchAgents plist and collector before signing;
+the collector executable receives the .NET entitlements. Matching-architecture
+packages run `MacMon.Collector --smoke NEW_ABSOLUTE_DIRECTORY`, which collects for
+12 seconds in isolated storage and validates both final archives and health.
+It never registers a service. See [design and acceptance](BACKGROUND-COLLECTION-DESIGN.md).

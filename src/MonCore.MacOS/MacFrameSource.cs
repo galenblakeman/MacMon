@@ -62,12 +62,14 @@ public sealed class MacFrameSource : IFrameSource
     private SystemObservation? _previous;
     private readonly MacNetworkSession _networkSession = new();
     private bool _disposed;
+    private readonly double _maximumInterval;
 
     public MacFrameSource() : this(new DarwinSystemReader(), new MacProcessReader(), new MacConnectionsReader()) { }
 
     internal MacFrameSource(IMacSystemReader reader, IMacProcessReader? processReader = null, IMacConnectionsReader? connections = null,
-        Func<IMacTrafficReader>? createTraffic = null, IMacSensorReader? sensors = null, IMacDiskSensorReader? diskSensors = null)
+        Func<IMacTrafficReader>? createTraffic = null, IMacSensorReader? sensors = null, IMacDiskSensorReader? diskSensors = null, double maximumInterval = 2.5)
     {
+        _maximumInterval = maximumInterval;
         _reader = reader;
         _sensors = sensors ?? new MacSensorReader();
         _diskSensors = diskSensors ?? new MacDiskSensorReader();
@@ -148,14 +150,14 @@ public sealed class MacFrameSource : IFrameSource
         { Connections = ReadConnections(batch), ObservedNetwork = ReadTraffic(batch) };
     }
 
-    private static (double Seconds, bool Valid) SampleInterval(SystemObservation? before, SystemObservation current)
+    private (double Seconds, bool Valid) SampleInterval(SystemObservation? before, SystemObservation current)
     {
         var seconds = before is null ? 0 :
             (current.MonotonicTimestamp - before.MonotonicTimestamp) / (double)Stopwatch.Frequency;
         // Some macOS monotonic clocks stop during sleep. Wall time is only a discontinuity check,
         // never the rate denominator; a clock change simply starts another baseline.
         var wallSeconds = before is null ? 0 : (current.Timestamp - before.Timestamp).TotalSeconds;
-        return (seconds, before is not null && seconds is > 0 and <= 2.5 && wallSeconds is > 0 and <= 2.5);
+        return (seconds, before is not null && seconds > 0 && seconds <= _maximumInterval && wallSeconds > 0 && wallSeconds <= _maximumInterval);
     }
 
     private static (double? Cpu, double? Kernel) CpuPercents(SystemObservation? before, SystemObservation current, bool intervalValid)

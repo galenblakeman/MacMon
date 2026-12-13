@@ -309,10 +309,10 @@ public sealed partial class MainWindow : Window
         ProcessList.SelectedItem = rows.FirstOrDefault(row => _selection.Contains(row.Process, Grouped));
         _refreshingRows = false;
         EmptyProcessLabel.IsVisible = rows.Length == 0;
-        EmptyProcessLabel.Text = _session.Error == SamplingError.ProcessesUnavailable
+        EmptyProcessLabel.Text = sample.ResourceOnly ? UiText.Get("Process details were not collected.") : _session.Error == SamplingError.ProcessesUnavailable
             ? UiText.Get("Process enumeration unavailable · retrying…")
             : sample.IsGap ? UiText.Get("Establishing process baselines…") : UiText.Get("No matching processes");
-        ProcessCountLabel.Text = UiText.Format("Processes: {0} · Threads: {1}", sample.Resources.ProcessCount?.ToString("N0") ?? "—", sample.Processes.Sum(p => (long)(p.ThreadCount ?? 0)).ToString("N0"));
+        ProcessCountLabel.Text = UiText.Format("Processes: {0} · Threads: {1}", sample.Resources.ProcessCount?.ToString("N0") ?? "—", sample.ResourceOnly ? "—" : sample.Processes.Sum(p => (long)(p.ThreadCount ?? 0)).ToString("N0"));
         ToolTip.SetTip(ProcessCountLabel,UiText.Interpolate($"{rows.Length} rows shown; {sample.UnavailableProcesses} processes unavailable. Thread count sums readable observations; handles are not collected on macOS."));
         UpdateSelection();
     }
@@ -449,7 +449,7 @@ public sealed partial class MainWindow : Window
     private PinnedProcess? ResolveSelection()
     {
         var history = LiveHistory();
-        return history.Count == 0 ? null : _selection.Resolve(history, Grouped, _inspection.IsHistorical, Sort);
+        return history.Count == 0 || history[^1].ResourceOnly ? null : _selection.Resolve(history, Grouped, _inspection.IsHistorical, Sort);
     }
 
     private (PinnedProcess? Selected, MonitorSample? Sample) SelectedProcess() =>
@@ -741,6 +741,7 @@ public sealed partial class MainWindow : Window
 
     private async Task StartAsync()
     {
+        BackgroundCollectionService.RestoreAfterUpdate();
         var shortcutError = MacDesktopIntegration.SetShortcut(_preferences.ShowShortcut);
         if (shortcutError is not null) _operationStatus = UiText.Get(shortcutError);
         await _archives.SetTrendsEnabled(_preferences.KeepResourceTrends);
@@ -754,6 +755,12 @@ public sealed partial class MainWindow : Window
             ? MacHistoryFiles.Load(_historyPath, range, DateTimeOffset.UtcNow, Stopwatch.GetTimestamp()) : new MacHistoryFilesResult(new([])));
         var ordinaryHistory = ordinaryFiles.History;
         var restored = restart?.History ?? ordinaryHistory;
+        var backgroundFiles = new MacMon.Runtime.MacBackgroundHistory();
+        var backgroundGeneration = backgroundFiles.Generation;
+        var backgroundRecent = await Task.Run(backgroundFiles.ReadRecent);
+        if (backgroundGeneration == backgroundFiles.Generation)
+            restored = MacMon.Runtime.MacBackgroundMerge.Merge(restored, backgroundRecent, range,
+                DateTimeOffset.UtcNow, Stopwatch.GetTimestamp());
         var reports = await Task.Run(() => MacCaptureReports.LoadRecords(_captureOptions.ReportFolder));
         if (_closing) return;
         _historyWritable = ordinaryHistory.CanSave;
@@ -770,6 +777,7 @@ public sealed partial class MainWindow : Window
         LocalDiagnostics.Current?.Write(DiagnosticEvent.SamplingStarted);
         _historyReady = true;
         _sampling = _session.Run(_shutdown.Token);
+        ScheduleBackgroundCatchup(backgroundFiles, backgroundGeneration, restored.Entries.LastOrDefault()?.Sample.Timestamp);
     }
 
     private void ClearSelection()
@@ -794,6 +802,20 @@ public sealed partial class MainWindow : Window
         args.Cancel = true;
         if (_closing) return;
         if (_suspensions.Count > 0 && !await ResumeBeforeClosing()) return;
+        if (MacUpdater.RestartRequested)
+        {
+            if (_preparingBackgroundUpdate) return;
+            _preparingBackgroundUpdate = true;
+            var backgroundError = await new BackgroundCollectionService().PrepareUpdateAsync();
+            _preparingBackgroundUpdate = false;
+            if (backgroundError is not null)
+            {
+                MacUpdater.CancelShutdown();
+                BackgroundCollectionService.RestoreAfterUpdate();
+                await new ProcessDialog("Background collection", UiText.Get(backgroundError)).ShowDialog<bool>(this);
+                return;
+            }
+        }
         _closing = true;
         StopDesktop();
         MacDesktopIntegration.Activated -= ShowFromShortcut; MacDesktopIntegration.Dispose();

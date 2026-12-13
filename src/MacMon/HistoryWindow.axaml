@@ -141,7 +141,13 @@
           </Grid>
         </Grid>
       </Grid>
-      <local:TrendsView x:Name="Trends" IsVisible="False" />
+      <Grid x:Name="TrendSurface" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="8">
+      <StackPanel x:Name="TrendSourcePanel" Spacing="6">
+        <ComboBox x:Name="TrendSource" AutomationProperties.Name="{local:Loc &quot;History source&quot;}" HorizontalAlignment="Left" />
+        <TextBlock x:Name="TrendSourceNotice" TextWrapping="Wrap" Classes="label" />
+      </StackPanel>
+      <local:TrendsView x:Name="Trends" Grid.Row="1" IsVisible="False" />
+      </Grid>
       <Grid x:Name="SavedSurface" IsVisible="False" RowDefinitions="Auto,*,Auto" RowSpacing="8">
         <TextBlock x:Name="SavedStatus" Classes="label" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         <ListBox Grid.Row="1" x:Name="SavedIncidents" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{local:Loc &quot;Saved incidents&quot;}" />

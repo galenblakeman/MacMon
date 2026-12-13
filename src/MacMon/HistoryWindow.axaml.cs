@@ -35,6 +35,7 @@ public sealed partial class HistoryWindow : Window
         _listIncidents = listIncidents ?? IncidentLibrary.ListFolders;
         _workspace = workspace; _fahrenheit = fahrenheit; _reload = reload; _openedRecording = openedRecording;
         Trends.Update(trends, trendNotice, fahrenheit);
+        InitializeBackgroundTrends();
         HistoryMode.SelectedIndex = 0;
         HistoryMode.SelectionChanged += (_, e) =>
         {
@@ -133,10 +134,11 @@ public sealed partial class HistoryWindow : Window
         _trendRead?.Cancel(); Trends.DetailNotice(null);
         if (HistoryMode.SelectedIndex != 2) { CancelLibraryRefresh(); CancelPreview(); }
         DetailedSurface.IsVisible = HistoryMode.SelectedIndex == 0;
-        Trends.IsVisible = HistoryMode.SelectedIndex == 1;
+        TrendSurface.IsVisible = Trends.IsVisible = HistoryMode.SelectedIndex == 1;
         SavedSurface.IsVisible = HistoryMode.SelectedIndex == 2;
         RefreshHistory.IsEnabled = !_busy && (SavedSurface.IsVisible || _reload is not null);
         if (SavedSurface.IsVisible) SavedLibraryTask = RefreshLibrary();
+        TrendSourcePanel.IsVisible = HistoryMode.SelectedIndex == 1;
         UpdateTrendAction();
     }
 
@@ -149,7 +151,7 @@ public sealed partial class HistoryWindow : Window
             return;
         }
         if (_reload is null) return;
-        await Work(() =>
+        await Work(async () =>
         {
             var next = _reload();
             // Preserve an inspected observation only when it is still retained. An opened
@@ -164,9 +166,9 @@ public sealed partial class HistoryWindow : Window
             CancelEventRead(); _workspace = next.Workspace; _openedRecording = false;
             ApplyEvents(_workspace.Recording.WindowsEvents);
             EventsTask = ReadEvents();
-            Trends.Update(next.Trends, next.Notice, _fahrenheit);
+            if (TrendSource.SelectedIndex == 1) await RefreshBackgroundTrends();
+            else Trends.Update(next.Trends, next.Notice, _fahrenheit);
             OperationStatus.Text = ""; Refresh();
-            return Task.CompletedTask;
         });
     }
     internal async Task Save(string? initialFolder = null)
@@ -268,6 +270,8 @@ public sealed partial class HistoryWindow : Window
             if (sensorSample.Resources.CpuTemperature is { } cpu)
                 Coverage.Text += "\n" + UiText.Get(cpu.SensorName) + " · " + cpu.Source;
         }
+        if (_workspace.Selected?.ResourceOnly == true)
+            Coverage.Text += "\n" + UiText.Get("Process details were not collected.");
         ToolTip.SetTip(Coverage, Coverage.Text);
         SelectedTime.Text = _workspace.Selected?.Timestamp.ToLocalTime().ToString("F", CultureInfo.CurrentCulture) ?? UiText.Get("No retained observations");
         Source.Text = UiText.Get(_openedRecording ? "Saved incident · read only" : "Retained history");

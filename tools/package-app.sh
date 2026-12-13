@@ -23,6 +23,7 @@ output_directory="${MACMON_PACKAGE_ROOT:-artifacts}/$runtime"
 destination_bundle="$output_directory/MacMon.app"
 mkdir -p "$output_directory"
 stage_root="$(mktemp -d "$output_directory/.macmon-package.XXXXXX")"
+stage_root="$(cd "$stage_root" && pwd)"
 trap 'rm -rf "$stage_root"' EXIT
 # Publish into a fresh directory: reused output can retain a newer-dated DLL from an older local package.
 bundle="$stage_root/MacMon.app"
@@ -31,6 +32,10 @@ cp dependencies/winmon-ui/LICENSE "$bundle/Contents/Resources/WinMon.LICENSE"
 cp src/MacMon/Assets/MacMon.icns "$bundle/Contents/Resources/MacMon.icns"
 dotnet publish src/MacMon/MacMon.csproj -c Release -r "$runtime" --self-contained true \
     -m:1 -p:UseSharedCompilation=false -p:DebugType=None -p:DebugSymbols=false -o "$bundle/Contents/MacOS"
+mkdir -p "$bundle/Contents/Library/LaunchAgents" "$bundle/Contents/Library/Collector"
+cp packaging/LaunchAgents/com.galenblakeman.macmon.collector.plist "$bundle/Contents/Library/LaunchAgents/"
+dotnet publish src/MacMon.Collector/MacMon.Collector.csproj -c Release -r "$runtime" --self-contained true \
+    -m:1 -p:UseSharedCompilation=false -p:DebugType=None -p:DebugSymbols=false -o "$bundle/Contents/Library/Collector"
 app_version="$(dotnet msbuild src/MacMon/MacMon.csproj -getProperty:Version -nologo)"
 bundle_build="$(dotnet msbuild src/MacMon/MacMon.csproj -getProperty:MacMonBundleBuild -nologo)"
 python3 - "$bundle/Contents/Info.plist" "$app_version" "$bundle_build" <<'PY'
@@ -60,6 +65,7 @@ python3 tools/sign-app.py "$bundle" "$identity" packaging/MacMon.entitlements
 host_arch="$(uname -m)"
 if [[ "$runtime" == "osx-arm64" && "$host_arch" == "arm64" ]] || \
    [[ "$runtime" == "osx-x64" && "$host_arch" == "x86_64" ]]; then
+    "$bundle/Contents/Library/Collector/MacMon.Collector" --smoke "$stage_root/collector-smoke"
     "$bundle/Contents/MacOS/MacMon" --runtime-smoke
     "$bundle/Contents/MacOS/MacMon" --smoke
     "$bundle/Contents/MacOS/MacMon" --connections-smoke

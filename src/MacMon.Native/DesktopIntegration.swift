@@ -111,3 +111,53 @@ public func notifyCapture(_ title: UnsafePointer<CChar>, _ message: UnsafePointe
         center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }
 }
+
+private let collectorPlist = "com.galenblakeman.macmon.collector.plist"
+
+@_cdecl("macmon_background_status")
+public func backgroundStatus() -> Int32 {
+    guard packaged() else { return -1 }
+    return Int32(SMAppService.agent(plistName: collectorPlist).status.rawValue)
+}
+
+@_cdecl("macmon_background_set_enabled")
+public func setBackgroundEnabled(_ enabled: Int32) -> Int32 {
+    guard packaged() else { return -1 }
+    UserDefaults.standard.removeObject(forKey: backgroundUpdateKey)
+    let service = SMAppService.agent(plistName: collectorPlist)
+    do {
+        if enabled != 0 && service.status != .enabled { try service.register() }
+        else if enabled == 0 && service.status != .notRegistered { try service.unregister() }
+        return Int32(service.status.rawValue)
+    } catch { return -2 }
+}
+
+private let backgroundUpdateKey = "MacMonBackgroundResumeAfterUpdate"
+
+@_cdecl("macmon_background_prepare_update")
+public func prepareBackgroundUpdate() -> Int32 {
+    guard packaged() else { return -1 }
+    let service = SMAppService.agent(plistName: collectorPlist)
+    guard service.status == .enabled else { return 0 }
+    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: backgroundUpdateKey)
+    do { try service.unregister(); return 1 }
+    catch { UserDefaults.standard.removeObject(forKey: backgroundUpdateKey); return -2 }
+}
+
+@_cdecl("macmon_background_restore_update")
+public func restoreBackgroundUpdate() -> Int32 {
+    guard packaged() else { return -1 }
+    let requested = UserDefaults.standard.double(forKey: backgroundUpdateKey)
+    guard requested > 0 else { return 0 }
+    // An interrupted update can resume on the next launch, without an indefinite re-enable request.
+    guard Date().timeIntervalSince1970 - requested < 86400 else {
+        UserDefaults.standard.removeObject(forKey: backgroundUpdateKey)
+        return 0
+    }
+    let service = SMAppService.agent(plistName: collectorPlist)
+    do {
+        if service.status == .notRegistered { try service.register() }
+        UserDefaults.standard.removeObject(forKey: backgroundUpdateKey)
+        return Int32(service.status.rawValue)
+    } catch { return -2 }
+}

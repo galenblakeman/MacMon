@@ -69,3 +69,10 @@ public func completeUpdateShutdown() {
     install?()
     #endif
 }
+
+@_cdecl("macmon_updates_cancel_shutdown")
+public func cancelUpdateShutdown() {
+    #if MACMON_UPDATES
+    pendingInstall = nil
+    #endif
+}

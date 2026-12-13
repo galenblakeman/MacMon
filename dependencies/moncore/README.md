@@ -1,15 +1,15 @@
 # MonCore source packages
 
-MacMon consumes **MonCore 6.0.2-macos.3**, built from stable 6.0.2 source at
+MacMon consumes **MonCore 6.0.3-macos.4**, built from the background-collection source at
 WinMon commit
-`8d28221dba2604bb7e19e0d5dafcc454ada63736`. The sibling `../WinMon`
+`131ffc211f2faa59b5c5e8a7e413bf3d4944efae`. The sibling `../WinMon`
 checkout used by bootstrap must contain this commit.
 Bootstrap exports that exact commit without changing the WinMon checkout.
 
-The three shared host packages use version **0.1.0-preview.4-macos.7**. Their
+The three shared host packages use version **0.1.0-preview.4-macos.8**. Their
 source remains pinned to WinMon commit `6fec2a16deefb0e7e72975e7cfac23d3e7035158`;
 the temporary build replaces the project reference with an exact dependency on
-MonCore 6.0.2-macos.3. The new host identities keep the earlier package bytes intact.
+MonCore 6.0.3-macos.4. The new host identities keep the earlier package bytes intact.
 
 ```sh
 bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]
@@ -43,3 +43,10 @@ Native Darwin collectors, Swift and Clang compilation, application UI, and Mac
 smokes require a macOS host. See
 [December 6 native acceptance](../../docs/CLI-MCP.md#native-package-acceptance--december-6-2026)
 for the current results.
+
+The background collection update adds resource-only provenance, recent history joins,
+and bounded minute checkpoint optimizations. Package hashes were reproduced by two
+independent exports/builds on macOS with SDK 10.0.401. `archiveRelease` is null until
+these new assets are published; `tools/fetch-shared-packages.py` then clones source
+and invokes the same pinned, hash-verified bootstrap for CI. Existing published
+identities and their bytes are unchanged.

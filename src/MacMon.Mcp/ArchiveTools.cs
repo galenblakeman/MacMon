@@ -27,8 +27,9 @@ public sealed partial class MacTools
         [Description("Fixed end; defaults to current UTC minute end. Reuse returned untilUtc when paging.")] DateTimeOffset? endUtc = null,
         [Description("Exclusive UTC minute cursor returned as nextBeforeUtc")] DateTimeOffset? beforeUtc = null,
         [Description("Minute points, 1–240")] int limit = 120,
-        string? filePath = null, CancellationToken cancellationToken = default) => Respond(() => monitor.Archives.TrendsAsync(
-            metric, hours, endUtc, beforeUtc, limit, filePath, cancellationToken));
+        string? filePath = null, CancellationToken cancellationToken = default,
+        [Description("Session or Background; background reads already-recorded account history without starting collection")] MacMon.Runtime.MacArchiveSource source = MacMon.Runtime.MacArchiveSource.Session) => Respond(() => monitor.Archives.TrendsAsync(
+            metric, hours, endUtc, beforeUtc, limit, filePath, cancellationToken, source));
 
     [McpServerTool(Name = "list_incident_bundles", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]

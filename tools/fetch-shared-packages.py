@@ -1,8 +1,9 @@
-"""Fetch the exact shared archives recorded in the provenance manifest."""
+"""Fetch or reproduce the exact shared archives recorded in the provenance manifest."""
 import base64
 import hashlib
 import json
 import tempfile
+import subprocess
 import urllib.request
 from pathlib import Path
 
@@ -35,7 +36,18 @@ def download(url):
         return response.read()
 
 
+def prepare_packages(root, manifest):
+    if manifest.get('archiveRelease'):
+        stage_packages(manifest, root / 'artifacts/local-feed', download)
+        return
+    # New immutable identities can be reproduced before their release assets exist.
+    # bootstrap-shared checks every resulting hash against the checked-in manifest.
+    with tempfile.TemporaryDirectory(prefix='macmon-shared-') as temporary:
+        checkout = Path(temporary) / 'WinMon'
+        subprocess.run(['git', 'clone', '--filter=blob:none', '--no-checkout', manifest['repository'], str(checkout)], check=True)
+        subprocess.run(['bash', str(root / 'tools/bootstrap-shared.sh'), str(checkout)], cwd=root, check=True)
+
+
 if __name__ == '__main__':
     root = Path(__file__).resolve().parents[1]
-    stage_packages(json.loads((root / 'dependencies/shared-packages.json').read_text()),
-                   root / 'artifacts/local-feed', download)
+    prepare_packages(root, json.loads((root / 'dependencies/shared-packages.json').read_text()))

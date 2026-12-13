@@ -14,8 +14,11 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader, IMac
     private readonly DarwinGpuPower _gpuPower = new();
     public string? SelectedGpuId { get; set; }
 
-    public DarwinSystemReader()
+    private readonly bool _resourcesOnly;
+
+    public DarwinSystemReader(bool resourcesOnly = false)
     {
+        _resourcesOnly = resourcesOnly;
         if (!OperatingSystem.IsMacOS())
             throw new PlatformNotSupportedException("The macOS collector requires macOS.");
         _host = MachHostSelf();
@@ -53,9 +56,9 @@ internal sealed unsafe partial class DarwinSystemReader : IMacSystemReader, IMac
 
         var gpus = DarwinGpuReader.ReadDevices();
         var gpu = DarwinGpuReader.Select(gpus, SelectedGpuId);
-        var gpuEnergy = _gpuPower.Read(gpu);
+        var gpuEnergy = _resourcesOnly ? null : _gpuPower.Read(gpu);
         return new SystemObservation(timestamp, instant, cpu, _logicalProcessors,
-            memory, volumePath, free, total) { ProcessorCounters = processors, Memory = ReadMemory(memory), Activity = _activity.Read(networkId), CpuClockMhz = _frequency.Read(true, _logicalProcessors), GpuChoices = gpus.Select(d => new MacGpuChoice(d.Id, d.Name)).ToArray(), Gpu = gpu, GpuEnergy = gpuEnergy };
+            memory, volumePath, free, total) { ProcessorCounters = processors, Memory = ReadMemory(memory), Activity = _activity.Read(networkId), CpuClockMhz = _resourcesOnly ? null : _frequency.Read(true, _logicalProcessors), GpuChoices = gpus.Select(d => new MacGpuChoice(d.Id, d.Name)).ToArray(), Gpu = gpu, GpuEnergy = gpuEnergy };
     }
 
     private IReadOnlyList<CpuCounters>? ReadProcessors()

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "YlTamXppEQls6DYWt7RdUuwWDb0lyw/vXCaGeQpLCpsLmfwGuCkOz/vIGgMTV7ECsJcavkCOkxZXv9s8rdAHkQ=="
+      },
+      "MonCore": {
+        "type": "Transitive",
+        "resolved": "6.0.3-macos.4",
+        "contentHash": "FBbk3WW3l9uKHg04dQ7GizWaAvQSeq0NtFIiotTnVoEtEdIpLrMgaATDI0LT3GwMdz7uPyta3J5ZKXMoAPycLQ=="
+      },
+      "MonCore.Headless": {
+        "type": "Transitive",
+        "resolved": "0.1.0-preview.4-macos.8",
+        "contentHash": "eoK4ldI96zImqGcbVrIKICBnUcz2V23pAXQ6Oj0hURqSKUA+JA4v47KUNVHh1PxjkpOx3UgaGw4CWHNs5Rqcew==",
+        "dependencies": {
+          "MonCore": "[6.0.3-macos.4]"
+        }
+      },
+      "macmon.runtime": {
+        "type": "Project",
+        "dependencies": {
+          "MonCore.Headless": "[0.1.0-preview.4-macos.8, 0.1.0-preview.4-macos.8]",
+          "MonCore.MacOS": "[6.0.4, )"
+        }
+      },
+      "moncore.macos": {
+        "type": "Project",
+        "dependencies": {
+          "MonCore": "[6.0.3-macos.4, 6.0.3-macos.4]"
+        }
+      }
+    },
+    "net10.0/osx-arm64": {},
+    "net10.0/osx-x64": {}
+  }
+}

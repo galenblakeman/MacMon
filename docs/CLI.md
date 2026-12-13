@@ -144,3 +144,11 @@ CPU is machine-capacity percent, memory is resident memory and disk percent esti
 - **A recording or export fails:** check that its parent folder exists and that a new recording filename is unused. Keep any evidence companion beside the recording.
 - **Saved history is unavailable:** desktop archives and CLI recordings are separate. Use `--cli` for CLI evidence and `--record-directory` for a custom recording location.
 - **A counter is missing:** check provider status, selected devices and opt-in flags. Unsupported or denied readings remain unavailable.
+
+### Read background resource trends
+
+```sh
+./MacMon.Cli history trends --source background --metric Cpu --hours 24 --format json
+```
+
+The source defaults to `session`. Background reads require already-recorded account history and never register or start the collector. Do not combine `--source background` with `--file` or `--cli`. Results report source, scope and observed coverage; unavailable time is not zero.

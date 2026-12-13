@@ -36,6 +36,8 @@ public static class MacHistoryStore
         frequency = frequency == 0 ? Stopwatch.Frequency : frequency;
         if (frequency <= 0 || entries.Count > MaxSamples || entries.Sum(entry => (long)entry.Sample.Processes.Count) > MaxProcesses)
             throw new InvalidDataException("History exceeds its bounds.");
+        if (entries.Any(entry => entry.Sample.ResourceOnly && (entry.Sample.Processes.Count != 0 || entry.Sample.CompactedProcesses != 0)))
+            throw new InvalidDataException("Resource-only history cannot contain process observations.");
         var strings = BuildStringTable(entries);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -50,7 +52,7 @@ public static class MacHistoryStore
                 using (var bounded = new BudgetStream(zip, MaxExpandedBytes))
                 using (var writer = new BinaryWriter(bounded, Encoding.UTF8, leaveOpen: true))
                 {
-                    writer.Write(Magic); writer.Write(7); writer.Write(frequency);
+                    writer.Write(Magic); writer.Write(8); writer.Write(frequency);
                     WriteStrings(writer, strings);
                     WriteEntries(writer, entries, strings);
                     writer.Write(End); writer.Flush();
@@ -96,7 +98,7 @@ public static class MacHistoryStore
         using var reader = new BinaryReader(bounded, Encoding.UTF8);
         if (reader.ReadInt32() != Magic) throw new InvalidDataException("Not a MacMon history file.");
         var version = reader.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7)) throw new NotSupportedException("Unsupported Mac history version.");
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8)) throw new NotSupportedException("Unsupported Mac history version.");
         var savedFrequency = reader.ReadInt64();
         if (savedFrequency <= 0) throw new InvalidDataException("Invalid saved clock frequency.");
         var strings = ReadStrings(reader);
@@ -146,14 +148,16 @@ public static class MacHistoryStore
         if (cpu > 100) throw new InvalidDataException("Invalid machine CPU.");
         var unavailable = Count(reader, 1_000_000); var compacted = Count(reader, 1_000_000);
         var gap = reader.ReadBoolean(); var independent = reader.ReadBoolean();
+        var resourceOnly = version >= 8 && reader.ReadBoolean();
         var seconds = reader.ReadDouble(); var capacity = reader.ReadInt64();
         if (!double.IsFinite(seconds) || seconds is < 0 or > 5 || capacity < 0) throw new InvalidDataException("Invalid sample interval.");
         var resources = ReadResources(reader, text, version);
         var processors = ReadProcessorPercents(reader, version);
         var processes = ReadProcesses(reader, text, version, ref remainingProcesses);
+        if (resourceOnly && (processes.Length != 0 || compacted != 0)) throw new InvalidDataException("Invalid resource-only observation.");
         return new(timestamp, cpu, processes, unavailable, gap, moment)
         {
-            IndependentProcessReadings = independent, CompactedProcesses = compacted,
+            ResourceOnly = resourceOnly, IndependentProcessReadings = independent, CompactedProcesses = compacted,
             LogicalProcessorPercents = processors, IntervalSeconds = seconds, IntervalCpuTicks = capacity, Resources = resources
         };
     }
@@ -419,7 +423,7 @@ public static class MacHistoryStore
             WriteTime(writer, sample.Timestamp); writer.Write(sample.MonotonicTimestamp);
             WriteNumber(writer, sample.TotalCpuPercent);
             writer.Write(sample.UnavailableProcesses); writer.Write(sample.CompactedProcesses);
-            writer.Write(sample.IsGap); writer.Write(sample.IndependentProcessReadings);
+            writer.Write(sample.IsGap); writer.Write(sample.IndependentProcessReadings); writer.Write(sample.ResourceOnly);
             writer.Write(sample.IntervalSeconds); writer.Write(sample.IntervalCpuTicks);
             WriteResources(writer, sample.Resources, strings);
             WriteProcessors(writer, sample.LogicalProcessorPercents);

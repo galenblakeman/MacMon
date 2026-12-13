@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MacMon/MacMon.csproj" />
+    <Project Path="src/MacMon.Collector/MacMon.Collector.csproj" />
     <Project Path="src/MonCore.MacOS/MonCore.MacOS.csproj" />
     <Project Path="src/MacMon.Runtime/MacMon.Runtime.csproj" />
     <Project Path="src/MacMon.Cli/MacMon.Cli.csproj" />

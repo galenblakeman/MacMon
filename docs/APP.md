@@ -352,7 +352,7 @@ Full and Compact views remember separate physical positions. On startup and disp
 
 ## Make it yours
 
-Open **Preferences…** or press **⌘P** for General, Appearance, Monitored devices, History, Hardware sensors, Process traffic, Automatic captures and Updates. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session. Its sidebar shows the applied sensor, process-traffic and automatic-capture status. Narrow dialogs stack field labels above controls and keep Save and Cancel visible while the page and sidebar scroll independently.
+Open **Preferences…** or press **⌘P** for General, Appearance, Monitored devices, History, Hardware sensors, Process traffic, Background collection, Automatic captures and Updates. One Save applies all sections and writes preferences; Cancel discards edits. Preferences reopens to the last section used during the session. Its sidebar shows the applied sensor, process-traffic, background-collection and automatic-capture status. Narrow dialogs stack field labels above controls and keep Save and Cancel visible while the page and sidebar scroll independently.
 
 Choose System, Light or Dark and the WinMon finishes, with independently selectable palettes and color swatches. All themes share WinMon’s surface, text, selection and accent colors, including brushed finishes and header reflections. Chart traces and gauge colors use WinMon’s lightness-based contrast adjustment; temperature overlays receive the same readability adjustment. Theme changes choose the paired palette while Classic or the previous paired palette is selected; a custom palette stays selected. Colorblind and High-Contrast palettes give resource traces distinct line patterns.
 
@@ -439,3 +439,15 @@ changes. Startup does not change registrations, job files or approvals, and does
 not request administrator access or Automation permission. Missing or unresolved
 login-item locations remain unavailable rather than guessed. Startup inventory is
 not part of retained history, incident captures or CSV exports.
+
+## Background collection
+
+Enable **Preferences → Background collection → Collect resource history when MacMon is closed**, then **Save**. The packaged app registers a per-user launch agent; macOS may require approval in System Settings → General → Login Items. The collector runs after Quit and at subsequent logins. It pauses during sleep and stops at logout. Open at login and the desktop history preferences remain separate.
+
+The agent records CPU, memory, the automatically selected system disk, network interface and supported GPU utilization every two seconds. It retains one hour of recent resource readings and seven days of minute trends. It does not record process details, connections, traffic attribution, sensors or automatic incidents. Availability is reported per metric.
+
+Preferences shows the actual collector status, last successful reading, recent checkpoint and available resources. A stale reading or checkpoint failure is reported separately. **Clear background history…** stops the collector, clears only its archives and restarts it if previously enabled. **Remove background collection…** unregisters it and offers to keep or clear its history. Disable retains history. Remove the collector here before deleting MacMon.app.
+
+In **History → Longer trends**, choose **Background history** or **MacMon session history**. Background history is account-owned machine resource data, including time while the desktop app was closed. Its scope and latest minute commit are shown. Reopening also fills missing recent chart intervals from committed background observations, preferring richer desktop observations on overlap. A selected background moment says that process details were not collected. Real sleep, logout, missing readings and unsafe clock joins remain gaps. Background history remains selectable after disabling collection.
+
+Background files live privately in `~/Library/Application Support/MacMon/Background/`. Ordinary reads do not enable collection or repair files. A crash may lose the tail since the last completed checkpoint (normally eight seconds for recent history and one minute for trends). Signed update and older macOS/Intel acceptance status is recorded in [the implementation note](BACKGROUND-COLLECTION-DESIGN.md).
