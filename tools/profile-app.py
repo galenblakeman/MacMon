@@ -70,10 +70,11 @@ def run(args):
     if args.test_binary_dir:
         freeze(args.test_binary_dir.resolve(), output / 'tests')
     (output / 'controller-pid').write_text(str(os.getpid()))
-    if args.compare:
+    prerequisite = args.wait_for or args.compare
+    if prerequisite:
         deadline = time.monotonic()+3600
-        while not (args.compare / 'summary.json').exists():
-            failed = args.compare / 'exit.json'
+        while not (prerequisite / 'summary.json').exists():
+            failed = prerequisite / 'exit.json'
             if failed.exists() and json.loads(failed.read_text())['exitCode'] != 0:
                 raise RuntimeError('Baseline failed; candidate was not started')
             if time.monotonic() >= deadline:
@@ -95,14 +96,21 @@ def run(args):
               for path in binary.iterdir() if path.is_file()}
     manifest = dict(startedUtc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                     durationSeconds=args.seconds, warmupSeconds=args.warmup,
-                    measuredSeconds=args.seconds-args.warmup, settings=settings, binaries=hashes)
+                    measuredSeconds=args.measure_seconds or args.seconds-args.warmup,
+                    measurementEndSeconds=args.warmup+args.measure_seconds if args.measure_seconds else None,
+                    settings=settings, binaries=hashes)
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2))
     with (output / 'app.log').open('w') as log:
-        child = subprocess.Popen(['dotnet', str(binary / 'MacMon.dll'), '--diagnostic-profile',
-                                  str(profile), '--diagnostic-seconds', str(args.seconds)],
+        command = ['dotnet', str(binary / 'MacMon.dll'), '--diagnostic-profile', str(profile),
+                   '--diagnostic-seconds', str(args.seconds)]
+        if args.measure_seconds:
+            command += ['--diagnostic-measure-until', str(args.warmup+args.measure_seconds)]
+        child = subprocess.Popen(command,
                                  stdout=log, stderr=subprocess.STDOUT)
         awake = subprocess.Popen(['/usr/bin/caffeinate', '-di', '-w', str(child.pid)])
         validation = None
+        trace = None
+        trace_log = None
         validation_log = None
         if args.test_binary_dir:
             validation_log = (output / 'regression-tests.log').open('w')
@@ -122,6 +130,14 @@ def run(args):
                     with (output / 'progress.jsonl').open('a') as stream:
                         stream.write(json.dumps(progress)+'\n')
                     print(json.dumps(progress), flush=True)
+                    marker = profile / 'measurement-complete'
+                    if args.trace_tool and trace is None and marker.exists():
+                        trace_log = (output / 'tail-trace.log').open('w')
+                        trace = subprocess.Popen([str(args.trace_tool.resolve()), 'collect', '-p', str(child.pid),
+                            '--profile', 'dotnet-sampled-thread-time', '--duration', '00:00:00:15', '--format', 'Speedscope',
+                            '-o', str(output / 'tail-managed.nettrace')], stdout=trace_log, stderr=subprocess.STDOUT)
+                        (output / 'tail-trace-start.json').write_text(json.dumps(dict(
+                            measurementEndedAt=float(marker.read_text()), observerSeconds=progress['seconds'])))
                     if validation is not None and validation.poll() is None and progress['seconds'] >= args.warmup-15:
                         raise RuntimeError('Regression checks exceeded warmup; measurement aborted to avoid contention')
                     if progress['seconds'] > args.seconds + 60:
@@ -137,19 +153,23 @@ def run(args):
                 validation.wait(timeout=30)
                 validation_log.close()
                 (output / 'test-exit.json').write_text(json.dumps({'exitCode': validation.returncode}))
+            if trace is not None:
+                trace.wait(timeout=30)
+                trace_log.close()
     usage = resource.getrusage(resource.RUSAGE_CHILDREN)
     (output / 'exit.json').write_text(json.dumps(dict(exitCode=child.returncode,
         waitedChildCpuSeconds=usage.ru_utime+usage.ru_stime), indent=2))
     if child.returncode:
         raise RuntimeError('GUI failed; see app.log')
     readings = json.loads((profile / 'diagnostic-samples.json').read_text())
-    measured = [row for row in readings if row['Seconds'] >= args.warmup]
+    end = args.warmup+args.measure_seconds if args.measure_seconds else float('inf')
+    measured = [row for row in readings if args.warmup <= row['Seconds'] < end]
     if len(measured) < 2:
         raise RuntimeError('Insufficient measured readings')
     first, last = measured[0], measured[-1]
     duration = last['Seconds']-first['Seconds']
     tree = [json.loads(line) for line in (output / 'progress.jsonl').read_text().splitlines()]
-    steady_tree = [row for row in tree if row['seconds'] >= args.warmup]
+    steady_tree = [row for row in tree if args.warmup <= row['seconds'] < end]
     def live_cpu(at):
         return min(tree, key=lambda row: abs(row['seconds']-at))['liveChildCpuMilliseconds']
     parent_cpu = last['CpuMilliseconds']-first['CpuMilliseconds']
@@ -188,9 +208,16 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--seconds', type=int, default=2100)
     parser.add_argument('--warmup', type=int, default=300)
+    parser.add_argument('--measure-seconds', type=int, help='Measure this many seconds after warmup; leave the rest as a diagnostic tail')
+    parser.add_argument('--trace-tool', type=Path, help='Collect a managed stack trace only after the measurement-complete marker')
     parser.add_argument('--compare', type=Path, help='Wait for this baseline, then run and compare')
+    parser.add_argument('--wait-for', type=Path, help='Wait for this preceding run before starting')
     parser.add_argument('--test-binary-dir', type=Path, help='Freeze and run these regression binaries during warmup')
     args = parser.parse_args()
-    if not 30 <= args.seconds <= 3600 or not 0 <= args.warmup < args.seconds-2:
-        parser.error('Choose 30..3600 seconds and leave at least two seconds after warmup')
+    if not 30 <= args.seconds <= 3660 or not 0 <= args.warmup < args.seconds-2:
+        parser.error('Choose 30..3660 seconds and leave at least two seconds after warmup')
+    if args.measure_seconds and (args.measure_seconds < 2 or args.warmup+args.measure_seconds > args.seconds):
+        parser.error('The measured window must fit within the duration')
+    if args.trace_tool and (not args.measure_seconds or args.seconds-args.warmup-args.measure_seconds < 45):
+        parser.error('Post-measurement tracing requires at least 45 seconds of diagnostic tail')
     run(args)

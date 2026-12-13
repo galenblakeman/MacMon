@@ -11,6 +11,8 @@ internal static class DiagnosticSession
 {
     internal static bool Active { get; private set; }
     private static int _seconds;
+    private static int _measureUntil;
+    private static bool _measureMarked;
     private sealed record SampleHealth(long Samples, long Gaps, double MaximumIntervalSeconds, long LatestTimestamp);
     private static SampleHealth _health = new(0, 0, 0, 0);
     internal static void Observe(MonitorSample sample)
@@ -29,11 +31,16 @@ internal static class DiagnosticSession
         var directory = Value("--diagnostic-profile");
         if (directory is null || !Path.IsPathFullyQualified(directory) ||
             !File.Exists(Path.Combine(directory, ".macmon-diagnostic")) ||
-            !int.TryParse(Value("--diagnostic-seconds"), out var seconds) || seconds is < 30 or > 3600)
-            throw new ArgumentException("Diagnostic profiling requires an absolute marked profile directory and --diagnostic-seconds 30..3600.");
+            !int.TryParse(Value("--diagnostic-seconds"), out var seconds) || seconds is < 30 or > 3660)
+            throw new ArgumentException("Diagnostic profiling requires an absolute marked profile directory and --diagnostic-seconds 30..3660.");
         var resolved = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         if (resolved == Path.TrimEndingDirectorySeparator(MacPaths.AppSupport))
             throw new ArgumentException("Diagnostic profiling cannot use the ordinary MacMon profile.");
+        var measureUntil = seconds;
+        if (Value("--diagnostic-measure-until") is { } stop &&
+            (!int.TryParse(stop, out measureUntil) || measureUntil < 30 || measureUntil > seconds))
+            throw new ArgumentException("Diagnostic measurement must end within the configured duration.");
+        _measureUntil = measureUntil; _measureMarked = false;
         MacPaths.DiagnosticAppSupport = resolved; _seconds = seconds; Active = true;
     }
     internal static void Attach(MainWindow window)
@@ -51,6 +58,17 @@ internal static class DiagnosticSession
             readings.Add(new(elapsed, process.TotalProcessorTime.TotalMilliseconds, process.WorkingSet64,
                 GC.GetTotalMemory(false), state, ReapedChildCpuMilliseconds(), health,
                 health.LatestTimestamp > 0 ? Stopwatch.GetElapsedTime(health.LatestTimestamp).TotalSeconds : null));
+            // Publish after accounting for this tick; optional tail profiling is
+            // launched only after the measured window has ended.
+            if (!_measureMarked && elapsed >= _measureUntil)
+            {
+                File.WriteAllText(Path.Combine(MacPaths.AppSupport, "measurement-complete"),
+                    elapsed.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                File.WriteAllText(Path.Combine(MacPaths.AppSupport, "tail-chart-polylines.json"),
+                    JsonSerializer.Serialize(window.DiagnosticChartPolylines().Select(series =>
+                        series.Select(point => new[] { point.X, point.Y }))));
+                _measureMarked = true;
+            }
             if (elapsed >= _seconds) { timer.Stop(); window.Close(); }
         };
         window.Closed += (_, _) =>

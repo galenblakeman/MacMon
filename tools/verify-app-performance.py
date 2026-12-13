@@ -10,9 +10,10 @@ import re
 def read_run(root):
     manifest = json.loads((root / 'manifest.json').read_text())
     readings = json.loads((root / 'profile' / 'diagnostic-samples.json').read_text())
-    measured = [row for row in readings if row['Seconds'] >= manifest['warmupSeconds']]
+    end = manifest.get('measurementEndSeconds') or float('inf')
+    measured = [row for row in readings if manifest['warmupSeconds'] <= row['Seconds'] < end]
     tree = [json.loads(line) for line in (root / 'progress.jsonl').read_text().splitlines()]
-    steady_tree = [row for row in tree if row['seconds'] >= manifest['warmupSeconds']]
+    steady_tree = [row for row in tree if manifest['warmupSeconds'] <= row['seconds'] < end]
     if len(measured) < 2 or not steady_tree:
         raise ValueError('Insufficient raw observations in '+str(root))
     first, last = measured[0], measured[-1]
@@ -26,6 +27,9 @@ def read_run(root):
     samples = last['Sampling']['Samples']-first['Sampling']['Samples']
     peak = max([row['ResidentBytes'] for row in measured]+[row['residentBytes'] for row in steady_tree])
     state = dict(durationSeconds=duration, samples=samples, cpuPercentOfOneCore=cpu/(duration*10),
+        minimumResourceSamples=min(row['State'].get('ResourceSamples', 0) for row in measured),
+        minimumConnectionSamples=min(row['State'].get('ConnectionSamples', 0) for row in measured),
+        memoryLimitedReadings=sum(bool(row['State'].get('HistoryMemoryLimited')) for row in measured),
         peakResidentBytes=peak, gaps=last['Sampling']['Gaps']-first['Sampling']['Gaps'],
         maximumUiTickSeconds=max(b['Seconds']-a['Seconds'] for a,b in zip(measured, measured[1:])),
         maximumSampleAgeSeconds=max(row['LatestSampleAgeSeconds'] or 0 for row in measured),
@@ -68,6 +72,9 @@ def audit(before_root, after_root):
         checks[label+'TrafficAvailable'] = run['trafficAvailable']
         checks[label+'HelperAccounting'] = run['helpersAccounted']
         checks[label+'NormalExit'] = run['exitedNormally']
+        # Startup/JIT warmup alone does not fill a 30-minute retained chart.
+        # Prove the actual history was filled throughout the measured window.
+        checks[label+'RetainedChartWarmed'] = run['minimumResourceSamples'] >= 1799
     checks['responsive'] = after['maximumUiTickSeconds']<=2.5 and after['maximumSampleAgeSeconds']<=2.5
     checks['cpuReducedAtLeast25Percent'] = 0 < after['cpuPercentOfOneCore'] <= before['cpuPercentOfOneCore']*.75
     checks['peakMemoryWithin5Percent'] = after['peakResidentBytes'] <= before['peakResidentBytes']*1.05

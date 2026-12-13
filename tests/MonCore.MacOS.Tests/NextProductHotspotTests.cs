@@ -37,12 +37,12 @@ public sealed class NextProductHotspotTests
                 ["--diagnostic-profile", directory.FullName, "--diagnostic-seconds", "30"] })
                 Assert.Throws<ArgumentException>(() => DiagnosticSession.Configure(args));
             File.WriteAllText(Path.Combine(directory.FullName, ".macmon-diagnostic"), "");
-            foreach (var duration in new[] { "bad", "29", "3601" })
+            foreach (var duration in new[] { "bad", "29", "3661" })
                 Assert.Throws<ArgumentException>(() => DiagnosticSession.Configure(["--diagnostic-profile", directory.FullName, "--diagnostic-seconds", duration]));
             MacPaths.DiagnosticAppSupport = directory.FullName;
             Assert.Throws<ArgumentException>(() => DiagnosticSession.Configure(["--diagnostic-profile", directory.FullName, "--diagnostic-seconds", "30"]));
             MacPaths.DiagnosticAppSupport = oldPath;
-            foreach (var duration in new[] { "30", "3600" })
+            foreach (var duration in new[] { "30", "3600", "3660" })
             {
                 DiagnosticSession.Configure(["--diagnostic-profile", directory.FullName + Path.DirectorySeparatorChar, "--diagnostic-seconds", duration]);
                 Assert.That(DiagnosticSession.Active, Is.True);

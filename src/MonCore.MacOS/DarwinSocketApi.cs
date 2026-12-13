@@ -7,30 +7,31 @@ using MonCore.Monitoring;
 namespace MonCore.MacOS;
 
 /// <summary>Fixed public libproc SDK layouts (sys/proc_info.h); no shell, DNS, payloads or elevation.</summary>
-internal sealed unsafe partial class DarwinSocketApi : IMacSocketApi
+internal sealed unsafe partial class DarwinSocketApi(Func<int, byte[], (int Written, int Error)>? readDescriptors = null) : IMacSocketApi
 {
     internal const int SocketInfoSize = 792, DescriptorSize = 8, MaximumDescriptors = 32768;
     private const string LibProc = "/usr/lib/libproc.dylib";
     private byte[] _descriptors = new byte[256 * DescriptorSize];
+    private readonly Func<int, byte[], (int Written, int Error)> _readDescriptors = readDescriptors ?? ReadNativeDescriptors;
     public MacDescriptorBatch ReadDescriptors(int pid)
     {
-        for (var attempt = 0; attempt < 4; attempt++)
+        while (true)
         {
-            var needed = ProcPidInfo(pid, 1, 0, null, 0);
-            var error = Marshal.GetLastPInvokeError();
-            if (InvalidDescriptorLength(needed, error)) return new(false, []);
-            if (needed == 0) return new(true, [], OpenFileCount: 0);
-            if (needed > MaximumDescriptors * DescriptorSize) return new(false, [], true);
-            var capacity = Math.Min(MaximumDescriptors * DescriptorSize, needed + 256 * DescriptorSize);
-            if (_descriptors.Length < capacity) _descriptors = new byte[capacity];
-            int written;
-            fixed (byte* buffer = _descriptors) written = ProcPidInfo(pid, 1, 0, buffer, _descriptors.Length);
-            error = Marshal.GetLastPInvokeError();
+            // A short reply is already a complete fresh census. Avoid a sizing
+            // syscall for every process; retry full buffers without publishing
+            // their potentially truncated prefixes.
+            var (written, error) = _readDescriptors(pid, _descriptors);
             if (InvalidDescriptorLength(written, error) || written > _descriptors.Length) return new(false, []);
-            if (written == _descriptors.Length) continue; // Never publish a silently truncated descriptor list.
-            return DecodeDescriptors(_descriptors.AsSpan(0, written));
+            if (written < _descriptors.Length) return DecodeDescriptors(_descriptors.AsSpan(0, written));
+            if (_descriptors.Length == MaximumDescriptors * DescriptorSize) return new(false, [], true);
+            _descriptors = new byte[Math.Min(MaximumDescriptors * DescriptorSize, _descriptors.Length * 2)];
         }
-        return new(false, [], true);
+    }
+    private static (int Written, int Error) ReadNativeDescriptors(int pid, byte[] storage)
+    {
+        int written;
+        fixed (byte* buffer = storage) written = ProcPidInfo(pid, 1, 0, buffer, storage.Length);
+        return (written, Marshal.GetLastPInvokeError());
     }
     private static bool InvalidDescriptorLength(int length, int error) =>
         length < 0 || length == 0 && error != 0 || length % DescriptorSize != 0;

@@ -18,6 +18,7 @@ public sealed partial class MainWindow
             _diagnosticHealthy = true; _diagnosticOutage = false;
         }
     }
+    internal Avalonia.Point[][] DiagnosticChartPolylines() => Chart.DiagnosticPolylines();
     internal DiagnosticState DiagnosticState()
     {
         var jobs = JobsView.DiagnosticCounts();

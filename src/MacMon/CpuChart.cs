@@ -406,58 +406,77 @@ public sealed partial class CpuChart : Control
         Func<MonitorSample, double?>? reading = null, double? maximum = null, IDashStyle? dash = null, double fillOpacity = .08)
     {
         var brush = Brush(metric);
-        var area = new StreamGeometry();
-        var trace = new StreamGeometry();
-        var isolated = new List<Point>();
-        BuildSeriesGeometry(plot, metric, processor, reading, maximum, area, trace, isolated);
+        var segments = BuildSeriesSegments(plot, metric, processor, reading, maximum);
         if (fillOnly)
         {
-            using (context.PushOpacity(fillOpacity)) context.DrawGeometry(brush, null, area);
+            var geometry = new StreamGeometry();
+            using (var path = geometry.Open())
+                foreach (var segment in segments)
+                {
+                    var points = segment.Points;
+                    if (points.Count < 2) continue;
+                    path.BeginFigure(new(points[0].X, plot.Bottom), true);
+                    foreach (var point in points) path.LineTo(point);
+                    path.LineTo(new(points[^1].X, plot.Bottom));
+                    path.EndFigure(true);
+                }
+            using (context.PushOpacity(fillOpacity)) context.DrawGeometry(brush, null, geometry);
             return;
         }
-        context.DrawGeometry(null, new Pen(brush, 1.7, dash ?? (Mode is ResourceChartMode.Temperatures or ResourceChartMode.Focus ? null : SeriesPattern(metric, UseSeriesPatterns, Mode == ResourceChartMode.Overlay))), trace);
-        foreach (var point in isolated) context.DrawEllipse(brush, null, point, 1.5, 1.5);
+        var pen = new Pen(brush, 1.7, dash ?? (Mode is ResourceChartMode.Temperatures or ResourceChartMode.Focus ? null : SeriesPattern(metric, UseSeriesPatterns, Mode == ResourceChartMode.Overlay)));
+        ChartPolyline.DrawStroke(context, segments.Select(segment => (IReadOnlyList<Point>)segment.Points).ToArray(),
+            pen, plot, allowSlices: Mode == ResourceChartMode.Overlay);
+        foreach (var segment in segments)
+            if (segment.Isolated) context.DrawEllipse(brush, null, segment.Points[0], 1.5, 1.5);
         DrawCustomSeriesSelection(context, plot, metric, reading, maximum, brush);
     }
 
-    private void BuildSeriesGeometry(Rect plot, int metric, int? processor, Func<MonitorSample, double?>? reading,
-        double? maximum, StreamGeometry area, StreamGeometry trace, List<Point> isolated)
+    private readonly record struct SeriesSegment(List<Point> Points, bool Isolated);
+    private List<SeriesSegment> BuildSeriesSegments(Rect plot, int metric, int? processor,
+        Func<MonitorSample, double?>? reading, double? maximum, bool simplify = true)
     {
-        using var fillPath = area.Open();
-        using var linePath = trace.Open();
+        var result = new List<SeriesSegment>();
         var segment = new List<Point>();
+        void Flush()
+        {
+            if (segment.Count == 0) return;
+            var isolated = segment.Count == 1;
+            if (simplify) ChartPolyline.Simplify(segment);
+            result.Add(new(segment, isolated));
+            segment = [];
+        }
         MonitorSample? prior = null;
         foreach (var sample in _visible)
         {
             if (SeriesValue(sample, metric, processor, reading) is not { } value || !double.IsFinite(value) || value < 0)
-            { FlushSegment(segment, fillPath, linePath, isolated, plot); prior = null; continue; }
+            { Flush(); prior = null; continue; }
             if (prior is not null && BreakSeries(prior, sample, metric, processor))
-                FlushSegment(segment, fillPath, linePath, isolated, plot);
+                Flush();
             var fraction = SeriesFraction(value, metric, maximum);
             segment.Add(new Point(X(sample.MonotonicTimestamp, plot), plot.Bottom - plot.Height * fraction));
             prior = sample;
         }
-        FlushSegment(segment, fillPath, linePath, isolated, plot);
-    }
-
-    private static void FlushSegment(List<Point> segment, StreamGeometryContext fillPath, StreamGeometryContext linePath,
-        List<Point> isolated, Rect plot)
-    {
-        if (segment.Count == 1) isolated.Add(segment[0]);
-        else if (segment.Count > 1)
-        {
-            fillPath.BeginFigure(new(segment[0].X, plot.Bottom), true);
-            linePath.BeginFigure(segment[0], false);
-            foreach (var point in segment) fillPath.LineTo(point);
-            foreach (var point in segment.Skip(1)) linePath.LineTo(point);
-            fillPath.LineTo(new(segment[^1].X, plot.Bottom));
-            fillPath.EndFigure(true); linePath.EndFigure(false);
-        }
-        segment.Clear();
+        Flush();
+        return result;
     }
 
     private double? SeriesValue(MonitorSample sample, int metric, int? processor, Func<MonitorSample, double?>? reading) =>
         reading is not null ? reading(sample) : processor is { } core ? ResourceCharts.ProcessorValue(sample, core) : Value(sample, metric);
+
+    // Explicit diagnostic tail only: retain original, unsimplified coordinates
+    // for replaying the measured Overlay workload without another long run.
+    internal Point[][] DiagnosticPolylines()
+    {
+        var result = new List<Point[]>();
+        foreach (var panel in Panels.Where(panel => panel.Detail == ChartDetail.None))
+        foreach (var metric in panel.Metrics)
+        {
+            var plot = ResourceCharts.Plot(panel);
+            result.AddRange(BuildSeriesSegments(plot, metric, panel.ProcessorIndex, null, null, simplify: false)
+                .Select(segment => segment.Points.ToArray()));
+        }
+        return result.ToArray();
+    }
 
     private bool BreakSeries(MonitorSample prior, MonitorSample sample, int metric, int? processor) =>
         ProcessorLayoutChanged(prior, sample, processor) ||

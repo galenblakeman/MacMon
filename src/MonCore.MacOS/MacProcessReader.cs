@@ -42,12 +42,14 @@ internal interface IMacProcessApi
 internal sealed class MacProcessReader(IMacProcessApi api, Func<IReadOnlyList<MacGpuClient>>? readGpu = null) : IMacProcessReader
 {
     public MacProcessReader() : this(new DarwinProcessApi(), DarwinProcessGpuReader.Read) { }
+    private Dictionary<ProcessLifetimeIdentity, (string Name, string Path)> _metadata = [];
 
     public MacProcessBatch Read()
     {
         var pids = api.EnumeratePids();
-        if (pids is null) return new MacProcessBatch([], 0, false);
+        if (pids is null) { _metadata.Clear(); return new MacProcessBatch([], 0, false); }
         var result = new List<MacProcessObservation>(pids.Length);
+        var metadata = new Dictionary<ProcessLifetimeIdentity, (string Name, string Path)>(_metadata.Count);
         var pending = new List<(NativeProcessInfo Info, string Path, long Instant)>();
         var unavailable = CollectPending(pids, pending);
 
@@ -70,21 +72,32 @@ internal sealed class MacProcessReader(IMacProcessApi api, Func<IReadOnlyList<Ma
             }
 
             var token = checked((long)(info.StartSeconds * 1_000_000 + info.StartMicroseconds));
+            var identity = new ProcessLifetimeIdentity(pid, token, ProcessLifetimeIdentity.UnixMicroseconds);
+            var name = info.Name;
+            var imagePath = path;
+            // Always read and verify fresh metadata. Share only equal immutable
+            // strings so retained observations do not hold a copy per second.
+            if (_metadata.TryGetValue(identity, out var previous))
+            {
+                if (name == previous.Name) name = previous.Name;
+                if (imagePath == previous.Path) imagePath = previous.Path;
+            }
+            metadata.Add(identity, (name, imagePath));
             DateTimeOffset? start = null;
             // Display time is optional and never participates in identity equality.
             if (info.StartSeconds <= 253402300799UL)
                 start = DateTimeOffset.FromUnixTimeSeconds((long)info.StartSeconds)
                     .AddTicks((long)info.StartMicroseconds * 10);
             result.Add(new MacProcessObservation(
-                new ProcessLifetimeIdentity(pid, token, ProcessLifetimeIdentity.UnixMicroseconds),
-                start, info.Name, path, info.ParentProcessId, info.CpuNanoseconds, info.ResidentBytes,
+                identity, start, name, imagePath, info.ParentProcessId, info.CpuNanoseconds, info.ResidentBytes,
                 info.ThreadCount, instant) { Gpu = new(gpuTimestamp, byPid[pid].ToArray()), DiskReadBytes = info.DiskReadBytes, DiskWriteBytes = info.DiskWriteBytes });
         }
 
+        _metadata = metadata; // Drop exited, denied and unverified lifetimes on every census.
         return new MacProcessBatch(result, unavailable);
     }
 
-    public void Dispose() { }
+    public void Dispose() => _metadata.Clear();
     private int CollectPending(int[] pids, List<(NativeProcessInfo Info, string Path, long Instant)> pending)
     {
         var unavailable = 0;
