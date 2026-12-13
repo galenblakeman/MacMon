@@ -1,5 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RuntimeFrameworkVersion>10.0.14</RuntimeFrameworkVersion>
+    <!-- Bundle managed assemblies; keep native code beside the signed host. -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MacMon.Hosts.Tests" />
     <PackageReference Include="MonCore.Mcp" Version="[0.1.0-preview.4-macos.7]" />

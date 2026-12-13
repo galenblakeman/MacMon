@@ -774,6 +774,10 @@ Publishing writes fresh self-contained development directories under
 `artifacts/hosts/<rid>/`, pins runtime 10.0.14, carries native collectors and helper
 executables, and ad-hoc signs the hosts and native helpers. It accepts `osx-x64`
 for cross-publishing; executing Intel builds still requires Intel hardware.
+Release publishes bundle managed assemblies into each host without compression.
+Native libraries and helper executables remain alongside the host for signing
+and direct loading, including the CLI update verifier. Keep the complete directory
+intact; the executable alone is not the complete package.
 Official CLI and MCP ZIPs are separately Developer ID signed and notarized by
 the release workflow; see the [MCP setup guide](MCP.md). Development output is
 ad-hoc signed. Generated artifacts are ignored by git.

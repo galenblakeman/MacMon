@@ -1,8 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <RuntimeFrameworkVersion>10.0.14</RuntimeFrameworkVersion>
     <!-- Short-lived commands benefit from precompilation in portable publishes. -->
     <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- Bundle managed assemblies; keep native code beside the signed host. -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
@@ -10,7 +15,7 @@
     </AssemblyAttribute>
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
-    <Content Include="$(IntermediateOutputPath)native/MacMonCliUpdateVerifier" Link="MacMonCliUpdateVerifier" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(IntermediateOutputPath)native/MacMonCliUpdateVerifier" Link="MacMonCliUpdateVerifier" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
   <Target Name="BuildCliVerifier" BeforeTargets="BeforeBuild" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
     <MakeDir Directories="$(IntermediateOutputPath)native" />

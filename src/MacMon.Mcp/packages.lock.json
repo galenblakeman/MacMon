@@ -32,6 +32,12 @@
           "Microsoft.Extensions.Options": "10.0.15"
         }
       },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "YlTamXppEQls6DYWt7RdUuwWDb0lyw/vXCaGeQpLCpsLmfwGuCkOz/vIGgMTV7ECsJcavkCOkxZXv9s8rdAHkQ=="
+      },
       "MonCore.Mcp": {
         "type": "Direct",
         "requested": "[0.1.0-preview.4-macos.7, 0.1.0-preview.4-macos.7]",
@@ -346,7 +352,7 @@
         "type": "Project",
         "dependencies": {
           "MonCore.Headless": "[0.1.0-preview.4-macos.7, 0.1.0-preview.4-macos.7]",
-          "MonCore.MacOS": "[6.0.0, )"
+          "MonCore.MacOS": "[6.0.4, )"
         }
       },
       "moncore.macos": {
