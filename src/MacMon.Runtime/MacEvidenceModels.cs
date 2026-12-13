@@ -2,7 +2,10 @@ namespace MacMon.Runtime;
 
 public sealed record MacHistoryPoint(int Index, DateTimeOffset TimestampUtc, double IntervalSeconds, bool IsGap,
     int UnavailableProcesses, int CompactedProcesses, MacSystem System, IReadOnlyList<MacProcess> Processes,
-    int RetainedProcessCount, bool ProcessesTruncated);
+    int RetainedProcessCount, bool ProcessesTruncated)
+{
+    public bool ResourceOnly { get; init; }
+}
 public sealed record MacDetailedHistory(DateTimeOffset RequestedStartUtc, DateTimeOffset RequestedEndUtc,
     DateTimeOffset? RetainedStartUtc, DateTimeOffset? RetainedEndUtc, int MatchingObservations, int Offset,
     int? NextOffset, string InvestigationStatus, string OmittedData, IReadOnlyList<MacHistoryPoint> Points);

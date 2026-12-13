@@ -20,8 +20,8 @@ public sealed class SettingsNavigationTests
             window.Show();
             var sections = window.FindControl<ListBox>("Sections")!;
             Assert.That(sections.Items.OfType<ListBoxItem>().Select(AutomationProperties.GetName),
-                Is.EqualTo(new[] { "General", "Appearance", "Monitored devices", "History", "Hardware sensors", "Process traffic", "Automatic captures", "Updates" }.Select(UiText.Get)));
-            string[] pages = ["GeneralPage", "AppearancePage", "DevicesPage", "HistoryPage", "SensorsPage", "ProcessTrafficPage", "CapturesPage", "UpdatesPage"];
+                Is.EqualTo(new[] { "General", "Appearance", "Monitored devices", "History", "Hardware sensors", "Process traffic", "Background collection", "Automatic captures", "Updates" }.Select(UiText.Get)));
+            string[] pages = ["GeneralPage", "AppearancePage", "DevicesPage", "HistoryPage", "SensorsPage", "ProcessTrafficPage", "BackgroundPage", "CapturesPage", "UpdatesPage"];
             var range = window.FindControl<ComboBox>("RangeChoice")!;
             range.SelectedIndex = 1;
             foreach (var section in Enumerable.Range(0, pages.Length).Reverse())

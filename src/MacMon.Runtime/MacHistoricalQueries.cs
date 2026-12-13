@@ -25,7 +25,7 @@ public sealed partial class MacArchives
                 var processes = Rank(sample.Processes, sort).Take(top).Select(MacProcess.From).ToArray();
                 return new MacHistoryPoint(offset + index, sample.Timestamp.ToUniversalTime(), sample.IntervalSeconds,
                     sample.IsGap, sample.UnavailableProcesses, sample.CompactedProcesses, MacSystem.From(sample),
-                    processes, sample.Processes.Count, sample.Processes.Count > top);
+                    processes, sample.Processes.Count, sample.Processes.Count > top) { ResourceOnly = sample.ResourceOnly };
             }).ToArray();
             int? next = offset + points.Length < matches.Length ? offset + points.Length : null;
             var data = new MacDetailedHistory(startUtc.ToUniversalTime(), endUtc.ToUniversalTime(),

@@ -139,3 +139,5 @@ Responses include schema, status, freshness and coverage metadata. Check these b
 - **After an upgrade:** close client sessions, replace the complete host directory, then reconnect. MCP does not expose an installer/update tool.
 
 Use the [App guide](APP.md) to save desktop incidents, the [CLI guide](CLI.md) for terminal recording/exports, and the [developer reference](CLI-MCP.md) for publishing and verification.
+
+`get_resource_trends` accepts `source: "Session"` (the existing default) or `source: "Background"`. The latter reads the account's committed background resource archive without starting or provisioning a collector. Do not combine Background with an explicit file path. Results include source, scope and observed coverage. Historical resource-only observations expose `resourceOnly: true`; empty process rows do not establish process absence.

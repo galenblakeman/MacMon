@@ -23,7 +23,7 @@ public sealed partial class SettingsWindow : Window
     public int Section => Sections.SelectedIndex;
     public SettingsWindow() : this(new MacPreferences(), [], 0, false, _ => Task.FromResult<string?>(null)) { }
     public SettingsWindow(MacPreferences preferences, IReadOnlyList<MacNetworkChoice> networks, int section,
-        bool canSave, Func<SettingsValues, Task<string?>> save, IReadOnlyList<MacDiskChoice>? disks = null, ILoginItemService? loginItems = null, Func<MacSensorSnapshot>? sensors = null, Action? retrySensors = null, Func<Task>? clearResourceTrends = null, IReadOnlyList<MacGpuChoice>? gpus = null, string? activeGpuId = null, Func<MacDiskSensorSnapshot>? diskSensors = null)
+        bool canSave, Func<SettingsValues, Task<string?>> save, IReadOnlyList<MacDiskChoice>? disks = null, ILoginItemService? loginItems = null, Func<MacSensorSnapshot>? sensors = null, Action? retrySensors = null, Func<Task>? clearResourceTrends = null, IReadOnlyList<MacGpuChoice>? gpus = null, string? activeGpuId = null, Func<MacDiskSensorSnapshot>? diskSensors = null, IBackgroundCollectionService? background = null)
     {
         preferences = preferences.Normalized(preferences.BootId);
         _save = save;
@@ -33,6 +33,7 @@ public sealed partial class SettingsWindow : Window
         InitializeDeviceSelections(preferences, gpus ?? [], activeGpuId, sensors);
         _initialAutomaticUpdateChecks = MacUpdater.AutomaticChecks;
         InitializeUpdates();
+        InitializeBackground(background);
         InitializeStartup(preferences);
         MenuBarSetting.IsChecked = preferences.MenuBarEnabled; CloseToMenuBarSetting.IsChecked = preferences.CloseToMenuBar; MinimizeToMenuBarSetting.IsChecked = preferences.MinimizeToMenuBar;
         _initialAlwaysOnTop = preferences.AlwaysOnTop;
@@ -48,7 +49,7 @@ public sealed partial class SettingsWindow : Window
         if (!canSave) SettingsStatus.Text = UiText.Get("Preferences cannot be saved because the existing file could not be safely loaded. The original file is preserved.");
         CancelSettings.Click += (_, _) => { if (!_saving) Close(); };
         SaveSettings.Click += async (_, _) => await Save();
-        Closing += (_, args) => { if (_saving || _paletteBusy && args.CloseReason == WindowCloseReason.WindowClosing && !args.IsProgrammatic) args.Cancel = true; };
+        Closing += (_, args) => { if (_saving || _backgroundBusy || _paletteBusy && args.CloseReason == WindowCloseReason.WindowClosing && !args.IsProgrammatic) args.Cancel = true; };
         InitializePreview();
     }
 
@@ -62,7 +63,7 @@ public sealed partial class SettingsWindow : Window
 
     private void ShowSection()
     {
-        Control[] pages = [GeneralPage, AppearancePage, DevicesPage, HistoryPage, SensorsPage, ProcessTrafficPage, CapturesPage, UpdatesPage];
+        Control[] pages = [GeneralPage, AppearancePage, DevicesPage, HistoryPage, SensorsPage, ProcessTrafficPage, BackgroundPage, CapturesPage, UpdatesPage];
         for (var index = 0; index < pages.Length; index++) pages[index].IsVisible = Section == index;
         PageScroll.Offset = default;
     }
@@ -135,7 +136,7 @@ public sealed partial class SettingsWindow : Window
 
     private async Task Save()
     {
-        if (_saving || !SaveSettings.IsEnabled) return;
+        if (_saving || _backgroundBusy || !SaveSettings.IsEnabled) return;
         var probeTargets = ValidateSave();
         if (probeTargets is null) return;
         _saving = true; SaveSettings.IsEnabled = CancelSettings.IsEnabled = false;
@@ -145,6 +146,7 @@ public sealed partial class SettingsWindow : Window
             var values = ReadSettings(probeTargets);
             var error = await _save(values);
             if (error is not null) { SettingsStatus.Text = UiText.Get(error); return; }
+            if (!await SaveBackground()) return;
             if (AutomaticUpdateChecks.IsEnabled && (AutomaticUpdateChecks.IsChecked == true) != _initialAutomaticUpdateChecks)
                 MacUpdater.SetAutomaticChecks(AutomaticUpdateChecks.IsChecked == true);
             _saving = false;

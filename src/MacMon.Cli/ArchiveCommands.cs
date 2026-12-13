@@ -31,11 +31,13 @@ internal static class ArchiveCommands
             var end = new Option<DateTimeOffset?>("--end-utc") { Description = "Fixed window end; defaults to current minute end" };
             var before = new Option<DateTimeOffset?>("--before-utc") { Description = "Exclusive minute cursor from nextBeforeUtc; keep end fixed" };
             var limit = TerminalCommandSupport.Count("--limit", "Minute points per page", 120, 1, 240);
+            var source = new Option<string>("--source") { DefaultValueFactory = _ => "session", Description = "session or background committed resource history" };
+            source.AcceptOnlyFromAmong("session", "background"); trends.Add(source);
             var trendFile = new Option<string?>("--file") { Description = "Absolute archive path; defaults to MacMon GUI resource-trends.json.gz" };
             var cli = new Option<bool>("--cli"); var directory = new Option<string?>("--record-directory"); trends.Add(cli); trends.Add(directory);
             trends.Add(metric); trends.Add(hours); trends.Add(end); trends.Add(before); trends.Add(limit); trends.Add(trendFile);
             Bind(trends, (archives, parsed, token) => archives.TrendsAsync(parsed.GetValue(metric)!, parsed.GetValue(hours),
-                parsed.GetValue(end), parsed.GetValue(before), parsed.GetValue(limit), InvestigationCommands.ResolveRecordingFile(parsed.GetValue(trendFile), parsed.GetValue(cli), parsed.GetValue(directory), "cli-resource-trends.json.gz"), token));
+                parsed.GetValue(end), parsed.GetValue(before), parsed.GetValue(limit), InvestigationCommands.ResolveRecordingFile(parsed.GetValue(trendFile), parsed.GetValue(cli), parsed.GetValue(directory), "cli-resource-trends.json.gz"), token, Enum.Parse<MacArchiveSource>(parsed.GetValue(source)!, true)));
             return trends;
         }
         // Added after the history parent is registered.

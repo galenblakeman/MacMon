@@ -60,8 +60,8 @@ public sealed class ProcessGpuTests
         finally { File.Delete(path); }
     }
 
-    [Test]
-    public void PreviousHistoryVersionLoadsProcessesWithoutInventingGpuReadings()
+    [TestCase(6), TestCase(7)]
+    public void PreviousHistoryVersionsLoadProcessesWithoutInventingGpuReadings(int version)
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".mmh.gz");
         try
@@ -74,12 +74,29 @@ public sealed class ProcessGpuTests
             using (var zip = new GZipStream(file, CompressionMode.Decompress))
             using (var decoded = new MemoryStream())
             { zip.CopyTo(decoded); bytes = decoded.ToArray(); }
-            // A one-process v6 fixture differs only in the version and absent optional GPU field.
-            BitConverter.GetBytes(6).CopyTo(bytes, 4);
+            // Versions 6 and 7 predate resource-only provenance; v6 also omits process GPU.
+            using (var decoded = new MemoryStream(bytes))
+            using (var reader = new BinaryReader(decoded))
+            {
+                decoded.Position = 16;
+                var strings = reader.ReadInt32();
+                for (var i = 0; i < strings; i++) { var length = reader.ReadInt32(); decoded.Position += length; }
+                _ = reader.ReadInt32(); // observation count
+                decoded.Position += 4 + 10 + 8; // boot string, timestamp and monotonic tick
+                if (reader.ReadBoolean()) _ = reader.ReadDouble();
+                decoded.Position += 4 + 4 + 1 + 1; // unavailable, compacted, gap and independent
+                var provenance = (int)decoded.Position;
+                Assert.That(bytes[provenance], Is.Zero);
+                bytes = bytes[..provenance].Concat(bytes[(provenance + 1)..]).ToArray();
+            }
+            BitConverter.GetBytes(version).CopyTo(bytes, 4);
             Assert.That(bytes[^5], Is.Zero);
             using (var file = File.Create(path))
             using (var zip = new GZipStream(file, CompressionLevel.Fastest))
-            { zip.Write(bytes.AsSpan(0, bytes.Length - 5)); zip.Write(bytes.AsSpan(bytes.Length - 4)); }
+            {
+                if (version == 6) { zip.Write(bytes.AsSpan(0, bytes.Length - 5)); zip.Write(bytes.AsSpan(bytes.Length - 4)); }
+                else zip.Write(bytes);
+            }
             using var archiveFile = File.OpenRead(path);
             var process = MacHistoryStore.ReadArchive(archiveFile).Entries.Single().Sample.Processes.Single();
             Assert.That(process.ProcessId, Is.EqualTo(123));

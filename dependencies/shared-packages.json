@@ -1,35 +1,35 @@
 {
   "sdk": "10.0.401",
   "repository": "https://github.com/galenblakeman/WinMon",
-  "archiveRelease": "https://github.com/galenblakeman/MacMon/releases/download/shared-packages-6.0.2-macos.3",
+  "archiveRelease": null,
   "packages": [
     {
       "id": "MonCore",
-      "version": "6.0.2-macos.3",
-      "sourceCommit": "8d28221dba2604bb7e19e0d5dafcc454ada63736",
-      "sha256": "78c6c3fecdb9798648d3398b5059a8fb30728c4c38f849373905459dc86bdbb7",
-      "contentHash": "hhcks8t9FA4Ve4RymSdtbmtb23co/ViakOeMKTiSKBVeUtSQSL+2nxBWATsoVqnAmU3doySi1Prcr/dMZ6/cHg=="
+      "version": "6.0.3-macos.4",
+      "sourceCommit": "131ffc211f2faa59b5c5e8a7e413bf3d4944efae",
+      "sha256": "83597055c689dfadb88db8ed9f84463808b87289f4421e2898f5d26249439f95",
+      "contentHash": "FBbk3WW3l9uKHg04dQ7GizWaAvQSeq0NtFIiotTnVoEtEdIpLrMgaATDI0LT3GwMdz7uPyta3J5ZKXMoAPycLQ=="
     },
     {
       "id": "MonCore.Headless",
-      "version": "0.1.0-preview.4-macos.7",
+      "version": "0.1.0-preview.4-macos.8",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "d31f9677e8bd1d30580d61426b20ce2029b7dee80cd8e58e7011d0959b62c0bd",
-      "contentHash": "Exz/NcABT+2ANE7wvZwLJqPxlDXNWtFDidzzu8PH0pDApYt5QY701NAX3QnOY7sEF3DgQg4jE8OVUbJ9TfW/CQ=="
+      "sha256": "975007d644273e672906a1a51d61a8ab869f97167a28a1a5137d9273e751470e",
+      "contentHash": "eoK4ldI96zImqGcbVrIKICBnUcz2V23pAXQ6Oj0hURqSKUA+JA4v47KUNVHh1PxjkpOx3UgaGw4CWHNs5Rqcew=="
     },
     {
       "id": "MonCore.Terminal",
-      "version": "0.1.0-preview.4-macos.7",
+      "version": "0.1.0-preview.4-macos.8",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "a00443787646ffbd62746b37a5ec962d4b38760e3b7a944331efab850f7c5115",
-      "contentHash": "iM20OgSQ8kuJqag7Bdb2zkqKiQ6FRlw1w2USpPHJH5Qd9zCzKFkxFtZ7GmugkHcmmRpalFDNrTRelaLLLfRntQ=="
+      "sha256": "6dee3c1d06435da4f61332a3e5a4c2da5c1a1b81cd42533b3479faf4e118a53b",
+      "contentHash": "4YeqNH1Gl/aThl/fbmYhSQOlS3UDu7h9gAYI1W37LkaZAu7OqAcl+suC2bfdBNy/Qft8ShsIUkKYVYvGfnk7Wg=="
     },
     {
       "id": "MonCore.Mcp",
-      "version": "0.1.0-preview.4-macos.7",
+      "version": "0.1.0-preview.4-macos.8",
       "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "06f51fd3ce3acebe8d10a9662cc680e4a37022a9ebcba96c848036a787c04bdf",
-      "contentHash": "nZg56+CtJN7EJ3lLYe+aOsvtqkmYfgdCqH78MDKMGucMdYbJXuPjUSBXxFnwS3jUcnnh+tS3ea5EVueZ92EvTA=="
+      "sha256": "4b718161aea451667c2b88105da70062ace5338e7c56937d6beeee9d095812a0",
+      "contentHash": "+SiGYSLGSfLltvFr21uBcuYn4kVzwm3ynzKF1x4izz4CGYYpZrB04G0RZY5ZxYB5z3TJJ9bFIcEJuN1ccxdp/A=="
     }
   ],
   "buildPlatform": "macOS 26.6.2 (25G83), arm64"

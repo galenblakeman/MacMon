@@ -4,6 +4,7 @@ import importlib.util
 import pathlib
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('fetch_shared', pathlib.Path(__file__).resolve().parents[1] / 'fetch-shared-packages.py')
 fetch_shared = importlib.util.module_from_spec(spec)
@@ -37,3 +38,14 @@ class SharedArchiveTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fetch_shared.stage_packages(self.manifest(), root, lambda _: b'first')
             self.assertEqual(target.read_bytes(), b'existing')
+
+    def test_unpublished_identities_use_pinned_bootstrap_without_downloading_assets(self):
+        manifest = self.manifest()
+        manifest.update(archiveRelease=None, repository='https://github.com/example/WinMon.git')
+        with tempfile.TemporaryDirectory() as directory, patch.object(fetch_shared.subprocess, 'run') as run, patch.object(fetch_shared, 'download') as download:
+            root = pathlib.Path(directory)
+            fetch_shared.prepare_packages(root, manifest)
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_args_list[0].args[0][:5], ['git', 'clone', '--filter=blob:none', '--no-checkout', manifest['repository']])
+            self.assertEqual(run.call_args_list[1].args[0][:2], ['bash', str(root / 'tools/bootstrap-shared.sh')])
+            download.assert_not_called()

@@ -21,8 +21,8 @@ public sealed class HistoryProvenance(string? currentBoot)
         return left.Equals(right) || SameBoot(before, after) ||
             !_origins.ContainsKey(left) && !_origins.ContainsKey(right);
     }
-    public bool CanPin(MonitorSample? sample, bool grouped, bool historical) => grouped || !historical ||
-        currentBoot is not null && Origin(sample) == currentBoot;
+    public bool CanPin(MonitorSample? sample, bool grouped, bool historical) => sample?.ResourceOnly != true && (grouped || !historical ||
+        currentBoot is not null && Origin(sample) == currentBoot);
     public MacHistoryEntry[] Snapshot(IReadOnlyList<MonitorSample> samples) =>
         samples.Select(sample => new MacHistoryEntry(sample, Origin(sample))).ToArray();
 }

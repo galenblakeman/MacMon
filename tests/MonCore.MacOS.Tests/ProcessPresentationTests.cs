@@ -79,6 +79,18 @@ public sealed class ProcessPresentationTests
         Assert.That(rows.Single().Process.MemberCount, Is.EqualTo(2));
     }
 
+    [TestCase(false), TestCase(true)]
+    public void ResourceOnlyMomentDoesNotTurnPinsIntoApparentProcessExits(bool grouped)
+    {
+        var original = Process(1, "/A", 2);
+        var pins = new ProcessPins(MacFrameSource.IdentityPolicy);
+        pins.Toggle(original, grouped);
+        var first = Sample(1, original);
+        var background = Sample(2) with { ResourceOnly = true };
+        Assert.That(ProcessPresentation.Rows([first, background], background, grouped, ProcessSort.Cpu, "", pins,
+            false, historical: true), Is.Empty);
+    }
+
     [Test]
     public void IndividualPinCannotFollowReusedPidAndIsNotDuplicated()
     {

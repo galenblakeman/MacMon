@@ -278,15 +278,15 @@
       },
       "MonCore": {
         "type": "Transitive",
-        "resolved": "6.0.2-macos.3",
-        "contentHash": "hhcks8t9FA4Ve4RymSdtbmtb23co/ViakOeMKTiSKBVeUtSQSL+2nxBWATsoVqnAmU3doySi1Prcr/dMZ6/cHg=="
+        "resolved": "6.0.3-macos.4",
+        "contentHash": "FBbk3WW3l9uKHg04dQ7GizWaAvQSeq0NtFIiotTnVoEtEdIpLrMgaATDI0LT3GwMdz7uPyta3J5ZKXMoAPycLQ=="
       },
       "MonCore.Headless": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.4-macos.7",
-        "contentHash": "Exz/NcABT+2ANE7wvZwLJqPxlDXNWtFDidzzu8PH0pDApYt5QY701NAX3QnOY7sEF3DgQg4jE8OVUbJ9TfW/CQ==",
+        "resolved": "0.1.0-preview.4-macos.8",
+        "contentHash": "eoK4ldI96zImqGcbVrIKICBnUcz2V23pAXQ6Oj0hURqSKUA+JA4v47KUNVHh1PxjkpOx3UgaGw4CWHNs5Rqcew==",
         "dependencies": {
-          "MonCore": "[6.0.2-macos.3]"
+          "MonCore": "[6.0.3-macos.4]"
         }
       },
       "SkiaSharp": {
@@ -328,9 +328,9 @@
         "dependencies": {
           "Avalonia.Desktop": "[12.1.4, )",
           "Avalonia.Themes.Fluent": "[12.1.4, )",
-          "MacMon.Runtime": "[6.0.0, )",
-          "MonCore": "[6.0.2-macos.3, 6.0.2-macos.3]",
-          "MonCore.MacOS": "[6.0.0, )",
+          "MacMon.Runtime": "[6.0.4, )",
+          "MonCore": "[6.0.3-macos.4, 6.0.3-macos.4]",
+          "MonCore.MacOS": "[6.0.4, )",
           "SkiaSharp": "[4.150.1, 4.150.1]",
           "SkiaSharp.NativeAssets.Linux": "[4.150.1, 4.150.1]"
         }
@@ -338,14 +338,14 @@
       "macmon.runtime": {
         "type": "Project",
         "dependencies": {
-          "MonCore.Headless": "[0.1.0-preview.4-macos.7, 0.1.0-preview.4-macos.7]",
-          "MonCore.MacOS": "[6.0.0, )"
+          "MonCore.Headless": "[0.1.0-preview.4-macos.8, 0.1.0-preview.4-macos.8]",
+          "MonCore.MacOS": "[6.0.4, )"
         }
       },
       "moncore.macos": {
         "type": "Project",
         "dependencies": {
-          "MonCore": "[6.0.2-macos.3, 6.0.2-macos.3]"
+          "MonCore": "[6.0.3-macos.4, 6.0.3-macos.4]"
         }
       }
     },

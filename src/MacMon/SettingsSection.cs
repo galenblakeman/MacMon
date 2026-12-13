@@ -4,6 +4,6 @@ namespace MacMon;
 public static class SettingsSection
 {
     public const int General = 0, Appearance = 1, Devices = 2, History = 3, Sensors = 4,
-        ProcessTraffic = 5, AutomaticCaptures = 6, Updates = 7;
-    public const int Count = 8;
+        ProcessTraffic = 5, BackgroundCollection = 6, AutomaticCaptures = 7, Updates = 8;
+    public const int Count = 9;
 }

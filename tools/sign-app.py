@@ -32,7 +32,10 @@ def sign(bundle, identity, entitlements):
             if header in magic:
                 nested.append(path)
     for path in sorted(nested, key=lambda item: len(item.parts), reverse=True):
-        subprocess.run(["codesign", *flags, str(path)], check=True)
+        command = ["codesign", *flags]
+        if path.name == "MacMon.Collector":
+            command += ["--entitlements", str(entitlements)]
+        subprocess.run(command + [str(path)], check=True)
     containers = [path for path in bundle.rglob("*") if path.is_dir() and not path.is_symlink() and path.suffix in (".app", ".framework", ".xpc")]
     for path in sorted(containers, key=lambda item: len(item.parts), reverse=True):
         subprocess.run(["codesign", *flags, str(path)], check=True)

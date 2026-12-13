@@ -27,6 +27,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         (self.root / "packaging").mkdir()
         shutil.copy(source / "packaging" / "MacMon.entitlements", self.root / "packaging")
         shutil.copy(source / "packaging" / "MCP-README.md", self.root / "packaging")
+        shutil.copytree(source / "packaging" / "LaunchAgents", self.root / "packaging" / "LaunchAgents")
         (self.root / "artifacts" / "local-feed").mkdir(parents=True)
         (self.root / "artifacts" / "local-feed" / "MonCore.5.8.3-macos.8.nupkg").touch()
         self.bin = self.root / "mock-bin"
@@ -43,7 +44,7 @@ if [[ "$1" == "msbuild" ]]; then
   if [[ "$*" == *MacMonBundleBuild* ]]; then echo 2; else echo 0.2.0; fi
 elif [[ "$1" == "publish" ]]; then
   while [[ $# -gt 0 ]]; do
-    if [[ "$1" == "-o" ]]; then shift; mkdir -p "$1"; printf '#!/bin/bash\\nexit 0\\n' > "$1/MacMon"; chmod +x "$1/MacMon"; break; fi
+    if [[ "$1" == "-o" ]]; then shift; mkdir -p "$1"; for executable in MacMon MacMon.Collector; do printf '#!/bin/bash\\nexit 0\\n' > "$1/$executable"; chmod +x "$1/$executable"; done; break; fi
     shift
   done
 fi''')

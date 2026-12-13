@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MacMon.Hosts.Tests" />
-    <PackageReference Include="MonCore.Mcp" Version="[0.1.0-preview.4-macos.7]" />
+    <PackageReference Include="MonCore.Mcp" Version="[0.1.0-preview.4-macos.8]" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <ProjectReference Include="../MacMon.Runtime/MacMon.Runtime.csproj" />
   </ItemGroup>

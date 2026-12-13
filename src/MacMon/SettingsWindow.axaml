@@ -49,15 +49,41 @@
             <ContentControl Content="{local:TitleButtonContent Network, 'Process traffic', Wrap=True}" />
             <TextBlock Grid.Column="1" x:Name="TrafficNavigationStatus" Classes="label" FontSize="11" MaxWidth="65" TextWrapping="Wrap" VerticalAlignment="Center" />
           </Grid></ListBoxItem>
+          <ListBoxItem AutomationProperties.Name="{local:Loc &quot;Background collection&quot;}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <ContentControl Content="{local:TitleButtonContent History, 'Background collection', Wrap=True}" />
+            <TextBlock Grid.Column="1" x:Name="BackgroundNavigationStatus" Classes="label" FontSize="11" MaxWidth="65" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Grid></ListBoxItem>
           <ListBoxItem AutomationProperties.Name="{local:Loc &quot;Automatic captures&quot;}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
             <ContentControl Content="{local:TitleButtonContent AutomaticCapture, 'Automatic captures', Wrap=True}" />
             <TextBlock Grid.Column="1" x:Name="CaptureNavigationStatus" Classes="label" FontSize="11" MaxWidth="65" TextWrapping="Wrap" VerticalAlignment="Center" />
           </Grid></ListBoxItem>
           <ListBoxItem Content="{local:TitleButtonContent Live, 'Updates', Wrap=True}" AutomationProperties.Name="{local:Loc &quot;Updates&quot;}" />
+
         </ListBox>
       </Border>
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PageScroll" Grid.Column="1">
         <Grid x:Name="SettingsPanel" Margin="26,18">
+          <StackPanel x:Name="BackgroundPage" Spacing="12" IsVisible="False">
+            <TextBlock Text="{local:Loc &quot;Background collection&quot;}" Classes="preferenceTitle" />
+            <CheckBox x:Name="BackgroundEnabled" Content="{local:Loc &quot;Collect resource history when MacMon is closed&quot;}" />
+            <TextBlock Classes="label" Text="{local:Loc &quot;Runs while you are logged in; pauses during sleep. Continues after Quit and stops at logout. Changes apply on Save.&quot;}" />
+            <TextBlock Text="{local:Loc &quot;1 hour of recent resource history · 7 days of longer trends&quot;}" Classes="label" />
+            <TextBlock Text="{local:Loc &quot;Collector status&quot;}" Classes="preferenceHeading" />
+            <TextBlock x:Name="BackgroundStatus" Classes="label" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{local:Loc &quot;Last successful reading&quot;}" Classes="preferenceHeading" />
+            <TextBlock x:Name="BackgroundReading" Classes="label" />
+            <TextBlock Text="{local:Loc &quot;Last saved checkpoint&quot;}" Classes="preferenceHeading" />
+            <TextBlock x:Name="BackgroundCheckpoint" Classes="label" />
+            <TextBlock Text="{local:Loc &quot;Available resources&quot;}" Classes="preferenceHeading" />
+            <TextBlock x:Name="BackgroundMetrics" Classes="label" />
+            <TextBlock x:Name="BackgroundError" Classes="label" AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel Orientation="Horizontal">
+              <Button x:Name="BackgroundSystemSettings" Content="{local:Loc &quot;Open System Settings…&quot;}" Margin="0,0,8,8" />
+              <Button x:Name="BackgroundRetry" Content="{local:Loc &quot;Retry&quot;}" Margin="0,0,8,8" />
+              <Button x:Name="BackgroundClear" Content="{local:Loc &quot;Clear background history…&quot;}" Margin="0,0,8,8" />
+              <Button x:Name="BackgroundRemove" Content="{local:Loc &quot;Remove background collection…&quot;}" Margin="0,0,8,8" />
+            </WrapPanel>
+          </StackPanel>
           <StackPanel x:Name="GeneralPage" Spacing="12">
             <TextBlock Text="{local:Loc &quot;General&quot;}" Classes="preferenceTitle" />
             <TextBlock Text="{local:Loc &quot;Startup and menu bar&quot;}" Classes="preferenceHeading" />

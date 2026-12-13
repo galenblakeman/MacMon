@@ -34,7 +34,7 @@ shasum -a 256 -c MacMon.Mcp-VERSION-osx-arm64.zip.sha256
 
 Run this beside the downloaded ZIP and checksum, replacing the version and architecture. CLI and MCP Release publishes bundle managed assemblies into the executable, while native libraries and helpers remain separate. Keep the complete package directory intact.
 
-Monitoring uses your account's permissions without administrator access. Each running host collects independently. Native local validation covers an M2 Pro on macOS 26.6.2; native Apple Silicon and Intel release runners also pass package tests and CLI/MCP smokes. Physical Intel desktop use and macOS 15 execution still need hardware acceptance. See [release evidence](docs/RELEASING.md#portable-mcp-packages).
+Monitoring uses your account's permissions without administrator access. Each running host collects independently. The optional **Preferences → Background collection** agent keeps resource history while MacMon is quit and your account remains logged in. It pauses during sleep and stops at logout. Native local validation covers an M2 Pro on macOS 26.6.2; native Apple Silicon and Intel release runners also pass package tests and CLI/MCP smokes. Physical Intel desktop use and macOS 15 execution still need hardware acceptance. See [release evidence](docs/RELEASING.md#portable-mcp-packages).
 
 ## Find a slowdown
 

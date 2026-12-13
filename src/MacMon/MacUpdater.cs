@@ -21,6 +21,12 @@ public static class MacUpdater
     public static bool AutomaticChecks => Available && AutomaticNative() == 1;
     public static void SetAutomaticChecks(bool enabled) { if (Available) SetAutomaticNative(enabled ? 1 : 0); }
     public static void Check() { if (Available) CheckNative(); }
+    public static void CancelShutdown()
+    {
+        RestartRequested = false;
+        if (Available) CancelShutdownNative();
+    }
+    [DllImport("MacMonIntegration", EntryPoint = "macmon_updates_cancel_shutdown")] private static extern void CancelShutdownNative();
     public static void CompleteShutdown() { if (Available) CompleteShutdownNative(); }
     private static bool Unavailable(Exception ex) => ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException;
     [DllImport("MacMonIntegration", EntryPoint = "macmon_updates_start")] private static extern int StartNative(CloseCallback close);

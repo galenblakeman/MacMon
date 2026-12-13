@@ -18,6 +18,7 @@ public static class ProcessPresentation
         bool grouped, ProcessSort sort, string search, ProcessPins pins, bool pinnedOnly, bool historical = false, int limit = 0, bool appsOnly = false,
         bool ascending = false, ProcessTableOrder order = ProcessTableOrder.Metric, bool canPin = true)
     {
+        if (latest.ResourceOnly) return [];
         var identities = new Dictionary<ProcessLifetimeIdentity, (string Path, Key Key)>();
         Key KeyOf(ProcessUsage process)
         {

@@ -55,8 +55,9 @@ public sealed partial class MacArchives
     }
 
     public Task<MacResult> TrendsAsync(string metric, int hours, DateTimeOffset? endUtc, DateTimeOffset? beforeUtc,
-        int limit, string? filePath, CancellationToken token)
+        int limit, string? filePath, CancellationToken token, MacArchiveSource source = MacArchiveSource.Session)
     {
+        if (!Enum.IsDefined(source) || source == MacArchiveSource.Background && filePath is not null) throw new ArgumentException("Choose a source or an explicit file, not both.");
         if (!Enum.GetNames<ResourceTrendMetric>().Contains(metric, StringComparer.OrdinalIgnoreCase) ||
             !Enum.TryParse<ResourceTrendMetric>(metric, true, out var selected) || !Enum.IsDefined(selected) ||
             selected is ResourceTrendMetric.CommitUtilizationPercent or ResourceTrendMetric.PagingReadsPerSecond ||
@@ -71,12 +72,16 @@ public sealed partial class MacArchives
         var cursor = (beforeUtc ?? end).ToUniversalTime();
         if (cursor <= start || cursor > end || cursor.UtcTicks % TimeSpan.TicksPerMinute != 0)
             throw new ArgumentException("Cursor must be a UTC minute inside the requested window.");
-        var path = LocalPath(filePath ?? Path.Combine(_directory, "resource-trends.json.gz"));
+        var path = LocalPath(filePath ?? (source == MacArchiveSource.Background ? new MacBackgroundHistory(Path.Combine(_directory, "Background")).TrendPath : Path.Combine(_directory, "resource-trends.json.gz")));
         return ReadAsync(async () =>
         {
+            var background = source == MacArchiveSource.Background ? new MacBackgroundHistory(Path.Combine(_directory, "Background")) : null;
+            var generation = background?.Generation;
+            background?.ValidateFile(path);
             var archive = await LoadTrendsAsync(path, token);
             token.ThrowIfCancellationRequested();
-            var result = ProjectTrends(archive.Snapshot(), selected, start, end, cursor, limit);
+            if (background is not null && generation != background.Generation) return Historical("unavailable", gap: true);
+            var result = ProjectTrends(source == MacArchiveSource.Background ? archive.Snapshot(_clock.GetUtcNow()) : archive.Snapshot(), selected, start, end, cursor, limit) with { Source = source, Scope = source == MacArchiveSource.Background ? "This account; machine resources" : "MacMon session history" };
             return Historical(result.ObservedSeconds > 0 ? "ok" : "notObserved", result, result.Points.Count,
                 result.NextBeforeUtc.HasValue, gap: result.ObservedSeconds == 0);
         }, token);
@@ -152,7 +157,7 @@ public sealed partial class MacArchives
                     .ThenBy(process => process.ProcessId).Take(top).Select(MacProcess.From).ToArray();
                 return new MacIncidentPoint(offset + index, frame.Sample.Timestamp.ToUniversalTime(), frame.Sample.IntervalSeconds,
                     frame.Sample.IsGap, frame.Sample.UnavailableProcesses, MacSystem.From(frame.Sample),
-                    processes, frame.Sample.Processes.Count, frame.Sample.Processes.Count > top, frame.Network is not null);
+                    processes, frame.Sample.Processes.Count, frame.Sample.Processes.Count > top, frame.Network is not null) { ResourceOnly = frame.Sample.ResourceOnly };
             }).ToArray();
             var next = offset + points.Length < recording.Observations.Length ? (int?)(offset + points.Length) : null;
             return Task.FromResult(Historical(points.Length > 0 ? "ok" : "notObserved", new MacIncident(recording.Version,
