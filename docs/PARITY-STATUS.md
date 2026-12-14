@@ -1,5 +1,18 @@
 # MacMon / WinMon parity acceptance
 
+## History accessibility — December 14, 2026
+
+History Comparison and At this moment rows now have localized readable names,
+including process/PID, labeled measurements, reading counts and unavailable values.
+Native Dark/Light checks pass for retained history and both saved incident reopening
+routes, with keyboard selection/navigation preserved. See the
+[dated follow-up](comparison/history-accessibility-2026-12-14.md) for exact source,
+bundle identity, validation and the remaining VoiceOver speech limitation.
+The final smoke gate passed: 1,143 Mac tests (two skipped), 313 host tests and
+37 Python tests; package smokes and signature verification also passed.
+The [December 12 report](comparison/native-macos-followup-2026-12-12.md) remains
+historical evidence; its remaining History row naming finding is addressed here.
+
 ## Performance tests — December 13, 2026
 
 The desktop now has CPU/GPU, Memory, Disk and Network tests in one modeless window,
@@ -24,7 +37,7 @@ existing preview fix. Connection row names and recording-based History thermal
 availability are fixed in the scoped follow-up. The native gate completed with
 1,028 Mac tests passing (one gallery skip), 313 host tests and 27 Python tests;
 the report distinguishes native captures, derived fixtures and untested VoiceOver
-speech. A separate History comparison-row AX naming issue remains.
+speech. The History row naming finding recorded then is addressed by the December 14 follow-up above.
 
 CLI and MCP are implemented in `src/MacMon.Cli` and `src/MacMon.Mcp`, with
 shared runtime adapters and host regression tests. The deferral statements below

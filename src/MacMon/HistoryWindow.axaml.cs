@@ -334,8 +334,24 @@ public sealed partial class HistoryWindow : Window
 }
 
 internal sealed record HistoryRefresh(IncidentWorkspace Workspace, ResourceTrendArchiveState? Trends, string? Notice);
-public sealed record HistoryComparisonRow(string Name, int Pid, string Path, string Before, string During, string After, string Change);
+public sealed record HistoryComparisonRow(string Name, int Pid, string Path, string Before, string During, string After, string Change)
+{
+    public string AccessibilityName => string.Join(" · ", Name, UiText.Format("PID {0}", Pid),
+        HistoryRowName.Value("Before", Before), HistoryRowName.Value("During", During),
+        HistoryRowName.Value("After", After), HistoryRowName.Value("Change", Change));
+    public override string ToString() => AccessibilityName;
+}
 public sealed record HistoryMomentRow(string Name, int Pid, string Path, string Cpu, string Memory, string Io, string Gpu, string Network)
 {
+    public string AccessibilityName => string.Join(" · ", Name, UiText.Format("PID {0}", Pid),
+        HistoryRowName.Value("CPU", Cpu), HistoryRowName.Value("Memory", Memory),
+        HistoryRowName.Value("I/O", Io), HistoryRowName.Value("GPU", Gpu), HistoryRowName.Value("Network", Network));
+    public override string ToString() => AccessibilityName;
     internal ProcessUsage? Process { get; init; }
+}
+
+internal static class HistoryRowName
+{
+    internal static string Value(string label, string value) =>
+        UiText.Get(label) + ": " + (value == "—" ? UiText.Get("Unavailable") : value);
 }
