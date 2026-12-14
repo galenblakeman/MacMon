@@ -118,6 +118,7 @@ public sealed record MacPreferences
     public bool KeepResourceTrends { get; init; } = true;
     public SavedProcessPin[] Pins { get; init; } = [];
     public MacCaptureOptions Captures { get; init; } = MacCaptureOptions.Default;
+    public PerformanceTestSettings PerformanceTests { get; init; } = new();
 
     public MacPreferences Normalized(string? bootId) => NormalizeIdentity(bootId)
         .NormalizeAppearance().NormalizeDesktop().NormalizeCharts().NormalizeRetention()
@@ -145,6 +146,7 @@ public sealed record MacPreferences
 
     private MacPreferences NormalizeDesktop() => this with
     {
+        PerformanceTests = (PerformanceTests ?? new()).Normalized(),
         ActionsHidden = ActionsHidden ?? ProcessActionsHidden,
         ProcessActionsHidden = ActionsHidden ?? ProcessActionsHidden,
         CloseToMenuBar = MenuBarEnabled && CloseToMenuBar,

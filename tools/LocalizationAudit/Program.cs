@@ -15,11 +15,15 @@ void Literals(ExpressionSyntax expression)
         if (literal.IsKind(SyntaxKind.StringLiteralExpression) && literal.Token.ValueText.Length > 0 &&
             !literal.Ancestors().OfType<PatternSyntax>().Any()) keys.Add(literal.Token.ValueText);
 }
-foreach (var file in Directory.GetFiles(directory, "*.cs"))
+IEnumerable<string> SourceFiles(string pattern) => Directory.GetFiles(directory, pattern, SearchOption.AllDirectories)
+    .Where(path => !Path.GetRelativePath(directory, path).Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin"));
+foreach (var file in SourceFiles("*.cs"))
 {
     var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot();
     foreach (var call in tree.DescendantNodes().OfType<InvocationExpressionSyntax>())
     {
+        if (call.Expression is IdentifierNameSyntax { Identifier.ValueText: "Choice" or "TemperatureLimit" or "SectionHeading" or "WrappedText" } && call.ArgumentList.Arguments.Count > 0 && file.Contains(Path.DirectorySeparatorChar + "PerformanceTests" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            Literals(call.ArgumentList.Arguments[0].Expression);
         if (!call.Expression.ToString().StartsWith("UiText.", StringComparison.Ordinal) || call.ArgumentList.Arguments.Count == 0) continue;
         var expression = call.ArgumentList.Arguments[0].Expression;
         if (call.Expression.ToString() != "UiText.Interpolate") { Literals(expression); continue; }
@@ -41,7 +45,7 @@ foreach (var file in Directory.GetFiles(directory, "*.cs"))
         { Literals(guide.Arguments[0].Expression); Literals(guide.Arguments[1].Expression); }
     }
 }
-foreach (var file in Directory.GetFiles(directory, "*.axaml"))
+foreach (var file in SourceFiles("*.axaml"))
     foreach (Match match in Regex.Matches(File.ReadAllText(file), @"\{local:Loc (?:&quot;(.*?)&quot;|([^}]+))\}"))
         keys.Add(WebUtility.HtmlDecode(match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value));
 

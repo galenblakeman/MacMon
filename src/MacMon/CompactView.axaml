@@ -10,6 +10,7 @@
         <Button Grid.Column="4" x:Name="CompactMore" local:ButtonIcon.Kind="More" Content="" Classes="titleAction" AutomationProperties.Name="{local:Loc &quot;More…&quot;}">
           <Button.Flyout><Flyout Placement="Bottom"><StackPanel x:Name="CompactAppActions" Spacing="6">
             <Button x:Name="CompactInfo" Content="{local:TitleButtonContent Info, Hardware}" AutomationProperties.Name="{local:Loc &quot;Hardware&quot;}" Classes="titleAction" />
+            <Button x:Name="CompactPerformanceTests" Content="{local:Loc &quot;Performance tests…&quot;}" />
             <Button x:Name="CompactSettings" Content="{local:TitleButtonContent Settings, Preferences}" AutomationProperties.Name="{local:Loc &quot;Preferences&quot;}" Classes="titleAction" ToolTip.Tip="{local:Loc &quot;Preferences…&quot;}" />
             <Button x:Name="CompactExport" Content="{local:TitleButtonContent Download, Export}" AutomationProperties.Name="{local:Loc &quot;Export&quot;}" Classes="titleAction" />
           </StackPanel></Flyout></Button.Flyout>

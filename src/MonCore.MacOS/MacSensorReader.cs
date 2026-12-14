@@ -39,7 +39,7 @@ public interface IMacSensorReader : IDisposable
 }
 
 /// <summary>One owning worker, bounded helper protocol and monotonic freshness. Capture never waits on native I/O.</summary>
-public sealed class MacSensorReader : IMacSensorReader
+public sealed class MacSensorReader : IMacSensorReader, IAsyncDisposable
 {
     private readonly object _gate = new();
     private readonly string _helper;
@@ -202,4 +202,10 @@ public sealed class MacSensorReader : IMacSensorReader
             Volatile.Write(ref _snapshot, MacSensorSnapshot.Off);
         }
     }
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        await Completion.ConfigureAwait(false);
+    }
+
 }

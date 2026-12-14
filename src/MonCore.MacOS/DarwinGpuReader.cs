@@ -7,6 +7,7 @@ public sealed record MacGpuChoice(string Id, string Name)
 internal interface IMacGpuSelection { string? SelectedGpuId { get; set; } }
 internal sealed record MacGpuSnapshot(string Id, string Name, double? Percent, ulong? UsedBytes)
 {
+    internal ulong RegistryId { get; init; }
     public bool CanEstimatePower { get; init; }
     public bool CanUseSensorTemperature { get; init; } = true;
     internal static MacGpuSnapshot Empty { get; } = new("", "Unavailable", null, null);
@@ -22,7 +23,7 @@ internal static class DarwinGpuReader
         var stats = Property(entry, "PerformanceStatistics");
         var path = RegistryPath(entry);
         try { return new MacGpuSnapshot(path.Length > 0 ? path : id.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            name.Length > 0 ? name : $"GPU {id}", Validate(Number(Get(stats, "Device Utilization %"))), Counter(Get(stats, "In use system memory"))); }
+            name.Length > 0 ? name : $"GPU {id}", Validate(Number(Get(stats, "Device Utilization %"))), Counter(Get(stats, "In use system memory"))) { RegistryId = id }; }
         finally { Release(stats); }
     }).Where(d => d.Id.Length > 0).OrderBy(d => d.Id, StringComparer.Ordinal).ToArray();
 

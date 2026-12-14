@@ -94,6 +94,7 @@ public sealed partial class MainWindow : Window
         ConnectionsPanel.TrafficSettingsRequested += async () => await ShowSettings(SettingsSection.ProcessTraffic);
         StartupPanel.SummaryChanged += summary => StartupSummary.Text = summary;
         JobsView.SummaryChanged += summary => { JobSummary.Text = summary; ToolTip.SetTip(JobSummary,JobsView.SummaryDetails); };
+        CompactPanel.PerformanceTestsRequested += async () => await ShowPerformanceTests();
         CompactPanel.InfoRequested += async () => await ShowHardwareInfo();
         CompactPanel.ExportRequested += async () => await ShowExportDialog();
         CompactPanel.FullViewRequested += () => SetCompactView(false);
@@ -612,6 +613,7 @@ public sealed partial class MainWindow : Window
         RestoreCharts();
         await ApplyCapturePreferences(snapshot, previousFolder);
         ApplySavedAppearance(snapshot);
+        _performanceTestsWindow?.RefreshPresentation();
     }
 
     private async Task ApplyCapturePreferences(MacPreferences snapshot, string previousFolder)
@@ -817,6 +819,7 @@ public sealed partial class MainWindow : Window
             }
         }
         _closing = true;
+        await StopPerformanceTestsForShutdown();
         StopDesktop();
         MacDesktopIntegration.Activated -= ShowFromShortcut; MacDesktopIntegration.Dispose();
         HideResourceDetails();

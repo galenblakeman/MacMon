@@ -19,6 +19,7 @@ internal static class Program
     // Order is intentional: preserve command precedence when several flags are supplied.
     private static readonly Dictionary<string, Func<string[], int>> Commands = new()
     {
+        [PerformanceTests.PerformanceRunCoordinator.WorkerArgument] = _ => PerformanceTests.PerformanceWorker.Run().GetAwaiter().GetResult(),
         ["--runtime-smoke"] = _ => RuntimeSmoke(),
         ["--disk-sensors-smoke"] = _ => DiskSensorSmoke.Run().GetAwaiter().GetResult(),
         ["--sensors-smoke"] = _ => SensorSmoke.Run().GetAwaiter().GetResult(),

@@ -5,6 +5,7 @@ namespace MacMon;
 public sealed partial class CompactView : UserControl
 {
     public event Action? InfoRequested;
+    public event Action? PerformanceTestsRequested;
     public event Action? ExportRequested;
     public event Action? FullViewRequested;
     public event Action? SettingsRequested;
@@ -17,6 +18,7 @@ public sealed partial class CompactView : UserControl
     {
         InitializeComponent();
         Gauges = [Cpu, Memory, Network, Storage, Gpu, SecondDisk];
+        CompactPerformanceTests.Click += (_, _) => { CompactMore.Flyout?.Hide(); PerformanceTestsRequested?.Invoke(); };
         CompactInfo.Click += (_, _) => { CompactMore.Flyout?.Hide(); InfoRequested?.Invoke(); };
         CompactExport.Click += (_, _) => { CompactMore.Flyout?.Hide(); ExportRequested?.Invoke(); };
         ExpandView.Click += (_, _) => FullViewRequested?.Invoke();

@@ -80,6 +80,17 @@ public sealed partial class App : Application
     private void InitializeDesktopLifetime(IClassicDesktopStyleApplicationLifetime desktop)
     {
         desktop.MainWindow = new MainWindow();
+        var stoppingPerformanceTest = false;
+        desktop.ShutdownRequested += async (_, args) =>
+        {
+            if (desktop.MainWindow is not MainWindow { HasRunningPerformanceTest: true } main) return;
+            args.Cancel = true;
+            if (stoppingPerformanceTest) return;
+            stoppingPerformanceTest = true;
+            try { await main.StopPerformanceTestsForShutdown(); }
+            finally { stoppingPerformanceTest = false; }
+            desktop.TryShutdown();
+        };
         AttachReopen(desktop);
         AttachWindowStartup(desktop);
     }

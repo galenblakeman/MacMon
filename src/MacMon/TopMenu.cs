@@ -3,7 +3,7 @@ using Avalonia.Input;
 
 namespace MacMon;
 
-public enum TopMenuAction { OpenIncident, Export, Full, Compact, AlwaysOnTop, History, Hardware, Guide, Shortcuts, About, Preferences, Close }
+public enum TopMenuAction { OpenIncident, Export, Full, Compact, AlwaysOnTop, History, Hardware, PerformanceTests, Guide, Shortcuts, About, Preferences, Close }
 
 public sealed class TopMenu
 {
@@ -25,7 +25,9 @@ public sealed class TopMenu
         Add(view, TopMenuAction.Compact, "Compact view", toggle: MenuItemToggleType.Radio);
         Add(view, TopMenuAction.AlwaysOnTop, "Keep on top", toggle: MenuItemToggleType.CheckBox);
         Add(view, TopMenuAction.History, "History", "F7");
-        Add(Section("Tools"), TopMenuAction.Hardware, "Hardware info", "Meta+Shift+I");
+        var tools = Section("Tools");
+        Add(tools, TopMenuAction.Hardware, "Hardware info", "Meta+Shift+I");
+        Add(tools, TopMenuAction.PerformanceTests, "Performance tests…");
         var help = Section("Help");
         Add(help, TopMenuAction.Guide, "MacMon Guide", "F1");
         Add(help, TopMenuAction.Shortcuts, "Keyboard shortcuts");

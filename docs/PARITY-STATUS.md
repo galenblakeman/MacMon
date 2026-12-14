@@ -1,5 +1,15 @@
 # MacMon / WinMon parity acceptance
 
+## Performance tests — December 13, 2026
+
+The desktop now has CPU/GPU, Memory, Disk and Network tests in one modeless window,
+with one active test and a persistent named Stop action. Metal workloads replace
+Direct3D; local-folder POSIX I/O replaces Windows disk flags. Network provider
+consent, completed/partial outcomes and per-pass results remain explicit. See the
+[design](PERFORMANCE-TESTS-DESIGN.md), [app guide](APP.md#performance-tests) and
+[current evidence](performance-tests-goal.md). Native package/UI acceptance is
+tracked there; historical deferrals below predate this implementation.
+
 ## Current follow-up — December 12, 2026
 
 The current checkout is MacMon **6.0.4/build 98**, Avalonia **12.1.4**,
@@ -19,7 +29,7 @@ speech. A separate History comparison-row AX naming issue remains.
 CLI and MCP are implemented in `src/MacMon.Cli` and `src/MacMon.Mcp`, with
 shared runtime adapters and host regression tests. The deferral statements below
 record initial-release planning; they do not describe current CLI/MCP availability.
-User-facing performance tools remain outside the implemented desktop scope.
+That follow-up predates the performance tools described above.
 
 All sections below are historical records for their stated dates, versions and
 reference commits; their test counts and completion claims are not current native

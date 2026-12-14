@@ -37,6 +37,7 @@ public sealed partial class MainWindow
         [TopMenuAction.Export] = ShowExportDialog,
         [TopMenuAction.History] = () => ShowHistory(),
         [TopMenuAction.Hardware] = ShowHardwareInfo,
+        [TopMenuAction.PerformanceTests] = ShowPerformanceTests,
         [TopMenuAction.Guide] = ShowGuide,
         [TopMenuAction.About] = ShowAbout,
         [TopMenuAction.Shortcuts] = () => new KeyboardShortcutsWindow(_preferences.ShowShortcut).ShowDialog(this),

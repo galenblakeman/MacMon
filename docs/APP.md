@@ -389,6 +389,39 @@ Process properties and copied details can include the current app bundle version
 
 Preferences live at `~/Library/Application Support/MacMon/settings.json`. Invalid files are preserved and defaults are used.
 
+## Performance tests
+
+Open **Tools → Performance tests…**, or **Compact view → More… → Performance tests…**. The window stays separate from the live dashboard. Choose CPU / GPU, Memory, Disk or Network in the sidebar; narrow windows use a page selector. F5 starts or stops a test. Only one test runs at a time, and its named Stop action remains available while you inspect another page. Closing a running test offers Cancel to keep running or Stop and close. Quitting MacMon stops its worker.
+
+The navigation labels match WinMon: **CPU/GPU Stress Test**, **Memory Speed Test**,
+**Disk Speed Test** and **Network Speed Test**, with an icon and separate run-state
+subtitle. CPU/GPU pairs configuration with a workload preview and a telemetry table;
+advanced GPU options and temperature limits expand separately. CPU-only previews
+show actual logical-processor activity. GPU previews show completed Metal output:
+rendered geometry or false-color scalar output for Shader/Texture. The Shader
+calculation can converge to a uniform field; its preview is not a synthetic animation.
+Preview sampling contributes to elapsed test time, but preview commands are not
+counted as benchmark batches or GPU execution time. Images are not kept in reports.
+Memory shows a median table; Disk and Network show result bands and titled charts.
+Expand **Details** for measurement method, environment and report information.
+
+| Test | Configuration and results |
+| --- | --- |
+| CPU / GPU | CPU + GPU, CPU or GPU; 1–30 minutes; selected Metal device; Shader, Geometry, Texture or Automatic. Automatic cycles every ten measured seconds. Utilization and optional temperatures accompany versioned throughput; GPU thread and geometry-vertex rates are separate units. Warmup is excluded. Combined mode measures contention. |
+| Memory | One worker, two 256 MiB buffers and ten passes. Medians report read/write/copy GB/s and random-access latency in ns. Copy counts both read and written bytes. This managed test does not represent the Mac's maximum physical-memory bandwidth. |
+| Disk | A writable local folder, 256 MiB / 1 GiB / 2 GiB and 1 / 3 / 5 passes. Default: 1 GiB × 3, which writes and reads 3 GiB each. The app-owned default scratch folder is created only on Start. Results are median sequential MB/s, with completed passes and a pass selector. |
+| Network | Automatic means M-Lab chooses a server; Cloudflare is a separate explicit provider. Each provider requires consent before discovery or transfers. Results use Mbps, with provider-specific latency and the actual server. The current route is used; the monitoring-interface preference does not bind test traffic. |
+
+CPU/GPU tests stop at macOS Serious or Critical thermal state. Optional temperature limits appear when Hardware sensors in Preferences provides readable channels. An enabled limit requires a fresh reading; losing the required sensor or crossing its limit stops the test. Missing utilization or temperature readings remain unavailable. Sleep or a clock discontinuity interrupts tests rather than joining measurements across the gap. Power source and Low Power Mode appear as result context. Thermal state is not a temperature measurement.
+
+The disk test requests disabled file caching and includes `fsync` in write time. It measures filesystem/device behavior, not raw-media speed or guaranteed persistence beyond hardware caches. The temporary file is unlinked while open, so ordinary exit and forced worker termination release it. If initial removal fails, the result identifies the remaining file and offers Reveal in Finder. Network, read-only and known cloud-storage folders are excluded. Free space is checked before each pass, including a reserve.
+
+[M-Lab publishes measurement data including your public IP](https://www.measurementlab.net/privacy/); review its linked [acceptable-use policy](https://www.measurementlab.net/aup/). Cloudflare receives your IP and test requests; review its [privacy policy](https://www.cloudflare.com/privacypolicy/). Changing provider clears consent, and there is no automatic provider fallback. These tests can transfer substantial data. NDT7 transport RTT and Cloudflare HTTP request latency are different measurements. MacMon's Cloudflare method is not a reproduction of the Cloudflare website's overall scoring algorithm.
+
+Charts separate units and identify series. Copy result uses the active test while running and the selected page afterward. Running copies and interrupted outcomes are labeled partial; unfinished disk passes do not enter medians, and completed network phases remain identified after interruption. Reports include immutable configuration and measurement context. Review visible paths and server identities before sharing a report. Per-page results last for the window session. Non-sensitive test choices and window size are saved; consent, selected disk paths and active execution are not restored.
+
+Test activity appears in ordinary monitoring/history and can trigger configured automatic captures. No workload is started by opening this window, the CLI's diagnostic commands or MCP tools. Mac and Windows workloads are not interchangeable benchmark scores. Local native acceptance covers the Apple M2 Pro; physical Intel and macOS 15 execution remain acceptance limits.
+
 ## Updates
 
 Release builds include Sparkle for verified automatic update checks and installation prompts. **Preferences → Updates** offers a manual check and an automatic-check preference. Development packages keep updates disabled; older copies need one manual installation of an update-enabled release.

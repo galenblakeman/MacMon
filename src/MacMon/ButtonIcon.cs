@@ -23,6 +23,10 @@ public sealed class ButtonIcon : AvaloniaObject
     // ButtonIcon.cs plus SettingsWindow.cs navigation icons; license: dependencies/winmon-ui/LICENSE.
     private static readonly IReadOnlyDictionary<string, Geometry> Catalog = new Dictionary<string, string>
     {
+        ["PerformanceStress"] = "M 1,8 H 4 L 6,3 L 9,13 L 11,7 H 15",
+        ["PerformanceMemory"] = "M 1,4 H 15 V 11 H 1 Z M 4,7 V 9 M 8,7 V 9 M 12,7 V 9 M 4,11 V 14 M 8,11 V 14 M 12,11 V 14",
+        ["PerformanceDisk"] = "M 1,3 H 15 V 13 H 1 Z M 1,9 H 15 M 11,11 H 13",
+        ["PerformanceNetwork"] = "M 2,12 V 14 M 6,9 V 14 M 10,6 V 14 M 14,3 V 14",
         ["Peak"] = "M 2,13 A 6,6 0 0 1 14,13 M 9.25,10.83 L 11.75,6.5",
         ["Compact"] = "M 2,3 L 14,3 L 14,13 L 2,13 Z M 2,7 L 14,7",
         ["ChevronUp"] = "M 3,10 L 8,5 L 13,10",

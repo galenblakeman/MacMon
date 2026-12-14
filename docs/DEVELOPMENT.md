@@ -1,5 +1,67 @@
 # MacMon development
 
+## Performance tests
+
+`src/MacMon/PerformanceTests` implements the four-page modeless window, coordinator,
+bounded worker protocol, reports and managed engines. The existing executable runs
+`--performance-test-worker` before Avalonia initialization, so single-file packages
+need no additional managed host. A per-user descriptor/flock excludes concurrent
+workers; redirected-pipe leases, EOF, independent deadlines and stop/kill/reap
+supervision bound ownership. Console-pipe cancellation is supervised with an
+independent timeout because native reads need not honor a cancellation token.
+
+When `MACMON_ENABLE_UPDATES=1`, the native build stages Sparkle beside the build
+output in `Frameworks/` and includes both development and app-bundle loader paths.
+This is required even for performance workers, since they share the native bridge
+with update integration. Packaging stages its framework in `Contents/Frameworks`.
+The native-build tooling regression loads the bridge in fresh subprocesses using
+both layouts, with no `DYLD_*` search-path overrides.
+
+`PerformanceGPU.swift` builds Metal compute Shader/Texture and offscreen Geometry
+pipelines before measurement. Automatic cycles phases every ten measured seconds.
+Shader dispatches 262,144 threads, Texture 65,536 threads with 64 samples each, and
+Geometry submits 1,572,864 vertices to a 1024 × 1024 target. Phase counters exclude
+batches crossing warmup, phase or deadline boundaries; unlike utilization, these
+work units are versioned algorithm throughput. `MacWorkloadTelemetry` reads only
+host CPU ticks and exact registry-ID GPU counters. Optional sensor helpers are
+awaited during teardown, and required-sensor freshness is four seconds.
+
+The disk engine uses exclusive scratch creation, immediate unlink, `F_NOCACHE`,
+1 MiB sequential I/O at queue depth one, and timed `fsync`. Cleanup failure retains
+an explicit path/result with Reveal in Finder. Memory uses two 256 MiB buffers,
+warmup, ten passes and pointer chasing; copy counts both read and written bytes.
+Network clients are extracted portable WinMon implementations with explicit
+provider consent, completed-phase markers and no provider fallback. UI catalogs
+translate product messages; copied technical contexts retain canonical method
+identifiers and units. Saved `PerformanceTestSettings` excludes consent and paths.
+
+The WinMon parity layout uses a 210px icon/sidebar, full test labels, separate state
+subtitles, a fixed heading/footer and per-test section builders in
+`PerformanceTestsWindow.Pages.cs`. `PerformanceTestsWindow.Preview.cs` owns only
+the latest preview and disposes its bitmap with the window. Preview packets are
+96 × 64 RGBA sampled at most four times per second; logical CPU counters update at
+one Hz. Both the coordinator and window strip preview data from retained report
+updates. A buffered bounded line reader retains packet remainders, and private-pipe
+JSON serialization avoids base64 escape expansion. Geometry samples the completed
+render target; scalar false-color images sample completed compute-buffer values.
+Preview capture never increments workload counters. Explicit native acceptance can
+add `--previews` to `--workloads --gpu REGISTRY_ID` to check actual pixels/counters.
+
+Focused tests include configuration/phase arithmetic, stale sensor stops, dialog
+navigation/close/copy ownership, provider cancellation, translated minimum-size
+layouts and settings normalization. Native acceptance is deliberately explicit:
+
+```sh
+python3 tools/check-performance-tests.py /absolute/path/to/MacMon
+python3 tools/check-performance-tests.py /absolute/path/to/MacMon --workloads --gpu REGISTRY_ID --extended-gpu --sensors
+```
+
+The second command generates load and disk I/O; neither command runs an Internet
+test. Evidence is written to `artifacts/performance-tests` by default. Use
+`MACMON_PERFORMANCE_RENDER_OUTPUT` with the performance test fixture to save
+translated Light/Dark renders. See [the design](PERFORMANCE-TESTS-DESIGN.md) and
+[implementation evidence](performance-tests-goal.md) for current acceptance limits.
+
 The CLI and MCP hosts consume the shared WinMon libraries and now include
 interactive watch, saved Usage/resource-trend/incident queries, fixed device selection,
 opt-in hardware sensors and source-owned per-app traffic. CLI also includes six-kind

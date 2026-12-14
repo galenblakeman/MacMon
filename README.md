@@ -50,6 +50,8 @@ and temperature beneath CPU usage, used/total memory, GPU temperature and shared
 memory, disk read/write rates with latency and temperature, and the network
 interface. Readings stay tied to the selected sample; unavailable values show a dash.
 
+Use **Tools → Performance tests…** to run CPU/GPU, memory, sequential disk or Internet speed tests while watching the dashboard. Tests run one at a time in an isolated worker, with Stop always available. GPU workloads use Metal; Internet tests require provider-specific consent. See [performance tests](docs/APP.md#performance-tests) for methods, units and result limits.
+
 The activity tabs are **Processes → Jobs → Connections → Usage → Startup**. Their Top/All row limit and search are shared; sorts and other filters are specific to each view. See the [App guide](docs/APP.md) for measurement definitions, controls and capture workflows.
 
 | Small multiples | Focus: Network |
