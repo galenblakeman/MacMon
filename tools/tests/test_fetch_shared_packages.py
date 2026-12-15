@@ -39,6 +39,35 @@ class SharedArchiveTests(unittest.TestCase):
                 fetch_shared.stage_packages(self.manifest(), root, lambda _: b'first')
             self.assertEqual(target.read_bytes(), b'existing')
 
+    def test_content_hash_mismatch_leaves_no_partial_set(self):
+        manifest = self.manifest()
+        manifest['packages'][1]['contentHash'] = 'incorrect SHA-512'
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaises(ValueError):
+                fetch_shared.stage_packages(manifest, root,
+                    lambda name: b'first' if name.startswith('First.') else b'second')
+            self.assertEqual(list(pathlib.Path(root).iterdir()), [])
+
+    def test_late_identity_conflict_does_not_stage_earlier_packages(self):
+        with tempfile.TemporaryDirectory() as root:
+            target = pathlib.Path(root) / 'Second.1.0.0.nupkg'
+            target.write_bytes(b'preserved')
+            with self.assertRaises(ValueError):
+                fetch_shared.stage_packages(self.manifest(), root,
+                    lambda name: b'first' if name.startswith('First.') else b'second')
+            self.assertEqual(target.read_bytes(), b'preserved')
+            self.assertEqual(list(pathlib.Path(root).iterdir()), [target])
+
+    def test_repeated_staging_preserves_matching_identity(self):
+        with tempfile.TemporaryDirectory() as root:
+            fetch = lambda name: b'first' if name.startswith('First.') else b'second'
+            fetch_shared.stage_packages(self.manifest(), root, fetch)
+            target = pathlib.Path(root) / 'First.1.0.0.nupkg'
+            before = target.stat()
+            fetch_shared.stage_packages(self.manifest(), root, fetch)
+            self.assertEqual(target.stat().st_ino, before.st_ino)
+            self.assertEqual(target.stat().st_mtime_ns, before.st_mtime_ns)
+
     def test_local_canonical_feed_is_verified_and_staged(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

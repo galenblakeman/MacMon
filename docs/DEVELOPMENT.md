@@ -400,7 +400,7 @@ custom ID and colors persisted on shutdown. Relaunch/contrast remains open.
 
 MacMon (Avalonia) references MonCore.MacOS and the pinned MonCore NuGet package. MonCore.MacOS references only MonCore. Shared code and portable tests belong to WinMon; MonCore uses the `MonCore.Monitoring` namespace. No Windows adapter or copied shared implementation is compiled into MacMon.
 
-MacMon consumes the four canonical WinMon packages at **6.1.1-shared.2**. Run `bash tools/bootstrap-shared.sh` before locked restore. The [package manifest](../dependencies/shared-packages.json) records the source commit and archive hashes.
+MacMon consumes the four canonical WinMon packages at **6.1.1-shared.2**. Run `bash tools/bootstrap-shared.sh` before locked restore. The [package manifest](../dependencies/shared-packages.json) records the source and artifact commits, Windows build tools and archive hashes. Source rebuilding is no longer part of bootstrap; differing rebuild bytes require a new identity. See [native baseline acceptance and upstream candidates](shared-baseline-2026-12-15.md). The optional `tools/MonCore.Performance` benchmark now defaults to the exact canonical `6.1.1-shared.2` package; `MonCoreBenchmarkVersion` can select an exact historical version for comparison.
 Shared types now use `MonCore.Monitoring`. Native source-owned traffic preserves
 Unix lifetime domains, executable attribution and clocks; thin connection
 retention remains enabled. Daily archive and targeted capture policies support

@@ -31,11 +31,11 @@ mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp dependencies/winmon-ui/LICENSE "$bundle/Contents/Resources/WinMon.LICENSE"
 cp src/MacMon/Assets/MacMon.icns "$bundle/Contents/Resources/MacMon.icns"
 dotnet publish src/MacMon/MacMon.csproj -c Release -r "$runtime" --self-contained true \
-    -m:1 -p:UseSharedCompilation=false -p:DebugType=None -p:DebugSymbols=false -o "$bundle/Contents/MacOS"
+    -p:RestoreLockedMode=true -m:1 -p:UseSharedCompilation=false -p:DebugType=None -p:DebugSymbols=false -o "$bundle/Contents/MacOS"
 mkdir -p "$bundle/Contents/Library/LaunchAgents" "$bundle/Contents/Library/Collector"
 cp packaging/LaunchAgents/com.galenblakeman.macmon.collector.plist "$bundle/Contents/Library/LaunchAgents/"
 dotnet publish src/MacMon.Collector/MacMon.Collector.csproj -c Release -r "$runtime" --self-contained true \
-    -m:1 -p:UseSharedCompilation=false -p:DebugType=None -p:DebugSymbols=false -o "$bundle/Contents/Library/Collector"
+    -p:RestoreLockedMode=true -m:1 -p:UseSharedCompilation=false -p:DebugType=None -p:DebugSymbols=false -o "$bundle/Contents/Library/Collector"
 app_version="$(dotnet msbuild src/MacMon/MacMon.csproj -getProperty:Version -nologo)"
 bundle_build="$(dotnet msbuild src/MacMon/MacMon.csproj -getProperty:MacMonBundleBuild -nologo)"
 python3 - "$bundle/Contents/Info.plist" "$app_version" "$bundle_build" <<'PY'

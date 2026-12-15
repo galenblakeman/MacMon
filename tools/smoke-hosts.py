@@ -12,6 +12,19 @@ import threading
 from pathlib import Path
 
 
+def check_background(report):
+    assert report['status'] in ('ok', 'notObserved', 'unavailable'), report
+    assert report['freshness'] == 'historical'
+    if report['data'] is not None:
+        data = report['data']
+        assert data['source'] == 'Background'
+        assert data['scope'] == 'This account; machine resources'
+        assert data['metric'] == 'Cpu' and len(data['points']) <= 120
+        assert 'processes' not in data
+    else:
+        assert report['isGap']
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--cli', required=True, type=Path)
@@ -37,6 +50,14 @@ def main():
             if command == 'devices':
                 inventory = report['data']
             print(f'CLI {command}: passed')
+
+        completed = subprocess.run([str(cli), 'trends', '--source', 'background', '--metric', 'Cpu',
+                                    '--hours', '168', '--format', 'json'], cwd=directory,
+                                   capture_output=True, text=True, timeout=30)
+        background = json.loads(completed.stdout)
+        check_background(background)
+        assert completed.returncode == (0 if background['status'] == 'ok' else 1)
+        print(f'CLI committed background history: passed ({background["status"]})')
 
         for grouped in (False, True):
             command = [str(cli), 'processes', '--format', 'csv', '--top', '5'] + (['--group'] if grouped else [])
@@ -177,6 +198,13 @@ def main():
             assert {row['source'] for row in events['data']['coverage']} == {'diagnosticReports', 'unifiedLog'}
             assert all('message' not in row and 'reason' not in row and 'path' not in row for row in events['data']['events'])
             print('MCP native historical event coverage and text omission: passed')
+            background = request(44, 'tools/call', dict(name='get_resource_trends', arguments=dict(
+                metric='Cpu', hours=168, source='Background')))['structuredContent']
+            check_background(background)
+            rejected = request(45, 'tools/call', dict(name='get_resource_trends', arguments=dict(
+                metric='Cpu', source='Background', filePath=missing + '.json.gz')))['structuredContent']
+            assert rejected['status'] == 'invalidInput' and rejected['data'] is None
+            print(f'MCP committed background history and source/file exclusion: passed ({background["status"]})')
             diagnosis_result = request(43, 'tools/call', dict(name='diagnose_system', arguments=dict(includeNames=False)))
             diagnosis = diagnosis_result['structuredContent']
             assert diagnosis['status'] == 'ok' and diagnosis['freshness'] == 'recentObservation'

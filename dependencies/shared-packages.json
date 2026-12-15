@@ -58,5 +58,7 @@
       "contentHash": "O2Xgnoa3dC4xbDouDTZuB5YJgvjgtLcXi01Oh/JxnHeLzA2JBHMIalkGtnODLmeEbBaqntfpFT11MynNysYnrA=="
     }
   ],
-  "archiveBaseUrl": "https://raw.githubusercontent.com/galenblakeman/WinMon/d529177fa9b3d9d2ba5fac3f71a890545bfadaba/handoff/shared-moncore/6.1.1-shared.2"
+  "archiveBaseUrl": "https://raw.githubusercontent.com/galenblakeman/WinMon/d529177fa9b3d9d2ba5fac3f71a890545bfadaba/handoff/shared-moncore/6.1.1-shared.2",
+  "artifactCommit": "d529177fa9b3d9d2ba5fac3f71a890545bfadaba",
+  "handoffCommit": "2d4cfec4627552aa48e0359c510549cf720805a0"
 }
