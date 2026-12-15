@@ -4,6 +4,8 @@ internal static class PerformancePresentation
 {
     internal static string Kind(PerformanceTestKind kind) => UiText.Get(kind switch
     { PerformanceTestKind.CpuGpu => "CPU/GPU Stress Test", PerformanceTestKind.Memory => "Memory Speed Test", PerformanceTestKind.Disk => "Disk Speed Test", _ => "Network Speed Test" });
+    internal static string NavigationLabel(PerformanceTestKind kind) => UiText.Get(kind switch
+    { PerformanceTestKind.CpuGpu => "CPU/GPU", PerformanceTestKind.Memory => "Memory", PerformanceTestKind.Disk => "Disk", _ => "Network" });
     internal static string Mode(string mode) => UiText.Get(mode == "Both" ? "CPU + GPU" : mode);
     internal static string Configuration(PerformanceConfiguration config)
     {

@@ -66,7 +66,8 @@ public sealed class PerformanceTestsTests
             Assert.That(window.CopySnapshot()!.Updates.All(update => update.Preview is null), Is.True);
             var navigation = window.FindControl<ListBox>("Navigation")!;
             var item = (PerformanceNavigationItem)navigation.Items[0]!;
-            Assert.That(item.Label, Is.EqualTo("CPU/GPU Stress Test"));
+            Assert.That(item.Label, Is.EqualTo("CPU/GPU"));
+            Assert.That(item.Title, Is.EqualTo("CPU/GPU Stress Test"));
             Assert.That(item.State, Is.EqualTo("Running"));
             Assert.That(ButtonIcon.GetKind(start), Is.EqualTo("Stop"));
             Assert.That(start.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Any(path => path.Data == ButtonIcon.GeometryFor("Stop")), Is.True);
@@ -492,6 +493,103 @@ public sealed class PerformanceTestsTests
             Assert.That(folder.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Any(path => path.Data == ButtonIcon.GeometryFor("Folder")), Is.True);
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1120)]
+    [TestCase(680)]
+    public async Task NavigationTooltipsOpenOnHoverAndCloseOnExit(int width)
+    {
+        var window = new PerformanceTestsWindow { Width = width };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var navigation = window.FindControl<ListBox>("Navigation")!;
+            var narrow = window.FindControl<ComboBox>("NarrowNavigation")!;
+            for (var page = 0; page < 4; page++)
+            {
+                if (width == 680)
+                {
+                    narrow.SelectedIndex = page;
+                    Dispatcher.UIThread.RunJobs();
+                    await CheckHover(narrow, ((PerformanceNavigationItem)narrow.SelectedItem!).Title);
+                    narrow.IsDropDownOpen = true;
+                    Dispatcher.UIThread.RunJobs();
+                }
+                var container = width == 680 ? narrow.ContainerFromIndex(page)! : navigation.ContainerFromIndex(page)!;
+                await CheckHover(container, ((PerformanceNavigationItem)navigation.Items[page]!).Title);
+                narrow.IsDropDownOpen = false;
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+        finally { window.Close(); }
+
+        static async Task CheckHover(Control control, string title)
+        {
+            var root = TopLevel.GetTopLevel(control)!;
+            root.MouseMove(new Point(-10, -10)); Dispatcher.UIThread.RunJobs();
+            Assert.That(ToolTip.GetTip(control), Is.EqualTo(title));
+            var opened = 0;
+            EventHandler<Avalonia.Interactivity.CancelRoutedEventArgs> onOpening = (_, _) => opened++;
+            ToolTip.AddToolTipOpeningHandler(control, onOpening);
+            try
+            {
+                var point = control.TranslatePoint(new Rect(control.Bounds.Size).Center, root)!.Value;
+                root.MouseMove(point); Dispatcher.UIThread.RunJobs();
+                Assert.That(control.IsPointerOver, Is.True);
+                await Task.Delay(ToolTip.GetShowDelay(control) + 100);
+                Dispatcher.UIThread.RunJobs();
+                Assert.That(ToolTip.GetIsOpen(control), Is.True, title);
+                Assert.That(opened, Is.EqualTo(1), title);
+                root.MouseMove(new Point(-10, -10)); Dispatcher.UIThread.RunJobs();
+                Assert.That(ToolTip.GetIsOpen(control), Is.False, title);
+            }
+            finally { ToolTip.RemoveToolTipOpeningHandler(control, onOpening); }
+        }
+    }
+
+    [AvaloniaTest]
+    public void NavigationSeparatesLabelsFromTitlesInBothLayouts()
+    {
+        var originalLanguage = UiText.Language;
+        try
+        {
+            foreach (var language in UiText.Languages.Where(choice => choice.Id != "System"))
+            foreach (var width in new[] { 1120, 680 })
+            {
+                UiText.Apply(language.Id);
+                var window = new PerformanceTestsWindow { Width = width, Height = 704 };
+                window.Show(); Dispatcher.UIThread.RunJobs();
+                try
+                {
+                    var navigation = window.FindControl<ListBox>("Navigation")!;
+                    var narrow = window.FindControl<ComboBox>("NarrowNavigation")!;
+                    var labels = new[] { "CPU/GPU", "Memory", "Disk", "Network" };
+                    var titles = new[] { "CPU/GPU Stress Test", "Memory Speed Test", "Disk Speed Test", "Network Speed Test" };
+                    for (var page = 0; page < 4; page++)
+                    {
+                        if (width == 680) narrow.SelectedIndex = page;
+                        else navigation.SelectedIndex = page;
+                        Dispatcher.UIThread.RunJobs();
+                        var item = (PerformanceNavigationItem)navigation.Items[page]!;
+                        Assert.That(item.Label, Is.EqualTo(UiText.Get(labels[page])));
+                        Assert.That(item.Title, Is.EqualTo(UiText.Get(titles[page])));
+                        Assert.That(window.FindControl<TextBlock>("PageHeading")!.Text, Is.EqualTo(item.Title));
+                        Assert.That(narrow.SelectedItem, Is.EqualTo(item));
+                        if (width == 680) narrow.IsDropDownOpen = true;
+                        Dispatcher.UIThread.RunJobs();
+                        var container = width == 680 ? narrow.ContainerFromIndex(page)! : navigation.ContainerFromIndex(page)!;
+                        Assert.That(Avalonia.Automation.AutomationProperties.GetName(container), Is.EqualTo(item.Title));
+                        Assert.That(ToolTip.GetTip(container), Is.EqualTo(item.Title));
+                        Assert.That(item.Icon, Is.EqualTo(ButtonIcon.GeometryFor(new[] { "PerformanceStress", "PerformanceMemory", "PerformanceDisk", "PerformanceNetwork" }[page])));
+                        narrow.IsDropDownOpen = false;
+                    }
+                    Assert.That(window.FindControl<Grid>("PageLayout")!.ColumnDefinitions[0].Width.Value, Is.EqualTo(width == 680 ? 0 : 210));
+                }
+                finally { window.Close(); }
+            }
+        }
+        finally { UiText.Apply(originalLanguage); }
     }
 
     [AvaloniaTest]

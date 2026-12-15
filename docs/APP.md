@@ -391,11 +391,12 @@ Preferences live at `~/Library/Application Support/MacMon/settings.json`. Invali
 
 ## Performance tests
 
-Open **Tools → Performance tests…**, or **Compact view → More… → Performance tests…**. The window stays separate from the live dashboard. Choose CPU / GPU, Memory, Disk or Network in the sidebar; narrow windows use a page selector. F5 starts or stops a test. Only one test runs at a time, and its named Stop action remains available while you inspect another page. Closing a running test offers Cancel to keep running or Stop and close. Quitting MacMon stops its worker.
+Open **Tools → Performance tests…**, or **Compact view → More… → Performance tests…**. The window stays separate from the live dashboard. Choose CPU/GPU, Memory, Disk or Network in the sidebar; narrow windows use a page selector. F5 starts or stops a test. Only one test runs at a time, and its named Stop action remains available while you inspect another page. Closing a running test offers Cancel to keep running or Stop and close. Quitting MacMon stops its worker.
 
-The navigation labels match WinMon: **CPU/GPU Stress Test**, **Memory Speed Test**,
-**Disk Speed Test** and **Network Speed Test**, with an icon and separate run-state
-subtitle. CPU/GPU pairs configuration with a workload preview and a telemetry table;
+Navigation uses **CPU/GPU**, **Memory**, **Disk** and **Network**, with an icon and
+separate run-state subtitle. Section headings, navigation tooltips, accessibility
+names and the active-test footer retain **CPU/GPU Stress Test**, **Memory Speed Test**,
+**Disk Speed Test** and **Network Speed Test**. CPU/GPU pairs configuration with a workload preview and a telemetry table;
 advanced GPU options and temperature limits expand separately. CPU-only previews
 show actual logical-processor activity. GPU previews show completed Metal output:
 rendered geometry or false-color scalar output for Shader/Texture. The Shader

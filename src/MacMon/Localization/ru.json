@@ -1526,6 +1526,7 @@
   "Temporary test file could not be removed.": "Не удалось удалить временный файл теста.",
   "Remaining test file: {0}": "Оставшийся файл теста: {0}",
   "Could not reveal the temporary test file.": "Не удалось показать временный файл теста.",
+  "CPU/GPU": "ЦП/ГП",
   "CPU/GPU Stress Test": "Стресс-тест ЦП и ГП",
   "Memory Speed Test": "Тест скорости памяти",
   "Disk Speed Test": "Проверка скорости диска",

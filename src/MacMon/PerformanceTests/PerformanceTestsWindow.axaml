@@ -6,8 +6,14 @@
     <Style Selector="ListBox#Navigation ListBoxItem">
       <Setter Property="MinHeight" Value="46" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Label}" />
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Title}" />
+      <Setter Property="ToolTip.Tip" Value="{ReflectionBinding Title}" />
       <Setter Property="AutomationProperties.ItemStatus" Value="{ReflectionBinding State}" />
+    </Style>
+    <Style Selector="ComboBox#NarrowNavigation ComboBoxItem">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Title}" />
+      <Setter Property="AutomationProperties.ItemStatus" Value="{ReflectionBinding State}" />
+      <Setter Property="ToolTip.Tip" Value="{ReflectionBinding Title}" />
     </Style>
   </Window.Styles>
   <Grid RowDefinitions="*,Auto">
@@ -26,7 +32,13 @@
       </Border>
       <DockPanel Grid.Column="1">
         <StackPanel DockPanel.Dock="Top" Margin="24,17,24,0" Spacing="8">
-          <ComboBox x:Name="NarrowNavigation" IsVisible="False" HorizontalAlignment="Stretch" AutomationProperties.Name="{local:Loc &quot;Performance tests&quot;}" />
+          <ComboBox x:Name="NarrowNavigation" IsVisible="False" HorizontalAlignment="Stretch" AutomationProperties.Name="{local:Loc &quot;Performance tests&quot;}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate DataType="tests:PerformanceNavigationItem">
+                <TextBlock Text="{Binding DisplayLabel}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
           <TextBlock AutomationProperties.HeadingLevel="1" x:Name="PageHeading" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
         </StackPanel>
       <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

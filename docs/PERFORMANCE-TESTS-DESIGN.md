@@ -9,8 +9,9 @@ Add **Tools → Performance tests…** as a reusable, modeless Avalonia window w
 The December 14 parity pass updates the default to 1120 × 704 logical pixels,
 matching WinMon, while retaining the 680 × 520 minimum. MacMon theme resources,
 resource palette, ButtonIcon controls, localization and chart patterns remain.
-The 210px sidebar uses exact navigation vectors, full test labels and separate
-state subtitles. Below 780px it becomes a page selector; the footer actions move
+The 210px sidebar uses exact navigation vectors, short navigation labels
+(CPU/GPU, Memory, Disk, Network) and separate state subtitles. Full test titles
+remain in section headings, tooltips, accessibility names and the active-test footer. Below 780px it becomes a page selector; the footer actions move
 below status. A fixed 28px page heading sits above scrolling content. CPU/GPU has
 configuration/preview columns and a telemetry table, Memory a median table, and
 Disk/Network result bands followed by framed charts. See the active

@@ -19,7 +19,7 @@ public sealed partial class PerformanceTestsWindow : Window
     private readonly Dictionary<PerformanceTestKind, PerformanceReport> _reports = [];
     private readonly Dictionary<PerformanceTestKind, PerformanceConfiguration> _configurations = [];
     private PerformanceTestKind _selected;
-    private string[] _names = [];
+    private string[] _titles = [];
     private bool _allowClose, _confirming, _selecting;
     private readonly DispatcherTimer _chartRefresh = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private bool _chartDirty;
@@ -54,8 +54,7 @@ public sealed partial class PerformanceTestsWindow : Window
                 Directory: kind == PerformanceTestKind.Disk ? DefaultDiskFolder : null, FileBytes: settings.FileBytes,
                 Passes: settings.Passes, Provider: settings.Provider, GpuWorkload: settings.GpuWorkload);
         }
-        _names = Enum.GetValues<PerformanceTestKind>().Select(PerformancePresentation.Kind).ToArray();
-        Navigation.ItemsSource = _names; NarrowNavigation.ItemsSource = _names;
+        _titles = Enum.GetValues<PerformanceTestKind>().Select(PerformancePresentation.Kind).ToArray();
         Navigation.SelectionChanged += (_, _) => Select(Navigation.SelectedIndex);
         NarrowNavigation.SelectionChanged += (_, _) => Select(NarrowNavigation.SelectedIndex);
         ChartUnits.SelectionChanged += (_, _) =>
@@ -136,7 +135,7 @@ public sealed partial class PerformanceTestsWindow : Window
     internal void RefreshPresentation()
     {
         if (_closed) return;
-        _names = Enum.GetValues<PerformanceTestKind>().Select(PerformancePresentation.Kind).ToArray();
+        _titles = Enum.GetValues<PerformanceTestKind>().Select(PerformancePresentation.Kind).ToArray();
         Select((int)_selected);
         if (_environment is { } environment) ShowEnvironment(environment);
     }
@@ -146,7 +145,7 @@ public sealed partial class PerformanceTestsWindow : Window
         _selecting = true;
         _selected = (PerformanceTestKind)index; Navigation.SelectedIndex = index; NarrowNavigation.SelectedIndex = index;
         _selecting = false;
-        PageHeading.Text = _names[index];
+        PageHeading.Text = _titles[index];
         Purpose.Text = UiText.Get(index switch { 0 => "Apply a sustained workload and observe performance over time.",
             1 => "Measure single-worker memory bandwidth and access latency.", 2 => "Measure sequential file read and write speed on a selected volume.",
             _ => "Measure Internet throughput through the Mac's current route." });
@@ -369,7 +368,7 @@ public sealed partial class PerformanceTestsWindow : Window
         if ((int)update.Seconds != _lastStatusSecond || update.Phase != _lastStatusPhase)
         {
             _lastStatusSecond = (int)update.Seconds; _lastStatusPhase = update.Phase;
-            RunStatus.Text = $"{_names[(int)active.Kind]} · {UiText.Get(update.Phase)} · {TimeSpan.FromSeconds(update.Seconds):mm\\:ss}";
+            RunStatus.Text = $"{_titles[(int)active.Kind]} · {UiText.Get(update.Phase)} · {TimeSpan.FromSeconds(update.Seconds):mm\\:ss}";
         }
     }
     private void ShowMeasurements()
@@ -416,23 +415,24 @@ public sealed partial class PerformanceTestsWindow : Window
     private void UpdateFooter()
     {
         var active = _coordinator.Active;
-        var items = _names.Select((name, index) => new PerformanceNavigationItem(name,
+        var items = _titles.Select((name, index) => new PerformanceNavigationItem(PerformancePresentation.NavigationLabel((PerformanceTestKind)index), name,
             ButtonIcon.GeometryFor(new[] { "PerformanceStress", "PerformanceMemory", "PerformanceDisk", "PerformanceNetwork" }[index]),
             active?.Kind == (PerformanceTestKind)index ? UiText.Get("Running") :
                 _reports.TryGetValue((PerformanceTestKind)index, out var previous) ? UiText.Get(previous.State.ToString()) : "")).ToArray();
         _selecting = true;
         Navigation.ItemsSource = items; Navigation.SelectedIndex = (int)_selected;
-        NarrowNavigation.ItemsSource = items.Select(item => item.Label + (item.HasState ? " · " + item.State : "")).ToArray();
+        NarrowNavigation.ItemsSource = items;
+        ToolTip.SetTip(NarrowNavigation, _titles[(int)_selected]);
         NarrowNavigation.SelectedIndex = (int)_selected;
         _selecting = false;
         ButtonIcon.SetKind(RunTest, active is null ? "Start" : "Stop");
-        RunTest.Content = active is null ? UiText.Get("Start test") : UiText.Format("Stop {0}", _names[(int)active.Kind]);
+        RunTest.Content = active is null ? UiText.Get("Start test") : UiText.Format("Stop {0}", _titles[(int)active.Kind]);
         RunHeading.IsVisible = active is not null;
-        RunHeading.Text = active is not null ? _names[(int)active.Kind] : "";
+        RunHeading.Text = active is not null ? _titles[(int)active.Kind] : "";
         RunTest.IsEnabled = _coordinator.State != PerformanceRunState.Stopping && (active is not null ||
             (_selected != PerformanceTestKind.Network || _configurations[_selected].Consent) && (_selected != PerformanceTestKind.Disk || _configurations[_selected].Directory is not null));
         CopyResult.IsEnabled = CanCopy();
-        RunStatus.Text = active is not null ? $"{_names[(int)active.Kind]} · {UiText.Get(_coordinator.State.ToString())}" :
+        RunStatus.Text = active is not null ? $"{_titles[(int)active.Kind]} · {UiText.Get(_coordinator.State.ToString())}" :
             _reports.TryGetValue(_selected, out var report) ? UiText.Get(report.State.ToString()) + " · " + UiText.Get(report.Reason) : UiText.Get("Ready");
         ConfigurationFields.IsEnabled = active?.Kind != _selected;
     }

@@ -35,9 +35,12 @@ provider consent, completed-phase markers and no provider fallback. UI catalogs
 translate product messages; copied technical contexts retain canonical method
 identifiers and units. Saved `PerformanceTestSettings` excludes consent and paths.
 
-The WinMon parity layout uses a 210px icon/sidebar, full test labels, separate state
+The WinMon parity layout uses a 210px icon/sidebar, short navigation labels, separate state
 subtitles, a fixed heading/footer and per-test section builders in
-`PerformanceTestsWindow.Pages.cs`. `PerformanceTestsWindow.Preview.cs` owns only
+`PerformanceTestsWindow.Pages.cs`. `PerformanceNavigationItem` separates localized
+`Label` from full `Title`; both navigation controls retain the title in item tooltips
+and accessibility names, while headings and the active-test footer use full titles.
+`PerformanceTestsWindow.Preview.cs` owns only
 the latest preview and disposes its bitmap with the window. Preview packets are
 96 × 64 RGBA sampled at most four times per second; logical CPU counters update at
 one Hz. Both the coordinator and window strip preview data from retained report
@@ -61,6 +64,25 @@ test. Evidence is written to `artifacts/performance-tests` by default. Use
 `MACMON_PERFORMANCE_RENDER_OUTPUT` with the performance test fixture to save
 translated Light/Dark renders. See [the design](PERFORMANCE-TESTS-DESIGN.md) and
 [implementation evidence](performance-tests-goal.md) for current acceptance limits.
+
+Final navigation-label verification: 51 focused Performance Tests cases pass,
+including both explicit render checks (zero failures or skips). The label/title regression covers all ten languages at 1120px
+and 680px, including item accessibility names, tooltips, icons and page headings.
+The localization audit reports zero errors. Inspected saved Dark running-state and
+Light narrow-window renders under `artifacts/performance-navigation/final-renders`.
+Native review on December 15 confirmed all four short sidebar labels, full section
+headings and full navigation-row accessibility names, with icons and selection
+highlighting intact. A subsequent tooltip investigation identified a capture limit:
+normal tooltips open as separate native `PopupRoot` windows, which the inspection
+tool omitted from its main-window screenshot and accessibility snapshot. An isolated
+host of the unchanged dialog recorded all four tooltips open and visible with
+nonzero bounds. A diagnostic-only overlay comparison made the same full-title
+tooltip visible in both captures. No production tooltip change was needed.
+`NavigationTooltipsOpenOnHoverAndCloseOnExit` adds two passing cases covering normal
+hover delays, pointer exit, the sidebar, narrow selector and dropdown items.
+Details and native event traces are under `artifacts/performance-navigation/`;
+VoiceOver speech remains unverified.
+No workload or broader release checks were run for this label-only change.
 
 The CLI and MCP hosts consume the shared WinMon libraries and now include
 interactive watch, saved Usage/resource-trend/incident queries, fixed device selection,
