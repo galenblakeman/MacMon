@@ -57,7 +57,11 @@ public sealed class CliCompletionTests
         state.Handle(Key('4'), 5);
         var text = Render(view.Render(100, 28), 100, 28);
         Assert.That(text, Does.Contain("TCP").And.Contain("UDP").And.Contain("RX/s").And.Contain("TX/s")
-            .And.Contain("Received").And.Contain("Sent").And.Not.Contain("F6"));
+            .And.Contain("Received").And.Contain("Sent"));
+        // The header contains the hostname, which may legitimately include "F6".
+        var tabs = text.Split('\n')[1];
+        Assert.That(tabs, Does.Contain("F1 Processes").And.Contain("F2 Jobs").And.Contain(">F3 Connections")
+            .And.Contain("F4 Usage").And.Contain("F5 Hardware").And.Not.Contain("F6"));
         Assert.That(state.ConnectionSort, Is.EqualTo("sent"));
         state.Handle(Special(ConsoleKey.F5), 5);
         state.Handle(Special(ConsoleKey.Tab), 5);
