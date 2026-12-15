@@ -13,7 +13,7 @@ spec.loader.exec_module(fetch_shared)
 
 class SharedArchiveTests(unittest.TestCase):
     def manifest(self):
-        return dict(archiveRelease='https://example.invalid/pinned', packages=[
+        return dict(archiveBaseUrl='https://example.invalid/pinned', packages=[
             dict(id=name, version='1.0.0', sha256=hashlib.sha256(data).hexdigest(),
                  contentHash=base64.b64encode(hashlib.sha512(data).digest()).decode())
             for name, data in [('First', b'first'), ('Second', b'second')]])
@@ -39,13 +39,26 @@ class SharedArchiveTests(unittest.TestCase):
                 fetch_shared.stage_packages(self.manifest(), root, lambda _: b'first')
             self.assertEqual(target.read_bytes(), b'existing')
 
-    def test_unpublished_identities_use_pinned_bootstrap_without_downloading_assets(self):
-        manifest = self.manifest()
-        manifest.update(archiveRelease=None, repository='https://github.com/example/WinMon.git')
-        with tempfile.TemporaryDirectory() as directory, patch.object(fetch_shared.subprocess, 'run') as run, patch.object(fetch_shared, 'download') as download:
+    def test_local_canonical_feed_is_verified_and_staged(self):
+        with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            fetch_shared.prepare_packages(root, manifest)
-            self.assertEqual(run.call_count, 2)
-            self.assertEqual(run.call_args_list[0].args[0][:5], ['git', 'clone', '--filter=blob:none', '--no-checkout', manifest['repository']])
-            self.assertEqual(run.call_args_list[1].args[0][:2], ['bash', str(root / 'tools/bootstrap-shared.sh')])
-            download.assert_not_called()
+            source = root / 'canonical'
+            source.mkdir()
+            (source / 'First.1.0.0.nupkg').write_bytes(b'first')
+            (source / 'Second.1.0.0.nupkg').write_bytes(b'second')
+            with patch.object(fetch_shared, 'download') as download:
+                fetch_shared.prepare_packages(root, self.manifest(), source)
+                download.assert_not_called()
+            target = root / 'artifacts/local-feed/Second.1.0.0.nupkg'
+            self.assertEqual(target.read_bytes(), b'second')
+
+    def test_remote_uses_the_manifest_base_url(self):
+        manifest = self.manifest()
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            fetch_shared, 'download', side_effect=[b'first', b'second']
+        ) as download:
+            fetch_shared.prepare_packages(pathlib.Path(directory), manifest)
+            self.assertEqual([call.args[0] for call in download.call_args_list], [
+                manifest['archiveBaseUrl'] + '/First.1.0.0.nupkg',
+                manifest['archiveBaseUrl'] + '/Second.1.0.0.nupkg',
+            ])

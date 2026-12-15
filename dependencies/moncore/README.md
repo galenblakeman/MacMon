@@ -1,29 +1,16 @@
-# MonCore source packages
+# Canonical MonCore packages
 
-MacMon consumes **MonCore 6.0.3-macos.4**, built from the background-collection source at
-WinMon commit
-`131ffc211f2faa59b5c5e8a7e413bf3d4944efae`. The sibling `../WinMon`
-checkout used by bootstrap must contain this commit.
-Bootstrap exports that exact commit without changing the WinMon checkout.
-
-The three shared host packages use version **0.1.0-preview.4-macos.8**. Their
-source remains pinned to WinMon commit `6fec2a16deefb0e7e72975e7cfac23d3e7035158`;
-the temporary build replaces the project reference with an exact dependency on
-MonCore 6.0.3-macos.4. The new host identities keep the earlier package bytes intact.
+MacMon consumes the four WinMon packages at **6.1.1-shared.2**. The [manifest](../shared-packages.json) records the source commit, SDK, dependency ranges and hashes. Consumers use the original Windows-built archives.
 
 ```sh
-bash tools/bootstrap-shared.sh [WINMON_CHECKOUT]
+bash tools/bootstrap-shared.sh
 dotnet restore MacMon.slnx --locked-mode
 bash tools/verify.sh --smoke
 ```
 
-Bootstrap runs the portable MonCore and host tests, packs all four libraries,
-normalizes their archives, and checks both existing feed identities and the
-[provenance manifest](../shared-packages.json) before staging. `NuGet.Config`
-maps MonCore packages only to the ignored `artifacts/local-feed`. Changed bytes
-need new package versions and refreshed source commits, hashes, references, and
-locks; use `dotnet restore MacMon.slnx --force-evaluate` for that intentional
-change. Ordinary restore uses `--locked-mode`.
+Pass a local canonical archive directory to `bootstrap-shared.sh` for offline staging. Bootstrap verifies SHA-256 and NuGet content hashes for the complete set before staging in `artifacts/local-feed`. For an intentional baseline change, update the exact references and manifest, regenerate locks using `dotnet restore MacMon.slnx --force-evaluate`, and recheck locked restore.
+
+## Earlier package provenance
 
 The December 6 macOS bootstrap could not reproduce the Windows-recorded package
 hashes for MonCore 6.0.2 and hosts 0.1.0-preview.4-macos.6 with SDK 10.0.401.
@@ -44,9 +31,4 @@ smokes require a macOS host. See
 [December 6 native acceptance](../../docs/CLI-MCP.md#native-package-acceptance--december-6-2026)
 for the current results.
 
-The background collection update adds resource-only provenance, recent history joins,
-and bounded minute checkpoint optimizations. Package hashes were reproduced by two
-independent exports/builds on macOS with SDK 10.0.401. `archiveRelease` is null until
-these new assets are published; `tools/fetch-shared-packages.py` then clones source
-and invokes the same pinned, hash-verified bootstrap for CI. Existing published
-identities and their bytes are unchanged.
+The previous pins and hashes remain recorded at MacMon commit `45a4352`.

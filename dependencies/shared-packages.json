@@ -1,36 +1,62 @@
 {
-  "sdk": "10.0.401",
   "repository": "https://github.com/galenblakeman/WinMon",
-  "archiveRelease": "https://github.com/galenblakeman/MacMon/releases/download/shared-packages-6.0.3-macos.4",
+  "branch": "codex/shared-moncore-baseline",
+  "sourceCommit": "37d859f77c6311060f4e56adca882ec7a80b1cb9",
+  "sdk": "10.0.405",
+  "nuget": "7.9.1-rc.57119+13555f31c663b9fca05fc48a172e8be68c334d5c.13555f31c663b9fca05fc48a172e8be68c334d5c",
+  "powershell": "7.7.0",
+  "git": "git version 2.56.1.windows.2",
+  "buildPlatform": "Microsoft Windows 10.0.26300, X64",
   "packages": [
     {
       "id": "MonCore",
-      "version": "6.0.3-macos.4",
-      "sourceCommit": "131ffc211f2faa59b5c5e8a7e413bf3d4944efae",
-      "sha256": "83597055c689dfadb88db8ed9f84463808b87289f4421e2898f5d26249439f95",
-      "contentHash": "FBbk3WW3l9uKHg04dQ7GizWaAvQSeq0NtFIiotTnVoEtEdIpLrMgaATDI0LT3GwMdz7uPyta3J5ZKXMoAPycLQ=="
+      "version": "6.1.1-shared.2",
+      "file": "MonCore.6.1.1-shared.2.nupkg",
+      "sourceCommit": "37d859f77c6311060f4e56adca882ec7a80b1cb9",
+      "targetFramework": "net10.0",
+      "dependencies": {},
+      "sha256": "569f6580af69c21dca4bb5c3bc3da212c8777d39d3bf6c9ff26ad6f1e74e5623",
+      "contentHash": "p2Teo8VefcmEGvkw0eNrFx/6iPLwyFTFoIexHmPKQuRMqxUK/r+ELgbApBc3OfUlTFsBEZAMYSGbqDn1qOrChA=="
     },
     {
       "id": "MonCore.Headless",
-      "version": "0.1.0-preview.4-macos.8",
-      "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "975007d644273e672906a1a51d61a8ab869f97167a28a1a5137d9273e751470e",
-      "contentHash": "eoK4ldI96zImqGcbVrIKICBnUcz2V23pAXQ6Oj0hURqSKUA+JA4v47KUNVHh1PxjkpOx3UgaGw4CWHNs5Rqcew=="
+      "version": "6.1.1-shared.2",
+      "file": "MonCore.Headless.6.1.1-shared.2.nupkg",
+      "sourceCommit": "37d859f77c6311060f4e56adca882ec7a80b1cb9",
+      "targetFramework": "net10.0",
+      "dependencies": {
+        "MonCore": "[6.1.1-shared.2]"
+      },
+      "sha256": "c7ddd5a4cb6e9f4bd6768ed4d98f7b70c0a8d3479699fcccec8986985a0e3164",
+      "contentHash": "oqiJn0geoKxydWxcXGBkeN5awDCFZITQMzcFugx9Xop5/2M++Pg6BfJn6pVa8eHICwEFIFxr96dMxH4CX3a+5g=="
     },
     {
       "id": "MonCore.Terminal",
-      "version": "0.1.0-preview.4-macos.8",
-      "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "6dee3c1d06435da4f61332a3e5a4c2da5c1a1b81cd42533b3479faf4e118a53b",
-      "contentHash": "4YeqNH1Gl/aThl/fbmYhSQOlS3UDu7h9gAYI1W37LkaZAu7OqAcl+suC2bfdBNy/Qft8ShsIUkKYVYvGfnk7Wg=="
+      "version": "6.1.1-shared.2",
+      "file": "MonCore.Terminal.6.1.1-shared.2.nupkg",
+      "sourceCommit": "37d859f77c6311060f4e56adca882ec7a80b1cb9",
+      "targetFramework": "net10.0",
+      "dependencies": {
+        "MonCore.Headless": "[6.1.1-shared.2]",
+        "Spectre.Console": "0.57.2",
+        "System.CommandLine": "2.0.15"
+      },
+      "sha256": "12b609482e119fc5baec5e8bcc40570e1baa4276c1c50010490e2073ad995029",
+      "contentHash": "OXKBd1LhhR2IoAJAtIT+9hveJLNjRIZQuArECAPjnR3d/Qi3UZBx1bqPxMNLcvS2zeQxPq60mU1Yd6y2e9CA7Q=="
     },
     {
       "id": "MonCore.Mcp",
-      "version": "0.1.0-preview.4-macos.8",
-      "sourceCommit": "6fec2a16deefb0e7e72975e7cfac23d3e7035158",
-      "sha256": "4b718161aea451667c2b88105da70062ace5338e7c56937d6beeee9d095812a0",
-      "contentHash": "+SiGYSLGSfLltvFr21uBcuYn4kVzwm3ynzKF1x4izz4CGYYpZrB04G0RZY5ZxYB5z3TJJ9bFIcEJuN1ccxdp/A=="
+      "version": "6.1.1-shared.2",
+      "file": "MonCore.Mcp.6.1.1-shared.2.nupkg",
+      "sourceCommit": "37d859f77c6311060f4e56adca882ec7a80b1cb9",
+      "targetFramework": "net10.0",
+      "dependencies": {
+        "ModelContextProtocol": "2.4.0",
+        "MonCore.Headless": "[6.1.1-shared.2]"
+      },
+      "sha256": "b7ef7556c478fe99264e86e37fcf8af24c47b3859caffd5234d0a622295e66f8",
+      "contentHash": "O2Xgnoa3dC4xbDouDTZuB5YJgvjgtLcXi01Oh/JxnHeLzA2JBHMIalkGtnODLmeEbBaqntfpFT11MynNysYnrA=="
     }
   ],
-  "buildPlatform": "macOS 26.6.2 (25G83), arm64"
+  "archiveBaseUrl": "https://raw.githubusercontent.com/galenblakeman/WinMon/d529177fa9b3d9d2ba5fac3f71a890545bfadaba/handoff/shared-moncore/6.1.1-shared.2"
 }

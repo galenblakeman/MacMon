@@ -5,16 +5,7 @@ cd "$(dirname "$0")/.."
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/artifacts/clang-module-cache}"
 export SWIFT_MODULECACHE_PATH="${SWIFT_MODULECACHE_PATH:-$PWD/artifacts/swift-module-cache}"
 mkdir -p "$CLANG_MODULE_CACHE_PATH" "$SWIFT_MODULECACHE_PATH"
-if [[ ! -f artifacts/local-feed/MonCore.6.0.3-macos.4.nupkg ]]; then
-    echo "Stage MonCore 6.0.3-macos.4 in artifacts/local-feed first." >&2
-    exit 1
-fi
-for package in MonCore.Headless MonCore.Terminal MonCore.Mcp; do
-    if [[ ! -f "artifacts/local-feed/$package.0.1.0-preview.4-macos.8.nupkg" ]]; then
-        echo "Run bash tools/bootstrap-shared.sh to stage $package 0.1.0-preview.4-macos.8 first." >&2
-        exit 1
-    fi
-done
+python3 tools/fetch-shared-packages.py artifacts/local-feed
 dotnet restore MacMon.slnx --locked-mode
 dotnet build MacMon.slnx -c Release --no-restore -m:1 -p:UseSharedCompilation=false
 python3 tools/verify-shared-packages.py
